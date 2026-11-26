@@ -1,6 +1,12 @@
 {
     "entries": [
         {
+            "name": "content.instantiate.10k",
+            "medianMs": 1.2966,
+            "p95Ms": 1.333,
+            "p99Ms": 1.3399
+        },
+        {
             "name": "ecs.commandbuffer.10k",
             "medianMs": 1.5428000000000002,
             "p95Ms": 1.5562,

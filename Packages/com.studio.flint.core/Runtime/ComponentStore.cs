@@ -142,6 +142,9 @@ namespace Flint.Core
             return dense >= 0 && entities[dense] == entity ? dense : -1;
         }
 
+        /// <summary>Adds to an entity that is known to be alive and to lack this component, such as a just created one.</summary>
+        internal void AppendNew(Entity entity, in T value) => Append(entity, value);
+
         private void RequireAlive(Entity entity)
         {
             if (!world.IsAlive(entity)) throw new InvalidOperationException($"{entity} is not alive.");

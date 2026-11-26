@@ -48,6 +48,21 @@ namespace Flint.Core
         public float2 Size;
         /// <summary>Anchor inside the sprite: (0,0) bottom left, (1,1) top right.</summary>
         public float2 Pivot;
+        /// <summary>Atlas page, which selects the material the sprite is drawn with.</summary>
+        public int Page;
+    }
+
+    /// <summary>A run of consecutive quads that share a chunk and an atlas page: one draw call.</summary>
+    public struct SpriteBatch
+    {
+        /// <summary>Chunk holding the quads.</summary>
+        public int Chunk;
+        /// <summary>First quad inside the chunk.</summary>
+        public int FirstQuad;
+        /// <summary>Number of quads.</summary>
+        public int QuadCount;
+        /// <summary>Atlas page.</summary>
+        public int Page;
     }
 
     /// <summary>An axis aligned rectangle.</summary>

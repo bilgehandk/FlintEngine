@@ -196,7 +196,9 @@ namespace Flint.Core
             return entity.Generation == stamp && (uint)slot < (uint)placeholders.Length ? placeholders[slot] : Entity.Null;
         }
 
-        private ComponentStore<T> Find<T>() where T : unmanaged
+        internal bool IsDisposed => disposed;
+
+        internal ComponentStore<T> Find<T>() where T : unmanaged
         {
             for (var i = 0; i < stores.Count; i++)
                 if (stores[i] is ComponentStore<T> match) return match;

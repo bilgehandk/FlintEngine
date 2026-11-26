@@ -15,6 +15,8 @@ namespace Flint.Core
         private SortItem* scratch;
         private SpriteVertex* vertices;
         private int* quadCount;
+        private int* batchCount;
+        private SpriteBatch* batches;
         private int capacity;
         private int growthCount;
         private Rect2D view;
@@ -28,6 +30,8 @@ namespace Flint.Core
             if (capacity < 0) throw new ArgumentOutOfRangeException(nameof(capacity));
             quadCount = Allocate<int>(1);
             *quadCount = 0;
+            batchCount = Allocate<int>(1);
+            *batchCount = 0;
             Reserve(Math.Max(capacity, 1));
         }
 
@@ -35,6 +39,16 @@ namespace Flint.Core
         public int QuadCount => quadCount == null ? 0 : *quadCount;
         /// <summary>Number of 16-bit index chunks needed to draw them.</summary>
         public int ChunkCount => (QuadCount + QuadIndices.MaxQuadsPerChunk - 1) / QuadIndices.MaxQuadsPerChunk;
+        /// <summary>Number of draw calls: runs of equal atlas page, split at chunk boundaries.</summary>
+        public int BatchCount => quadCount == null ? 0 : *batchCount;
+
+        /// <summary>One batch, in draw order.</summary>
+        public SpriteBatch Batch(int index)
+        {
+            if ((uint)index >= (uint)BatchCount) throw new ArgumentOutOfRangeException(nameof(index));
+            return batches[index];
+        }
+
         /// <summary>How many times storage had to grow beyond its preallocation.</summary>
         public int GrowthCount => growthCount;
         /// <summary>Four vertices per quad in draw order, clockwise from the bottom left. Valid until the next preparation.</summary>
@@ -113,6 +127,8 @@ namespace Flint.Core
                     Scratch = scratch,
                     Vertices = vertices,
                     QuadCount = quadCount,
+                    Batches = batches,
+                    BatchCount = batchCount,
                 }.Run();
             }
         }
@@ -123,6 +139,7 @@ namespace Flint.Core
             if (quadCount == null) return;
             Release();
             UnsafeUtility.Free(quadCount, Allocator.Persistent);
+            UnsafeUtility.Free(batchCount, Allocator.Persistent);
             quadCount = null;
         }
 
@@ -136,6 +153,8 @@ namespace Flint.Core
             items = Allocate<SortItem>(capacity);
             scratch = Allocate<SortItem>(capacity);
             vertices = Allocate<SpriteVertex>(capacity * 4);
+            // Worst case: every quad uses another page than its neighbour.
+            batches = Allocate<SpriteBatch>(capacity);
         }
 
         private void Release()
@@ -144,6 +163,7 @@ namespace Flint.Core
             UnsafeUtility.Free(items, Allocator.Persistent);
             UnsafeUtility.Free(scratch, Allocator.Persistent);
             UnsafeUtility.Free(vertices, Allocator.Persistent);
+            UnsafeUtility.Free(batches, Allocator.Persistent);
             items = null;
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             AtomicSafetyHandle.Release(safety);

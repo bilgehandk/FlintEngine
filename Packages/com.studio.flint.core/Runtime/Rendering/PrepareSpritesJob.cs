@@ -21,6 +21,8 @@ namespace Flint.Core
         [NativeDisableUnsafePtrRestriction] public SortItem* Scratch;
         [NativeDisableUnsafePtrRestriction] public SpriteVertex* Vertices;
         [NativeDisableUnsafePtrRestriction] public int* QuadCount;
+        [NativeDisableUnsafePtrRestriction] public SpriteBatch* Batches;
+        [NativeDisableUnsafePtrRestriction] public int* BatchCount;
 
         public void Execute()
         {
@@ -32,11 +34,16 @@ namespace Flint.Core
 
         private void Write(SortItem* sorted, int count)
         {
+            var batches = 0;
             for (var quad = 0; quad < count; quad++)
             {
                 var i = sorted[quad].Index;
                 ref var sprite = ref Sprites.Data[i];
                 ref var info = ref Table[sprite.Sprite.Value - 1];
+                var inChunk = quad % QuadIndices.MaxQuadsPerChunk;
+                if (inChunk == 0 || info.Page != Batches[batches - 1].Page)
+                    Batches[batches++] = new SpriteBatch { Chunk = quad / QuadIndices.MaxQuadsPerChunk, FirstQuad = inChunk, Page = info.Page };
+                Batches[batches - 1].QuadCount++;
                 var entity = Sprites.Entities[i];
                 var position = SpriteCulling.DrawPosition(entity, Positions.Data[Positions.IndexOf(entity)].Value, Previous, Alpha);
                 var corners = SpriteCulling.Transform(sprite, info, position);
@@ -46,6 +53,8 @@ namespace Flint.Core
                 v[2] = new SpriteVertex { Position = new float3(corners.TopRight, 0), Color = sprite.Color, Uv = info.Uv.zw };
                 v[3] = new SpriteVertex { Position = new float3(corners.BottomRight, 0), Color = sprite.Color, Uv = info.Uv.zy };
             }
+
+            *BatchCount = batches;
         }
     }
 }
