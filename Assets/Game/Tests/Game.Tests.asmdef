@@ -1,0 +1,29 @@
+{
+  "name": "Game.Tests",
+  "rootNamespace": "Game.Tests",
+  "references": [
+    "Game",
+    "Game.Editor",
+    "Flint.Host",
+    "Flint.Core",
+    "Flint.Tools",
+    "Flint.TestSupport",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false,
+  "allowUnsafeCode": true
+}
