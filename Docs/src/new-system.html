@@ -1,0 +1,29 @@
+<h1>Yeni sistem nasıl eklenir?</h1>
+<p class="lead">Örnek: bazı entity'lere yerçekimi uygulayan bir sistem.</p>
+<h2 id="dongu">Çalışma döngüsü</h2>
+<ol>
+<li>Davranış testini, sıfır-alloc testini ve performans testini yazın.</li>
+<li>Testleri çalıştırıp <strong>beklenen nedenle</strong> başarısız olduklarını görün.</li>
+<li>En küçük implementasyonu yazın.</li>
+<li><code>tools/test.sh all</code> yeşil olunca refactor edip commit atın.</li>
+</ol>
+<h2 id="component">1. Component</h2>
+<p>Unmanaged ve dolgusuz bir struct.</p>
+<!-- snippet:gravity-component -->
+<h2 id="system">2. Sistem</h2>
+<p>Girdi ve çıktılar unmanaged kalır. <code>CompileSynchronously = true</code> editörde ilk ölçümlerin Mono yedeğini zamanlamasını önler.</p>
+<!-- snippet:gravity-system -->
+<p>Gerçek bir sisteme <code>static readonly ProfilerMarker</code> ekleyin; örnek için <code>IntegrateVelocityJob</code>'a bakın.</p>
+<h2 id="calistir">3. Çalıştırma</h2>
+<!-- snippet:gravity-run -->
+<h2 id="testler">4. Zorunlu testler</h2>
+<pre><code class="cs">// Davranış ve oracle: job sonucunu düz C# referansıyla karşılaştır.
+Assert.AreEqual(expected, velocities.Get(entity).Value, $"seed {seed}");
+
+// Sıfır alloc: delegate'i döngü dışında bir kez oluştur.
+Action step = () => new GravityJob { /* ... */ }.Run();
+AllocAssert.Zero(step);
+
+// Performans: bütçe ve baseline kapısı.
+PerfGate.Measure("physics.gravity.100k", budgetMs: 0.5, step);</code></pre>
+<p>Yeni benchmark'ın baseline'ı bilinçli olarak yazılır: <a href="performance.html#baseline">baseline güncelleme</a>.</p>

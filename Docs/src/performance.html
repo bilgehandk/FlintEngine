@@ -1,0 +1,32 @@
+<h1>Performans</h1>
+<p class="lead">Bütçe bir kabul kriteridir. Ölçülmeyen iyileştirme yoktur.</p>
+<h2 id="butce">Bütçeler</h2>
+<div class="table"><table><thead><tr><th>Hedef</th><th>Bütçe</th><th>Durum</th></tr></thead><tbody>
+<tr><td>100k entity basit sistem (Burst, masaüstü)</td><td>&lt; 0,5 ms</td><td><span class="ok">karşılandı (editör, M2 Pro)</span></td></tr>
+<tr><td>Frame başına GC</td><td>0 B</td><td><span class="partial">Core ve HostLoop için testli; player'da ölçülmedi</span></td></tr>
+<tr><td>50k hareketli sprite, masaüstü ana thread</td><td>&lt; 4 ms</td><td><span class="todo">M2</span></td></tr>
+<tr><td>10k sprite, orta seviye Android</td><td>&lt; 8 ms</td><td><span class="todo">M2/M7, cihaz gerekli</span></td></tr>
+<tr><td>Toplam draw call</td><td>≤ 10</td><td><span class="todo">M2</span></td></tr>
+<tr><td>5k dinamik gövde çarpışma</td><td>&lt; 2 ms</td><td><span class="todo">M5</span></td></tr>
+</tbody></table></div>
+<h2 id="olcumler">İlk ölçümler</h2>
+<p>Makine: Apple M2 Pro, Unity 6000.3.7f1 <strong>editör</strong> (EditMode, Burst açık, batchmode), ms.</p>
+<div class="table"><table><thead><tr><th>Benchmark</th><th>Medyan</th><th>p95</th><th>p99</th><th>Bütçe</th></tr></thead><tbody>
+<tr><td><code>ecs.integrate.100k</code></td><td>0,141</td><td>0,152</td><td>0,158</td><td>0,5</td></tr>
+<tr><td><code>ecs.hash.100k</code></td><td>0,093</td><td>0,154</td><td>0,154</td><td>2,0</td></tr>
+<tr><td><code>ecs.commandbuffer.10k</code> (10k yarat + 10k sil)</td><td>1,54</td><td>1,56</td><td>1,57</td><td>4,0</td></tr>
+</tbody></table></div>
+<p>Güncel referans değerler <code>Perf/baselines/</code> altındadır. Hash ve command buffer bütçeleri ilk taslakta yoktu; ilk ölçümlerden sonra belirlendi.</p>
+<div class="note">Windows referans masaüstü, Android, iOS ve Web üzerinde <strong>hiçbir ölçüm yapılmadı</strong>. Editör sonuçları player veya mobil adına kabul edilmez.</div>
+<h2 id="bulgu">Bulgu: eşzamansız Burst derlemesi</h2>
+<p>İlk 100k ölçümü 1,86 ms çıktı: editör job'ı arka planda derlerken Mono yedeği zamanlanıyordu. <code>CompileSynchronously = true</code> ve test komutundaki <code>--burst-force-sync-compilation</code> ile aynı iş 0,14 ms ölçüldü. Burst kapalı referans 1,76 ms'dir.</p>
+<h2 id="kapi">Performans kapısı nasıl çalışır?</h2>
+<ol>
+<li>Isınma, ardından 200 örnek (ağır senaryoda 100); ortalama, medyan, p95, p99.</li>
+<li>Medyan bütçeyi aşarsa test başarısız olur.</li>
+<li>Platformun baseline'ı varsa medyan ondan %10'dan fazla kötüyse test başarısız olur. Baseline yoksa yalnızca bütçe denetlenir ve uyarı yazılır.</li>
+</ol>
+<p>Gözlenen koşular arası oynama 100k testinde yaklaşık %7'ye ulaştı; %10 eşiğine yakındır. Eşik değiştirilmedi.</p>
+<h2 id="baseline">Baseline güncelleme</h2>
+<p>Yalnızca bilinçli bir kararla ve gerekçesi commit mesajında:</p>
+<pre><code>FLINT_UPDATE_BASELINE=1 tools/test.sh editmode</code></pre>

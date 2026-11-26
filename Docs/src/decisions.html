@@ -1,0 +1,40 @@
+<h1>Tasarım kararları</h1>
+<p class="lead">Tasarım ağacı tur tur sorgulandı; sorular bir oyun motoru uzmanı bakışıyla proje adına cevaplandı. "Ölçülecek" işaretli kararlar veriyle doğrulanmadan kesinleşmez.</p>
+<h2 id="tur-1">Tur 1: temel</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>1</td><td>Hangi Unity sürümü?</td><td>6000.3.7f1 LTS. Kurulu 6000.6 LTS olmadığı için seçilmedi; bedeli Web ve Windows modüllerinin ayrıca kurulması gerektiği.</td></tr>
+<tr><td>2</td><td>Core gerçekten engine referanssız olabilir mi?</td><td>Hayır, derlenmiyor (<code>NativeArray</code> CoreModule'da). Referans açık, sınır mimari testlerle zorlanır. Alternatif (yönetilen diziler + pinleme) Burst ergonomisini ve güvenliği bozardı.</td></tr>
+<tr><td>3</td><td>Sıfır alloc nasıl kanıtlanacak?</td><td><code>GC.Alloc</code> kaydedicisi. <code>GetAllocatedBytesForCurrentThread</code> Unity Mono'da hep 0.</td></tr>
+<tr><td>4</td><td>Archetype mı sparse set mi?</td><td>Sparse set: yapısal değişiklik O(1), kod küçük, 100k birleştirme bütçenin üçte birinde.</td></tr>
+<tr><td>5</td><td>Hangi container?</td><td><code>UnsafeList</code>: Burst uyumlu, güvenlik denetimi maliyeti yok; güvenlik public API ve testlerle sağlanır.</td></tr>
+<tr><td>6</td><td>Global component kaydı olsun mu?</td><td>Hayır. Id dünyaya kayıt sırasıdır; statik durum yok, testler bağımsız.</td></tr>
+</tbody></table></div>
+<h2 id="tur-2">Tur 2: davranış</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>7</td><td>Ertelenmiş yaratmada handle?</td><td>Negatif index'li yer tutucu; tampon ve kayıt turu damgalı. Handle'ı hemen ayırmak yapısal değişikliği sistem içine sızdırırdı.</td></tr>
+<tr><td>8</td><td>Geçersiz komut hata mı?</td><td>Hayır, sayılır ve atlanır: iki sistemin aynı entity'yi silmesi olağandır. Yanlış component id ise programlama hatasıdır, istisna.</td></tr>
+<tr><td>9</td><td>Padding ve determinizm?</td><td>Dolgulu component kayıtta reddedilir.</td></tr>
+<tr><td>10</td><td>Nesil taşması?</td><td>Slot emekli edilir.</td></tr>
+<tr><td>11</td><td>Float determinizmi?</td><td>v1 aynı binary ve platformda tekrarlanabilirlik hedefler; golden hash tam sayıyla. Platformlar arası float determinizmi vaat edilmez.</td></tr>
+<tr><td>12</td><td>Perf kapısı hangi istatistik?</td><td>Medyan (gürültüye dayanıklı); p95/p99 raporlanır. Eşik %10.</td></tr>
+<tr><td>13</td><td>Dal kapsamı?</td><td>Araç desteklemiyor; açık eksik olarak kayıtlı, başka metrikle değiştirilmedi.</td></tr>
+</tbody></table></div>
+<h2 id="tur-3">Tur 3: proje</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>14</td><td>CI lisansı?</td><td>GitHub sırları + GameCI. Sır yoksa işler görünür uyarıyla atlanır. Herkese açık depoda self-hosted runner güvenlik riskidir.</td></tr>
+<tr><td>15</td><td>Lisans?</td><td>MIT: benimsenmesi kolay, kısa.</td></tr>
+<tr><td>16</td><td>Doküman teknolojisi?</td><td>Bağımsız Python üretici + elle yazılmış HTML. Ek bağımlılık yok; örnekler testlerden, API kaynak yorumlarından gelir; bozuk bağlantı CI'ı düşürür.</td></tr>
+<tr><td>17</td><td>Dil?</td><td>Doküman Türkçe, kod ve XML yorumları İngilizce.</td></tr>
+<tr><td>18</td><td>Host testleri nerede?</td><td>Unity'siz mantık (<code>HostLoop</code>) EditMode'da, gerçek frame davranışı PlayMode'da.</td></tr>
+</tbody></table></div>
+<h2 id="tur-4">Tur 4: sonraki milestone'lar için öneriler</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Öneri</th><th>Durum</th></tr></thead><tbody>
+<tr><td>19</td><td>Render yaklaşımı?</td><td>Dinamik quad mesh (A) varsayılan; instancing (B) ve SpriteRenderer taban çizgisiyle karşılaştır.</td><td>Ölçülecek (M2)</td></tr>
+<tr><td>20</td><td>Render pipeline?</td><td>Önce Built-in (ek paket yok), sonra en yalın URP ile kıyas.</td><td>Ölçülecek (M2)</td></tr>
+<tr><td>21</td><td>İndeks formatı?</td><td><code>ushort</code>, parça başına en çok 16.383 quad.</td><td>M2</td></tr>
+<tr><td>22</td><td>Sıralama?</td><td>32 bit anahtar (katman, y), kararlı radix sort; <code>Array.Sort</code> oracle.</td><td>M2</td></tr>
+<tr><td>23</td><td>Culling?</td><td>Önce düz Burst taraması; grid ancak ölçüm gerektirirse.</td><td>Ölçülecek (M2)</td></tr>
+<tr><td>24</td><td>Input?</td><td>Input System paketi, frame başına tek poll; alloc davranışı ölçülmeden kesinleşmez.</td><td>Ölçülecek (M3)</td></tr>
+<tr><td>25</td><td>Dosya formatı?</td><td>Geliştirmede JSON, yayında başlık + sürümlü binary; asenkron yükleme API'si baştan.</td><td>M4</td></tr>
+<tr><td>26</td><td>Broadphase?</td><td>Uniform grid, hücre boyutu veriden; O(n²) oracle.</td><td>M5</td></tr>
+</tbody></table></div>

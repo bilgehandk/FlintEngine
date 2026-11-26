@@ -1,0 +1,21 @@
+<h1>Yol haritası</h1>
+<p class="lead">Bir milestone ancak testler yeşil, kapsam eşikte, sıfır alloc, bütçe içinde ve public API belgeli olduğunda biter.</p>
+<div class="table"><table><thead><tr><th>Milestone</th><th>İçerik</th><th>Durum</th></tr></thead><tbody>
+<tr><td id="m0">M0 İskelet</td><td>Paketler, test ve perf altyapısı, boş Host, CI, build smoke</td><td><span class="partial">Kısmen:</span> yerelde çalışıyor; CI'da Unity testleri lisans sırrı bekliyor</td></tr>
+<tr><td id="m1">M1 Core ECS</td><td>Depolama, command buffer, fixed timestep</td><td><span class="partial">Kısmen:</span> testler, satır kapsamı ve bütçe tamam; dal kapsamı ölçülemiyor</td></tr>
+<tr><td id="m2">M2 Render v1</td><td>Quad mesh ve instancing prototipleri, SpriteRenderer taban çizgisi, 50k sprite</td><td><span class="todo">Planlandı</span></td></tr>
+<tr><td id="m3">M3</td><td>Input, kamera, zaman</td><td><span class="todo">Planlandı</span></td></tr>
+<tr><td id="m4">M4</td><td>Atlas packer, sahne formatı, yükleme, migrasyon</td><td><span class="todo">Planlandı</span></td></tr>
+<tr><td id="m5">M5</td><td>Çarpışma: broadphase, AABB/daire, tilemap</td><td><span class="todo">Planlandı</span></td></tr>
+<tr><td id="m6">M6</td><td>Animasyon, metin, ses</td><td><span class="todo">Planlandı</span></td></tr>
+<tr><td id="m7">M7</td><td>Dört platform build, Web boyutu, mobil cihaz ölçümü</td><td><span class="todo">Planlandı</span> (Android AAB ve iOS projesi smoke olarak alındı)</td></tr>
+<tr><td id="m8">M8</td><td>Top-down arcade örnek oyun</td><td><span class="todo">Planlandı</span></td></tr>
+<tr><td id="m9">M9</td><td>Dokümantasyonun tamamlanması</td><td><span class="partial">Sürekli:</span> her milestone kendi sayfasını ekler</td></tr>
+</tbody></table></div>
+<h2 id="sonraki">M2 için ilk adımlar</h2>
+<ol>
+<li>Core'da test önce: sprite component'i, kamera dikdörtgeni, culling job'ı.</li>
+<li>Sıralama anahtarı ve radix sort, oracle testiyle.</li>
+<li>Quad vertex yazıcı; çizim yapmadan buffer geri okuma testleri.</li>
+<li>Host'ta mesh uygulama ve <code>Graphics.RenderMesh</code>; üç yaklaşımın benchmark sahneleri.</li>
+</ol>
