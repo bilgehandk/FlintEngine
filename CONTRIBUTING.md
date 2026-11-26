@@ -1,10 +1,29 @@
+# Contributing
+
+**English** · [Türkçe](#katkı-kuralları)
+
+1. Write the test first, see it fail for the expected reason, then write the implementation.
+2. Do not commit unless `tools/test.sh all`, `tools/check_rules.py`, `tools/docs.py check` and `node tools/test_demos.js` are green.
+3. Every public type and member has XML documentation in English.
+4. Documentation pages exist in both languages (`Docs/src/en`, `Docs/src/tr`) with the same headings, diagrams and examples.
+5. No garbage allocation in hot paths; a new system needs a zero-allocation test and a performance test.
+6. Never add `[Ignore]`, weaken a test or raise a performance baseline silently.
+7. Keep commits small and meaningful.
+
+Details: [Testing rules](https://bilgehandk.github.io/FlintEngine/testing.html) · [Adding a system](https://bilgehandk.github.io/FlintEngine/new-system.html)
+
+---
+
 # Katkı kuralları
 
-1. Önce test yaz, beklenen nedenle başarısız olduğunu gör, sonra implementasyonu yaz.
-2. `tools/test.sh all`, `tools/check_rules.py` ve `tools/docs.py check` yeşil olmadan commit atma.
-3. Her public tip ve üyede XML doc olmalı (İngilizce). Doküman sayfaları `Docs/src/` altında (Türkçe).
-4. Hot path'te 0 GC ayırma; yeni sistem için sıfır-alloc ve performans testi zorunlu.
-5. `[Ignore]` ekleme, testi zayıflatma, baseline'ı sessizce yükseltme.
-6. Commit'ler küçük ve anlamlı olsun.
+[English](#contributing) · **Türkçe**
 
-Ayrıntı: [Test kuralları](https://bilgehandk.github.io/FlintEngine/testing.html) · [Yeni sistem ekleme](https://bilgehandk.github.io/FlintEngine/new-system.html)
+1. Önce test yaz, beklenen nedenle başarısız olduğunu gör, sonra implementasyonu yaz.
+2. `tools/test.sh all`, `tools/check_rules.py`, `tools/docs.py check` ve `node tools/test_demos.js` yeşil olmadan commit atma.
+3. Her public tip ve üyede İngilizce XML doc olmalı.
+4. Doküman sayfaları iki dilde bulunur (`Docs/src/en`, `Docs/src/tr`); başlıklar, şemalar ve örnekler aynıdır.
+5. Hot path'te 0 GC ayırma; yeni sistem için sıfır-alloc ve performans testi zorunlu.
+6. `[Ignore]` ekleme, testi zayıflatma, baseline'ı sessizce yükseltme.
+7. Commit'ler küçük ve anlamlı olsun.
+
+Ayrıntı: [Test kuralları](https://bilgehandk.github.io/FlintEngine/tr/testing.html) · [Yeni sistem ekleme](https://bilgehandk.github.io/FlintEngine/tr/new-system.html)

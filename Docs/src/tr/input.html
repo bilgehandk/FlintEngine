@@ -1,0 +1,51 @@
+<h1>Input</h1>
+<p class="lead">Platform karede bir kez okunur; simülasyon her basışı tam bir kez görür.</p>
+<h2 id="problem">Sorun</h2>
+<p>Input kare başına gelir, simülasyon sabit adımla koşar ve iki hız farklıdır. 120 Hz ekranda her iki karenin birinde adım yoktur; saf bir "bu karede basıldı mı?" kontrolü dokunuşların yarısını kaybeder. Yavaş bir karede üç adım koşar ve aynı kontrol zıplamayı üç kez tetikler.</p>
+<h2 id="model">Model</h2>
+<div class="table"><table><thead><tr><th>Tip</th><th>Katman</th><th>Görevi</th></tr></thead><tbody>
+<tr><td><code>InputButton</code></td><td>Core</td><td>Mantıksal tuşlar: yönler, dört eylem, Start, Back, Pointer.</td></tr>
+<tr><td><code>RawInput</code></td><td>Core</td><td>Kaynağın bir karede gördüğü: basılı, basıldı, bırakıldı bit maskeleri, analog eksen, işaretçi.</td></tr>
+<tr><td><code>InputLatch</code></td><td>Core</td><td>Kenarları türetir ve bir adım tüketene kadar saklar.</td></tr>
+<tr><td><code>InputState</code></td><td>Core</td><td>Bir adımın ya da karenin gördüğü. Düz veri: tekrar oynatmak için kaydedin.</td></tr>
+<tr><td><code>IInputSource</code></td><td>Host</td><td>Input bildiren her şey: platform, kayıt, bot, test.</td></tr>
+<tr><td><code>UnityInputSource</code></td><td>Host</td><td>Unity'nin Input Manager'ı üzerinden klavye, gamepad, fare ve dokunma.</td></tr>
+</tbody></table></div>
+<h2 id="latch">Latch (mandal)</h2>
+<!-- diagram:latch -->
+<!-- demo:input-latch -->
+<ul>
+<li>Basış yalnızca tuş serbestken, bırakış yalnızca tuş sonunda serbest kaldığında sayılır. Aynı tuşa bağlı iki fiziksel tuş tek tuş gibi davranır.</li>
+<li>Bir kareden kısa dokunuş hiç basılı görünmez ama basışı da bırakışı da ulaşır.</li>
+<li>İki adım arasındaki birden çok basış tekleşir: tuş bir bittir, sayaç değil.</li>
+<li><code>Move</code> yön tuşlarını analog eksene ekler ve uzunluğu 1 ile sınırlar; çaprazlar daha hızlı değildir. Sonlu olmayan analog değerler yok sayılır.</li>
+</ul>
+<h2 id="reading">Input okumak</h2>
+<p>Oynanış için <code>FixedStep</code> parametresini, menü ve duraklatma için <code>Render</code>'daki <code>frame.Input</code>'u kullanın.</p>
+<!-- snippet:app -->
+<p><code>PointerWorld</code>, işaretçinin <em>son çizilen</em> karenin kamerasından geçirilmiş hâlidir; yani oyuncunun tıklarken baktığı görüntü.</p>
+<h2 id="bindings">Tuş bağlamaları</h2>
+<div class="table"><table><thead><tr><th>Tuş</th><th>Klavye</th><th>Pad düğmesi</th></tr></thead><tbody>
+<tr><td>Up, Down, Left, Right</td><td>Oklar, WASD</td><td>Horizontal ve Vertical eksenleriyle çubuk</td></tr>
+<tr><td>Primary</td><td>Space, J</td><td>0</td></tr>
+<tr><td>Secondary</td><td>K</td><td>1</td></tr>
+<tr><td>Tertiary</td><td>L</td><td>2</td></tr>
+<tr><td>Quaternary</td><td>I</td><td>3</td></tr>
+<tr><td>Start</td><td>Return</td><td>7</td></tr>
+<tr><td>Back</td><td>Escape (Android geri)</td><td>6</td></tr>
+<tr><td>Pointer</td><td>—</td><td>sol fare tuşu veya birincil parmak</td></tr>
+</tbody></table></div>
+<!-- snippet:bindings -->
+<p>Kaynağı <code>Run</code>'dan önce <code>FlintHost.InputSource</code>'a atayın.</p>
+<div class="note"><strong>Sınırlar:</strong> yerleşik Input Manager'da pad düğme numaraları kola ve platforma göre değişir ve gerçek kollarda denenmedi. Birincil işaretçi dışında çoklu dokunma, tuş atama arayüzü ve yerel çok oyunculu yok. İşaretçinin hizalı olması için kamera viewport'u ekranı kaplamalı.</div>
+<h2 id="touch">Dokunma</h2>
+<p>Platform dokunuş listesini yeniden sıralasa bile işaretçiyi, kalkana kadar ilk parmak yönetir. Ekranda zaten duran bir parmak devralmaz; sıradaki yeni parmak devralır.</p>
+<!-- diagram:touch -->
+<p>Uygulamanın odağı yokken hiçbir şey basılı sayılmaz; pencere değiştirince tuş takılı kalmaz.</p>
+<h2 id="tests">Testler neyi kanıtlıyor?</h2>
+<ul>
+<li><code>InputLatch_RandomFrames_MatchTheEdgeOracle</code>: tohum başına 2000 rastgele kare, basit bir referansa karşı.</li>
+<li><code>InputSource_Touch_*</code>: parmak takibi, dokunuşlar, yeniden kullanılan parmak id'leri.</li>
+<li><code>HostLoop_Frame_PollsInputExactlyOncePerFrame</code> ile latch, kaynak ve döngü için sıfır alloc testleri.</li>
+</ul>
+<p>Gerçek Input Manager yalnızca duman testinden geçer (çağrılar çalışır, eksenler vardır, ayırma yoktur); tuş basışları <code>IInputBackend</code> üzerinden taklit edilir. Dokunma cihazda denenmedi.</p>

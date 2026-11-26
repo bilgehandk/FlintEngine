@@ -1,0 +1,31 @@
+<h1>Kamera</h1>
+<p class="lead">Kamera iki sayıdır. Uygulama hareket ettirir; host Unity'ye gösterttirir.</p>
+<h2 id="camera2d">Camera2D</h2>
+<p><code>Camera2D</code>, <code>Center</code> ve <code>HalfHeight</code> tutar. Genişlik ekran en-boy oranından çıkar. Dönme ve perspektif yoktur.</p>
+<!-- snippet:camera -->
+<div class="table"><table><thead><tr><th>Üye</th><th>Anlamı</th></tr></thead><tbody>
+<tr><td><code>View(aspect)</code></td><td>Görünen dünya dikdörtgeni; aynı zamanda culling dikdörtgeni.</td></tr>
+<tr><td><code>ScreenToWorld</code></td><td>Normalize ekran noktasından ((0,0) sol alt) dünyaya.</td></tr>
+<tr><td><code>WorldToScreen</code></td><td>Tersi.</td></tr>
+<tr><td><code>Lerp</code></td><td>Yumuşak geçiş; <code>t</code> sınırlandırılır.</td></tr>
+</tbody></table></div>
+<h2 id="frame">Kare içinde</h2>
+<p><code>Render</code>'da <code>frame.View</code>'u okumadan <strong>önce</strong> <code>frame.Camera</code>'yı yazın, sonra sprite'ları o görünümle hazırlayın. <code>Render</code>'dan sonra host kamerayı <code>FlintHost.ViewCamera</code>'ya atanmış Unity kamerasına uygular: ortografik projeksiyon, boyut, konum ve sıfır dönme. Kamera düzleme zaten önden bakıyorsa derinliğini korur.</p>
+<h2 id="pixel-perfect">Pixel-perfect</h2>
+<p>Bir sanat pikseli 4,3 ekran pikseli kapladığında pixel art titrer. <code>frame.PixelsPerUnit</code>'e sanatın yoğunluğunu verin; Flint kamerayı yuvarlar: tam sayı zoom ve tam piksele oturan ekran kenarları (tek sayılı ekran boyutlarında da).</p>
+<!-- diagram:pixel-perfect -->
+<!-- demo:pixel-perfect -->
+<ul>
+<li>Zoom aşağı yuvarlanır; <em>en az</em> istenen yükseklik görünür.</li>
+<li>Ekran 1× zoom için bile küçükse istenenden azı görünür.</li>
+<li>Yalnızca kamera yuvarlanır. Kesirli konumdaki sprite'lar yine ızgara dışında örneklenebilir: önemliyse point filtre kullanın ve konumları ızgarada tutun.</li>
+</ul>
+<h2 id="safe-area">Güvenli alan</h2>
+<p><code>frame.SafeView</code>, görünümün çentik ve yuvarlak köşelerle kapanmayan kısmıdır. HUD'ı içinde tutun, dünya tüm ekranı doldursun. Matematik <code>SafeArea.ToWorld</code>'dedir; <code>ScreenInfo</code> platformun bildirdiğini normalize edip sınırlar.</p>
+<div class="note"><strong>Sınırlar:</strong> güvenli alan yalnızca uydurma dikdörtgenlerle test edildi, çentikli bir cihazda değil. Bölünmüş ekran ve birden çok kamera desteklenmiyor.</div>
+<h2 id="tests">Testler neyi kanıtlıyor?</h2>
+<ul>
+<li>Rastgele kameralarda ekran ve dünya arasında gidiş dönüş.</li>
+<li><code>PixelPerfect_Snap_PutsScreenEdgesOnThePixelGrid</code>: 1200 rastgele ekranda tam sayı zoom, ızgaraya oturan kenarlar ve en çok yarım piksel kayan merkez.</li>
+<li><code>FlintHost_InputMovesThePlayer_AndTheCameraFollowsOnScreen</code>: kameradan piksel geri okuyan PlayMode testi.</li>
+</ul>

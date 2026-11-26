@@ -1,6 +1,6 @@
 <h1>Test kuralları</h1>
 <p class="lead">Testi, ölçümü veya XML dokümanı olmayan public davranış bitmiş sayılmaz.</p>
-<h2 id="turler">Test türleri</h2>
+<h2 id="kinds">Test türleri</h2>
 <div class="table"><table><thead><tr><th>Tür</th><th>Amaç</th><th>Örnek</th></tr></thead><tbody>
 <tr><td>Davranış</td><td>Normal yol, sınırlar (0, 1, kapasite, kapasite+1), hatalı girdi</td><td><code>Entity_Destroy_InvalidatesOldHandle</code></td></tr>
 <tr><td>Invariant</td><td>Tohumlu rastgele işlem dizilerinde değişmezler</td><td><code>Entity_RandomCreateDestroy_KeepsInvariants</code></td></tr>
@@ -8,17 +8,26 @@
 <tr><td>Determinizm</td><td>Aynı seed, aynı hash; golden hash</td><td><code>Determinism_GoldenHash</code></td></tr>
 <tr><td>Sıfır alloc</td><td>Isınma sonrası 0 GC ayırma</td><td><code>CommandBuffer_RecordAndPlayback_DoesNotAllocate</code></td></tr>
 <tr><td>Burst</td><td>Job gerçekten Burst ile derleniyor</td><td><code>Burst_CompilesJobsWhenEnabled</code></td></tr>
+<tr><td>Piksel okuma</td><td>GPU'ya çizilen sonuç gerçekten ekranda</td><td><code>FlintHost_InputMovesThePlayer_AndTheCameraFollowsOnScreen</code></td></tr>
+<tr><td>Doküman</td><td>Sayfadaki örnekler derlenir; gösterimler C# ile aynı davranır</td><td><code>Docs_AppExample_MovesDrawsAndPauses</code>, <code>tools/test_demos.js</code></td></tr>
 <tr><td>Mimari</td><td>Katman sınırı</td><td><code>Core_Assembly_UsesOnlyAllowedEngineTypes</code></td></tr>
 <tr><td>Performans</td><td>Bütçe ve %10 regresyon kapısı</td><td><code>Ecs_Integrate100kEntities</code></td></tr>
 </tbody></table></div>
+<h2 id="latest">Son yerel koşu</h2>
+<div class="table"><table><thead><tr><th>Koşu</th><th>Toplam</th><th>Geçen</th><th>Kalan</th><th>Atlanan</th></tr></thead><tbody>
+<tr><td>EditMode, Burst açık</td><td>415</td><td>415</td><td>0</td><td>0</td></tr>
+<tr><td>EditMode, Burst kapalı</td><td>415</td><td>408</td><td>0</td><td>7 (performans kapıları)</td></tr>
+<tr><td>PlayMode, GPU'lu</td><td>4</td><td>4</td><td>0</td><td>0</td></tr>
+</tbody></table></div>
+<p>Apple M2 Pro, Unity 6000.3.7f1. Makine başka süreçlerle yüklüyken <code>ecs.commandbuffer.10k</code> kapısı kırmızı olabiliyor; ayrıntı <a href="performance.html#noise">gürültü</a> bölümünde.</p>
 <h2 id="alloc">GC ölçümü: bir tuzak</h2>
 <p><code>GC.GetAllocatedBytesForCurrentThread()</code> Unity'nin Mono çalışma zamanında <strong>her zaman 0 döner</strong>: 1000 adet 1 KiB'lık dizi ayrılırken bile. Bu API ile yazılan her sıfır-alloc testi boş yere geçer. <code>AllocAssert</code> bunun yerine <code>GC.Alloc</code> profiler kaydedicisinin örnek sayısını kullanır ve bir pozitif kontrol testi sayacın çalıştığını kanıtlar. Ölçülen değer bayt değil ayırma sayısıdır; 0 ayırma 0 bayt demektir.</p>
-<h2 id="kapsam">Kapsam</h2>
+<h2 id="coverage">Kapsam</h2>
 <div class="table"><table><thead><tr><th>Assembly</th><th>Satır eşiği</th><th>Son yerel ölçüm</th></tr></thead><tbody>
-<tr><td>Flint.Core</td><td>%90</td><td>%99,8</td></tr><tr><td>Flint.Host</td><td>%70</td><td>%100</td></tr><tr><td>Flint.Tools</td><td>%70</td><td>%71,5</td></tr>
+<tr><td>Flint.Core</td><td>%90</td><td>%99,8</td></tr><tr><td>Flint.Host</td><td>%70</td><td>%96,3</td></tr><tr><td>Flint.Tools</td><td>%70</td><td>%76,3</td></tr>
 </tbody></table></div>
 <div class="note"><strong>Açık eksik:</strong> hedefte Core için ≥ %80 dal kapsamı da vardı. Unity Code Coverage paketi dal kapsamı ölçmüyor; bu eşik şu an <em>doğrulanamıyor</em>. Eşik sessizce karşılanmış sayılmaz.</div>
-<h2 id="kurallar">Değişmez kurallar</h2>
+<h2 id="rules">Değişmez kurallar</h2>
 <ul>
 <li><code>[Ignore]</code>, yorum satırına alınmış test veya sessizce yükseltilmiş baseline yok.</li>
 <li>İki koşullu atlama var: performans kapıları Burst kapalıyken, GPU'ya çizip piksel okuyan testler grafik aygıtı yokken (<code>-nographics</code>) <code>Assert.Ignore</code> ile işaretlenir. Doğruluk testleri her durumda koşar; <code>tools/test.sh playmode</code> grafik aygıtıyla çalışır.</li>

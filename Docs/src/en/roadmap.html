@@ -1,0 +1,20 @@
+<h1>Roadmap</h1>
+<p class="lead">A milestone is done only with green tests, coverage at the threshold, zero allocation, inside the budget and with documented public API.</p>
+<div class="table"><table><thead><tr><th>Milestone</th><th>Content</th><th>Status</th></tr></thead><tbody>
+<tr><td id="m0">M0 Skeleton</td><td>Packages, test and performance infrastructure, empty host, CI, build smoke</td><td><span class="partial">Partly:</span> works locally; Unity tests in CI wait for the license secrets</td></tr>
+<tr><td id="m1">M1 Core ECS</td><td>Storage, command buffer, fixed timestep</td><td><span class="partial">Partly:</span> tests, line coverage and budget done; branch coverage cannot be measured</td></tr>
+<tr><td id="m2">M2 Render v1</td><td>Quad mesh and instancing prototypes, SpriteRenderer baseline, 50k sprites</td><td><span class="ok">Done:</span> mesh drawing, PlayMode pixel test, player comparison (50k = 1.0 ms); URP comparison moved to M7</td></tr>
+<tr><td id="m3">M3 Input, camera, time</td><td>Latched input, keyboard/pad/mouse/touch, Camera2D, pixel-perfect, safe area, interpolation, pause, playground</td><td><span class="partial">Coded and tested on desktop;</span> real gamepads, touch and notches not tried on devices</td></tr>
+<tr><td id="m4">M4</td><td>Atlas packer, scene format, loading, migration</td><td><span class="todo">Planned</span></td></tr>
+<tr><td id="m5">M5</td><td>Collision: broadphase, AABB/circle, tilemap</td><td><span class="todo">Planned</span></td></tr>
+<tr><td id="m6">M6</td><td>Animation, text, audio</td><td><span class="todo">Planned</span></td></tr>
+<tr><td id="m7">M7</td><td>Four platform builds, Web size, measurement on a mobile device</td><td><span class="todo">Planned</span> (Android AAB and iOS project exist as smoke builds)</td></tr>
+<tr><td id="m8">M8</td><td>Top-down arcade sample game</td><td><span class="todo">Planned</span></td></tr>
+<tr><td id="m9">M9</td><td>Complete documentation</td><td><span class="partial">Continuous:</span> every milestone adds its pages</td></tr>
+</tbody></table></div>
+<h2 id="next">Next: M4</h2>
+<ol>
+<li>Atlas packing at build time and draw grouping per atlas or material.</li>
+<li>A scene format: JSON in development, headed and versioned binary in release, with round-trip, golden file and migration tests.</li>
+<li>Loading straight into <code>NativeArray</code> behind an asynchronous API for WebGL.</li>
+</ol>

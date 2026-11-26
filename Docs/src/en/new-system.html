@@ -1,0 +1,31 @@
+<h1>How to add a system</h1>
+<p class="lead">Example: a system that applies gravity to some entities.</p>
+<h2 id="loop">Working loop</h2>
+<!-- diagram:tdd -->
+<ol>
+<li>Write the behaviour test, the zero-allocation test and the performance test.</li>
+<li>Run them and see them fail <strong>for the expected reason</strong>.</li>
+<li>Write the smallest implementation.</li>
+<li>When <code>tools/test.sh all</code> is green, refactor and commit.</li>
+</ol>
+<h2 id="component">1. Component</h2>
+<p>An unmanaged struct without padding.</p>
+<!-- snippet:gravity-component -->
+<h2 id="system">2. System</h2>
+<p>Inputs and outputs stay unmanaged. <code>CompileSynchronously = true</code> keeps the first editor measurements from timing the Mono fallback.</p>
+<!-- snippet:gravity-system -->
+<p>Give a real system a <code>static readonly ProfilerMarker</code>; see <code>IntegrateVelocityJob</code>.</p>
+<h2 id="run">3. Running it</h2>
+<!-- snippet:gravity-run -->
+<p>In a game this line lives in <code>IFlintApp.FixedStep</code>, after the position snapshot.</p>
+<h2 id="tests">4. Required tests</h2>
+<pre><code class="cs">// Behaviour and oracle: compare the job against a plain C# reference.
+Assert.AreEqual(expected, velocities.Get(entity).Value, $"seed {seed}");
+
+// Zero allocation: create the delegate once, outside the loop.
+Action step = () => new GravityJob { /* ... */ }.Run();
+AllocAssert.Zero(step);
+
+// Performance: budget and baseline gate.
+PerfGate.Measure("physics.gravity.100k", budgetMs: 0.5, step);</code></pre>
+<p>The baseline of a new benchmark is written deliberately: <a href="performance.html#baseline">updating baselines</a>.</p>

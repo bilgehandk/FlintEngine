@@ -1,0 +1,81 @@
+<h1>Algorithm atlas</h1>
+<p class="lead">Every core algorithm on one page: the idea, its flow, its cost and the test that proves it.</p>
+<h2 id="sparse-set">Sparse set</h2>
+<p>Dense arrays give cache-friendly iteration; a sparse array gives O(1) lookup. Removal swaps the last element into the gap.</p>
+<pre class="pseudo"><code>indexOf(e):   d = sparse[e.index] - 1
+              return d if d >= 0 and entities[d] == e else -1
+remove(e):    d = indexOf(e);  if d &lt; 0: return false
+              last = count - 1
+              if d != last:  entities[d] = entities[last];  data[d] = data[last]
+                             sparse[entities[d].index] = d + 1
+              sparse[e.index] = 0;  count = last</code></pre>
+<p><strong>Cost:</strong> O(1) per operation. <strong>Proof:</strong> <code>Component_RandomOperations_MatchDictionaryOracle</code>.</p>
+<!-- diagram:sparse-remove -->
+<!-- demo:sparse-set -->
+<h2 id="handles">Generational handles</h2>
+<p>The parity of the generation says whether a slot lives. <strong>Cost:</strong> O(1). <strong>Proof:</strong> <code>Entity_RandomCreateDestroy_KeepsInvariants</code>.</p>
+<!-- diagram:entity-create -->
+<!-- diagram:entity-destroy -->
+<h2 id="playback">Deferred commands</h2>
+<p>Commands are a byte stream of headers and payloads, so a Burst job can write them without managed memory. <strong>Cost:</strong> O(commands × stores) in the worst case, because destroying visits every store.</p>
+<!-- diagram:playback -->
+<h2 id="timestep">Fixed timestep</h2>
+<pre class="pseudo"><code>accumulator += max(dt, 0)
+due = floor((accumulator + 1e-9) / step)
+accumulator -= due * step
+if due > maxSteps:  dropped += (due - maxSteps) * step;  due = maxSteps
+alpha = accumulator / step</code></pre>
+<p><strong>Proof:</strong> <code>FixedTimestep_*</code> tests. The tolerance keeps exact frames from producing 0 then 2 steps.</p>
+<!-- diagram:timestep -->
+<!-- demo:timestep -->
+<h2 id="input-latch">Input latch</h2>
+<pre class="pseudo"><code>sample(raw):  pressed  = (raw.held | raw.pressed) &amp; ~held
+              released = (held | raw.released) &amp; ~raw.held
+              held = raw.held;  pending |= pressed, released
+consume():    step = (held, pending);  pending = 0</code></pre>
+<p><strong>Cost:</strong> O(1), a few bit operations. <strong>Proof:</strong> <code>InputLatch_RandomFrames_MatchTheEdgeOracle</code>.</p>
+<!-- diagram:latch -->
+<!-- demo:input-latch -->
+<h2 id="interpolation">Interpolation</h2>
+<p><code>drawn = previous + (current − previous) × alpha</code>. At alpha 1 the snapshots are not read at all. <strong>Cost:</strong> one extra lookup per sprite; 50k sprites went from 0.84 ms to 0.98 ms. <strong>Proof:</strong> <code>Prepare_Interpolated_MatchesAPlainPrepareOfTheLerpedPositions</code>.</p>
+<!-- diagram:interpolation -->
+<h2 id="culling">Culling and sort keys</h2>
+<pre class="pseudo"><code>bounds = box(rotate(scale((corner - pivot) * size)) + position)
+visible if bounds.min &lt; view.max and view.min &lt; bounds.max
+depth = orderPreservingBits(-y)   if YSort else 0
+key   = (layer + 32768) &lt;&lt; 32 | depth</code></pre>
+<p>Flipping the bits of an IEEE float turns its numeric order into unsigned integer order. <strong>Cost:</strong> O(sprites); a linear scan, no spatial grid.</p>
+<!-- diagram:prepare -->
+<!-- demo:culling -->
+<h2 id="radix">Radix sort</h2>
+<pre class="pseudo"><code>histograms of all six bytes in one scan
+for byte from lowest to highest:
+    if every key has the same byte: continue
+    counts -> starting offsets
+    for item in source order:  target[offset[byte(item)]++] = item
+    swap source and target</code></pre>
+<p><strong>Cost:</strong> O(n), stable. <strong>Proof:</strong> <code>RadixSort_MatchesStableOracle</code> against LINQ's stable ordering.</p>
+<!-- diagram:radix -->
+<!-- demo:radix -->
+<h2 id="pixel-perfect">Pixel-perfect snapping</h2>
+<pre class="pseudo"><code>zoom   = max(1, floor(screenHeight / (2 * halfHeight * ppu) + 1e-4))
+scale  = zoom * ppu                         // screen pixels per world unit
+half   = screenHeight / (2 * scale)
+corner = round(center * scale - screen / 2)
+center = (corner + screen / 2) / scale</code></pre>
+<p>Rounding the corner rather than the center handles odd screen sizes. <strong>Proof:</strong> <code>PixelPerfect_Snap_PutsScreenEdgesOnThePixelGrid</code>.</p>
+<!-- diagram:pixel-perfect -->
+<!-- demo:pixel-perfect -->
+<h2 id="touch">Primary finger</h2>
+<p>One tracked finger id plus a 64-bit set of the other fingers distinguishes a quick tap from a second finger lifting. <strong>Cost:</strong> O(touches).</p>
+<!-- diagram:touch -->
+<h2 id="random">PCG32</h2>
+<pre class="pseudo"><code>state = old * 6364136223846793005 + increment
+x   = ((old >> 18) ^ old) >> 27
+rot = old >> 59
+return rotateRight(x, rot)</code></pre>
+<p><code>NextInt</code> rejects the lowest values that would favour part of the range. <strong>Proof:</strong> the reference implementation's output vector.</p>
+<h2 id="hash">State hash</h2>
+<!-- diagram:hash -->
+<h2 id="perf-gate">Performance gate</h2>
+<!-- diagram:perf-gate -->

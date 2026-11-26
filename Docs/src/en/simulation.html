@@ -1,0 +1,41 @@
+<h1>Time, randomness and determinism</h1>
+<p class="lead">The same seed and the same input sequence must give the same world.</p>
+<h2 id="timestep">Fixed timestep</h2>
+<p><code>FixedTimestep</code> accumulates frame time and says how many steps to simulate. At most 5 steps run per frame; the rest is added to <code>DroppedTime</code> and thrown away (spiral of death protection).</p>
+<!-- diagram:timestep -->
+<!-- demo:timestep -->
+<ul>
+<li>Negative, NaN and infinite durations count as zero.</li>
+<li>Frames of exactly one step always produce exactly one step despite rounding noise.</li>
+<li>The struct is a mutable value type: keep it in one field and never mark it <code>readonly</code>.</li>
+</ul>
+<h2 id="interpolation">Interpolation</h2>
+<p>Rendering runs at the display rate, simulation at 60 Hz. <code>Alpha</code>, in [0, 1), says how far the frame is between the last two states. Entities that have a <code>PreviousPosition2D</code> are drawn between it and their current position.</p>
+<!-- diagram:interpolation -->
+<ol>
+<li>Run <code>SnapshotPositionsJob</code> <strong>first</strong> in every fixed step.</li>
+<li>Call the <code>Prepare</code> overload that takes the snapshot store and <code>frame.Alpha</code>. Culling and Y sorting use the drawn position.</li>
+<li>Interpolate the camera the same way, or it will jitter against what it follows.</li>
+<li>When teleporting, set both the position and the snapshot.</li>
+</ol>
+<p>The price is one step of visual latency (16.7 ms at 60 Hz). Rotation and scale are not interpolated.</p>
+<h2 id="time-scale">Pause and time scale</h2>
+<p><code>RenderFrame.TimeScale</code> (or <code>HostLoop.TimeScale</code>) multiplies the time fed to the timestep: 0 pauses, 0.5 is slow motion. The step length never changes, only how often steps happen, so slow motion stays deterministic. While paused:</p>
+<ul>
+<li><code>Render</code> still runs every frame and sees the frame's input, so menus work;</li>
+<li><code>Alpha</code> is frozen, so nothing moves;</li>
+<li>button edges are discarded, so a press made in a menu does not fire after resuming.</li>
+</ul>
+<p>Negative and non-finite scales throw. Scales above 5 at 60 frames per second hit the step cap.</p>
+<h2 id="random">FlintRandom</h2>
+<p>PCG32 (XSH RR), tested against the output vector of the reference C implementation. <code>NextInt</code> has no modulo bias. The state lives inside the struct: copying it forks the sequence.</p>
+<h2 id="replay">Replay</h2>
+<p><code>InputState</code> is plain data and the only outside input of <code>FixedStep</code>. Recording it per step is enough to reproduce a run:</p>
+<!-- snippet:replay -->
+<p>The test <code>HostLoop_RecordedStepInput_ReplaysTheSimulationExactly</code> checks this with random frame times.</p>
+<h2 id="hash">World hash</h2>
+<p><code>World.ComputeHash()</code> summarizes the entity registry and every store with xxHash3. Unused capacity is not hashed. Dense order is: two worlds that reach the same content through different operation orders may hash differently.</p>
+<!-- diagram:hash -->
+<h2 id="golden">Golden hash</h2>
+<p><code>Tests/Golden/determinism.txt</code> stores the hash of a seeded 1000-frame simulation. It is only updated when behaviour changes on purpose.</p>
+<div class="note"><strong>Limit:</strong> the golden scenario uses integer components only. Bit-identical float results across CPUs, Mono and Burst are <em>not guaranteed</em> and have not been tested.</div>

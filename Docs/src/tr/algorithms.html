@@ -1,0 +1,81 @@
+<h1>Algoritma atlası</h1>
+<p class="lead">Tüm temel algoritmalar tek sayfada: fikir, akış, maliyet ve onu kanıtlayan test.</p>
+<h2 id="sparse-set">Sparse set</h2>
+<p>Yoğun diziler önbellek dostu gezinme, sparse dizi O(1) arama verir. Silme, son elemanı boşluğa taşır.</p>
+<pre class="pseudo"><code>indexOf(e):   d = sparse[e.index] - 1
+              d >= 0 ve entities[d] == e ise d, değilse -1
+remove(e):    d = indexOf(e);  d &lt; 0 ise false
+              last = count - 1
+              d != last ise: entities[d] = entities[last];  data[d] = data[last]
+                             sparse[entities[d].index] = d + 1
+              sparse[e.index] = 0;  count = last</code></pre>
+<p><strong>Maliyet:</strong> işlem başına O(1). <strong>Kanıt:</strong> <code>Component_RandomOperations_MatchDictionaryOracle</code>.</p>
+<!-- diagram:sparse-remove -->
+<!-- demo:sparse-set -->
+<h2 id="handles">Nesil sayaçlı handle'lar</h2>
+<p>Neslin tek/çift oluşu slotun canlı olup olmadığını söyler. <strong>Maliyet:</strong> O(1). <strong>Kanıt:</strong> <code>Entity_RandomCreateDestroy_KeepsInvariants</code>.</p>
+<!-- diagram:entity-create -->
+<!-- diagram:entity-destroy -->
+<h2 id="playback">Ertelenmiş komutlar</h2>
+<p>Komutlar başlık ve veriden oluşan bir bayt akışıdır; Burst job yönetilen bellek olmadan yazabilir. <strong>Maliyet:</strong> en kötü durumda O(komut × depo), çünkü silme her depoya uğrar.</p>
+<!-- diagram:playback -->
+<h2 id="timestep">Sabit timestep</h2>
+<pre class="pseudo"><code>accumulator += max(dt, 0)
+due = floor((accumulator + 1e-9) / step)
+accumulator -= due * step
+due > maxSteps ise: dropped += (due - maxSteps) * step;  due = maxSteps
+alpha = accumulator / step</code></pre>
+<p><strong>Kanıt:</strong> <code>FixedTimestep_*</code> testleri. Tolerans, tam süreli karelerin 0 ve sonra 2 adım üretmesini engeller.</p>
+<!-- diagram:timestep -->
+<!-- demo:timestep -->
+<h2 id="input-latch">Input latch</h2>
+<pre class="pseudo"><code>sample(raw):  pressed  = (raw.held | raw.pressed) &amp; ~held
+              released = (held | raw.released) &amp; ~raw.held
+              held = raw.held;  pending |= pressed, released
+consume():    step = (held, pending);  pending = 0</code></pre>
+<p><strong>Maliyet:</strong> O(1), birkaç bit işlemi. <strong>Kanıt:</strong> <code>InputLatch_RandomFrames_MatchTheEdgeOracle</code>.</p>
+<!-- diagram:latch -->
+<!-- demo:input-latch -->
+<h2 id="interpolation">İnterpolasyon</h2>
+<p><code>çizilen = önceki + (güncel − önceki) × alpha</code>. Alpha 1 iken snapshot'lar hiç okunmaz. <strong>Maliyet:</strong> sprite başına bir ek arama; 50k sprite 0,84 ms'den 0,98 ms'ye çıktı. <strong>Kanıt:</strong> <code>Prepare_Interpolated_MatchesAPlainPrepareOfTheLerpedPositions</code>.</p>
+<!-- diagram:interpolation -->
+<h2 id="culling">Culling ve sıralama anahtarı</h2>
+<pre class="pseudo"><code>bounds = kutu(döndür(ölçekle((köşe - pivot) * boyut)) + konum)
+bounds.min &lt; view.max ve view.min &lt; bounds.max ise görünür
+depth = sırayıKoruyanBitler(-y)   YSort ise, değilse 0
+key   = (katman + 32768) &lt;&lt; 32 | depth</code></pre>
+<p>IEEE float'ın bitlerini çevirmek sayısal sırayı işaretsiz tam sayı sırasına dönüştürür. <strong>Maliyet:</strong> O(sprite); düz tarama, uzamsal grid yok.</p>
+<!-- diagram:prepare -->
+<!-- demo:culling -->
+<h2 id="radix">Radix sort</h2>
+<pre class="pseudo"><code>altı baytın histogramı tek taramada
+düşükten yükseğe her bayt için:
+    tüm anahtarlarda aynıysa: geç
+    sayılar -> başlangıç konumları
+    kaynak sırasıyla: target[offset[bayt(item)]++] = item
+    kaynak ile hedefi değiştir</code></pre>
+<p><strong>Maliyet:</strong> O(n), kararlı. <strong>Kanıt:</strong> <code>RadixSort_MatchesStableOracle</code>, LINQ'in kararlı sıralamasına karşı.</p>
+<!-- diagram:radix -->
+<!-- demo:radix -->
+<h2 id="pixel-perfect">Pixel-perfect yuvarlama</h2>
+<pre class="pseudo"><code>zoom   = max(1, floor(ekranYüksekliği / (2 * halfHeight * ppu) + 1e-4))
+scale  = zoom * ppu                         // dünya birimi başına ekran pikseli
+half   = ekranYüksekliği / (2 * scale)
+corner = round(center * scale - ekran / 2)
+center = (corner + ekran / 2) / scale</code></pre>
+<p>Merkezi değil köşeyi yuvarlamak tek sayılı ekran boyutlarını da çözer. <strong>Kanıt:</strong> <code>PixelPerfect_Snap_PutsScreenEdgesOnThePixelGrid</code>.</p>
+<!-- diagram:pixel-perfect -->
+<!-- demo:pixel-perfect -->
+<h2 id="touch">Birincil parmak</h2>
+<p>İzlenen tek parmak id'si ve diğer parmakların 64 bitlik kümesi, hızlı bir dokunuşu ikinci parmağın kalkmasından ayırır. <strong>Maliyet:</strong> O(dokunuş).</p>
+<!-- diagram:touch -->
+<h2 id="random">PCG32</h2>
+<pre class="pseudo"><code>state = old * 6364136223846793005 + increment
+x   = ((old >> 18) ^ old) >> 27
+rot = old >> 59
+sağaDöndür(x, rot) döner</code></pre>
+<p><code>NextInt</code>, aralığın bir kısmını kayıracak en düşük değerleri reddeder. <strong>Kanıt:</strong> referans implementasyonun çıktı vektörü.</p>
+<h2 id="hash">Durum hash'i</h2>
+<!-- diagram:hash -->
+<h2 id="perf-gate">Performans kapısı</h2>
+<!-- diagram:perf-gate -->

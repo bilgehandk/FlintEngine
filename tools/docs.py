@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the documentation site (standard library only).
+"""Builds the bilingual documentation site (standard library only).
 
-  tools/docs.py build   write Docs/site
-  tools/docs.py check   build, then fail on broken links, unknown snippets or undocumented public API
+  tools/docs.py build   write Docs/site (English at the root, Turkish under tr/)
+  tools/docs.py check   build, then fail on broken links, unknown snippets, diagrams or demos,
+                        languages that drifted apart, or undocumented public API
 """
 import html
 import json
@@ -12,19 +13,64 @@ import shutil
 import sys
 from html.parser import HTMLParser
 
+import diagrams
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "Docs" / "src"
 OUT = ROOT / "Docs" / "site"
 REPO = "https://github.com/bilgehandk/FlintEngine"
+SITE = "https://bilgehandk.github.io/FlintEngine/"
 PACKAGES = ["com.studio.flint.core", "com.studio.flint.host", "com.studio.flint.tools"]
 
+# The first language lives at the root of the site; the others in a folder of their own.
+LANGUAGES = ["en", "tr"]
+
 NAV = [
-    ("Başlangıç", [("index", "Genel bakış"), ("getting-started", "Kurulum ve ilk adımlar")]),
-    ("Motor", [("architecture", "Mimari"), ("ecs", "ECS: entity ve component"),
-               ("simulation", "Zaman, rastgelelik, determinizm"), ("rendering", "Render hazırlığı"), ("new-system", "Yeni sistem ekleme")]),
-    ("Kalite", [("testing", "Test kuralları"), ("performance", "Performans"), ("build-ci", "Build ve CI")]),
-    ("Proje", [("decisions", "Tasarım kararları"), ("roadmap", "Yol haritası"), ("api", "API referansı")]),
+    ("start", ["index", "getting-started"]),
+    ("engine", ["architecture", "ecs", "simulation", "input", "camera", "rendering", "new-system"]),
+    ("algorithms", ["algorithms"]),
+    ("quality", ["testing", "performance", "build-ci"]),
+    ("project", ["decisions", "roadmap", "api"]),
 ]
+
+TEXT = {
+    "en": {
+        "name": "English", "start": "Start", "engine": "Engine", "algorithms": "Algorithms", "quality": "Quality",
+        "project": "Project", "index": "Overview", "getting-started": "Setup and first steps",
+        "architecture": "Architecture", "ecs": "ECS: entities and components", "simulation": "Time and determinism",
+        "input": "Input", "camera": "Camera", "rendering": "Rendering", "new-system": "Adding a system",
+        "algorithms-page": "Algorithm atlas", "testing": "Testing rules", "performance": "Performance",
+        "build-ci": "Build and CI", "decisions": "Design decisions", "roadmap": "Roadmap", "api": "API reference",
+        "skip": "Skip to content", "menu": "Menu", "search": "Search  ( / )", "search-label": "Search the documentation",
+        "theme": "Toggle theme", "language": "Language", "pages": "Pages", "on-page": "On this page",
+        "prev": "Previous", "next": "Next",
+        "description": "Flint: a data-oriented 2D mini game engine on Unity 6.",
+        "noscript": "This interactive demonstration needs JavaScript.",
+        "api-lead": "This page is generated from the XML comments in the source code.",
+        "member": "Member", "summary": "Description", "inherited": "Inherited from the base declaration.",
+    },
+    "tr": {
+        "name": "Türkçe", "start": "Başlangıç", "engine": "Motor", "algorithms": "Algoritmalar", "quality": "Kalite",
+        "project": "Proje", "index": "Genel bakış", "getting-started": "Kurulum ve ilk adımlar",
+        "architecture": "Mimari", "ecs": "ECS: entity ve component", "simulation": "Zaman ve determinizm",
+        "input": "Input", "camera": "Kamera", "rendering": "Render", "new-system": "Yeni sistem ekleme",
+        "algorithms-page": "Algoritma atlası", "testing": "Test kuralları", "performance": "Performans",
+        "build-ci": "Build ve CI", "decisions": "Tasarım kararları", "roadmap": "Yol haritası", "api": "API referansı",
+        "skip": "İçeriğe geç", "menu": "Menü", "search": "Ara  ( / )", "search-label": "Dokümanlarda ara",
+        "theme": "Temayı değiştir", "language": "Dil", "pages": "Sayfalar", "on-page": "Bu sayfada",
+        "prev": "Önceki", "next": "Sonraki",
+        "description": "Flint: Unity 6 üzerinde veri odaklı 2D mini motor.",
+        "noscript": "Bu etkileşimli gösterim JavaScript ister.",
+        "api-lead": "Bu sayfa kaynak koddaki XML yorumlarından otomatik üretilir. Açıklamalar kodla aynı dilde (İngilizce) tutulur.",
+        "member": "Üye", "summary": "Açıklama", "inherited": "Üst tanımdan devralınır.",
+    },
+}
+
+
+def label(lang, slug):
+    # "algorithms" names both a navigation group and its page.
+    return TEXT[lang]["algorithms-page" if slug == "algorithms" else slug]
+
 
 errors = []
 
@@ -42,7 +88,7 @@ def snippets():
 def doc_text(lines):
     xml = " ".join(l.strip()[3:].strip() for l in lines)
     if "<inheritdoc" in xml:
-        return "<em>Üst tanımdan devralınır.</em>"
+        return "\x00inherited"
     match = re.search(r"<summary>(.*?)</summary>", xml, re.S)
     text = match.group(1) if match else ""
     text = re.sub(r'<(?:see|paramref|typeparamref)\s+(?:cref|name)="([^"]+)"\s*/>', lambda m: "\x01" + m.group(1) + "\x02", text)
@@ -100,9 +146,10 @@ def api_of(path):
             stack.pop()
 
 
-def api_page():
-    parts = ["<h1>API referansı</h1>",
-             '<p class="lead">Bu sayfa kaynak koddaki XML yorumlarından otomatik üretilir. Açıklamalar kodla aynı dilde (İngilizce) tutulur.</p>']
+def api_page(lang):
+    text = TEXT[lang]
+    inherited = f"<em>{text['inherited']}</em>"
+    parts = [f"<h1>{text['api']}</h1>", f'<p class="lead">{text["api-lead"]}</p>']
     for package in PACKAGES:
         types = {}
         for folder in ("Runtime", "Editor"):
@@ -118,10 +165,12 @@ def api_page():
             entry = types[name]
             signature, summary = entry["head"] or (name, "")
             anchor = re.sub(r"\W+", "-", name).strip("-")
+            summary = summary.replace("\x00inherited", inherited)
             parts.append(f'<h3 id="{anchor}"><code>{html.escape(name)}</code></h3><p><code>{html.escape(signature)}</code></p><p>{summary}</p>')
             if entry["members"]:
                 rows = "".join(f"<tr><td><code>{html.escape(s)}</code></td><td>{d}</td></tr>" for s, d in entry["members"])
-                parts.append(f'<div class="table"><table><thead><tr><th>Üye</th><th>Açıklama</th></tr></thead><tbody>{rows}</tbody></table></div>')
+                rows = rows.replace("\x00inherited", inherited)
+                parts.append(f'<div class="table"><table><thead><tr><th>{text["member"]}</th><th>{text["summary"]}</th></tr></thead><tbody>{rows}</tbody></table></div>')
     return "\n".join(parts)
 
 
@@ -153,54 +202,128 @@ class Page(HTMLParser):
             self._heading[2] += data
 
 
-def layout(slug, title, body, headings):
+def layout(lang, slug, body, headings):
+    text = TEXT[lang]
+    title = label(lang, slug)
+    root = "" if lang == LANGUAGES[0] else "../"
+
+    def address(other):
+        folder = "" if other == LANGUAGES[0] else other + "/"
+        return f"{root}{folder}{slug}.html"
+
     nav = []
     for group, pages in NAV:
-        nav.append(f"<p>{group}</p><ul>")
-        for page, label in pages:
+        nav.append(f"<p>{text[group]}</p><ul>")
+        for page in pages:
             current = ' aria-current="page"' if page == slug else ""
-            nav.append(f'<li><a href="{page}.html"{current}>{label}</a></li>')
+            nav.append(f'<li><a href="{page}.html"{current}>{label(lang, page)}</a></li>')
         nav.append("</ul>")
     order = [p for _, pages in NAV for p in pages]
-    at = [p for p, _ in order].index(slug)
+    at = order.index(slug)
     pager = ""
     if at > 0:
-        pager += f'<a class="prev" href="{order[at - 1][0]}.html"><small>Önceki</small>{order[at - 1][1]}</a>'
+        pager += f'<a class="prev" href="{order[at - 1]}.html"><small>{text["prev"]}</small>{label(lang, order[at - 1])}</a>'
     if at + 1 < len(order):
-        pager += f'<a class="next" href="{order[at + 1][0]}.html"><small>Sonraki</small>{order[at + 1][1]}</a>'
-    toc = "".join(f'<li class="{tag}"><a href="#{anchor}">{html.escape(text)}</a></li>' for anchor, tag, text in headings)
+        pager += f'<a class="next" href="{order[at + 1]}.html"><small>{text["next"]}</small>{label(lang, order[at + 1])}</a>'
+    toc = "".join(f'<li class="{tag}"><a href="#{anchor}">{html.escape(t)}</a></li>' for anchor, tag, t in headings)
+    alternates = "".join(f'<link rel="alternate" hreflang="{other}" href="{address(other)}">\n' for other in LANGUAGES)
+    choices = "".join(
+        f'<li><a href="{address(other)}" hreflang="{other}" lang="{other}"'
+        f'{" aria-current=" + chr(34) + "true" + chr(34) if other == lang else ""}>{TEXT[other]["name"]}</a></li>'
+        for other in LANGUAGES)
     return f"""<!doctype html>
-<html lang="tr">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Flint</title>
-<meta name="description" content="Flint: Unity 6 üzerinde veri odaklı 2D mini motor.">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css">
+<meta name="description" content="{text["description"]}">
+<meta property="og:title" content="{title} · Flint">
+<meta property="og:description" content="{text["description"]}">
+<meta property="og:image" content="{SITE}assets/logo.png">
+{alternates}<link rel="icon" href="{root}assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="{root}assets/apple-touch-icon.png">
+<link rel="stylesheet" href="{root}assets/style.css">
 <script>try{{var t=localStorage.getItem("flint-theme");if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 </head>
 <body>
-<a class="skip" href="#content">İçeriğe geç</a>
+<a class="skip" href="#content">{text["skip"]}</a>
 <header>
-  <button id="menu" aria-label="Menü" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><img src="assets/favicon.svg" alt="" width="22" height="22">Flint</a>
-  <div class="search"><input id="search" type="search" placeholder="Ara  ( / )" aria-label="Dokümanlarda ara" autocomplete="off"><div id="results" hidden></div></div>
-  <button id="theme" aria-label="Temayı değiştir">◐</button>
-  <a href="{REPO}">GitHub</a>
+  <button id="menu" aria-label="{text["menu"]}" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="{root}assets/logo.png" alt="" width="30" height="30">Flint</a>
+  <div class="search"><input id="search" type="search" placeholder="{text["search"]}" aria-label="{text["search-label"]}" autocomplete="off"><div id="results" hidden></div></div>
+  <button id="theme" aria-label="{text["theme"]}">◐</button>
+  <a class="repo" href="{REPO}">GitHub</a>
+  <details class="lang"><summary aria-label="{text["language"]}"><span aria-hidden="true">🌐</span> {lang.upper()}</summary><ul>{choices}</ul></details>
 </header>
 <div class="shell">
-  <nav id="sidebar" aria-label="Sayfalar">{''.join(nav)}</nav>
+  <nav id="sidebar" aria-label="{text["pages"]}">{''.join(nav)}</nav>
   <main id="content"><article>
 {body}
   </article><div class="pager">{pager}</div></main>
-  <aside aria-label="Bu sayfada"><p>Bu sayfada</p><ul>{toc}</ul></aside>
+  <aside aria-label="{text["on-page"]}"><p>{text["on-page"]}</p><ul>{toc}</ul></aside>
 </div>
 <script src="search-index.js"></script>
-<script src="assets/app.js"></script>
+<script src="{root}assets/app.js"></script>
+<script src="{root}assets/demo-core.js"></script>
+<script src="{root}assets/demos.js"></script>
 </body>
 </html>
 """
+
+
+MARKER = re.compile(r"<!-- (snippet|diagram|demo):([\w-]+) -->")
+
+
+def build_language(lang, code, demos):
+    out = OUT if lang == LANGUAGES[0] else OUT / lang
+    out.mkdir(parents=True, exist_ok=True)
+    root = "" if lang == LANGUAGES[0] else "../"
+    pages, markers, index = {}, {}, []
+    for _, entries in NAV:
+        for slug in entries:
+            source = SRC / lang / f"{slug}.html"
+            if slug != "api" and not source.exists():
+                errors.append(f"{lang}/{slug}: page is missing")
+                continue
+            body = api_page(lang) if slug == "api" else source.read_text()
+            markers[slug] = MARKER.findall(body)
+
+            def insert(match):
+                kind, name = match.groups()
+                if kind == "snippet" and name in code:
+                    return f'<pre><code class="cs">{html.escape(code[name], quote=False)}</code></pre>'
+                if kind == "diagram" and name in diagrams.DIAGRAMS:
+                    return diagrams.render(name, lang)
+                if kind == "demo" and name in demos:
+                    return f'<div class="demo" data-demo="{name}"><noscript><p>{TEXT[lang]["noscript"]}</p></noscript></div>'
+                errors.append(f"{lang}/{slug}: unknown {kind} {name}")
+                return ""
+
+            body = MARKER.sub(insert, body).replace("{assets}", root + "assets/")
+            parsed = Page()
+            parsed.feed(body)
+            pages[slug] = parsed
+            (out / f"{slug}.html").write_text(layout(lang, slug, body, parsed.headings))
+            index.append({"url": f"{slug}.html", "title": label(lang, slug),
+                          "headings": [[a, t] for a, _, t in parsed.headings],
+                          "text": re.sub(r"\s+", " ", " ".join(parsed.text))})
+    (out / "search-index.js").write_text("window.FLINT_INDEX=" + json.dumps(index, ensure_ascii=False) + ";\n")
+
+    for slug, parsed in pages.items():
+        for link in parsed.links:
+            if re.match(r"(https?:|mailto:)", link):
+                continue
+            target, _, anchor = link.partition("#")
+            name = target[:-5] if target.endswith(".html") and "/" not in target else (slug if not target else None)
+            if name is None:
+                if not (out / target).exists():
+                    errors.append(f"{lang}/{slug}: missing file {target}")
+            elif name not in pages:
+                errors.append(f"{lang}/{slug}: broken link {link}")
+            elif anchor and anchor not in pages[name].ids:
+                errors.append(f"{lang}/{slug}: missing anchor {link}")
+    return pages, markers
 
 
 def build():
@@ -208,42 +331,28 @@ def build():
         shutil.rmtree(OUT)
     shutil.copytree(SRC / "assets", OUT / "assets")
     code = snippets()
-    pages, index = {}, []
-    for _, entries in NAV:
-        for slug, title in entries:
-            body = api_page() if slug == "api" else (SRC / f"{slug}.html").read_text()
-
-            def insert(match):
-                name = match.group(1)
-                if name not in code:
-                    errors.append(f"{slug}: unknown snippet {name}")
-                    return ""
-                return f'<pre><code class="cs">{html.escape(code[name], quote=False)}</code></pre>'
-
-            body = re.sub(r"<!-- snippet:([\w-]+) -->", insert, body)
-            parsed = Page()
-            parsed.feed(body)
-            pages[slug] = parsed
-            (OUT / f"{slug}.html").write_text(layout(slug, title, body, parsed.headings))
-            index.append({"url": f"{slug}.html", "title": title,
-                          "headings": [[a, t] for a, _, t in parsed.headings],
-                          "text": re.sub(r"\s+", " ", " ".join(parsed.text))})
-    (OUT / "search-index.js").write_text("window.FLINT_INDEX=" + json.dumps(index, ensure_ascii=False) + ";\n")
+    demos = set(re.findall(r'register\("([\w-]+)"', (SRC / "assets" / "demos.js").read_text()))
+    errors.extend(diagrams.problems())
+    built = {lang: build_language(lang, code, demos) for lang in LANGUAGES}
     (OUT / ".nojekyll").write_text("")
 
-    for slug, parsed in pages.items():
-        for link in parsed.links:
-            if re.match(r"(https?:|mailto:)", link):
+    # Translations must keep the same structure, so that anchors survive a language switch.
+    base_pages, base_markers = built[LANGUAGES[0]]
+    for lang in LANGUAGES[1:]:
+        pages, markers = built[lang]
+        for slug in base_pages:
+            if slug == "api" or slug not in pages:
                 continue
-            target, _, anchor = link.partition("#")
-            name = target[:-5] if target.endswith(".html") else (slug if not target else None)
-            if name is None:
-                if not (OUT / target).exists():
-                    errors.append(f"{slug}: missing file {target}")
-            elif name not in pages:
-                errors.append(f"{slug}: broken link {link}")
-            elif anchor and anchor not in pages[name].ids:
-                errors.append(f"{slug}: missing anchor {link}")
+            ours = [(a, tag) for a, tag, _ in base_pages[slug].headings]
+            theirs = [(a, tag) for a, tag, _ in pages[slug].headings]
+            if ours != theirs:
+                errors.append(f"{lang}/{slug}: headings differ from {LANGUAGES[0]}: {theirs} != {ours}")
+            if base_markers[slug] != markers[slug]:
+                errors.append(f"{lang}/{slug}: snippets, diagrams or demos differ from {LANGUAGES[0]}")
+    for lang in LANGUAGES:
+        extra = {p.stem for p in (SRC / lang).glob("*.html")} - {p for _, pages in NAV for p in pages}
+        for slug in sorted(extra):
+            errors.append(f"{lang}/{slug}: page is not in the navigation")
 
 
 if __name__ == "__main__":

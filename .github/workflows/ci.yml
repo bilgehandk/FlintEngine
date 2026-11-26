@@ -22,6 +22,7 @@ jobs:
           python-version: "3.12"
       - run: python3 tools/check_rules.py
       - run: python3 tools/docs.py check
+      - run: node tools/test_demos.js
 
   license:
     runs-on: ubuntu-latest

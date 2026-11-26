@@ -1,0 +1,33 @@
+<h1>Mimari</h1>
+<p class="lead">Üç paket, tek yönlü bağımlılık ve açık bir frame akışı.</p>
+<h2 id="layers">Katmanlar</h2>
+<!-- diagram:layers -->
+<div class="table"><table><thead><tr><th>Paket</th><th>Sorumluluk</th></tr></thead><tbody>
+<tr><td><code>com.studio.flint.core</code></td><td>Entity, component depoları, command buffer, sabit timestep, RNG, durum hash'i, input durumu, kamera matematiği, interpolasyon, sprite hazırlığı.</td></tr>
+<tr><td><code>com.studio.flint.host</code></td><td><code>FlintHost</code> (tek MonoBehaviour) ve Unity'siz test edilebilen <code>HostLoop</code>; input kaynağı, kamera sürücüsü ve mesh çizimi. Ses buraya gelecek.</td></tr>
+<tr><td><code>com.studio.flint.tools</code></td><td>Editör araçları: build script ve profilleri, sahne üretimi, uygulama ikonları.</td></tr>
+</tbody></table></div>
+<h2 id="core-boundary">Core sınırı nasıl korunuyor?</h2>
+<p>İlk tasarım Core asmdef'inde <code>noEngineReferences: true</code> istiyordu. Bu derlenmiyor: <code>NativeArray</code>, <code>Allocator</code> ve job arayüzleri <code>UnityEngine.CoreModule</code> içindedir ve <code>Unity.Collections</code> da ona bağlıdır. Bunun yerine sınır iki testle zorlanır:</p>
+<ul>
+<li><code>Core_Sources_DoNotUseEngineNamespacesOrLinq</code>: Core kaynaklarında <code>UnityEngine</code>, <code>UnityEditor</code> ve <code>System.Linq</code> geçemez.</li>
+<li><code>Core_Assembly_UsesOnlyAllowedEngineTypes</code>: derlenen assembly yalnızca izinli referanslara sahip olabilir.</li>
+</ul>
+<h2 id="frame">Frame akışı</h2>
+<!-- diagram:frame -->
+<p>Uygulama yapısal değişiklikleri bir command buffer'a kaydeder ve kendisi oynatır; normalde <code>FixedStep</code>'in sonunda. Render dünyayı hiç değiştirmez; bu yüzden duraklatılmış oyunun durum hash'i aynı kalır.</p>
+<h2 id="data-flow">Kim neyin sahibi</h2>
+<div class="table"><table><thead><tr><th>Nesne</th><th>Sahibi</th><th>Ömrü</th></tr></thead><tbody>
+<tr><td><code>World</code>, <code>SpriteRenderQueue</code></td><td><code>HostLoop</code></td><td>Döngüyle birlikte dispose edilir</td></tr>
+<tr><td><code>SpriteMeshRenderer</code></td><td><code>FlintHost</code></td><td>Host yok edilince dispose edilir</td></tr>
+<tr><td><code>Run</code>'a verilen uygulama</td><td>Çağıran</td><td>Çağıran dispose eder</td></tr>
+<tr><td><code>FlintAppAsset</code>'in yarattığı uygulama</td><td><code>FlintHost</code></td><td>Döngüden sonra dispose edilir</td></tr>
+<tr><td><code>SpriteTable</code>, <code>CommandBuffer</code></td><td>Uygulama</td><td>Uygulamanın <code>Dispose</code>'unda</td></tr>
+</tbody></table></div>
+<h2 id="rules">Hot path kuralları</h2>
+<ul>
+<li>Frame başına 0 B GC. LINQ, <code>List</code>/<code>Dictionary</code> üzerinde <code>foreach</code>, string birleştirme, boxing, closure yok.</li>
+<li><code>GetComponent</code>, <code>FindObjectOfType</code>, <code>Camera.main</code> yok.</li>
+<li>Component'ler yalnızca <code>unmanaged</code> struct; Core asla <code>Texture</code> veya <code>AudioClip</code> tutmaz, handle tutar.</li>
+<li>Her sistem ve render adımı bir <code>ProfilerMarker</code> taşır.</li>
+</ul>

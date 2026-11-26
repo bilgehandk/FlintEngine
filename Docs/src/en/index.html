@@ -1,0 +1,26 @@
+<img class="hero" src="{assets}logo.png" alt="Flint logo" width="160" height="160">
+<h1>Flint</h1>
+<p class="lead">A data-oriented, 2D-only mini game engine on Unity 6. Unity is just the platform layer; game logic, render preparation, input and camera math live in Flint.</p>
+<div class="note"><strong>Status:</strong> early development. ECS storage (M1), sprite rendering (M2) and input, camera and time (M3) work and are tested on one machine (Apple M2 Pro). There is no collision, animation, audio or asset pipeline yet, and nothing has been measured on a phone. See the <a href="roadmap.html">roadmap</a>.</div>
+<div class="cards">
+<a href="getting-started.html"><strong>Setup</strong>Open the project, run the tests, start the playground.</a>
+<a href="architecture.html"><strong>Architecture</strong>Layers, frame flow, dependency rules.</a>
+<a href="ecs.html"><strong>ECS</strong>Entities, sparse sets, Burst jobs, command buffers.</a>
+<a href="input.html"><strong>Input</strong>One poll per frame, no lost presses.</a>
+<a href="camera.html"><strong>Camera</strong>Pixel-perfect snapping and safe areas.</a>
+<a href="algorithms.html"><strong>Algorithm atlas</strong>Flowcharts and interactive demonstrations.</a>
+<a href="performance.html"><strong>Performance</strong>Budgets, measurements, regression gate.</a>
+<a href="decisions.html"><strong>Decisions</strong>Every design question, its answer and the reason.</a>
+</div>
+<h2 id="quick-look">Quick look</h2>
+<p>This code is copied out of the test suite, so it compiles and runs with every test pass.</p>
+<!-- snippet:quickstart -->
+<h2 id="goals">Goals, in priority order</h2>
+<ol>
+<li><strong>Performance:</strong> CPU time, 0 B of garbage per frame, memory, startup time, build size.</li>
+<li><strong>Correctness:</strong> behaviour proven by tests.</li>
+<li><strong>Simplicity</strong> and readability.</li>
+<li><strong>Features.</strong></li>
+</ol>
+<h2 id="out-of-scope">Out of scope</h2>
+<p>3D, Unity Physics and Physics2D, the Entities (DOTS) package, one GameObject per entity, Animator, SpriteRenderer (only as the M2 comparison baseline), ParticleSystem; in v1 also an editor UI, networking and a scripting language.</p>

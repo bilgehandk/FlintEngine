@@ -1,6 +1,6 @@
 <h1>Tasarım kararları</h1>
 <p class="lead">Tasarım ağacı tur tur sorgulandı; sorular bir oyun motoru uzmanı bakışıyla proje adına cevaplandı. "Ölçülecek" işaretli kararlar veriyle doğrulanmadan kesinleşmez.</p>
-<h2 id="tur-1">Tur 1: temel</h2>
+<h2 id="round-1">Tur 1: temel</h2>
 <div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
 <tr><td>1</td><td>Hangi Unity sürümü?</td><td>6000.3.7f1 LTS. Kurulu 6000.6 LTS olmadığı için seçilmedi; bedeli Web ve Windows modüllerinin ayrıca kurulması gerektiği.</td></tr>
 <tr><td>2</td><td>Core gerçekten engine referanssız olabilir mi?</td><td>Hayır, derlenmiyor (<code>NativeArray</code> CoreModule'da). Referans açık, sınır mimari testlerle zorlanır. Alternatif (yönetilen diziler + pinleme) Burst ergonomisini ve güvenliği bozardı.</td></tr>
@@ -9,7 +9,7 @@
 <tr><td>5</td><td>Hangi container?</td><td><code>UnsafeList</code>: Burst uyumlu, güvenlik denetimi maliyeti yok; güvenlik public API ve testlerle sağlanır.</td></tr>
 <tr><td>6</td><td>Global component kaydı olsun mu?</td><td>Hayır. Id dünyaya kayıt sırasıdır; statik durum yok, testler bağımsız.</td></tr>
 </tbody></table></div>
-<h2 id="tur-2">Tur 2: davranış</h2>
+<h2 id="round-2">Tur 2: davranış</h2>
 <div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
 <tr><td>7</td><td>Ertelenmiş yaratmada handle?</td><td>Negatif index'li yer tutucu; tampon ve kayıt turu damgalı. Handle'ı hemen ayırmak yapısal değişikliği sistem içine sızdırırdı.</td></tr>
 <tr><td>8</td><td>Geçersiz komut hata mı?</td><td>Hayır, sayılır ve atlanır: iki sistemin aynı entity'yi silmesi olağandır. Yanlış component id ise programlama hatasıdır, istisna.</td></tr>
@@ -19,22 +19,39 @@
 <tr><td>12</td><td>Perf kapısı hangi istatistik?</td><td>Medyan (gürültüye dayanıklı); p95/p99 raporlanır. Eşik %10.</td></tr>
 <tr><td>13</td><td>Dal kapsamı?</td><td>Araç desteklemiyor; açık eksik olarak kayıtlı, başka metrikle değiştirilmedi.</td></tr>
 </tbody></table></div>
-<h2 id="tur-3">Tur 3: proje</h2>
+<h2 id="round-3">Tur 3: proje</h2>
 <div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
 <tr><td>14</td><td>CI lisansı?</td><td>GitHub sırları + GameCI. Sır yoksa işler görünür uyarıyla atlanır. Herkese açık depoda self-hosted runner güvenlik riskidir.</td></tr>
 <tr><td>15</td><td>Lisans?</td><td>MIT: benimsenmesi kolay, kısa.</td></tr>
 <tr><td>16</td><td>Doküman teknolojisi?</td><td>Bağımsız Python üretici + elle yazılmış HTML. Ek bağımlılık yok; örnekler testlerden, API kaynak yorumlarından gelir; bozuk bağlantı CI'ı düşürür.</td></tr>
-<tr><td>17</td><td>Dil?</td><td>Doküman Türkçe, kod ve XML yorumları İngilizce.</td></tr>
+<tr><td>17</td><td>Dil?</td><td>M3'te değişti: doküman ve README iki dilli, varsayılan İngilizce (karar 33). Kod ve XML yorumları İngilizce.</td></tr>
 <tr><td>18</td><td>Host testleri nerede?</td><td>Unity'siz mantık (<code>HostLoop</code>) EditMode'da, gerçek frame davranışı PlayMode'da.</td></tr>
 </tbody></table></div>
-<h2 id="tur-4">Tur 4: sonraki milestone'lar için öneriler</h2>
+<h2 id="round-4">Tur 4: sonraki milestone'lar için öneriler</h2>
 <div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Öneri</th><th>Durum</th></tr></thead><tbody>
 <tr><td>19</td><td>Render yaklaşımı?</td><td>Dinamik quad mesh (A) varsayılan. B yalnızca 50k'da kareyi %30'dan fazla kısaltır ve A bütçeyi aşarsa varsayılan olurdu; ölçüm %20 ve A 1,0 ms / 4 ms. B WebGL'de yok, prototip kalır; mobilde M7'de yeniden ölçülür.</td><td>Karar verildi (M2)</td></tr>
 <tr><td>20</td><td>Render pipeline?</td><td>v1 Built-in. GPU süresi 100k'da 1,3 ms; pipeline darboğaz değil. URP kıyası ek paket ve shader ister, M7 platform ölçümlerine ertelendi.</td><td>Built-in (M2); URP kıyası açık (M7)</td></tr>
 <tr><td>21</td><td>İndeks formatı?</td><td><code>ushort</code>, parça başına en çok 16.383 quad.</td><td>M2</td></tr>
 <tr><td>22</td><td>Sıralama?</td><td>32 bit anahtar (katman, y), kararlı radix sort; <code>Array.Sort</code> oracle.</td><td>M2</td></tr>
 <tr><td>23</td><td>Culling?</td><td>Düz Burst taraması: 100k sprite hazırlığı 1,2 ms, uzamsal grid gerekmiyor.</td><td>Karar verildi (M2)</td></tr>
-<tr><td>24</td><td>Input?</td><td>Input System paketi, frame başına tek poll; alloc davranışı ölçülmeden kesinleşmez.</td><td>Ölçülecek (M3)</td></tr>
+<tr><td>24</td><td>Input?</td><td>Yerleşik Input Manager (<code>GetKey</code>, <code>GetTouch</code>): ek paket yok, poll sıfır ayırma ile test edildi. <code>Input.touches</code> ayırma yaptığı için kullanılmaz. Gamepad düğme numaraları platforma göre değiştiğinden Input System paketi ileride bir <code>IInputSource</code> olarak eklenebilir.</td><td>Karar verildi (M3)</td></tr>
 <tr><td>25</td><td>Dosya formatı?</td><td>Geliştirmede JSON, yayında başlık + sürümlü binary; asenkron yükleme API'si baştan.</td><td>M4</td></tr>
 <tr><td>26</td><td>Broadphase?</td><td>Uniform grid, hücre boyutu veriden; O(n²) oracle.</td><td>M5</td></tr>
+</tbody></table></div>
+<h2 id="round-5">Tur 5: input, kamera, zaman (M3)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>27</td><td>Basışlar sabit adıma nasıl taşınır?</td><td>Core'da latch: kenarlar bir adım tüketene kadar bekler, yalnızca ilk adıma verilir. Mantık saf ve oracle ile test edilebilir.</td></tr>
+<tr><td>28</td><td>Input simülasyona nasıl girer?</td><td><code>FixedStep</code> parametresi. Global durum yok; adım başına kayıt tekrar oynatmaya yeter.</td></tr>
+<tr><td>29</td><td>Duraklatmada yapılan basışlar?</td><td>Atılır. Menü <code>frame.Input</code>'u okur; aksi halde devam edince hayalet basış olurdu.</td></tr>
+<tr><td>30</td><td>Kamera kimin?</td><td>Uygulamanın; <code>Render</code>'da yazılır. Unity kamerası yalnızca onu gösterir. İşaretçi, son çizilen kamerayla dünyaya çevrilir.</td></tr>
+<tr><td>31</td><td>Pixel-perfect?</td><td>İsteğe bağlı, saf matematik: tam sayı zoom (aşağı) ve köşe yuvarlama. Unity'nin PixelPerfectCamera bileşeni kullanılmaz.</td></tr>
+<tr><td>32</td><td>İnterpolasyon?</td><td>İsteğe bağlı <code>PreviousPosition2D</code>; alpha 1 iken hiç okunmaz, böylece kullanmayan ödemez. Ölçülen ek yük 50k'da yaklaşık 0,14 ms.</td></tr>
+</tbody></table></div>
+<h2 id="round-6">Tur 6: kimlik ve doküman</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>33</td><td>İki dil nasıl sunulur?</td><td>Dil başına statik sayfa: İngilizce kökte, Türkçe <code>tr/</code> altında; sağ üstte seçici. JavaScript çevirisi yok. Denetim iki dilin başlıklarının, şemalarının ve örneklerinin aynı kalmasını zorlar.</td></tr>
+<tr><td>34</td><td>Akış şemaları?</td><td>Depodaki küçük bir Python üreticisinden satır içi SVG: dış bağımlılık yok, temaya uyar, iki dilli. Taşan etiket veya düğümden geçen ok denetimi düşürür.</td></tr>
+<tr><td>35</td><td>Algoritma gösterimleri doğru mu kalacak?</td><td>Mantık ayrı dosyada ve C# testlerindeki durumlarla Node üzerinde test edilir. Motorun kodu değil, bire bir aynasıdır.</td></tr>
+<tr><td>36</td><td>Logo?</td><td>Verilen pixel art, alan ortalamasıyla küçültülür; kaynak <code>Docs/brand/</code> altında saklanır.</td></tr>
+<tr><td>37</td><td>M3 nasıl görünür kanıtlanır?</td><td><code>Assets/Game</code> altında küçük bir oyun alanı; <code>FlintAppAsset</code> ile başlar, ikinci bir MonoBehaviour gerekmez. M8 örnek oyunu bunun yerini alacak.</td></tr>
 </tbody></table></div>

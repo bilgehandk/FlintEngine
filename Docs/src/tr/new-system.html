@@ -1,6 +1,7 @@
 <h1>Yeni sistem nasıl eklenir?</h1>
 <p class="lead">Örnek: bazı entity'lere yerçekimi uygulayan bir sistem.</p>
-<h2 id="dongu">Çalışma döngüsü</h2>
+<h2 id="loop">Çalışma döngüsü</h2>
+<!-- diagram:tdd -->
 <ol>
 <li>Davranış testini, sıfır-alloc testini ve performans testini yazın.</li>
 <li>Testleri çalıştırıp <strong>beklenen nedenle</strong> başarısız olduklarını görün.</li>
@@ -14,9 +15,10 @@
 <p>Girdi ve çıktılar unmanaged kalır. <code>CompileSynchronously = true</code> editörde ilk ölçümlerin Mono yedeğini zamanlamasını önler.</p>
 <!-- snippet:gravity-system -->
 <p>Gerçek bir sisteme <code>static readonly ProfilerMarker</code> ekleyin; örnek için <code>IntegrateVelocityJob</code>'a bakın.</p>
-<h2 id="calistir">3. Çalıştırma</h2>
+<h2 id="run">3. Çalıştırma</h2>
 <!-- snippet:gravity-run -->
-<h2 id="testler">4. Zorunlu testler</h2>
+<p>Oyunda bu satır <code>IFlintApp.FixedStep</code> içinde, konum snapshot'ından sonra durur.</p>
+<h2 id="tests">4. Zorunlu testler</h2>
 <pre><code class="cs">// Davranış ve oracle: job sonucunu düz C# referansıyla karşılaştır.
 Assert.AreEqual(expected, velocities.Get(entity).Value, $"seed {seed}");
 

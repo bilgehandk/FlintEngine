@@ -1,6 +1,6 @@
 <h1>Build ve CI</h1>
 <p class="lead">Tüm build'ler gerçek Unity player'ıdır ve komut satırından alınır.</p>
-<h2 id="profiller">Build profilleri</h2>
+<h2 id="profiles">Build profilleri</h2>
 <div class="table"><table><thead><tr><th>Metot</th><th>Çıktı</th><th>Ayarlar</th></tr></thead><tbody>
 <tr><td><code>BuildAndroid</code></td><td><code>Builds/Android/Flint.aab</code></td><td>IL2CPP, ARM64, AAB, ASTC</td></tr>
 <tr><td><code>BuildIOS</code></td><td><code>Builds/iOS</code> (Xcode)</td><td>IL2CPP</td></tr>
@@ -9,6 +9,7 @@
 <tr><td><code>BuildMacOS</code></td><td><code>Builds/macOS/Flint.app</code></td><td>IL2CPP</td></tr>
 </tbody></table></div>
 <p>Hepsi yüksek managed stripping kullanır; development build kapalıdır. Profil ayarları proje ayarlarına yazılır.</p>
+<!-- diagram:build -->
 <h2 id="cli">Komut satırı</h2>
 <pre><code>Unity -batchmode -quit -projectPath . \
   -executeMethod Flint.Tools.BuildScript.BuildAndroid -logFile - \
@@ -16,18 +17,20 @@
 <div class="table"><table><thead><tr><th>Çıkış kodu</th><th>Anlam</th></tr></thead><tbody>
 <tr><td>0</td><td>Başarılı</td></tr><tr><td>1</td><td>Build veya argüman hatası</td></tr><tr><td>2</td><td>Platform modülü kurulu değil</td></tr><tr><td>3</td><td>Etkin sahne yok</td></tr><tr><td>4</td><td><code>tools/build.sh</code>: beklenen çıktı yok</td></tr>
 </tbody></table></div>
-<h2 id="smoke">İlk smoke sonuçları (yerel, macOS)</h2>
+<h2 id="smoke">Smoke sonuçları (yerel, macOS)</h2>
 <div class="table"><table><thead><tr><th>Platform</th><th>Sonuç</th></tr></thead><tbody>
-<tr><td>Android</td><td><span class="ok">başarılı</span>, AAB 11,3 MB; boş sahne. Cihazda çalıştırılmadı.</td></tr>
-<tr><td>iOS</td><td><span class="partial">Xcode projesi üretildi</span>; <code>xcodebuild</code>, imzalama ve cihaz testi yapılmadı.</td></tr>
+<tr><td>Android</td><td><span class="ok">başarılı</span> (M3, oyun alanı sahnesi): AAB 11,9 MiB, 70 sn; uygulama ikonları ve Flint job'larının Burst kodu paketin içinde doğrulandı. Cihazda çalıştırılmadı.</td></tr>
+<tr><td>iOS</td><td><span class="partial">Xcode projesi üretildi</span> (M3, uygulama ikon seti dahil); <code>xcodebuild</code>, imzalama ve cihaz testi yapılmadı.</td></tr>
 <tr><td>Web, Windows</td><td><span class="todo">modül kurulu değil (kod 2)</span></td></tr>
 <tr><td>macOS</td><td><span class="todo">IL2CPP modülü kurulu değil (kod 1)</span>; hedef platformlardan değil.</td></tr>
 </tbody></table></div>
+<h2 id="icons">Uygulama ikonları</h2>
+<p>İkonlar <code>Assets/Game/Icons</code> altındadır ve <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) ile oyuncu ayarlarına yazılır: masaüstü ve Web için şeffaf logo, iOS ve eski Android için opak sürüm, Android adaptive ikon için ayrı arka plan ve ön plan. Testler her yuvanın dolu olduğunu denetler.</p>
 <h2 id="ci">GitHub Actions</h2>
 <ul>
-<li><code>ci.yml</code> → <em>static</em> işi lisans gerektirmez: doküman ve araç denetimleri.</li>
+<li><code>ci.yml</code> → <em>static</em> işi lisans gerektirmez: repo kuralları, iki dilli doküman denetimi ve doküman gösterimlerinin testleri.</li>
 <li><code>ci.yml</code> → <em>unity</em> ve <em>build</em> işleri yalnızca Unity lisans sırları tanımlıysa çalışır. Tanımlı değilse atlanır ve koşuda uyarı görünür; <strong>yeşil bir koşu bu durumda Unity testlerinin geçtiği anlamına gelmez.</strong></li>
 <li><code>pages.yml</code> bu siteyi yayınlar.</li>
 </ul>
-<h3 id="lisans">Unity lisansını CI'ya verme</h3>
+<h3 id="license">Unity lisansını CI'ya verme</h3>
 <p>Depo sahibi GitHub'da <em>Settings → Secrets and variables → Actions</em> altına şunları ekler: <code>UNITY_LICENSE</code>, <code>UNITY_EMAIL</code>, <code>UNITY_PASSWORD</code>. Adımlar için <a href="https://game.ci/docs/github/activation">GameCI aktivasyon kılavuzu</a>. Sırlar asla depoya yazılmaz; fork'lardan gelen PR'lar sırlara erişemez. Herkese açık depoda kişisel makineyi self-hosted runner yapmayın.</p>

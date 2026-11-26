@@ -1,0 +1,33 @@
+<h1>Architecture</h1>
+<p class="lead">Three packages, one dependency direction and an explicit frame flow.</p>
+<h2 id="layers">Layers</h2>
+<!-- diagram:layers -->
+<div class="table"><table><thead><tr><th>Package</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td><code>com.studio.flint.core</code></td><td>Entities, component stores, command buffer, fixed timestep, RNG, state hash, input state, camera math, interpolation, sprite preparation.</td></tr>
+<tr><td><code>com.studio.flint.host</code></td><td><code>FlintHost</code> (the only MonoBehaviour) and the engine-free <code>HostLoop</code>; input source, camera driver and mesh drawing. Audio will arrive here.</td></tr>
+<tr><td><code>com.studio.flint.tools</code></td><td>Editor tools: build script and profiles, scene generation, app icons.</td></tr>
+</tbody></table></div>
+<h2 id="core-boundary">How is the Core boundary enforced?</h2>
+<p>The first design wanted <code>noEngineReferences: true</code> on the Core assembly. That does not compile: <code>NativeArray</code>, <code>Allocator</code> and the job interfaces live in <code>UnityEngine.CoreModule</code>, and <code>Unity.Collections</code> depends on it. Two tests enforce the boundary instead:</p>
+<ul>
+<li><code>Core_Sources_DoNotUseEngineNamespacesOrLinq</code>: Core sources may not mention <code>UnityEngine</code>, <code>UnityEditor</code> or <code>System.Linq</code>.</li>
+<li><code>Core_Assembly_UsesOnlyAllowedEngineTypes</code>: the compiled assembly may only have the allowed references.</li>
+</ul>
+<h2 id="frame">Frame flow</h2>
+<!-- diagram:frame -->
+<p>The app records structural changes in a command buffer and plays it back itself, normally at the end of <code>FixedStep</code>. Rendering never changes the world, which is why a paused game keeps an identical state hash.</p>
+<h2 id="data-flow">Who owns what</h2>
+<div class="table"><table><thead><tr><th>Object</th><th>Owner</th><th>Lifetime</th></tr></thead><tbody>
+<tr><td><code>World</code>, <code>SpriteRenderQueue</code></td><td><code>HostLoop</code></td><td>Disposed with the loop</td></tr>
+<tr><td><code>SpriteMeshRenderer</code></td><td><code>FlintHost</code></td><td>Disposed when the host is destroyed</td></tr>
+<tr><td>App passed to <code>Run</code></td><td>The caller</td><td>The caller disposes it</td></tr>
+<tr><td>App created by a <code>FlintAppAsset</code></td><td><code>FlintHost</code></td><td>Disposed after the loop</td></tr>
+<tr><td><code>SpriteTable</code>, <code>CommandBuffer</code></td><td>The app</td><td>Disposed in the app's <code>Dispose</code></td></tr>
+</tbody></table></div>
+<h2 id="rules">Hot path rules</h2>
+<ul>
+<li>0 B of garbage per frame. No LINQ, no <code>foreach</code> over <code>List</code>/<code>Dictionary</code>, no string concatenation, boxing or closures.</li>
+<li>No <code>GetComponent</code>, <code>FindObjectOfType</code> or <code>Camera.main</code>.</li>
+<li>Components are <code>unmanaged</code> structs only; Core holds handles, never a <code>Texture</code> or <code>AudioClip</code>.</li>
+<li>Every system and render stage carries a <code>ProfilerMarker</code>.</li>
+</ul>

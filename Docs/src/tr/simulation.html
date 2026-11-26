@@ -1,0 +1,41 @@
+<h1>Zaman, rastgelelik ve determinizm</h1>
+<p class="lead">Aynı seed ve aynı input dizisi, aynı dünya durumunu vermeli.</p>
+<h2 id="timestep">Sabit timestep</h2>
+<p><code>FixedTimestep</code> frame süresini biriktirir ve kaç adım simüle edileceğini döner. Frame başına en çok 5 adım koşar; fazlası <code>DroppedTime</code>'a yazılıp atılır (spiral of death koruması).</p>
+<!-- diagram:timestep -->
+<!-- demo:timestep -->
+<ul>
+<li>Negatif, NaN ve sonsuz süre sıfır sayılır.</li>
+<li>Tam bir adım süren frame'ler yuvarlama gürültüsüne rağmen her zaman tam bir adım üretir.</li>
+<li>Struct değiştirilebilir bir değer tipidir; tek bir alanda tutun, <code>readonly</code> yapmayın.</li>
+</ul>
+<h2 id="interpolation">İnterpolasyon</h2>
+<p>Render ekran hızında, simülasyon 60 Hz'de koşar. [0, 1) aralığındaki <code>Alpha</code>, karenin son iki durum arasında nerede olduğunu söyler. <code>PreviousPosition2D</code> taşıyan entity'ler onunla güncel konum arasında çizilir.</p>
+<!-- diagram:interpolation -->
+<ol>
+<li>Her sabit adımda <strong>önce</strong> <code>SnapshotPositionsJob</code>'ı koşturun.</li>
+<li>Snapshot deposunu ve <code>frame.Alpha</code>'yı alan <code>Prepare</code> aşırı yüklemesini çağırın. Culling ve Y sıralaması çizilen konumu kullanır.</li>
+<li>Kamerayı da aynı biçimde interpole edin; yoksa izlediği nesneye göre titrer.</li>
+<li>Işınlarken hem konumu hem snapshot'ı yazın.</li>
+</ol>
+<p>Bedeli bir adımlık görsel gecikmedir (60 Hz'de 16,7 ms). Dönme ve ölçek interpole edilmez.</p>
+<h2 id="time-scale">Duraklatma ve zaman ölçeği</h2>
+<p><code>RenderFrame.TimeScale</code> (veya <code>HostLoop.TimeScale</code>) timestep'e verilen süreyi çarpar: 0 duraklatır, 0,5 ağır çekimdir. Adım uzunluğu değişmez, yalnızca adımların sıklığı değişir; bu yüzden ağır çekim deterministik kalır. Duraklatılmışken:</p>
+<ul>
+<li><code>Render</code> her karede çalışmaya devam eder ve karenin input'unu görür; menüler çalışır;</li>
+<li><code>Alpha</code> donar, hiçbir şey kıpırdamaz;</li>
+<li>tuş kenarları atılır; menüde yapılan basış devam edince oyunda tetiklenmez.</li>
+</ul>
+<p>Negatif ve sonlu olmayan ölçek istisna fırlatır. 60 FPS'te 5'in üstündeki ölçekler adım sınırına takılır.</p>
+<h2 id="random">FlintRandom</h2>
+<p>PCG32 (XSH RR). Referans C uygulamasının çıktı vektörüyle test edilir. <code>NextInt</code> modulo yanlılığı içermez. Durum struct'ın içindedir: kopyalamak diziyi çatallar.</p>
+<h2 id="replay">Tekrar oynatma</h2>
+<p><code>InputState</code> düz veridir ve <code>FixedStep</code>'in tek dış girdisidir. Adım başına kaydetmek bir koşuyu yeniden üretmeye yeter:</p>
+<!-- snippet:replay -->
+<p><code>HostLoop_RecordedStepInput_ReplaysTheSimulationExactly</code> testi bunu rastgele kare süreleriyle doğrular.</p>
+<h2 id="hash">Dünya hash'i</h2>
+<p><code>World.ComputeHash()</code> entity kayıt defterini ve her depoyu xxHash3 ile özetler. Kullanılmayan kapasite hash'e girmez. Yoğun dizi sırası girer: aynı içeriğe farklı işlem sırasıyla ulaşan iki dünya farklı hash verebilir.</p>
+<!-- diagram:hash -->
+<h2 id="golden">Golden hash</h2>
+<p><code>Tests/Golden/determinism.txt</code> 1000 frame'lik tohumlu bir simülasyonun hash'ini saklar. Davranış bilerek değişmedikçe güncellenmez.</p>
+<div class="note"><strong>Sınır:</strong> golden senaryo yalnızca tam sayı component kullanır. Float hesapların farklı CPU'lar, Mono ve Burst arasında bit düzeyinde aynı sonuç vereceği <em>garanti edilmez</em> ve test edilmemiştir.</div>

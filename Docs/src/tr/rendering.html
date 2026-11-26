@@ -1,23 +1,30 @@
 <h1>Render</h1>
 <p class="lead">Core, sprite component'lerini elenmiş, sıralanmış quad vertex'lerine çevirir; Host bunları dinamik mesh'lere yükleyip <code>Graphics.RenderMesh</code> ile çizer.</p>
 <div class="note">50k hareketli sprite macOS player'da 1,0 ms'de çizilir; aynı sahne SpriteRenderer ile 35 ms. Ayrıntı: <a href="performance.html#player">Performans</a>.</div>
-<h2 id="akis">Akış</h2>
+<h2 id="flow">Akış</h2>
 <ol>
+<li><strong>İnterpolasyon:</strong> snapshot'ı olan entity, snapshot ile güncel konum arasına yerleştirilir.</li>
 <li><strong>Culling:</strong> dönme, ölçek ve pivot uygulanmış sınır kutusu kamera dikdörtgeniyle kesişmeli; yalnızca kenara değmek sayılmaz.</li>
 <li><strong>Anahtar:</strong> 48 bit; üstte sorting layer, altta Y derinliği.</li>
 <li><strong>Sıralama:</strong> kararlı LSD radix sort; tüm anahtarlarda aynı olan basamak atlanır.</li>
 <li><strong>Yazma:</strong> quad başına 4 vertex, sol alttan saat yönünde.</li>
 </ol>
-<p>Üçü tek bir Burst job'ında koşar.</p>
-<h2 id="kullanim">Kullanım</h2>
+<p>Hepsi tek bir Burst job'ında koşar.</p>
+<!-- diagram:prepare -->
+<!-- demo:culling -->
+<h2 id="usage">Kullanım</h2>
 <!-- snippet:render -->
-<h2 id="siralama">Sıralama kuralları</h2>
+<p>Oyunda görünüm kameradan gelir ve snapshot'lı aşırı yükleme akıcı çizer: <code>frame.Sprites.Prepare(sprites, positions, table, frame.View, previous, frame.Alpha)</code>.</p>
+<h2 id="sorting">Sıralama kuralları</h2>
 <ul>
 <li>Yüksek <code>Layer</code> üstte çizilir.</li>
 <li><code>SpriteFlags.YSort</code> olanlarda yukarıdaki önce çizilir, aşağıdaki üstünü örter.</li>
 <li>Aynı katmanda Y sıralaması olmayanlar, olanların altında kalır.</li>
 <li>Eşit anahtarlar depodaki yoğun sırayı korur; bir component silinince bu sıra değişebilir.</li>
 </ul>
+<!-- diagram:radix -->
+<!-- demo:radix -->
+<p>Gösterim, kovalar ekrana sığsın diye 4 bitlik iki basamak kullanır; motor 8 bitlik altı basamak kullanır.</p>
 <h2 id="mesh">Mesh sözleşmesi</h2>
 <div class="table"><table><thead><tr><th>Alan</th><th>Biçim</th></tr></thead><tbody>
 <tr><td>Position</td><td>float3</td></tr><tr><td>Color</td><td>RGBA, 4 × UNorm8</td></tr><tr><td>UV0</td><td>float2</td></tr>
@@ -27,13 +34,13 @@
 <li>Negatif ölçek yüz yönünü ters çevirir; shader yüz elemesiz (<code>Cull Off</code>) olmalı.</li>
 <li><code>SpriteId</code> varsayılan değeri "sprite yok" demektir ve çizilmez. Handle yalnızca onu üreten tabloyla kullanılmalıdır; başka tablonun handle'ı güvenilir biçimde algılanmaz.</li>
 </ul>
-<h2 id="cizim">Çizim</h2>
+<h2 id="drawing">Çizim</h2>
 <ul>
-<li><code>HostLoop</code> bir <code>SpriteRenderQueue</code> sahiplenir ve <code>IFlintApp.Render(world, alpha, sprites)</code>'a verir; uygulama <code>sprites.Prepare(...)</code> çağırır. Kuyruk bir sonraki <code>Prepare</code>'e kadar içeriğini korur.</li>
-<li>Ardından <code>ISpriteDrawer.Draw</code> çağrılır. Varsayılan uygulama <code>SpriteMeshRenderer</code>: 16 bit chunk başına bir dinamik mesh, kapasite ikinin kuvvetleriyle büyür, ortak indeksler bir kez yazılır, sınırlar <code>queue.View</code>'dan gelir. Sabit durumda 0 GC.</li>
-<li><code>FlintHost</code>'a <code>Flint/Sprite</code> shader'lı bir materyal atanınca çizim açılır. <em>Flint → Create Main Scene</em> materyali <code>Assets/Game/Materials/FlintSprite.mat</code> olarak üretip bağlar; sahnedeki referans shader'ı build'e taşır.</li>
+<li><code>HostLoop</code> bir <code>SpriteRenderQueue</code> sahiplenir ve <code>frame.Sprites</code> olarak verir. Kuyruk bir sonraki <code>Prepare</code>'e kadar içeriğini korur.</li>
+<li>Ardından <code>ISpriteDrawer.Draw</code> çağrılır. Varsayılan <code>SpriteMeshRenderer</code>: 16 bit chunk başına bir dinamik mesh, kapasite ikinin kuvvetleriyle büyür, ortak indeksler bir kez yazılır, sınırlar <code>queue.View</code>'dan gelir. Sabit durumda ayırma yok.</li>
+<li><code>FlintHost</code>'a <code>Flint/Sprite</code> shader'lı bir materyal atanınca çizim açılır. <em>Flint → Create Main Scene</em> materyali üretip bağlar; sahnedeki referans shader'ı build'e taşır.</li>
 <li>Shader: unlit, premultiplied alpha (<code>Blend One OneMinusSrcAlpha</code>), <code>Cull Off</code>, derinlik yok; sıra CPU sıralamasından gelir. Atlas <code>_MainTex</code>'tir.</li>
-<li>Player build'lerinde <code>Assets/Game/link.xml</code> zorunludur: High stripping aksi halde Burst AOT'yi boşaltır.</li>
+<li>Player build'lerinde <code>Assets/Game/link.xml</code> zorunludur: High stripping aksi halde Burst AOT çıktısını boşaltır.</li>
 </ul>
-<h2 id="eksik">Henüz yok</h2>
-<p>Atlas/materyal başına gruplama (M4), kamera senkronu ve interpolasyon (M3), statik katman cache'i ve dirty chunk. Uzamsal grid ölçüme göre gerekmiyor.</p>
+<h2 id="missing">Henüz yok</h2>
+<p>Atlas/materyal başına gruplama (M4), statik katman cache'i ve dirty chunk. Uzamsal grid ölçüme göre gerekmiyor.</p>

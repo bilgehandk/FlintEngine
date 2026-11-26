@@ -1,0 +1,51 @@
+<h1>Input</h1>
+<p class="lead">The platform is polled once per frame; the simulation sees every press exactly once.</p>
+<h2 id="problem">The problem</h2>
+<p>Input arrives per frame, simulation runs per fixed step, and the two rates differ. On a 120 Hz screen every other frame runs no step, so a naive “was it pressed this frame?” loses half of all taps. On a slow frame three steps run, and the same naive check fires a jump three times.</p>
+<h2 id="model">The model</h2>
+<div class="table"><table><thead><tr><th>Type</th><th>Layer</th><th>Role</th></tr></thead><tbody>
+<tr><td><code>InputButton</code></td><td>Core</td><td>Logical buttons: directions, four actions, Start, Back, Pointer.</td></tr>
+<tr><td><code>RawInput</code></td><td>Core</td><td>What a source observed in one frame: held, pressed and released bit masks, analog axis, pointer.</td></tr>
+<tr><td><code>InputLatch</code></td><td>Core</td><td>Derives edges and keeps them until a step consumes them.</td></tr>
+<tr><td><code>InputState</code></td><td>Core</td><td>What one step or one frame sees. Plain data: record it to replay.</td></tr>
+<tr><td><code>IInputSource</code></td><td>Host</td><td>Anything that reports input: the platform, a recording, a bot, a test.</td></tr>
+<tr><td><code>UnityInputSource</code></td><td>Host</td><td>Keyboard, gamepad, mouse and touch through Unity's Input Manager.</td></tr>
+</tbody></table></div>
+<h2 id="latch">The latch</h2>
+<!-- diagram:latch -->
+<!-- demo:input-latch -->
+<ul>
+<li>A press counts only when the button was up, a release only when it ends up. Two keys bound to one button behave as one.</li>
+<li>A tap shorter than a frame is never seen as held, but its press and release both arrive.</li>
+<li>Several presses between two steps collapse into one: a button is a bit, not a counter.</li>
+<li><code>Move</code> adds the direction buttons to the analog axis and is limited to length 1, so diagonals are not faster. Non-finite analog values are ignored.</li>
+</ul>
+<h2 id="reading">Reading input</h2>
+<p>Use the parameter in <code>FixedStep</code> for gameplay and <code>frame.Input</code> in <code>Render</code> for menus and pausing.</p>
+<!-- snippet:app -->
+<p><code>PointerWorld</code> is the pointer mapped through the camera of the <em>last rendered</em> frame, which is the picture the player was looking at when they clicked.</p>
+<h2 id="bindings">Bindings</h2>
+<div class="table"><table><thead><tr><th>Button</th><th>Keys</th><th>Pad button</th></tr></thead><tbody>
+<tr><td>Up, Down, Left, Right</td><td>Arrows, WASD</td><td>stick through the Horizontal and Vertical axes</td></tr>
+<tr><td>Primary</td><td>Space, J</td><td>0</td></tr>
+<tr><td>Secondary</td><td>K</td><td>1</td></tr>
+<tr><td>Tertiary</td><td>L</td><td>2</td></tr>
+<tr><td>Quaternary</td><td>I</td><td>3</td></tr>
+<tr><td>Start</td><td>Return</td><td>7</td></tr>
+<tr><td>Back</td><td>Escape (Android back)</td><td>6</td></tr>
+<tr><td>Pointer</td><td>—</td><td>left mouse button or the primary finger</td></tr>
+</tbody></table></div>
+<!-- snippet:bindings -->
+<p>Assign the source to <code>FlintHost.InputSource</code> before <code>Run</code>.</p>
+<div class="note"><strong>Limits:</strong> pad button numbers differ between controllers and platforms with the built-in Input Manager, and have not been checked on real pads. There is no multi-touch beyond the primary pointer, no rebinding UI and no local multiplayer. The camera viewport must cover the screen for the pointer to line up.</div>
+<h2 id="touch">Touch</h2>
+<p>The first finger drives the pointer until it lifts, even when the platform reorders the touch list. A finger that was already resting on the screen never takes over; the next new finger does.</p>
+<!-- diagram:touch -->
+<p>While the application has no focus nothing is held, so a key cannot stick after switching windows.</p>
+<h2 id="tests">What the tests prove</h2>
+<ul>
+<li><code>InputLatch_RandomFrames_MatchTheEdgeOracle</code>: 2000 random frames per seed against a straightforward reference.</li>
+<li><code>InputSource_Touch_*</code>: finger tracking, taps, reused finger ids.</li>
+<li><code>HostLoop_Frame_PollsInputExactlyOncePerFrame</code> and the zero-allocation tests for latch, source and loop.</li>
+</ul>
+<p>The real Input Manager is only smoke tested (calls work, axes exist, no allocation); key presses are simulated through <code>IInputBackend</code>. Touch has not been tried on a device.</p>

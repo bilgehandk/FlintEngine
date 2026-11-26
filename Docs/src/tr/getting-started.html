@@ -1,0 +1,40 @@
+<h1>Kurulum ve ilk adımlar</h1>
+<p class="lead">Depoyu klonlayın, tüm testleri koşturun ve oyun alanını başlatın.</p>
+<h2 id="requirements">Gereksinimler</h2>
+<div class="table"><table><thead><tr><th>Araç</th><th>Sürüm / not</th></tr></thead><tbody>
+<tr><td>Unity</td><td><code>6000.3.7f1</code> (Unity 6.3 LTS)</td></tr>
+<tr><td>Python</td><td>3.9+; yalnızca standart kütüphane</td></tr>
+<tr><td>Node.js</td><td>Yalnızca doküman gösterimlerini test etmek için</td></tr>
+<tr><td>Android build</td><td>Android Build Support modülü (SDK ve NDK dahil)</td></tr>
+<tr><td>iOS build</td><td>iOS Build Support modülü, macOS ve Xcode</td></tr>
+<tr><td>Web / Windows build</td><td>İlgili Unity modülü; kurulu değilse build 2 koduyla çıkar</td></tr>
+</tbody></table></div>
+<h2 id="clone">Klonla ve aç</h2>
+<pre><code>git clone https://github.com/bilgehandk/FlintEngine.git
+cd FlintEngine</code></pre>
+<p>Klasörü Unity Hub ile açın. Paketler <code>Packages/</code> altında gömülüdür; ayrıca eklemeniz gerekmez.</p>
+<h2 id="playground">Oyun alanını başlat</h2>
+<p><code>Assets/Game/Scenes/Main.unity</code> sahnesini açıp Play'e basın.</p>
+<div class="table"><table><thead><tr><th>Eylem</th><th>Klavye</th><th>Gamepad, fare, dokunma</th></tr></thead><tbody>
+<tr><td>Hareket</td><td>Ok tuşları veya WASD</td><td>Sol çubuk ya da işaretçiyi basılı tutmak</td></tr>
+<tr><td>Kıvılcım patlaması</td><td>Space veya J</td><td>0. düğme, tıklama veya dokunma</td></tr>
+<tr><td>Duraklat</td><td>Return</td><td>7. düğme</td></tr>
+</tbody></table></div>
+<p>Sahne bozulursa <em>Flint → Set Up Playground</em> menüsü yeniden yazar.</p>
+<h2 id="tests">Testleri koştur</h2>
+<p>Komutlar editörü batchmode'da çalıştırır; aynı proje editörde açıkken çalışmaz.</p>
+<pre><code>tools/test.sh editmode   # birim, invariant, determinizm, performans (Burst açık)
+tools/test.sh playmode   # gerçek frame döngüsü ve piksel okuma (GPU gerekir)
+tools/test.sh noburst    # aynı testler Burst kapalıyken
+tools/test.sh coverage   # satır kapsamı ve eşik kontrolü
+tools/test.sh all</code></pre>
+<p>Unity farklı bir yerdeyse <code>UNITY_EDITOR</code> ortam değişkenine çalıştırılabilir dosyanın yolunu verin. Sonuçlar <code>Artifacts/</code> altına yazılır.</p>
+<h2 id="build">Build al</h2>
+<pre><code>tools/build.sh android   # IL2CPP, ARM64, AAB, ASTC
+tools/build.sh ios       # Xcode projesi</code></pre>
+<p>Ayrıntılar: <a href="build-ci.html">Build ve CI</a>.</p>
+<h2 id="first-app">İlk Flint uygulaması</h2>
+<p>Oyun tarafı <code>IFlintApp</code> arayüzünü uygular. Aşağıdaki tam örnek bir kareyi input ile hareket ettirir, interpolasyon yapar, kamerayla izler ve Start'ta duraklar:</p>
+<!-- snippet:app -->
+<p>İki başlatma yolu var. Koddan, sahnedeki tek <code>FlintHost</code> üzerinde <code>host.Run(app)</code> çağırın; uygulamayı çağıran dispose eder. Kodsuz yol için <code>FlintAppAsset</code>'ten türetip asset'i oluşturun ve host'a atayın; host uygulamayı <code>Start</code>'ta yaratır ve dispose eder.</p>
+<p>Boş sahne <em>Flint → Create Main Scene</em> menüsüyle üretilir: yalnızca <code>Host</code>, <code>Camera</code> ve <code>AudioListener</code>.</p>

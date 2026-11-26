@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+// Checks the interactive documentation demos against the same cases as the C# tests.
+"use strict";
+const assert = require("assert");
+const core = require("../Docs/src/assets/demo-core.js");
+
+let passed = 0;
+function test(name, body) {
+  try { body(); passed++; } catch (error) { console.error("FAIL " + name + ": " + error.message); process.exitCode = 1; }
+}
+let state = 12345;
+function random(max) { state = (state * 1103515245 + 12345) % 2147483648; return (state >>> 8) % max; }
+
+test("sparse set matches a map oracle", () => {
+  const set = core.sparseCreate(16), oracle = new Map();
+  for (let i = 0; i < 5000; i++) {
+    const entity = random(16);
+    if (random(2)) {
+      assert.strictEqual(core.sparseAdd(set, entity, i), !oracle.has(entity));
+      if (!oracle.has(entity)) oracle.set(entity, i);
+    } else assert.strictEqual(core.sparseRemove(set, entity) !== null, oracle.delete(entity));
+    assert.strictEqual(set.data.length, oracle.size);
+    for (const [key, value] of oracle) assert.strictEqual(set.data[core.sparseIndexOf(set, key)], value);
+    set.entities.forEach((e, dense) => assert.strictEqual(set.sparse[e], dense + 1));
+  }
+});
+
+test("timestep: 2.5 steps give two steps and alpha one half", () => {
+  const t = core.timestepCreate(60, 5);
+  assert.strictEqual(core.timestepAdvance(t, 2.5 / 60), 2);
+  assert.ok(Math.abs(core.timestepAlpha(t) - 0.5) < 1e-9);
+});
+
+test("timestep: exact frames always give exactly one step", () => {
+  const t = core.timestepCreate(60, 5);
+  for (let i = 0; i < 10000; i++) assert.strictEqual(core.timestepAdvance(t, 1 / 60), 1);
+});
+
+test("timestep: long frames are capped and the excess dropped", () => {
+  const t = core.timestepCreate(60, 5);
+  assert.strictEqual(core.timestepAdvance(t, 1), 5);
+  assert.ok(Math.abs(t.dropped - 55 / 60) < 1e-9);
+  [-1, NaN, Infinity].forEach((dt) => assert.strictEqual(core.timestepAdvance(t, dt), 0));
+});
+
+test("radix sort is stable and sorted", () => {
+  for (let run = 0; run < 200; run++) {
+    const keys = Array.from({ length: random(20) }, () => random(256));
+    const passes = core.radixPasses(keys, 4, 2);
+    const result = passes[passes.length - 1].output.map((item) => item.index);
+    const expected = keys.map((_, i) => i).sort((a, b) => keys[a] - keys[b] || a - b);
+    assert.deepStrictEqual(result, expected, keys.join(","));
+  }
+});
+
+test("radix sort skips a digit shared by all keys", () => {
+  assert.strictEqual(core.radixPasses([0x31, 0x32, 0x30], 4, 2)[1].skipped, true);
+});
+
+test("latch: every press reaches exactly one step", () => {
+  const latch = core.latchCreate();
+  let previous = 0, pending = 0;
+  for (let frame = 0; frame < 3000; frame++) {
+    const held = random(8);
+    core.latchSample(latch, held);
+    pending |= held & ~previous;
+    previous = held;
+    for (let i = random(3); i > 0; i--) {
+      assert.strictEqual(core.latchConsume(latch).pressed, pending);
+      pending = 0;
+    }
+  }
+});
+
+test("latch: a tap that is never held still arrives", () => {
+  const latch = core.latchCreate();
+  core.latchSample(latch, 0, 1, 1);
+  const step = core.latchConsume(latch);
+  assert.deepStrictEqual([step.pressed, step.released, step.held], [1, 1, 0]);
+});
+
+test("prepare culls strictly and sorts by layer, Y flag, height, storage", () => {
+  const view = { minX: -5, maxX: 5, minY: -5, maxY: 5 };
+  const s = (x, y, layer, ysort) => ({ x, y, layer, ysort, size: 2 });
+  assert.deepStrictEqual(core.prepare([s(6, 0, 0, false), s(5.9, 0, 0, false)], view), [1]);
+  const sprites = [s(0, -1, 0, true), s(0, 0, 1, false), s(0, 3, 0, true), s(0, 2, 0, false), s(0, -3, 0, false)];
+  assert.deepStrictEqual(core.prepare(sprites, view), [3, 4, 2, 0, 1]);
+});
+
+test("pixel perfect matches the C# cases", () => {
+  const cases = [[1920, 1080, 5, 16, 5.625], [1920, 1080, 8.4375, 16, 8.4375], [320, 180, 100, 16, 5.625], [100, 50, 5, 100, 0.25]];
+  for (const [w, h, half, ppu, expected] of cases)
+    assert.ok(Math.abs(core.pixelPerfect(0, 0, half, w, h, ppu).halfHeight - expected) < 1e-9);
+  assert.strictEqual(core.pixelPerfect(1, 1, 0, 100, 100, 16).zoom, null);
+});
+
+console.log("demos: " + passed + " passed" + (process.exitCode ? ", some failed" : ""));

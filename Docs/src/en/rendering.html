@@ -1,0 +1,46 @@
+<h1>Rendering</h1>
+<p class="lead">Core turns sprite components into culled, sorted quad vertices; Host uploads them into dynamic meshes and draws them with <code>Graphics.RenderMesh</code>.</p>
+<div class="note">50k moving sprites take 1.0 ms per frame in a macOS player; the same scene with SpriteRenderer takes 35 ms. Details: <a href="performance.html#player">Performance</a>.</div>
+<h2 id="flow">Flow</h2>
+<ol>
+<li><strong>Interpolation:</strong> entities with a snapshot are placed between it and their current position.</li>
+<li><strong>Culling:</strong> the bounding box after rotation, scale and pivot must overlap the camera rectangle; touching an edge does not count.</li>
+<li><strong>Key:</strong> 48 bits, sorting layer above Y depth.</li>
+<li><strong>Sorting:</strong> stable LSD radix sort; a digit shared by every key is skipped.</li>
+<li><strong>Writing:</strong> 4 vertices per quad, clockwise from the bottom left.</li>
+</ol>
+<p>All of it runs in a single Burst job.</p>
+<!-- diagram:prepare -->
+<!-- demo:culling -->
+<h2 id="usage">Usage</h2>
+<!-- snippet:render -->
+<p>In a game, the view comes from the camera and the overload with snapshots draws smoothly: <code>frame.Sprites.Prepare(sprites, positions, table, frame.View, previous, frame.Alpha)</code>.</p>
+<h2 id="sorting">Sorting rules</h2>
+<ul>
+<li>A higher <code>Layer</code> draws on top.</li>
+<li>Among <code>SpriteFlags.YSort</code> sprites the higher one draws first, so the lower one covers it.</li>
+<li>Within a layer, sprites without Y sorting stay underneath those with it.</li>
+<li>Equal keys keep the dense store order, which may change when a component is removed.</li>
+</ul>
+<!-- diagram:radix -->
+<!-- demo:radix -->
+<p>The demonstration uses two 4-bit digits so the buckets fit on screen; the engine uses six 8-bit digits.</p>
+<h2 id="mesh">Mesh contract</h2>
+<div class="table"><table><thead><tr><th>Attribute</th><th>Format</th></tr></thead><tbody>
+<tr><td>Position</td><td>float3</td></tr><tr><td>Color</td><td>RGBA, 4 × UNorm8</td></tr><tr><td>UV0</td><td>float2</td></tr>
+</tbody></table></div>
+<ul>
+<li>With 16-bit indices a chunk holds at most 16,383 quads; <code>QuadIndices.Fill</code> writes the shared pattern.</li>
+<li>Negative scale flips the winding, so the shader must not cull faces (<code>Cull Off</code>).</li>
+<li>The default <code>SpriteId</code> means “no sprite” and is not drawn. Use a handle only with the table that made it; a foreign handle is not reliably detected.</li>
+</ul>
+<h2 id="drawing">Drawing</h2>
+<ul>
+<li><code>HostLoop</code> owns a <code>SpriteRenderQueue</code> and exposes it as <code>frame.Sprites</code>. It keeps its content until the next <code>Prepare</code>.</li>
+<li>Then <code>ISpriteDrawer.Draw</code> runs. The default, <code>SpriteMeshRenderer</code>, uses one dynamic mesh per 16-bit chunk, grows capacities in powers of two, writes the shared indices once and takes bounds from <code>queue.View</code>. No allocation in steady state.</li>
+<li>Drawing is enabled by assigning a material with the <code>Flint/Sprite</code> shader to <code>FlintHost</code>. <em>Flint → Create Main Scene</em> creates and connects one; the scene reference keeps the shader in builds.</li>
+<li>The shader is unlit, premultiplied alpha (<code>Blend One OneMinusSrcAlpha</code>), <code>Cull Off</code>, without depth: order comes from the CPU sort. The atlas is <code>_MainTex</code>.</li>
+<li>Player builds need <code>Assets/Game/link.xml</code>: High stripping would otherwise empty the Burst AOT output.</li>
+</ul>
+<h2 id="missing">Not there yet</h2>
+<p>Grouping by atlas or material (M4), a cache for static layers and dirty chunks. Measurements do not call for a spatial grid.</p>

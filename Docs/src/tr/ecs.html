@@ -2,12 +2,14 @@
 <p class="lead">Küçük ve öngörülebilir: nesil sayaçlı handle'lar, component tipi başına bir sparse set.</p>
 <h2 id="entity">Entity</h2>
 <p><code>Entity</code>, <code>Index</code> ve <code>Generation</code> çiftidir. Canlı bir slotun nesli tektir; yaratma ve silme nesli birer artırır. Böylece eski handle silme anında geçersizleşir ve slot yeniden kullanılsa bile eşleşmez.</p>
+<!-- diagram:entity-create -->
+<!-- diagram:entity-destroy -->
 <ul>
 <li><code>default(Entity)</code> (<code>Entity.Null</code>) hiçbir zaman canlı değildir.</li>
 <li>Boşalan slotlar son giren ilk çıkar (LIFO) sırasıyla kullanılır; davranış deterministiktir.</li>
 <li>Nesil sayacı tükenen slot emekli edilir, handle asla tekrar etmez.</li>
 </ul>
-<h2 id="depo">Component depoları</h2>
+<h2 id="stores">Component depoları</h2>
 <p><code>world.Register&lt;T&gt;(capacity)</code> her tip için bir <code>ComponentStore&lt;T&gt;</code> kurar. Yoğun veri dizisi, paralel entity dizisi ve entity index'inden yoğun slota giden bir sparse dizi tutar.</p>
 <div class="table"><table><thead><tr><th>İşlem</th><th>Maliyet</th><th>Not</th></tr></thead><tbody>
 <tr><td><code>Has</code>, <code>Get</code>, <code>TryGet</code></td><td>O(1)</td><td><code>Get</code> yazılabilir referans döner.</td></tr>
@@ -15,15 +17,19 @@
 <tr><td><code>Remove</code></td><td>O(1)</td><td>Son eleman boşluğa taşınır; yoğun sıra değişir.</td></tr>
 <tr><td><code>DestroyEntity</code></td><td>O(depo sayısı)</td><td>Tüm component'ler kaldırılır.</td></tr>
 </tbody></table></div>
+<!-- diagram:sparse-remove -->
+<p>Deneyin: component ekleyip silin, iki dizinin nasıl tutarlı kaldığını izleyin.</p>
+<!-- demo:sparse-set -->
 <div class="note"><strong>Referans ömrü:</strong> <code>Get</code>'ten dönen referans ve <code>View()</code> yalnızca o depodaki bir sonraki yapısal değişikliğe kadar geçerlidir.</div>
 <h2 id="padding">Component yerleşimi</h2>
 <p>Dünya hash'i ham belleği okur. Struct içindeki dolgu (padding) baytları tanımsız olduğundan <code>Register</code> dolgulu tipleri reddeder. Alanları büyükten küçüğe sıralayın veya küçük alanları <code>int</code>'e genişletin. Alanı olmayan etiket struct'ları da reddedilir; tek bir alan ekleyin.</p>
-<h2 id="view">View ve Burst job</h2>
+<h2 id="views">View ve Burst job</h2>
 <p><code>ComponentView&lt;T&gt;</code>, depoya açılan unmanaged penceredir. İki depoyu birleştirmek için birinin yoğun dizisinde yürüyüp diğerinde <code>IndexOf</code> çağrılır. Daha az elemanlı depoyu sürücü seçin.</p>
 <!-- snippet:gravity-system -->
 <h2 id="command-buffer">Command buffer</h2>
 <p>Sistemler dünyayı doğrudan değiştirmez; yapısal değişiklikleri kaydeder ve frame sonunda oynatır.</p>
 <!-- snippet:commands -->
+<!-- diagram:playback -->
 <ul>
 <li>Komutlar <strong>kayıt sırasıyla</strong> uygulanır.</li>
 <li><code>CreateEntity</code> yalnızca o tamponda ve o kayıt turunda geçerli bir yer tutucu döner. Başka tampondan veya eski turdan gelen yer tutucu yok sayılır.</li>

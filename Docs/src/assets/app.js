@@ -1,6 +1,19 @@
 (function () {
   "use strict";
   var root = document.documentElement;
+  var turkish = root.lang === "tr";
+  var words_ = turkish
+    ? { none: "Sonuç yok.", copy: "Kopyala", copied: "Kopyalandı" }
+    : { none: "No results.", copy: "Copy", copied: "Copied" };
+
+  // Switching language keeps the section: both languages share their heading ids.
+  var language = document.querySelector(".lang");
+  language.addEventListener("click", function (e) {
+    var link = e.target.closest("a");
+    if (link) link.hash = location.hash;
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".lang")) language.open = false; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") language.open = false; });
 
   document.getElementById("theme").addEventListener("click", function () {
     var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -14,7 +27,7 @@
   });
 
   var input = document.getElementById("search"), results = document.getElementById("results");
-  function fold(s) { return s.toLocaleLowerCase("tr").replace(/ı/g, "i"); }
+  function fold(s) { return s.toLocaleLowerCase(root.lang).replace(/ı/g, "i"); }
   function search(query) {
     var words = fold(query).split(/\s+/).filter(Boolean);
     results.textContent = "";
@@ -44,7 +57,7 @@
     });
     if (!hits.length) {
       var empty = document.createElement("p");
-      empty.textContent = "Sonuç yok.";
+      empty.textContent = words_.none;
       results.appendChild(empty);
     }
   }
@@ -77,11 +90,11 @@
     }
     var button = document.createElement("button");
     button.className = "copy";
-    button.textContent = "Kopyala";
+    button.textContent = words_.copy;
     button.addEventListener("click", function () {
       navigator.clipboard.writeText(source).then(function () {
-        button.textContent = "Kopyalandı";
-        setTimeout(function () { button.textContent = "Kopyala"; }, 1500);
+        button.textContent = words_.copied;
+        setTimeout(function () { button.textContent = words_.copy; }, 1500);
       });
     });
     block.parentNode.appendChild(button);

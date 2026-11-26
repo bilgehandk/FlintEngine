@@ -1,0 +1,41 @@
+<h1>ECS: entities and components</h1>
+<p class="lead">Small and predictable: generational handles and one sparse set per component type.</p>
+<h2 id="entity">Entity</h2>
+<p>An <code>Entity</code> is a pair of <code>Index</code> and <code>Generation</code>. A living slot has an odd generation; creating and destroying each add one. An old handle therefore stops matching at the moment of destruction and never matches again, even when the slot is reused.</p>
+<!-- diagram:entity-create -->
+<!-- diagram:entity-destroy -->
+<ul>
+<li><code>default(Entity)</code> (<code>Entity.Null</code>) is never alive.</li>
+<li>Freed slots are reused last in, first out, so behaviour is deterministic.</li>
+<li>A slot whose generation counter is exhausted is retired; a handle never repeats.</li>
+</ul>
+<h2 id="stores">Component stores</h2>
+<p><code>world.Register&lt;T&gt;(capacity)</code> creates one <code>ComponentStore&lt;T&gt;</code> per type. It holds a dense data array, a parallel entity array and a sparse array from entity index to dense slot.</p>
+<div class="table"><table><thead><tr><th>Operation</th><th>Cost</th><th>Note</th></tr></thead><tbody>
+<tr><td><code>Has</code>, <code>Get</code>, <code>TryGet</code></td><td>O(1)</td><td><code>Get</code> returns a writable reference.</td></tr>
+<tr><td><code>Add</code>, <code>Set</code></td><td>O(1) amortized</td><td>Growing past the capacity increments <code>GrowthCount</code>.</td></tr>
+<tr><td><code>Remove</code></td><td>O(1)</td><td>The last element moves into the gap; dense order changes.</td></tr>
+<tr><td><code>DestroyEntity</code></td><td>O(number of stores)</td><td>Removes every component.</td></tr>
+</tbody></table></div>
+<!-- diagram:sparse-remove -->
+<p>Try it: add and remove components and watch the two arrays stay consistent.</p>
+<!-- demo:sparse-set -->
+<div class="note"><strong>Reference lifetime:</strong> the reference returned by <code>Get</code> and a <code>View()</code> are valid only until the next structural change of that store.</div>
+<h2 id="padding">Component layout</h2>
+<p>The world hash reads raw memory. Padding bytes inside a struct are undefined, so <code>Register</code> rejects padded types. Order fields from large to small or widen small ones to <code>int</code>. Tag structs without fields are rejected too; add one field.</p>
+<h2 id="views">Views and Burst jobs</h2>
+<p><code>ComponentView&lt;T&gt;</code> is an unmanaged window onto a store. To join two stores, walk the dense array of one and call <code>IndexOf</code> on the other. Let the smaller store drive.</p>
+<!-- snippet:gravity-system -->
+<h2 id="command-buffer">Command buffer</h2>
+<p>Systems do not change the world's structure directly; they record changes and play them back.</p>
+<!-- snippet:commands -->
+<!-- diagram:playback -->
+<ul>
+<li>Commands apply <strong>in recording order</strong>.</li>
+<li><code>CreateEntity</code> returns a placeholder valid only in that buffer and recording. Placeholders from another buffer or an earlier recording are ignored.</li>
+<li>Commands whose target no longer lives are skipped and counted in <code>PlaybackResult.Ignored</code>; destroying twice is not an error.</li>
+<li><code>Set</code> adds or overwrites.</li>
+<li>A component id unknown to this world throws and empties the buffer. Commands applied up to that point stay applied.</li>
+<li>The buffer can be written from a Burst job; one writer at a time.</li>
+<li>Copies of the struct share storage; <code>Dispose</code> exactly one.</li>
+</ul>

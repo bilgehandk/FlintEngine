@@ -1,0 +1,31 @@
+<h1>Camera</h1>
+<p class="lead">A camera is two numbers. The app moves it; the host makes Unity show it.</p>
+<h2 id="camera2d">Camera2D</h2>
+<p><code>Camera2D</code> holds <code>Center</code> and <code>HalfHeight</code>. The width follows from the screen's aspect ratio. There is no rotation and no perspective.</p>
+<!-- snippet:camera -->
+<div class="table"><table><thead><tr><th>Member</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>View(aspect)</code></td><td>Visible world rectangle; also the culling rectangle.</td></tr>
+<tr><td><code>ScreenToWorld</code></td><td>Normalized screen point ((0,0) bottom left) to world.</td></tr>
+<tr><td><code>WorldToScreen</code></td><td>The inverse.</td></tr>
+<tr><td><code>Lerp</code></td><td>Smooth transitions; <code>t</code> is clamped.</td></tr>
+</tbody></table></div>
+<h2 id="frame">In the frame</h2>
+<p>Set <code>frame.Camera</code> in <code>Render</code> <strong>before</strong> reading <code>frame.View</code>, then prepare sprites with that view. After <code>Render</code>, the host applies the camera to the Unity camera assigned to <code>FlintHost.ViewCamera</code>: orthographic projection, size, position and no rotation. The camera keeps its depth if it already looks at the plane from the front.</p>
+<h2 id="pixel-perfect">Pixel-perfect</h2>
+<p>Pixel art shimmers when one art pixel covers 4.3 screen pixels. Set <code>frame.PixelsPerUnit</code> to the art's density and Flint snaps the camera: an integer zoom and screen edges on whole pixels, which also works for odd screen sizes.</p>
+<!-- diagram:pixel-perfect -->
+<!-- demo:pixel-perfect -->
+<ul>
+<li>The zoom is rounded down, so you see <em>at least</em> the requested height.</li>
+<li>When the screen is too small for a zoom of 1, less than requested is visible.</li>
+<li>Only the camera is snapped. Sprites at fractional positions can still be sampled off-grid: use point filtering and keep positions on the grid if that matters.</li>
+</ul>
+<h2 id="safe-area">Safe area</h2>
+<p><code>frame.SafeView</code> is the part of the view not covered by notches or rounded corners. Keep the HUD inside it and let the world fill the whole screen. The math lives in <code>SafeArea.ToWorld</code>; <code>ScreenInfo</code> normalizes and clamps what the platform reports.</p>
+<div class="note"><strong>Limits:</strong> safe areas have only been tested with made-up rectangles, not on a device with a notch. Split screen and several cameras are not supported.</div>
+<h2 id="tests">What the tests prove</h2>
+<ul>
+<li>Round trips between screen and world for random cameras.</li>
+<li><code>PixelPerfect_Snap_PutsScreenEdgesOnThePixelGrid</code>: integer zoom, edges on the grid and a center moved by at most half a pixel, for 1200 random screens.</li>
+<li><code>FlintHost_InputMovesThePlayer_AndTheCameraFollowsOnScreen</code>: a PlayMode test that reads pixels back from the camera.</li>
+</ul>

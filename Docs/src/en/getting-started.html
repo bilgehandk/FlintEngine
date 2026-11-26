@@ -1,0 +1,40 @@
+<h1>Setup and first steps</h1>
+<p class="lead">Clone the repository, run every test and start the playground.</p>
+<h2 id="requirements">Requirements</h2>
+<div class="table"><table><thead><tr><th>Tool</th><th>Version / note</th></tr></thead><tbody>
+<tr><td>Unity</td><td><code>6000.3.7f1</code> (Unity 6.3 LTS)</td></tr>
+<tr><td>Python</td><td>3.9+, standard library only</td></tr>
+<tr><td>Node.js</td><td>Only to test the documentation demos</td></tr>
+<tr><td>Android build</td><td>Android Build Support module (with SDK and NDK)</td></tr>
+<tr><td>iOS build</td><td>iOS Build Support module, macOS and Xcode</td></tr>
+<tr><td>Web / Windows build</td><td>The matching Unity module; without it the build exits with code 2</td></tr>
+</tbody></table></div>
+<h2 id="clone">Clone and open</h2>
+<pre><code>git clone https://github.com/bilgehandk/FlintEngine.git
+cd FlintEngine</code></pre>
+<p>Open the folder with Unity Hub. The packages are embedded under <code>Packages/</code>; nothing has to be added.</p>
+<h2 id="playground">Start the playground</h2>
+<p>Open <code>Assets/Game/Scenes/Main.unity</code> and press Play.</p>
+<div class="table"><table><thead><tr><th>Action</th><th>Keyboard</th><th>Gamepad, mouse, touch</th></tr></thead><tbody>
+<tr><td>Move</td><td>Arrows or WASD</td><td>Left stick, or hold the pointer</td></tr>
+<tr><td>Burst of sparks</td><td>Space or J</td><td>Button 0, click or tap</td></tr>
+<tr><td>Pause</td><td>Return</td><td>Button 7</td></tr>
+</tbody></table></div>
+<p>If the scene is ever broken, <em>Flint → Set Up Playground</em> writes it again.</p>
+<h2 id="tests">Run the tests</h2>
+<p>The commands run the editor in batch mode; they do not work while the same project is open in the editor.</p>
+<pre><code>tools/test.sh editmode   # unit, invariant, determinism, performance (Burst on)
+tools/test.sh playmode   # real frame loop and pixel read-back (needs a GPU)
+tools/test.sh noburst    # the same tests with Burst off
+tools/test.sh coverage   # line coverage and thresholds
+tools/test.sh all</code></pre>
+<p>If Unity lives elsewhere, point the <code>UNITY_EDITOR</code> environment variable at the executable. Results land in <code>Artifacts/</code>.</p>
+<h2 id="build">Build</h2>
+<pre><code>tools/build.sh android   # IL2CPP, ARM64, AAB, ASTC
+tools/build.sh ios       # Xcode project</code></pre>
+<p>Details: <a href="build-ci.html">Build and CI</a>.</p>
+<h2 id="first-app">Your first Flint app</h2>
+<p>A game implements <code>IFlintApp</code>. This complete example moves a square with the input, interpolates it, follows it with the camera and pauses on Start:</p>
+<!-- snippet:app -->
+<p>There are two ways to start it. From code, call <code>host.Run(app)</code> on the scene's single <code>FlintHost</code>; the caller then disposes the app. Without code, derive from <code>FlintAppAsset</code>, create the asset and assign it to the host; the host creates the app in <code>Start</code> and disposes it.</p>
+<p>An empty scene comes from <em>Flint → Create Main Scene</em>: only <code>Host</code>, <code>Camera</code> and <code>AudioListener</code>.</p>

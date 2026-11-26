@@ -1,0 +1,56 @@
+<h1>Performance</h1>
+<p class="lead">A budget is an acceptance criterion. There is no improvement without a measurement.</p>
+<h2 id="budgets">Budgets</h2>
+<div class="table"><table><thead><tr><th>Target</th><th>Budget</th><th>Status</th></tr></thead><tbody>
+<tr><td>Simple system over 100k entities (Burst, desktop)</td><td>&lt; 0.5 ms</td><td><span class="ok">met (editor, M2 Pro)</span></td></tr>
+<tr><td>Garbage per frame</td><td>0 B</td><td><span class="partial">tested for Core, HostLoop, input and the playground; not measured in a player</span></td></tr>
+<tr><td>50k moving sprites, desktop main thread</td><td>&lt; 4 ms</td><td><span class="ok">met: 1.0 ms frame (macOS player, M2 Pro)</span></td></tr>
+<tr><td>10k sprites, mid-range Android</td><td>&lt; 8 ms</td><td><span class="todo">M7, needs a device</span></td></tr>
+<tr><td>Total draw calls</td><td>≤ 10</td><td><span class="ok">met: 1 per 16,383 quads (100k = 7)</span></td></tr>
+<tr><td>Collision of 5k dynamic bodies</td><td>&lt; 2 ms</td><td><span class="todo">M5</span></td></tr>
+</tbody></table></div>
+<h2 id="measurements">Editor measurements</h2>
+<p>Apple M2 Pro, Unity 6000.3.7f1 <strong>editor</strong> (EditMode, Burst on, batch mode), milliseconds.</p>
+<div class="table"><table><thead><tr><th>Benchmark</th><th>Median</th><th>p95</th><th>p99</th><th>Budget</th></tr></thead><tbody>
+<tr><td><code>ecs.integrate.100k</code></td><td>0.141</td><td>0.152</td><td>0.158</td><td>0.5</td></tr>
+<tr><td><code>ecs.hash.100k</code></td><td>0.093</td><td>0.154</td><td>0.154</td><td>2.0</td></tr>
+<tr><td><code>ecs.commandbuffer.10k</code> (10k create + 10k destroy)</td><td>1.54</td><td>1.56</td><td>1.57</td><td>4.0</td></tr>
+<tr><td><code>render.prepare.50k</code> (all visible)</td><td>0.55</td><td>0.59</td><td>0.60</td><td>4.0</td></tr>
+<tr><td><code>render.prepare.50k.ysort</code></td><td>0.82</td><td>0.86</td><td>0.88</td><td>4.0</td></tr>
+<tr><td><code>render.prepare.50k.interpolated</code> (Y sorted, M3)</td><td>0.977</td><td>1.155</td><td>1.262</td><td>4.0</td></tr>
+</tbody></table></div>
+<p>Current reference values are under <code>Perf/baselines/</code>. The hash and command buffer budgets were not in the first draft; they were set after the first measurements.</p>
+<div class="note">There are <strong>no measurements</strong> on a Windows reference desktop, Android, iOS or Web. Editor results do not count for players or phones.</div>
+<p>In one run the p99 of <code>ecs.commandbuffer.10k</code> jumped to 4.36 ms (median 1.54 ms). The gate looks at the median, so it passed; single spikes do not fail a test today.</p>
+<h2 id="player">Render paths: player measurement</h2>
+<p>macOS Mono player, Apple M2 Pro, Metal, 1280×720 window, vSync off; 60 warm-up frames, 300 measured. Moving sprites, all visible, 4 layers. Median milliseconds (second run; raw data in <code>Perf/bench/</code>). Measured in M2.</p>
+<div class="table"><table><thead><tr><th>Path</th><th>Sprites</th><th>Prepare</th><th>Render CPU</th><th>Render thread</th><th>GPU</th><th>Frame</th></tr></thead><tbody>
+<tr><td>A mesh (default)</td><td>50k</td><td>0.59</td><td>0.70</td><td>0.61</td><td>0.48</td><td>1.00</td></tr>
+<tr><td>B instancing</td><td>50k</td><td>0.45</td><td>0.51</td><td>0.03</td><td>0.43</td><td>0.80</td></tr>
+<tr><td>C SpriteRenderer</td><td>50k</td><td>—</td><td>0.38</td><td>2.94</td><td>0.67</td><td>35.29</td></tr>
+<tr><td>A mesh (default)</td><td>100k</td><td>1.19</td><td>1.43</td><td>1.15</td><td>1.30</td><td>1.88</td></tr>
+<tr><td>B instancing</td><td>100k</td><td>0.91</td><td>1.01</td><td>0.03</td><td>0.87</td><td>1.40</td></tr>
+<tr><td>C SpriteRenderer</td><td>100k</td><td>—</td><td>0.72</td><td>5.45</td><td>1.30</td><td>79.20</td></tr>
+</tbody></table></div>
+<ul>
+<li>C's “render CPU” is only the transform copy job; its real cost is Unity's own culling and batching, visible in the frame time. Flint draws the same scene 35–42 times faster.</li>
+<li>B shortens the 50k frame by 20%; the decision threshold was 30% and A is far inside the budget. B does not exist on WebGL. Decision: A by default, B a prototype (<a href="decisions.html">decision 19</a>).</li>
+<li>The 10k rows and the first run's 50k A row were noisy (p95 above 10 ms); the table therefore shows the second run.</li>
+</ul>
+<h2 id="finding-stripping">Finding: High stripping silently disabled Burst</h2>
+<p>In the first player measurement the 50k mesh path took 25.7 ms; preparation was 35 times slower than in the editor. <code>lib_burst_generated</code> contained only <code>burst.initialize</code>: High managed stripping removed the code Burst AOT uses to find jobs. Earlier Android and iOS builds had the same problem. <code>Assets/Game/link.xml</code> preserves <code>Unity.Burst</code> and <code>LinkXml_PreservesUnityBurstForAheadOfTimeCompilation</code> keeps it that way. After the fix the same measurement is 1.0 ms.</p>
+<h2 id="finding-burst">Finding: asynchronous Burst compilation</h2>
+<p>The first 100k measurement was 1.86 ms: while the editor compiled the job in the background, the Mono fallback was being timed. With <code>CompileSynchronously = true</code> and <code>--burst-force-sync-compilation</code> the same work measures 0.14 ms. Without Burst it is 1.76 ms.</p>
+<h2 id="gate">How the performance gate works</h2>
+<!-- diagram:perf-gate -->
+<ol>
+<li>Warm-up, then 200 samples (100 for heavy scenarios): mean, median, p95, p99.</li>
+<li>A median above the budget fails.</li>
+<li>With a baseline for the platform, a median more than 10% worse fails. Without one only the budget is checked and a warning is logged.</li>
+</ol>
+<p>The observed run-to-run variation of the 100k test reached about 7%, close to the 10% threshold. The threshold was not changed.</p>
+<h2 id="noise">Noise</h2>
+<p>During M3, <code>ecs.commandbuffer.10k</code> measured between 1.49 ms and 1.99 ms on the same code. The failing runs happened while other heavy processes ran on the machine (logo processing, <code>mediaanalysisd</code>, a game client); the command buffer code did not change in this milestone. Neither the threshold nor the baseline was changed: the gate is confirmed by running it again on a quiet machine.</p>
+<h2 id="baseline">Updating baselines</h2>
+<p>Only as a deliberate decision, with the reason in the commit message:</p>
+<pre><code>FLINT_UPDATE_BASELINE=1 tools/test.sh editmode</code></pre>

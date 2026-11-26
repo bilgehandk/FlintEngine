@@ -1,0 +1,380 @@
+"""Flowcharts of the documentation, rendered to inline SVG in every language (standard library only).
+
+A diagram is a small grid: every node has a column and a row, edges are routed orthogonally.
+Rendering fails when a label does not fit its box or an edge runs through a node, so a broken
+picture breaks the documentation check instead of reaching the site.
+"""
+import html
+
+BOX_W, BOX_H = 184, 48
+DEC_W, DEC_H = 200, 72
+LINE = 15
+MARGIN = 12
+# Longest line that fits, in characters, per node kind.
+FIT = {"step": 27, "hot": 27, "term": 24, "dec": 21}
+
+
+class Node:
+    def __init__(self, key, col, row, kind, en, tr):
+        self.key, self.col, self.row, self.kind = key, col, row, kind
+        self.text = {"en": en, "tr": tr}
+
+
+class Edge:
+    def __init__(self, source, target, label=None, route=None, channel=26):
+        self.source, self.target, self.label, self.route, self.channel = source, target, label, route, channel
+
+
+YES = {"en": "yes", "tr": "evet"}
+NO = {"en": "no", "tr": "hayır"}
+
+
+class Diagram:
+    def __init__(self, title_en, title_tr, nodes, edges, col_width=232, row_height=86):
+        self.title = {"en": title_en, "tr": title_tr}
+        self.nodes = {n.key: n for n in nodes}
+        self.edges = edges
+        self.col_width, self.row_height = col_width, row_height
+
+    def box(self, node):
+        cx = node.col * self.col_width + self.col_width / 2
+        cy = node.row * self.row_height + self.row_height / 2
+        w, h = (DEC_W, DEC_H) if node.kind == "dec" else (BOX_W, BOX_H)
+        lines = max(len(t.split("\n")) for t in node.text.values())
+        h = max(h, lines * LINE + 18)
+        return cx, cy, w, h
+
+    def path(self, edge):
+        """Returns the corner points of an edge."""
+        a, b = self.nodes[edge.source], self.nodes[edge.target]
+        ax, ay, aw, ah = self.box(a)
+        bx, by, bw, bh = self.box(b)
+        same_col, same_row = abs(ax - bx) < 1, abs(ay - by) < 1
+        route = edge.route
+        if route is None:
+            if same_col:
+                route = "straight" if by > ay else "left"
+            elif same_row:
+                route = "straight"
+            else:
+                route = "hv" if a.kind == "dec" else "vhv"
+        side = 1 if bx > ax else -1
+        if route == "straight":
+            if same_col:
+                down = 1 if by > ay else -1
+                return [(ax, ay + down * ah / 2), (bx, by - down * bh / 2)]
+            return [(ax + side * aw / 2, ay), (bx - side * bw / 2, by)]
+        if route == "hv":  # leave sideways, arrive from above or below
+            down = 1 if by > ay else -1
+            return [(ax + side * aw / 2, ay), (bx, ay), (bx, by - down * bh / 2)]
+        if route == "vh":  # leave downwards, arrive sideways
+            return [(ax, ay + ah / 2), (ax, by), (bx - side * bw / 2, by)]
+        if route == "vhv":
+            down = 1 if by > ay else -1
+            mid = by - down * (bh / 2 + 14)
+            return [(ax, ay + down * ah / 2), (ax, mid), (bx, mid), (bx, by - down * bh / 2)]
+        if route in ("left", "right"):  # loop around through a free channel
+            sign = -1 if route == "left" else 1
+            x = (min if sign < 0 else max)(ax + sign * aw / 2, bx + sign * bw / 2) + sign * edge.channel
+            return [(ax + sign * aw / 2, ay), (x, ay), (x, by), (bx + sign * bw / 2, by)]
+        raise ValueError(f"unknown route {route}")
+
+    def problems(self, name):
+        found = []
+        for node in self.nodes.values():
+            for lang, text in node.text.items():
+                for line in text.split("\n"):
+                    if len(line) > FIT[node.kind]:
+                        found.append(f"diagram {name}: '{line}' ({lang}) is too long for a {node.kind} node")
+        keys = list(self.nodes)
+        for i, first in enumerate(keys):
+            for second in keys[i + 1:]:
+                ax, ay, aw, ah = self.box(self.nodes[first])
+                bx, by, bw, bh = self.box(self.nodes[second])
+                if abs(ax - bx) < (aw + bw) / 2 and abs(ay - by) < (ah + bh) / 2:
+                    found.append(f"diagram {name}: nodes {first} and {second} overlap")
+        for edge in self.edges:
+            points = self.path(edge)
+            for (x1, y1), (x2, y2) in zip(points, points[1:]):
+                for key, node in self.nodes.items():
+                    cx, cy, w, h = self.box(node)
+                    # Shrunk by a pixel so that touching the endpoints does not count.
+                    if (min(x1, x2) < cx + w / 2 - 1 and max(x1, x2) > cx - w / 2 + 1
+                            and min(y1, y2) < cy + h / 2 - 1 and max(y1, y2) > cy - h / 2 + 1):
+                        found.append(f"diagram {name}: edge {edge.source}->{edge.target} runs through {key}")
+        return found
+
+    def render(self, name, lang):
+        boxes = [self.box(n) for n in self.nodes.values()]
+        paths = [(e, self.path(e)) for e in self.edges]
+        xs = [cx - w / 2 for cx, _, w, _ in boxes] + [cx + w / 2 for cx, _, w, _ in boxes]
+        ys = [cy - h / 2 for _, cy, _, h in boxes] + [cy + h / 2 for _, cy, _, h in boxes]
+        xs += [x for _, p in paths for x, _ in p]
+        ys += [y for _, p in paths for _, y in p]
+        left, top = min(xs) - MARGIN, min(ys) - MARGIN
+        width, height = max(xs) - left + MARGIN, max(ys) - top + MARGIN
+        title = html.escape(self.title[lang])
+        marker = f"arrow-{name}"
+        out = [f'<figure class="diagram"><svg viewBox="{left:g} {top:g} {width:g} {height:g}" '
+               f'style="max-width:{width:g}px;min-width:{min(width, 520):g}px" role="img" aria-label="{title}">',
+               f'<defs><marker id="{marker}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+               f'<path class="head" d="M0 0L10 5L0 10z"/></marker></defs>']
+        for edge, points in paths:
+            d = "M" + "L".join(f"{x:g} {y:g}" for x, y in points)
+            out.append(f'<path class="arrow" d="{d}" marker-end="url(#{marker})"/>')
+        for node in self.nodes.values():
+            cx, cy, w, h = self.box(node)
+            if node.kind == "dec":
+                out.append(f'<path class="dec" d="M{cx:g} {cy - h / 2:g}L{cx + w / 2:g} {cy:g}L{cx:g} {cy + h / 2:g}L{cx - w / 2:g} {cy:g}z"/>')
+            else:
+                css = {"step": "box", "hot": "box hot", "term": "box term"}[node.kind]
+                radius = h / 2 if node.kind == "term" else 8
+                out.append(f'<rect class="{css}" x="{cx - w / 2:g}" y="{cy - h / 2:g}" width="{w:g}" height="{h:g}" rx="{radius:g}"/>')
+            lines = node.text[lang].split("\n")
+            start = cy - (len(lines) - 1) * LINE / 2 + 4
+            for i, line in enumerate(lines):
+                out.append(f'<text x="{cx:g}" y="{start + i * LINE:g}">{html.escape(line)}</text>')
+        # Labels last, so that boxes never cover them.
+        for edge, points in paths:
+            if not edge.label:
+                continue
+            (x1, y1), (x2, _) = points[0], points[1]
+            if abs(x1 - x2) < 1:
+                x, y, anchor = x1 + 7, y1 + 14, "start"
+            else:
+                sign = 1 if x2 > x1 else -1
+                x, y, anchor = x1 + sign * 5, y1 - 7, "start" if sign > 0 else "end"
+            out.append(f'<text class="label" style="text-anchor:{anchor}" x="{x:g}" y="{y:g}">{html.escape(edge.label[lang])}</text>')
+        out.append(f"</svg><figcaption>{title}</figcaption></figure>")
+        return "".join(out)
+
+
+def _chain(*keys):
+    return [Edge(a, b) for a, b in zip(keys, keys[1:])]
+
+
+N = Node
+E = Edge
+
+DIAGRAMS = {
+    "layers": Diagram(
+        "Dependency direction: arrows point at what a layer is allowed to use",
+        "Bağımlılık yönü: oklar bir katmanın kullanabildiği şeyi gösterir",
+        [N("game", 0, 0, "step", "Game\ngame code", "Game\noyun kodu"),
+         N("host", 1, 0, "step", "Flint.Host\nUnity platform layer", "Flint.Host\nUnity platform katmanı"),
+         N("core", 2, 0, "hot", "Flint.Core\nECS, time, input, camera", "Flint.Core\nECS, zaman, input, kamera"),
+         N("tools", 1, 1, "step", "Flint.Tools\neditor only", "Flint.Tools\nyalnızca editör"),
+         N("unity", 0, 1, "term", "Unity engine", "Unity motoru")],
+        [E("game", "host"), E("host", "core"), E("tools", "host"), E("host", "unity", route="vhv")]),
+
+    "frame": Diagram(
+        "One frame in HostLoop.Frame",
+        "HostLoop.Frame içinde bir kare",
+        [N("poll", 0, 0, "term", "Poll input once", "Input'u bir kez oku"),
+         N("latch", 0, 1, "step", "InputLatch.Sample\nkeeps button edges", "InputLatch.Sample\ntuş kenarlarını tutar"),
+         N("time", 0, 2, "step", "FixedTimestep.Advance\ndt × TimeScale", "FixedTimestep.Advance\ndt × TimeScale"),
+         N("due", 0, 3, "dec", "A fixed step\nstill due?", "Bekleyen sabit\nadım var mı?"),
+         N("step", 0, 4, "hot", "Consume input\nFixedStep(world, …)", "Input'u tüket\nFixedStep(world, …)"),
+         N("render", 1, 3, "step", "Render(world, frame)\ncamera + Prepare", "Render(world, frame)\nkamera + Prepare"),
+         N("draw", 1, 4, "step", "Draw sprite meshes", "Sprite mesh'lerini çiz"),
+         N("camera", 1, 5, "term", "Apply camera to Unity", "Kamerayı Unity'ye uygula")],
+        _chain("poll", "latch", "time", "due")
+        + [E("due", "step", YES), E("step", "due", route="left"),
+           E("due", "render", NO, route="straight"), E("render", "draw"), E("draw", "camera")]),
+
+    "entity-create": Diagram(
+        "CreateEntity: recycled slots are reused last in, first out",
+        "CreateEntity: boşalan slotlar son giren ilk çıkar sırasıyla kullanılır",
+        [N("start", 0, 0, "term", "CreateEntity()", "CreateEntity()"),
+         N("free", 0, 1, "dec", "Free list\nnot empty?", "Boş liste\ndolu mu?"),
+         N("reuse", 1, 2, "step", "Pop slot\ngeneration + 1", "Slotu al\nnesil + 1"),
+         N("new", 0, 2, "step", "Append slot\ngeneration = 1", "Yeni slot ekle\nnesil = 1"),
+         N("done", 0, 3, "term", "Entity(index, gen)", "Entity(index, nesil)")],
+        [E("start", "free"), E("free", "reuse", YES), E("free", "new", NO), E("new", "done"), E("reuse", "done", route="vhv")]),
+
+    "entity-destroy": Diagram(
+        "DestroyEntity: old handles stop matching immediately",
+        "DestroyEntity: eski handle'lar anında geçersizleşir",
+        [N("start", 0, 0, "term", "Destroy(entity)", "Destroy(entity)"),
+         N("alive", 0, 1, "dec", "Generation matches\nand is odd?", "Nesil eşleşiyor\nve tek mi?"),
+         N("no", 1, 1, "term", "return false", "false döner"),
+         N("max", 0, 2, "dec", "Generation is\nint.MaxValue?", "Nesil\nint.MaxValue mu?"),
+         N("retire", 1, 2, "step", "Retire the slot\nforever", "Slotu kalıcı\nemekli et"),
+         N("push", 0, 3, "step", "generation + 1 (even)\npush to free list", "nesil + 1 (çift)\nboş listeye ekle")],
+        [E("start", "alive"), E("alive", "no", NO), E("alive", "max", YES), E("max", "retire", YES), E("max", "push", NO)]),
+
+    "sparse-remove": Diagram(
+        "Component removal: swap the last element into the gap, O(1)",
+        "Component silme: son eleman boşluğa taşınır, O(1)",
+        [N("start", 0, 0, "term", "Remove(entity)", "Remove(entity)"),
+         N("find", 0, 1, "step", "dense = sparse[index] - 1", "dense = sparse[index] - 1"),
+         N("has", 0, 2, "dec", "dense ≥ 0 and\nsame generation?", "dense ≥ 0 ve\naynı nesil mi?"),
+         N("no", 1, 2, "term", "return false", "false döner"),
+         N("last", 0, 3, "dec", "Is it the last\nelement?", "Son eleman\nmı?"),
+         N("move", 1, 4, "hot", "Copy last into dense\nfix its sparse entry", "Son elemanı taşı\nsparse kaydını düzelt"),
+         N("shrink", 0, 5, "step", "sparse[index] = 0\nlength - 1", "sparse[index] = 0\nuzunluk - 1")],
+        [E("start", "find"), E("find", "has"), E("has", "no", NO), E("has", "last", YES), E("last", "move", NO),
+         E("last", "shrink", YES), E("move", "shrink", route="vhv")]),
+
+    "playback": Diagram(
+        "Command buffer playback, in recording order",
+        "Command buffer oynatma, kayıt sırasıyla",
+        [N("start", 0, 0, "term", "Playback(buffer)", "Playback(buffer)"),
+         N("more", 0, 1, "dec", "Commands\nleft?", "Komut\nkaldı mı?"),
+         N("end", -1, 1, "term", "Clear buffer\nreturn counts", "Tamponu temizle\nsayıları döndür"),
+         N("create", 0, 2, "dec", "Is it\nCreate?", "Create\nmi?"),
+         N("make", 1, 2, "step", "Create entity\nremember placeholder", "Entity yarat\nyer tutucuyu eşle"),
+         N("resolve", 0, 3, "step", "Resolve placeholder", "Yer tutucuyu çöz"),
+         N("alive", 0, 4, "dec", "Target\nalive?", "Hedef\ncanlı mı?"),
+         N("skip", 1, 4, "step", "Ignored + 1", "Ignored + 1"),
+         N("apply", 0, 5, "hot", "Destroy / Set / Remove\nApplied + 1", "Destroy / Set / Remove\nApplied + 1")],
+        [E("start", "more"), E("more", "end", NO), E("more", "create", YES), E("create", "make", YES),
+         E("create", "resolve", NO), E("resolve", "alive"), E("alive", "skip", NO), E("alive", "apply", YES),
+         E("apply", "more", route="right", channel=258), E("skip", "more", route="right"), E("make", "more", route="right")]),
+
+    "timestep": Diagram(
+        "Fixed timestep with a cap against the spiral of death",
+        "Spiral of death sınırlı sabit timestep",
+        [N("start", 0, 0, "term", "Advance(dt)", "Advance(dt)"),
+         N("valid", 0, 1, "dec", "dt finite\nand > 0?", "dt sonlu\nve > 0 mı?"),
+         N("zero", 1, 1, "step", "dt = 0", "dt = 0"),
+         N("sum", 0, 2, "step", "accumulator += dt\ndue = floor(acc / step)", "accumulator += dt\ndue = floor(acc / step)"),
+         N("sub", 0, 3, "step", "accumulator -=\ndue × step", "accumulator -=\ndue × step"),
+         N("cap", 0, 4, "dec", "due > 5?", "due > 5 mi?"),
+         N("drop", 1, 4, "step", "DroppedTime += excess\ndue = 5", "DroppedTime += fazlası\ndue = 5"),
+         N("end", 0, 5, "term", "return due\nalpha = acc / step", "due döndür\nalpha = acc / step")],
+        [E("start", "valid"), E("valid", "zero", NO), E("valid", "sum", YES), E("zero", "sum", route="vhv"),
+         E("sum", "sub"), E("sub", "cap"), E("cap", "drop", YES), E("cap", "end", NO), E("drop", "end", route="vhv")]),
+
+    "latch": Diagram(
+        "InputLatch: edges wait until a fixed step consumes them",
+        "InputLatch: kenarlar bir sabit adım tüketene kadar bekler",
+        [N("sample", 0, 0, "term", "Frame: Sample(raw)", "Kare: Sample(raw)"),
+         N("edges", 0, 1, "step", "pressed = new downs\nreleased = new ups", "pressed = yeni basışlar\nreleased = yeni bırakışlar"),
+         N("pend", 0, 2, "step", "pending |= edges", "pending |= kenarlar"),
+         N("paused", 0, 3, "dec", "TimeScale\n== 0?", "TimeScale\n== 0 mı?"),
+         N("discard", 1, 3, "step", "DiscardEdges()", "DiscardEdges()"),
+         N("steps", 0, 4, "dec", "Step\ndue?", "Adım\nvar mı?"),
+         N("consume", 1, 4, "hot", "Consume(): step gets\npending, then clears", "Consume(): adım\npending'i alır, siler"),
+         N("end", 0, 5, "term", "Edges survive a\nframe without steps", "Adımsız karede\nkenarlar korunur")],
+        [E("sample", "edges"), E("edges", "pend"), E("pend", "paused"), E("paused", "discard", YES),
+         E("paused", "steps", NO), E("discard", "steps", route="vhv"), E("steps", "consume", YES), E("steps", "end", NO),
+         E("consume", "end", route="vhv")]),
+
+    "touch": Diagram(
+        "Choosing the finger that drives the pointer",
+        "İşaretçiyi yöneten parmağın seçimi",
+        [N("start", 0, 0, "term", "Poll()", "Poll()"),
+         N("any", 0, 1, "dec", "Any\ntouches?", "Dokunuş\nvar mı?"),
+         N("mouse", 1, 1, "step", "Follow the mouse\nif there is one", "Varsa fareyi\nizle"),
+         N("primary", 0, 2, "dec", "Primary finger\nstill listed?", "Birincil parmak\nlistede mi?"),
+         N("follow", 1, 2, "hot", "Report position\nrelease when it ends", "Konumu bildir\nbitince bırak"),
+         N("new", 0, 3, "dec", "A finger that\nis new?", "Yeni bir\nparmak var mı?"),
+         N("adopt", 1, 3, "step", "It becomes primary\npressed", "Birincil olur\nbasıldı"),
+         N("keep", 0, 4, "term", "Keep last position", "Son konumu koru")],
+        [E("start", "any"), E("any", "mouse", NO), E("any", "primary", YES), E("primary", "follow", YES),
+         E("primary", "new", NO), E("new", "adopt", YES), E("new", "keep", NO)]),
+
+    "pixel-perfect": Diagram(
+        "PixelPerfect.Snap",
+        "PixelPerfect.Snap",
+        [N("start", 0, 0, "term", "camera, screen, ppu", "kamera, ekran, ppu"),
+         N("valid", 0, 1, "dec", "All values\nusable?", "Değerler\ngeçerli mi?"),
+         N("same", 1, 1, "term", "Return unchanged", "Değiştirmeden dön"),
+         N("zoom", 0, 2, "step", "zoom = floor(screenH /\n(2 × halfH × ppu))", "zoom = floor(ekranH /\n(2 × halfH × ppu))"),
+         N("one", 0, 3, "step", "zoom = max(zoom, 1)", "zoom = max(zoom, 1)"),
+         N("half", 0, 4, "step", "halfH = screenH /\n(2 × ppu × zoom)", "halfH = ekranH /\n(2 × ppu × zoom)"),
+         N("snap", 0, 5, "hot", "Round the lower left\ncorner to whole pixels", "Sol alt köşeyi tam\npiksele yuvarla")],
+        [E("start", "valid"), E("valid", "same", NO), E("valid", "zoom", YES), E("zoom", "one"), E("one", "half"), E("half", "snap")]),
+
+    "interpolation": Diagram(
+        "Drawing between two fixed steps",
+        "İki sabit adım arasını çizmek",
+        [N("snap", 0, 0, "step", "Step N starts:\nprevious = position", "Adım N başı:\nprevious = position"),
+         N("move", 1, 0, "step", "Systems move\nposition", "Sistemler position'ı\ndeğiştirir"),
+         N("alpha", 2, 0, "step", "alpha = time left\nover / step length", "alpha = artan süre\n/ adım uzunluğu"),
+         N("draw", 2, 1, "hot", "draw at lerp(previous,\nposition, alpha)", "lerp(previous,\nposition, alpha) çiz")],
+        _chain("snap", "move", "alpha", "draw")),
+
+    "prepare": Diagram(
+        "Render preparation, one Burst job",
+        "Render hazırlığı, tek Burst job",
+        [N("loop", 0, 0, "dec", "Next\nsprite?", "Sıradaki\nsprite?"),
+         N("valid", 0, 1, "dec", "Known sprite with\na position?", "Geçerli sprite ve\nkonum var mı?"),
+         N("place", 0, 2, "step", "lerp position, apply\npivot, scale, rotation", "konumu lerp'le, pivot,\nölçek, dönme uygula"),
+         N("visible", 0, 3, "dec", "Bounds overlap\nthe view?", "Sınır kutusu\ngörünümde mi?"),
+         N("key", 0, 4, "step", "key = layer : depth", "anahtar = katman : y"),
+         N("sort", 1, 0, "hot", "Stable radix sort", "Kararlı radix sort"),
+         N("write", 1, 1, "term", "Write 4 vertices\nper quad", "Quad başına\n4 vertex yaz")],
+        [E("loop", "valid", YES), E("valid", "place", YES), E("place", "visible"), E("visible", "key", YES),
+         E("key", "loop", route="left", channel=34), E("valid", "loop", NO, route="left", channel=34),
+         E("visible", "loop", NO, route="left", channel=34), E("loop", "sort", NO), E("sort", "write")], col_width=250),
+
+    "radix": Diagram(
+        "LSD radix sort over 48-bit keys",
+        "48 bit anahtarlarda LSD radix sort",
+        [N("hist", 0, 0, "step", "One scan: histograms\nof all 6 bytes", "Tek tarama: 6 baytın\nhistogramı"),
+         N("pass", 0, 1, "dec", "Next byte,\nlowest first?", "Sıradaki bayt\n(düşükten)?"),
+         N("done", 1, 1, "term", "Return the buffer\nholding the result", "Sonucu tutan\ntamponu döndür"),
+         N("same", 0, 2, "dec", "All keys share\nthis byte?", "Tüm anahtarlarda\naynı mı?"),
+         N("offsets", 0, 3, "step", "Counts → start offsets", "Sayılar → başlangıçlar"),
+         N("scatter", 0, 4, "hot", "Copy items in order\nswap the buffers", "Sırayla dağıt\ntamponları değiştir")],
+        [E("hist", "pass"), E("pass", "done", NO), E("pass", "same", YES), E("same", "offsets", NO),
+         E("same", "pass", YES, route="right"), E("offsets", "scatter"), E("scatter", "pass", route="left")]),
+
+    "perf-gate": Diagram(
+        "Performance gate",
+        "Performans kapısı",
+        [N("run", 0, 0, "term", "Warm up, then sample", "Isın, sonra örnekle"),
+         N("burst", 0, 1, "dec", "Burst\nenabled?", "Burst\naçık mı?"),
+         N("ignore", 1, 1, "term", "Ignored\n(no budget meaning)", "Atlanır\n(bütçe anlamsız)"),
+         N("budget", 0, 2, "dec", "median ≤\nbudget?", "medyan ≤\nbütçe mi?"),
+         N("fail1", 1, 2, "term", "FAIL", "BAŞARISIZ"),
+         N("base", 0, 3, "dec", "median ≤ baseline\n× 1.10?", "medyan ≤ baseline\n× 1.10 mu?"),
+         N("fail2", 1, 3, "term", "FAIL: regression", "BAŞARISIZ: gerileme"),
+         N("pass", 0, 4, "term", "PASS", "GEÇTİ")],
+        [E("run", "burst"), E("burst", "ignore", NO), E("burst", "budget", YES), E("budget", "fail1", NO),
+         E("budget", "base", YES), E("base", "fail2", NO), E("base", "pass", YES)]),
+
+    "tdd": Diagram(
+        "The working loop for every change",
+        "Her değişiklik için çalışma döngüsü",
+        [N("test", 0, 0, "step", "Write behaviour,\nalloc and perf tests", "Davranış, alloc ve\nperf testi yaz"),
+         N("red", 0, 1, "dec", "Fail for the\nexpected reason?", "Beklenen nedenle\nkırmızı mı?"),
+         N("code", 0, 2, "step", "Smallest\nimplementation", "En küçük\nimplementasyon"),
+         N("green", 0, 3, "dec", "All suites\ngreen?", "Tüm testler\nyeşil mi?"),
+         N("commit", 0, 4, "term", "Refactor, commit", "Refactor, commit")],
+        [E("test", "red"), E("red", "code", YES), E("red", "test", NO, route="right"), E("code", "green"),
+         E("green", "code", NO, route="right"), E("green", "commit", YES)]),
+
+    "build": Diagram(
+        "BuildScript and its exit codes",
+        "BuildScript ve çıkış kodları",
+        [N("start", 0, 0, "term", "-executeMethod Build…", "-executeMethod Build…"),
+         N("module", 0, 1, "dec", "Platform module\ninstalled?", "Platform modülü\nkurulu mu?"),
+         N("two", 1, 1, "term", "exit 2", "çıkış 2"),
+         N("scene", 0, 2, "dec", "A scene is\nenabled?", "Etkin sahne\nvar mı?"),
+         N("three", 1, 2, "term", "exit 3", "çıkış 3"),
+         N("apply", 0, 3, "step", "Apply the profile\nbuild the player", "Profili uygula\nplayer'ı derle"),
+         N("ok", 0, 4, "dec", "Build\nsucceeded?", "Build\nbaşarılı mı?"),
+         N("one", 1, 4, "term", "exit 1", "çıkış 1"),
+         N("zero", 0, 5, "term", "exit 0", "çıkış 0")],
+        [E("start", "module"), E("module", "two", NO), E("module", "scene", YES), E("scene", "three", NO),
+         E("scene", "apply", YES), E("apply", "ok"), E("ok", "one", NO), E("ok", "zero", YES)]),
+
+    "hash": Diagram(
+        "World.ComputeHash",
+        "World.ComputeHash",
+        [N("reg", 0, 0, "step", "Entity generations\nand free list", "Entity nesilleri\nve boş liste"),
+         N("stores", 1, 0, "step", "Each store: size,\ncount, entities, data", "Her depo: boyut, sayı,\nentity'ler, veri"),
+         N("chain", 2, 0, "hot", "xxHash3, chained\nthrough the seed", "xxHash3, seed ile\nzincirlenir")],
+        _chain("reg", "stores", "chain")),
+}
+
+
+def render(name, lang):
+    return DIAGRAMS[name].render(name, lang)
+
+
+def problems():
+    return [p for name, diagram in DIAGRAMS.items() for p in diagram.problems(name)]

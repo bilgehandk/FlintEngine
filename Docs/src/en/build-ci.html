@@ -1,0 +1,36 @@
+<h1>Build and CI</h1>
+<p class="lead">Every build is a real Unity player made from the command line.</p>
+<h2 id="profiles">Build profiles</h2>
+<div class="table"><table><thead><tr><th>Method</th><th>Output</th><th>Settings</th></tr></thead><tbody>
+<tr><td><code>BuildAndroid</code></td><td><code>Builds/Android/Flint.aab</code></td><td>IL2CPP, ARM64, AAB, ASTC</td></tr>
+<tr><td><code>BuildIOS</code></td><td><code>Builds/iOS</code> (Xcode)</td><td>IL2CPP</td></tr>
+<tr><td><code>BuildWeb</code></td><td><code>Builds/Web</code></td><td>Brotli, no threads, IL2CPP optimized for size</td></tr>
+<tr><td><code>BuildWindows</code></td><td><code>Builds/Windows/Flint.exe</code></td><td>IL2CPP, x64</td></tr>
+<tr><td><code>BuildMacOS</code></td><td><code>Builds/macOS/Flint.app</code></td><td>IL2CPP</td></tr>
+</tbody></table></div>
+<p>All use high managed stripping and no development build. The profile is written into the project settings.</p>
+<!-- diagram:build -->
+<h2 id="cli">Command line</h2>
+<pre><code>Unity -batchmode -quit -projectPath . \
+  -executeMethod Flint.Tools.BuildScript.BuildAndroid -logFile - \
+  [-flintOutput Builds/custom.aab]</code></pre>
+<div class="table"><table><thead><tr><th>Exit code</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>0</td><td>Success</td></tr><tr><td>1</td><td>Build or argument error</td></tr><tr><td>2</td><td>Platform module not installed</td></tr><tr><td>3</td><td>No enabled scene</td></tr><tr><td>4</td><td><code>tools/build.sh</code>: expected output missing</td></tr>
+</tbody></table></div>
+<h2 id="smoke">Smoke results (local, macOS)</h2>
+<div class="table"><table><thead><tr><th>Platform</th><th>Result</th></tr></thead><tbody>
+<tr><td>Android</td><td><span class="ok">succeeds</span> (M3, playground scene): AAB 11.9 MiB, 70 s; app icons and the Burst code of Flint's jobs verified inside the bundle. Not run on a device.</td></tr>
+<tr><td>iOS</td><td><span class="partial">Xcode project generated</span> (M3, app icon set included); no <code>xcodebuild</code>, signing or device test.</td></tr>
+<tr><td>Web, Windows</td><td><span class="todo">module not installed (code 2)</span></td></tr>
+<tr><td>macOS</td><td><span class="todo">IL2CPP module not installed (code 1)</span>; not a target platform.</td></tr>
+</tbody></table></div>
+<h2 id="icons">App icons</h2>
+<p>The icons live in <code>Assets/Game/Icons</code> and <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) writes them into the player settings: the transparent logo for desktop and Web, an opaque version for iOS and legacy Android, and separate background and foreground for Android adaptive icons. Tests check that every slot is filled.</p>
+<h2 id="ci">GitHub Actions</h2>
+<ul>
+<li><code>ci.yml</code> → the <em>static</em> job needs no license: repository rules, the bilingual documentation check and the tests of the documentation demos.</li>
+<li><code>ci.yml</code> → the <em>unity</em> and <em>build</em> jobs run only when the Unity license secrets exist. Otherwise they are skipped with a visible warning; <strong>a green run then does not mean the Unity tests passed.</strong></li>
+<li><code>pages.yml</code> publishes this site.</li>
+</ul>
+<h3 id="license">Giving CI a Unity license</h3>
+<p>The repository owner adds <code>UNITY_LICENSE</code>, <code>UNITY_EMAIL</code> and <code>UNITY_PASSWORD</code> under <em>Settings → Secrets and variables → Actions</em> on GitHub. See the <a href="https://game.ci/docs/github/activation">GameCI activation guide</a>. Secrets never go into the repository, and pull requests from forks cannot read them. Do not turn a personal machine into a self-hosted runner for a public repository.</p>
