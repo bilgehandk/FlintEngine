@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Flint.Tools
 {
-    /// <summary>Generates the minimal Flint scene: a host with its sprite material, an orthographic camera and an audio listener.</summary>
+    /// <summary>Generates the minimal Flint scene: a host wired to its sprite material and orthographic camera, and an audio listener.</summary>
     public static class SceneBootstrap
     {
         /// <summary>Default location of the main scene.</summary>
@@ -30,7 +30,8 @@ namespace Flint.Tools
         {
             var material = LoadOrCreateSpriteMaterial(materialPath);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            new GameObject("Host").AddComponent<FlintHost>().SpriteMaterial = material;
+            var host = new GameObject("Host").AddComponent<FlintHost>();
+            host.SpriteMaterial = material;
 
             var camera = new GameObject("Camera").AddComponent<Camera>();
             camera.orthographic = true;
@@ -40,6 +41,7 @@ namespace Flint.Tools
             camera.transform.position = new Vector3(0, 0, -10);
             camera.allowHDR = false;
             camera.allowMSAA = false;
+            host.ViewCamera = camera;
 
             new GameObject("AudioListener").AddComponent<AudioListener>();
 

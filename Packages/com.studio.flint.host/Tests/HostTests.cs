@@ -15,8 +15,8 @@ namespace Flint.Host.Tests
         {
             public int Initialized, Steps, Renders;
             public void Initialize(World world) => Initialized++;
-            public void FixedStep(World world, float deltaTime) => Steps++;
-            public void Render(World world, float alpha, SpriteRenderQueue sprites) => Renders++;
+            public void FixedStep(World world, in InputState input, float deltaTime) => Steps++;
+            public void Render(World world, RenderFrame frame) => Renders++;
         }
 
         /// <summary>One opaque sprite per entry, all on a camera looking at (-5,-5)..(5,5).</summary>
@@ -42,10 +42,10 @@ namespace Flint.Host.Tests
                 }
             }
 
-            public void FixedStep(World world, float deltaTime) { }
+            public void FixedStep(World world, in InputState input, float deltaTime) { }
 
-            public void Render(World world, float alpha, SpriteRenderQueue queue) =>
-                queue.Prepare(sprites, positions, Table, Rect2D.FromCamera(float2.zero, 5, 1));
+            public void Render(World world, RenderFrame frame) =>
+                frame.Sprites.Prepare(sprites, positions, Table, Rect2D.FromCamera(float2.zero, 5, 1));
 
             public void Dispose() => Table.Dispose();
         }
@@ -115,6 +115,123 @@ namespace Flint.Host.Tests
                 target.Release();
                 UnityEngine.Object.Destroy(target);
             }
+        }
+
+        /// <summary>Holds "right" forever.</summary>
+        private sealed class HoldRight : IInputSource
+        {
+            public void Poll(ref RawInput input) => input = new RawInput { Held = RawInput.Bit(InputButton.Right) };
+        }
+
+        /// <summary>One sprite steered by input, with the camera locked on it.</summary>
+        private sealed class FollowApp : IFlintApp, IDisposable
+        {
+            public readonly SpriteTable Table = new SpriteTable(1);
+            public Entity Player;
+            public ComponentStore<Position2D> Positions;
+            public bool Disposed;
+            private ComponentStore<PreviousPosition2D> previous;
+            private ComponentStore<Sprite2D> sprites;
+
+            public void Initialize(World world)
+            {
+                sprites = world.Register<Sprite2D>(1);
+                Positions = world.Register<Position2D>(1);
+                previous = world.Register<PreviousPosition2D>(1);
+                Player = world.CreateEntity();
+                Positions.Add(Player, default);
+                previous.Add(Player, default);
+                var square = Table.Add(new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 2, Pivot = 0.5f });
+                sprites.Add(Player, new Sprite2D { Sprite = square, Color = Red, Scale = 1 });
+            }
+
+            public void FixedStep(World world, in InputState input, float deltaTime)
+            {
+                previous.Get(Player).Value = Positions.Get(Player).Value;
+                Positions.Get(Player).Value += input.Move * 60 * deltaTime;
+            }
+
+            public void Render(World world, RenderFrame frame)
+            {
+                frame.Camera = new Camera2D(math.lerp(previous.Get(Player).Value, Positions.Get(Player).Value, frame.Alpha), 5);
+                frame.Sprites.Prepare(sprites, Positions, Table, frame.View, previous, frame.Alpha);
+            }
+
+            public void Dispose()
+            {
+                Disposed = true;
+                Table.Dispose();
+            }
+        }
+
+        private sealed class FollowAsset : FlintAppAsset
+        {
+            public FollowApp Created;
+            public override IFlintApp CreateApp() => Created = new FollowApp();
+        }
+
+        [UnityTest]
+        public IEnumerator FlintHost_InputMovesThePlayer_AndTheCameraFollowsOnScreen()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("Needs a graphics device; run PlayMode tests without -nographics.");
+
+            var target = new RenderTexture(64, 64, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { filterMode = FilterMode.Point };
+            var camera = CreateCamera(target);
+            var material = new Material(Shader.Find(SpriteMeshRenderer.ShaderName));
+            var app = new FollowApp();
+            var go = new GameObject("Host");
+            var host = go.AddComponent<FlintHost>();
+            host.SpriteMaterial = material;
+            host.ViewCamera = camera;
+            host.InputSource = new HoldRight();
+            host.Run(app);
+
+            for (var i = 0; i < 20; i++) yield return null;
+
+            var pixels = Read(target);
+            try
+            {
+                var player = app.Positions.Get(app.Player).Value.x;
+                Assert.Greater(player, 1f, "input must move the player");
+                // The camera is interpolated between the last two steps, which are one unit apart.
+                Assert.That(camera.transform.position.x, Is.InRange(player - 1.001f, player + 0.001f));
+                Assert.AreEqual(64, host.Loop.Screen.Size.x, "the screen comes from the camera");
+                AssertColor(new Color32(255, 0, 0, 255), pixels.GetPixel(32, 32), "player in the middle");
+                AssertColor(new Color32(0, 0, 0, 255), pixels.GetPixel(4, 32), "background at the side");
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(go);
+                UnityEngine.Object.Destroy(camera.gameObject);
+                UnityEngine.Object.Destroy(material);
+                UnityEngine.Object.Destroy(pixels);
+                target.Release();
+                UnityEngine.Object.Destroy(target);
+            }
+
+            yield return null;
+            Assert.IsFalse(app.Disposed, "an app passed to Run stays the caller's");
+            app.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator FlintHost_WithAnAppAsset_StartsItAndDisposesIt()
+        {
+            var asset = ScriptableObject.CreateInstance<FollowAsset>();
+            var go = new GameObject("Host");
+            var host = go.AddComponent<FlintHost>();
+            host.AppAsset = asset;
+            Assert.IsNull(host.Loop, "the asset starts in Start, not in AddComponent");
+
+            for (var i = 0; i < 3; i++) yield return null;
+
+            Assert.IsNotNull(host.Loop);
+            var app = asset.Created;
+            UnityEngine.Object.Destroy(go);
+            yield return null;
+            Assert.IsTrue(app.Disposed);
+            UnityEngine.Object.Destroy(asset);
         }
 
         private static Camera CreateCamera(RenderTexture target)

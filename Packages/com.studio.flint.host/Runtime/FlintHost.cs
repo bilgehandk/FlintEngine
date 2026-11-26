@@ -1,4 +1,6 @@
 using System;
+using Flint.Core;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace Flint.Host
@@ -13,7 +15,13 @@ namespace Flint.Host
         [SerializeField, Tooltip("Material with the Flint/Sprite shader. Without it nothing is drawn.")]
         private Material spriteMaterial;
 
+        [SerializeField, Tooltip("Camera that follows the app's Camera2D.")]
+        private Camera viewCamera;
+        [SerializeField, Tooltip("Application started automatically in Start. Leave empty to call Run from code.")]
+        private FlintAppAsset appAsset;
+
         private SpriteMeshRenderer spriteRenderer;
+        private IDisposable ownedApp;
 
         /// <summary>The running loop, or null before <see cref="Run"/> and after destruction.</summary>
         public HostLoop Loop { get; private set; }
@@ -25,7 +33,24 @@ namespace Flint.Host
             set => spriteMaterial = value;
         }
 
-        /// <summary>Starts driving <paramref name="app"/>. May be called once.</summary>
+        /// <summary>Camera that shows the app's <see cref="Camera2D"/>; may be null.</summary>
+        public Camera ViewCamera
+        {
+            get => viewCamera;
+            set => viewCamera = value;
+        }
+
+        /// <summary>Application started in <c>Start</c> unless <see cref="Run"/> was called before.</summary>
+        public FlintAppAsset AppAsset
+        {
+            get => appAsset;
+            set => appAsset = value;
+        }
+
+        /// <summary>Input for the app. Set it before <see cref="Run"/>; null means the platform's input.</summary>
+        public IInputSource InputSource { get; set; }
+
+        /// <summary>Starts driving <paramref name="app"/>. May be called once. The caller keeps ownership of the app.</summary>
         public void Run(IFlintApp app)
         {
             if (Loop != null) throw new InvalidOperationException("The host is already running.");
@@ -35,7 +60,9 @@ namespace Flint.Host
             spriteRenderer = spriteMaterial != null ? new SpriteMeshRenderer(spriteMaterial, gameObject.layer) : null;
             try
             {
-                Loop = new HostLoop(app, entityCapacity, spriteRenderer, spriteCapacity);
+                var source = InputSource ?? new UnityInputSource(new UnityInputBackend());
+                Loop = new HostLoop(app, entityCapacity, spriteRenderer, spriteCapacity, source);
+                Loop.Screen = ReadScreen();
             }
             catch
             {
@@ -45,7 +72,22 @@ namespace Flint.Host
             }
         }
 
-        private void Update() => Loop?.Frame(Time.unscaledDeltaTime);
+        private void Start()
+        {
+            if (Loop != null || appAsset == null) return;
+            var app = appAsset.CreateApp();
+            // Remembered before Run so that a failing start does not leak it.
+            ownedApp = app as IDisposable;
+            Run(app);
+        }
+
+        private void Update()
+        {
+            if (Loop == null) return;
+            Loop.Screen = ReadScreen();
+            Loop.Frame(Time.unscaledDeltaTime);
+            if (viewCamera != null) CameraDriver.Apply(viewCamera, Loop.Camera);
+        }
 
         private void OnDestroy()
         {
@@ -53,6 +95,29 @@ namespace Flint.Host
             Loop = null;
             spriteRenderer?.Dispose();
             spriteRenderer = null;
+            // After the loop: the app's resources outlive the world that refers to them.
+            ownedApp?.Dispose();
+            ownedApp = null;
+        }
+
+        private ScreenInfo ReadScreen()
+        {
+            var safe = UnityEngine.Screen.safeArea;
+            var offset = float2.zero;
+            var width = UnityEngine.Screen.width;
+            var height = UnityEngine.Screen.height;
+            if (viewCamera != null)
+            {
+                width = viewCamera.pixelWidth;
+                height = viewCamera.pixelHeight;
+                // Notches belong to the physical screen, not to a render texture.
+                if (viewCamera.targetTexture != null) return ScreenInfo.FromPixels(width, height);
+                offset = new float2(viewCamera.pixelRect.x, viewCamera.pixelRect.y);
+            }
+
+            var min = new float2(safe.xMin, safe.yMin) - offset;
+            var max = new float2(safe.xMax, safe.yMax) - offset;
+            return ScreenInfo.FromPixels(width, height, new Rect2D(min, max));
         }
     }
 }

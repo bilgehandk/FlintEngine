@@ -43,6 +43,16 @@ namespace Flint.Tools.Tests
         }
 
         [Test]
+        public void SceneBootstrap_Create_ConnectsTheCameraToTheHost()
+        {
+            SceneBootstrap.Create(Path, MaterialPath);
+            var scene = EditorSceneManager.OpenScene(Path);
+            var roots = scene.GetRootGameObjects();
+            var host = roots.Single(r => r.name == "Host").GetComponent<FlintHost>();
+            Assert.AreSame(roots.Single(r => r.name == "Camera").GetComponent<Camera>(), host.ViewCamera);
+        }
+
+        [Test]
         public void SceneBootstrap_Create_ReusesAnExistingMaterial()
         {
             SceneBootstrap.Create(Path, MaterialPath);

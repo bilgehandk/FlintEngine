@@ -4,28 +4,39 @@ using Unity.Profiling;
 
 namespace Flint.Host
 {
-    /// <summary>Engine-free frame logic: fixed steps, one render call, then one draw.</summary>
+    /// <summary>Engine-free frame logic: one input poll, fixed steps, one render call, then one draw.</summary>
     public sealed class HostLoop : IDisposable
     {
+        private static readonly ProfilerMarker InputMarker = new ProfilerMarker("Flint.Host.Input");
         private static readonly ProfilerMarker StepMarker = new ProfilerMarker("Flint.Host.FixedStep");
         private static readonly ProfilerMarker RenderMarker = new ProfilerMarker("Flint.Host.Render");
         private static readonly ProfilerMarker DrawMarker = new ProfilerMarker("Flint.Host.Draw");
 
         private readonly IFlintApp app;
         private readonly ISpriteDrawer drawer;
+        private readonly IInputSource input;
+        private readonly RenderFrame frame;
         private FixedTimestep time = new FixedTimestep(60);
+        private InputLatch latch;
+        private RawInput raw;
+        private Camera2D camera;
 
         /// <summary>
         /// Creates the world and the sprite queue and initializes the app.
-        /// <paramref name="drawer"/> may be null for headless runs; the loop does not own it.
+        /// <paramref name="drawer"/> may be null for headless runs and <paramref name="input"/> when there is no input;
+        /// the loop owns neither.
         /// </summary>
-        public HostLoop(IFlintApp app, int entityCapacity, ISpriteDrawer drawer = null, int spriteCapacity = 1024)
+        public HostLoop(IFlintApp app, int entityCapacity, ISpriteDrawer drawer = null, int spriteCapacity = 1024,
+            IInputSource input = null)
         {
             this.app = app ?? throw new ArgumentNullException(nameof(app));
             if (spriteCapacity < 0) throw new ArgumentOutOfRangeException(nameof(spriteCapacity));
             this.drawer = drawer;
+            this.input = input;
             World = new World(entityCapacity);
             Sprites = new SpriteRenderQueue(spriteCapacity);
+            frame = new RenderFrame(Sprites) { Screen = ScreenInfo.FromPixels(1920, 1080) };
+            camera = frame.Camera;
             try
             {
                 app.Initialize(World);
@@ -43,20 +54,65 @@ namespace Flint.Host
         /// <summary>The queue handed to <see cref="IFlintApp.Render"/> and drawn afterwards.</summary>
         public SpriteRenderQueue Sprites { get; }
 
+        /// <summary>Output surface; set it before <see cref="Frame"/> whenever it may have changed.</summary>
+        public ScreenInfo Screen
+        {
+            get => frame.Screen;
+            set => frame.Screen = value;
+        }
+
+        /// <summary>The camera of the last rendered frame, after pixel-perfect snapping.</summary>
+        public Camera2D Camera => camera;
+
+        /// <summary>Same value as <see cref="RenderFrame.TimeScale"/>.</summary>
+        public float TimeScale
+        {
+            get => frame.TimeScale;
+            set => frame.TimeScale = value;
+        }
+
         /// <summary>Number of fixed steps simulated so far.</summary>
         public long Tick => time.Tick;
 
-        /// <summary>Runs one frame and returns the number of fixed steps it simulated.</summary>
+        /// <summary>
+        /// Runs one frame: polls input once, simulates the due fixed steps, renders and draws.
+        /// Returns the number of steps. Negative, NaN and infinite durations count as zero.
+        /// </summary>
         public int Frame(double deltaTime)
         {
-            var steps = time.Advance(deltaTime);
+            if (!(deltaTime > 0) || double.IsPositiveInfinity(deltaTime)) deltaTime = 0;
+
+            var frameInput = default(InputState);
+            if (input != null)
+            {
+                using (InputMarker.Auto())
+                {
+                    input.Poll(ref raw);
+                    frameInput = latch.Sample(raw);
+                }
+            }
+
+            // The pointer is mapped through what the player saw, the camera of the last render.
+            var pointer = camera.ScreenToWorld(frameInput.Pointer, frame.Screen.Aspect);
+            frameInput.PointerWorld = pointer;
+
+            var steps = time.Advance(deltaTime * frame.TimeScale);
+            // A press made while paused belongs to the menu, not to the first step after resuming.
+            if (frame.TimeScale == 0) latch.DiscardEdges();
+
             var step = (float)time.Step;
             for (var i = 0; i < steps; i++)
             {
-                using (StepMarker.Auto()) app.FixedStep(World, step);
+                var stepInput = latch.Consume();
+                stepInput.PointerWorld = pointer;
+                using (StepMarker.Auto()) app.FixedStep(World, stepInput, step);
             }
 
-            using (RenderMarker.Auto()) app.Render(World, time.Alpha, Sprites);
+            frame.Input = frameInput;
+            frame.DeltaTime = (float)deltaTime;
+            frame.Alpha = time.Alpha;
+            using (RenderMarker.Auto()) app.Render(World, frame);
+            camera = frame.ResolvedCamera;
             if (drawer != null)
             {
                 using (DrawMarker.Auto()) drawer.Draw(Sprites);

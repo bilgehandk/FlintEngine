@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Flint.Core;
 using Flint.TestSupport;
 using NUnit.Framework;
+using Unity.Mathematics;
 
 namespace Flint.Host.EditorTests
 {
@@ -14,15 +15,28 @@ namespace Flint.Host.EditorTests
             public float LastDelta, LastAlpha;
             public SpriteRenderQueue LastQueue;
             public List<string> Log;
-            public void Initialize(World world) => Initialized++;
-            public void FixedStep(World world, float deltaTime) { Steps++; LastDelta = deltaTime; }
+            public readonly List<InputState> StepInputs = new List<InputState>(64);
+            public InputState FrameInput;
+            public Action<RenderFrame> OnRender;
+            public bool Record = true;
 
-            public void Render(World world, float alpha, SpriteRenderQueue sprites)
+            public void Initialize(World world) => Initialized++;
+
+            public void FixedStep(World world, in InputState input, float deltaTime)
+            {
+                Steps++;
+                LastDelta = deltaTime;
+                if (Record) StepInputs.Add(input);
+            }
+
+            public void Render(World world, RenderFrame frame)
             {
                 Renders++;
-                LastAlpha = alpha;
-                LastQueue = sprites;
+                LastAlpha = frame.Alpha;
+                LastQueue = frame.Sprites;
+                FrameInput = frame.Input;
                 Log?.Add("render");
+                OnRender?.Invoke(frame);
             }
         }
 
@@ -39,6 +53,24 @@ namespace Flint.Host.EditorTests
                 Log.Add("draw");
             }
         }
+
+        private sealed class FakeInput : IInputSource
+        {
+            public RawInput Next;
+            public int Polls;
+            public RawInput Seen;
+
+            public void Poll(ref RawInput input)
+            {
+                Polls++;
+                Seen = input;
+                input = Next;
+                Next.Pressed = Next.Released = 0;
+            }
+        }
+
+        private const double Step = 1.0 / 60;
+        private static readonly ulong Fire = RawInput.Bit(InputButton.Primary);
 
         [Test]
         public void HostLoop_Frame_RunsFixedStepsThenRendersOnce()
@@ -60,8 +92,8 @@ namespace Flint.Host.EditorTests
             var drawer = new RecordingDrawer();
             var app = new CountingApp { Log = drawer.Log };
             using var loop = new HostLoop(app, 16, drawer);
-            loop.Frame(1.0 / 60);
-            loop.Frame(1.0 / 60);
+            loop.Frame(Step);
+            loop.Frame(Step);
             Assert.AreEqual(2, drawer.Draws);
             Assert.AreSame(loop.Sprites, app.LastQueue);
             Assert.AreSame(loop.Sprites, drawer.LastQueue);
@@ -105,10 +137,214 @@ namespace Flint.Host.EditorTests
         }
 
         [Test]
-        public void HostLoop_Frame_DoesNotAllocate()
+        public void HostLoop_Frame_PollsInputExactlyOncePerFrame()
+        {
+            var input = new FakeInput();
+            using var loop = new HostLoop(new CountingApp(), 16, input: input);
+            loop.Frame(3 * Step);
+            loop.Frame(0);
+            Assert.AreEqual(2, input.Polls);
+        }
+
+        [Test]
+        public void HostLoop_Poll_ReceivesThePreviousResult()
+        {
+            var input = new FakeInput { Next = new RawInput { Pointer = 0.25f } };
+            using var loop = new HostLoop(new CountingApp(), 16, input: input);
+            loop.Frame(Step);
+            loop.Frame(Step);
+            Assert.AreEqual(new float2(0.25f, 0.25f), input.Seen.Pointer);
+        }
+
+        [Test]
+        public void HostLoop_Frame_GivesAPressToTheFirstStepOnly()
+        {
+            var input = new FakeInput { Next = new RawInput { Held = Fire } };
+            var app = new CountingApp();
+            using var loop = new HostLoop(app, 16, input: input);
+            loop.Frame(3 * Step);
+            Assert.AreEqual(3, app.StepInputs.Count);
+            Assert.AreEqual(Fire, app.StepInputs[0].Pressed);
+            Assert.AreEqual(0UL, app.StepInputs[1].Pressed);
+            Assert.AreEqual(0UL, app.StepInputs[2].Pressed);
+            Assert.AreEqual(Fire, app.StepInputs[2].Held);
+        }
+
+        [Test]
+        public void HostLoop_Frame_KeepsAPressUntilAStepRuns()
+        {
+            var input = new FakeInput { Next = new RawInput { Pressed = Fire, Released = Fire } };
+            var app = new CountingApp();
+            using var loop = new HostLoop(app, 16, input: input);
+            loop.Frame(0.25 * Step);
+            Assert.AreEqual(0, app.StepInputs.Count);
+            Assert.AreEqual(Fire, app.FrameInput.Pressed, "the frame sees its own edges immediately");
+            loop.Frame(Step);
+            Assert.AreEqual(1, app.StepInputs.Count);
+            Assert.AreEqual(Fire, app.StepInputs[0].Pressed);
+            Assert.AreEqual(0UL, app.FrameInput.Pressed, "the frame does not see older edges again");
+        }
+
+        [Test]
+        public void HostLoop_Pointer_IsMappedThroughTheCameraOfTheLastRender()
+        {
+            var input = new FakeInput { Next = new RawInput { Pointer = new float2(1, 1) } };
+            var app = new CountingApp { OnRender = f => f.Camera = new Camera2D(new float2(100, 0), 10) };
+            using var loop = new HostLoop(app, 16, input: input) { Screen = ScreenInfo.FromPixels(200, 100) };
+
+            loop.Frame(Step);
+            Assert.AreEqual(new float2(10, 5), app.StepInputs[0].PointerWorld, "default camera before the first render");
+            loop.Frame(Step);
+            Assert.AreEqual(new float2(120, 10), app.StepInputs[1].PointerWorld);
+            Assert.AreEqual(new float2(120, 10), app.FrameInput.PointerWorld);
+        }
+
+        [Test]
+        public void HostLoop_TimeScaleZero_PausesStepsButKeepsRendering()
+        {
+            var app = new CountingApp();
+            using var loop = new HostLoop(app, 16);
+            loop.Frame(0.5 * Step);
+            loop.TimeScale = 0;
+            for (var i = 0; i < 10; i++) Assert.AreEqual(0, loop.Frame(Step));
+            Assert.AreEqual(11, app.Renders);
+            Assert.AreEqual(0.5f, app.LastAlpha, 1e-4f, "a paused frame must not move");
+        }
+
+        [Test]
+        public void HostLoop_Pause_DoesNotReplayPressesAfterResuming()
+        {
+            var input = new FakeInput();
+            var app = new CountingApp();
+            using var loop = new HostLoop(app, 16, input: input);
+            loop.TimeScale = 0;
+            input.Next = new RawInput { Pressed = Fire, Released = Fire };
+            loop.Frame(Step);
+            Assert.AreEqual(Fire, app.FrameInput.Pressed, "menus read frame input while paused");
+            loop.TimeScale = 1;
+            loop.Frame(Step);
+            Assert.AreEqual(0UL, app.StepInputs[0].Pressed);
+        }
+
+        [Test]
+        public void HostLoop_App_CanPauseAndResumeThroughTheFrame()
+        {
+            var input = new FakeInput();
+            var app = new CountingApp();
+            app.OnRender = f =>
+            {
+                if (f.Input.WasPressed(InputButton.Start)) f.TimeScale = f.TimeScale == 0 ? 1 : 0;
+            };
+            using var loop = new HostLoop(app, 16, input: input);
+            var start = RawInput.Bit(InputButton.Start);
+
+            input.Next = new RawInput { Pressed = start, Released = start };
+            loop.Frame(Step);
+            Assert.AreEqual(0, loop.TimeScale);
+            Assert.AreEqual(0, loop.Frame(Step));
+            input.Next = new RawInput { Pressed = start, Released = start };
+            loop.Frame(Step);
+            Assert.AreEqual(1, loop.Frame(Step));
+        }
+
+        [TestCase(0.5f, 60)]
+        [TestCase(1f, 120)]
+        [TestCase(2f, 240)]
+        public void HostLoop_TimeScale_ScalesTheNumberOfSteps(float scale, int expected)
+        {
+            var app = new CountingApp { Record = false };
+            using var loop = new HostLoop(app, 16);
+            loop.TimeScale = scale;
+            for (var i = 0; i < 120; i++) loop.Frame(Step);
+            Assert.AreEqual(expected, app.Steps);
+            Assert.AreEqual(1f / 60, app.LastDelta, 1e-6f, "the step length never changes");
+        }
+
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void HostLoop_TimeScale_RejectsInvalidValues(float scale)
         {
             using var loop = new HostLoop(new CountingApp(), 16);
-            Action frame = () => loop.Frame(1.0 / 60);
+            Assert.Throws<ArgumentOutOfRangeException>(() => loop.TimeScale = scale);
+            Assert.AreEqual(1, loop.TimeScale);
+        }
+
+        [Test]
+        public void HostLoop_RenderFrame_DescribesTheScreenAndCamera()
+        {
+            var screen = ScreenInfo.FromPixels(400, 200, new Rect2D(new float2(40, 0), new float2(400, 200)));
+            Rect2D view = default, safe = default;
+            ScreenInfo seen = default;
+            var delta = 0f;
+            var app = new CountingApp
+            {
+                OnRender = f =>
+                {
+                    f.Camera = new Camera2D(new float2(1, 2), 4);
+                    view = f.View;
+                    safe = f.SafeView;
+                    seen = f.Screen;
+                    delta = f.DeltaTime;
+                },
+            };
+            using var loop = new HostLoop(app, 16) { Screen = screen };
+            loop.Frame(0.02);
+
+            Assert.AreEqual(new int2(400, 200), seen.Size);
+            Assert.AreEqual(0.02f, delta, 1e-6f);
+            Assert.AreEqual(new float2(-7, -2), view.Min);
+            Assert.AreEqual(new float2(9, 6), view.Max);
+            Assert.AreEqual(-5.4f, safe.Min.x, 1e-5f);
+            Assert.AreEqual(9f, safe.Max.x, 1e-5f);
+            Assert.AreEqual(4, loop.Camera.HalfHeight);
+        }
+
+        [Test]
+        public void HostLoop_PixelsPerUnit_SnapsTheCameraAndTheView()
+        {
+            Rect2D view = default;
+            var app = new CountingApp
+            {
+                OnRender = f =>
+                {
+                    f.PixelsPerUnit = 16;
+                    f.Camera = new Camera2D(0, 5);
+                    view = f.View;
+                },
+            };
+            using var loop = new HostLoop(app, 16) { Screen = ScreenInfo.FromPixels(1920, 1080) };
+            loop.Frame(Step);
+            Assert.AreEqual(5.625f, loop.Camera.HalfHeight, 1e-5f);
+            Assert.AreEqual(11.25f, view.Max.y - view.Min.y, 1e-4f);
+        }
+
+        [Test]
+        public void HostLoop_Screen_DefaultsToAUsableSize()
+        {
+            using var loop = new HostLoop(new CountingApp(), 16);
+            Assert.AreEqual(new int2(1920, 1080), loop.Screen.Size);
+        }
+
+        [TestCase(double.NaN)]
+        [TestCase(-1.0)]
+        [TestCase(double.PositiveInfinity)]
+        public void HostLoop_Frame_ReportsZeroDeltaForInvalidTimes(double bad)
+        {
+            var delta = -1f;
+            var app = new CountingApp { OnRender = f => delta = f.DeltaTime };
+            using var loop = new HostLoop(app, 16);
+            Assert.AreEqual(0, loop.Frame(bad));
+            Assert.AreEqual(0f, delta);
+        }
+
+        [Test]
+        public void HostLoop_Frame_DoesNotAllocate()
+        {
+            var input = new FakeInput { Next = new RawInput { Held = Fire } };
+            var app = new CountingApp { Record = false, OnRender = f => { f.PixelsPerUnit = 16; var unused = f.SafeView; } };
+            using var loop = new HostLoop(app, 16, input: input);
+            Action frame = () => loop.Frame(Step);
             AllocAssert.Zero(frame);
         }
 
@@ -121,8 +357,54 @@ namespace Flint.Host.EditorTests
         private sealed class FailingApp : IFlintApp
         {
             public void Initialize(World world) => throw new InvalidOperationException("boom");
-            public void FixedStep(World world, float deltaTime) { }
-            public void Render(World world, float alpha, SpriteRenderQueue sprites) { }
+            public void FixedStep(World world, in InputState input, float deltaTime) { }
+            public void Render(World world, RenderFrame frame) { }
+        }
+
+        /// <summary>A small game: an entity steered by input that drops a marker on every press.</summary>
+        private sealed class SteeringApp : IFlintApp
+        {
+            public readonly List<InputState> Recorded = new List<InputState>();
+            private ComponentStore<Position2D> positions;
+            private Entity player;
+
+            public void Initialize(World world)
+            {
+                positions = world.Register<Position2D>(256);
+                player = world.CreateEntity();
+                positions.Add(player, default);
+            }
+
+            public void FixedStep(World world, in InputState input, float deltaTime)
+            {
+                Recorded.Add(input);
+                positions.Get(player).Value += input.Move * 4 * deltaTime;
+                if (input.WasPressed(InputButton.Primary)) positions.Add(world.CreateEntity(), positions.Get(player));
+            }
+
+            public void Render(World world, RenderFrame frame) { }
+        }
+
+        [Test]
+        public void HostLoop_RecordedStepInput_ReplaysTheSimulationExactly([Values(1, 2, 3)] int seed)
+        {
+            var random = new FlintRandom((ulong)seed);
+            var input = new FakeInput();
+            var app = new SteeringApp();
+            using var loop = new HostLoop(app, 256, input: input);
+            for (var frame = 0; frame < 300; frame++)
+            {
+                input.Next = new RawInput { Held = (ulong)random.NextInt(0, 32) };
+                loop.Frame(random.NextFloat(0, 0.04f));
+            }
+
+            var replay = new SteeringApp();
+            using var world = new World(256);
+            replay.Initialize(world);
+            foreach (var step in app.Recorded) replay.FixedStep(world, step, 1f / 60);
+
+            Assert.Greater(app.Recorded.Count, 100, $"seed {seed}");
+            Assert.AreEqual(loop.World.ComputeHash(), world.ComputeHash(), $"seed {seed}");
         }
     }
 }
