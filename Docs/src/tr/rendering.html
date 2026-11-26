@@ -42,5 +42,10 @@
 <li>Shader: unlit, premultiplied alpha (<code>Blend One OneMinusSrcAlpha</code>), <code>Cull Off</code>, derinlik yok; sıra CPU sıralamasından gelir. Atlas <code>_MainTex</code>'tir.</li>
 <li>Player build'lerinde <code>Assets/Game/link.xml</code> zorunludur: High stripping aksi halde Burst AOT çıktısını boşaltır.</li>
 </ul>
+<h2 id="batches">Batch'ler ve atlas sayfaları</h2>
+<p>Batch, çizim sırasında art arda gelen ve aynı 16 bit chunk ile aynı atlas sayfasını paylaşan quad dizisidir. Her batch bir sub mesh ve bir draw call'dur. Draw sayısını azaltmak için sıralama asla değiştirilmez.</p>
+<!-- diagram:batching -->
+<p>Çizim sırasında sırayla gelen iki sayfanın sprite'ları <em>her biri</em> bir draw'a mal olur: iç içe geçen şeyleri aynı atlasta tutun ya da katmanla ayırın. <code>queue.BatchCount</code> sayıyı gösterir; bütçe 10.</p>
+<p>Unity saydam çizimleri kendisi sıralar ve ayrı çağrıların yerini değiştirebilir. Bu yüzden her sonraki batch'in sınırları kameraya biraz daha yakın verilir. Bu teorik değil: offset kaldırıldığında <code>Drawing_AcrossAtlasPages_UsesTheMaterialOfEachPage</code> piksel testi üstte yanlış sprite'ı gösteriyor.</p>
 <h2 id="missing">Henüz yok</h2>
-<p>Atlas/materyal başına gruplama (M4), statik katman cache'i ve dirty chunk. Uzamsal grid ölçüme göre gerekmiyor.</p>
+<p>Tüm sayfaları tek seferde çizecek texture array, statik katman cache'i ve dirty chunk. Uzamsal grid ölçüme göre gerekmiyor.</p>

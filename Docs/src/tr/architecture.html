@@ -3,9 +3,9 @@
 <h2 id="layers">Katmanlar</h2>
 <!-- diagram:layers -->
 <div class="table"><table><thead><tr><th>Paket</th><th>Sorumluluk</th></tr></thead><tbody>
-<tr><td><code>com.studio.flint.core</code></td><td>Entity, component depoları, command buffer, sabit timestep, RNG, durum hash'i, input durumu, kamera matematiği, interpolasyon, sprite hazırlığı.</td></tr>
-<tr><td><code>com.studio.flint.host</code></td><td><code>FlintHost</code> (tek MonoBehaviour) ve Unity'siz test edilebilen <code>HostLoop</code>; input kaynağı, kamera sürücüsü ve mesh çizimi. Ses buraya gelecek.</td></tr>
-<tr><td><code>com.studio.flint.tools</code></td><td>Editör araçları: build script ve profilleri, sahne üretimi, uygulama ikonları.</td></tr>
+<tr><td><code>com.studio.flint.core</code></td><td>Entity, component depoları, command buffer, sabit timestep, RNG, durum hash'i, input durumu, kamera matematiği, interpolasyon, sprite hazırlığı, içerik biçimleri ve sahne yükleme.</td></tr>
+<tr><td><code>com.studio.flint.host</code></td><td><code>FlintHost</code> (tek MonoBehaviour) ve Unity'siz test edilebilen <code>HostLoop</code>; input kaynağı, kamera sürücüsü, mesh çizimi ve asset sağlayıcıları. Ses buraya gelecek.</td></tr>
+<tr><td><code>com.studio.flint.tools</code></td><td>Editör araçları: build script ve profilleri, içerik derleyici ve atlas paketleyici, sahne üretimi, uygulama ikonları.</td></tr>
 </tbody></table></div>
 <h2 id="core-boundary">Core sınırı nasıl korunuyor?</h2>
 <p>İlk tasarım Core asmdef'inde <code>noEngineReferences: true</code> istiyordu. Bu derlenmiyor: <code>NativeArray</code>, <code>Allocator</code> ve job arayüzleri <code>UnityEngine.CoreModule</code> içindedir ve <code>Unity.Collections</code> da ona bağlıdır. Bunun yerine sınır iki testle zorlanır:</p>

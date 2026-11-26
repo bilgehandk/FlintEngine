@@ -42,5 +42,10 @@
 <li>The shader is unlit, premultiplied alpha (<code>Blend One OneMinusSrcAlpha</code>), <code>Cull Off</code>, without depth: order comes from the CPU sort. The atlas is <code>_MainTex</code>.</li>
 <li>Player builds need <code>Assets/Game/link.xml</code>: High stripping would otherwise empty the Burst AOT output.</li>
 </ul>
+<h2 id="batches">Batches and atlas pages</h2>
+<p>A batch is a run of consecutive quads, in draw order, that share a 16-bit chunk and an atlas page. Each batch is one sub mesh and one draw call. Sort order is never changed to save draws.</p>
+<!-- diagram:batching -->
+<p>Sprites of two pages that alternate in draw order cost one draw <em>each</em>: keep things that interleave on the same atlas, or separate them by layer. <code>queue.BatchCount</code> shows the number; the budget is 10.</p>
+<p>Unity sorts transparent draws itself and may reorder separate calls. Every later batch is therefore given bounds a little closer to the camera. This is not theoretical: with the offset removed, the pixel test <code>Drawing_AcrossAtlasPages_UsesTheMaterialOfEachPage</code> shows the wrong sprite on top.</p>
 <h2 id="missing">Not there yet</h2>
-<p>Grouping by atlas or material (M4), a cache for static layers and dirty chunks. Measurements do not call for a spatial grid.</p>
+<p>A texture array that would draw all pages at once, a cache for static layers and dirty chunks. Measurements do not call for a spatial grid.</p>

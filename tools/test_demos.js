@@ -94,4 +94,24 @@ test("pixel perfect matches the C# cases", () => {
   assert.strictEqual(core.pixelPerfect(1, 1, 0, 100, 100, 16).zoom, null);
 });
 
+test("atlas packer matches the C# cases and never overlaps", () => {
+  const squares = [[32, 32], [32, 32], [32, 32], [32, 32]];
+  assert.deepStrictEqual([core.pack(squares, 0, 4096).width, core.pack(squares, 0, 4096).height], [64, 64]);
+  assert.deepStrictEqual([core.pack(squares, 2, 4096).width, core.pack(squares, 2, 4096).height], [128, 128]);
+  assert.strictEqual(core.pack([[65, 1]], 0, 64), null);
+  assert.strictEqual(core.pack([[63, 63]], 1, 64), null);
+  assert.strictEqual(core.pack([], 2, 4096).width, 16);
+  for (let run = 0; run < 200; run++) {
+    const padding = random(4);
+    const sizes = Array.from({ length: 1 + random(60) }, () => [1 + random(69), 1 + random(69)]);
+    const result = core.pack(sizes, padding, 2048);
+    assert.ok(result);
+    const boxes = result.positions.map((p, i) => [p[0] - padding, p[1] - padding, p[0] + sizes[i][0] + padding, p[1] + sizes[i][1] + padding]);
+    boxes.forEach((a, i) => {
+      assert.ok(a[0] >= 0 && a[1] >= 0 && a[2] <= result.width && a[3] <= result.height);
+      boxes.slice(0, i).forEach((b) => assert.ok(!(a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3])));
+    });
+  }
+});
+
 console.log("demos: " + passed + " passed" + (process.exitCode ? ", some failed" : ""));

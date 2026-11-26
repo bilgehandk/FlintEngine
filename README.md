@@ -19,7 +19,7 @@ Unity is only the platform layer (window, input, audio, GPU, build). Simulation,
 
 📚 **Documentation:** https://bilgehandk.github.io/FlintEngine/ — flowcharts, interactive algorithm demonstrations, API reference.
 
-> **Status:** early development. ECS (M1), sprite rendering (M2) and input, camera and time (M3) work on desktop. Collision, animation, audio and the asset pipeline are still to come, and nothing has been measured on a phone.
+> **Status:** early development. ECS (M1), sprite rendering (M2), input, camera and time (M3) and the content pipeline (M4) work on desktop. Collision, animation and audio are still to come, and nothing has been measured on a phone.
 
 ### What works today
 
@@ -29,6 +29,7 @@ Unity is only the platform layer (window, input, audio, GPU, build). Simulation,
 - Input from keyboard, gamepad, mouse and touch, latched so that no press is lost between fixed steps
 - 2D camera with pixel-perfect snapping and safe area; position interpolation; pause and time scale
 - Fixed timestep, PCG32 random numbers, deterministic world hash and input replay
+- Content pipeline: atlas packer, JSON scenes compiled to verified binaries, prefabs, saving, version migration, non-blocking loading
 - A host with a single `MonoBehaviour`, command line builds, app icons
 - Behaviour, oracle, invariant, determinism, zero-allocation, pixel read-back and performance tests
 
@@ -55,13 +56,14 @@ Apple M2 Pro, Burst on, medians. Rows are measured in the editor unless noted; t
 | Create 10k and destroy 10k (command buffer) | 1.5 ms | 4 ms |
 | Render preparation, 50k sprites, Y sorted | 0.84 ms | 4 ms |
 | The same, interpolated | 0.98 ms | 4 ms |
+| Load 10k entities from a scene template and destroy them | 1.3 ms | 4 ms |
 | 50k moving sprites, whole frame (macOS player, M2) | 1.0 ms | 4 ms |
 | The same scene with Unity's SpriteRenderer | 35 ms | — |
 
 ### Layout
 
 ```
-Packages/com.studio.flint.core    ECS, time, input state, camera math, render preparation
+Packages/com.studio.flint.core    ECS, time, input state, camera math, content, render preparation
 Packages/com.studio.flint.host    Unity platform layer
 Packages/com.studio.flint.tools   Editor tools and build
 Assets/Game                       Playground (sample game in M8)
@@ -81,7 +83,7 @@ Unity yalnızca platform katmanıdır (pencere, input, ses, GPU, build). Simüla
 
 📚 **Dokümantasyon:** https://bilgehandk.github.io/FlintEngine/tr/ — akış şemaları, etkileşimli algoritma gösterimleri, API referansı.
 
-> **Durum:** erken geliştirme. ECS (M1), sprite çizimi (M2) ile input, kamera ve zaman (M3) masaüstünde çalışıyor. Çarpışma, animasyon, ses ve asset hattı henüz yok; telefonda hiçbir ölçüm yapılmadı.
+> **Durum:** erken geliştirme. ECS (M1), sprite çizimi (M2), input, kamera ve zaman (M3) ile içerik hattı (M4) masaüstünde çalışıyor. Çarpışma, animasyon ve ses henüz yok; telefonda hiçbir ölçüm yapılmadı.
 
 ### Bugün neler var
 
@@ -91,6 +93,7 @@ Unity yalnızca platform katmanıdır (pencere, input, ses, GPU, build). Simüla
 - Klavye, gamepad, fare ve dokunma; latch sayesinde sabit adımlar arasında basış kaybolmaz
 - Pixel-perfect yuvarlama ve güvenli alanlı 2D kamera; konum interpolasyonu; duraklatma ve zaman ölçeği
 - Sabit timestep, PCG32 rastgele sayılar, deterministik dünya hash'i ve input tekrar oynatma
+- İçerik hattı: atlas paketleyici, doğrulanmış binary'ye derlenen JSON sahneler, prefab, kaydetme, sürüm migrasyonu, bekletmeyen yükleme
 - Tek `MonoBehaviour`'lu host, komut satırı build'i, uygulama ikonları
 - Davranış, oracle, invariant, determinizm, sıfır-alloc, piksel okuma ve performans testleri
 
@@ -117,13 +120,14 @@ Apple M2 Pro, Burst açık, medyan. Aksi belirtilmedikçe editörde ölçüldü;
 | 10k yarat + 10k sil (command buffer) | 1,5 ms | 4 ms |
 | 50k sprite render hazırlığı, Y sıralamalı | 0,84 ms | 4 ms |
 | Aynısı, interpolasyonlu | 0,98 ms | 4 ms |
+| Sahne şablonundan 10k entity yükleme ve silme | 1,3 ms | 4 ms |
 | 50k hareketli sprite, tam kare (macOS player, M2) | 1,0 ms | 4 ms |
 | Aynı sahne Unity SpriteRenderer ile | 35 ms | — |
 
 ### Yapı
 
 ```
-Packages/com.studio.flint.core    ECS, zaman, input durumu, kamera matematiği, render hazırlığı
+Packages/com.studio.flint.core    ECS, zaman, input durumu, kamera matematiği, içerik, render hazırlığı
 Packages/com.studio.flint.host    Unity platform katmanı
 Packages/com.studio.flint.tools   Editör araçları ve build
 Assets/Game                       Oyun alanı (örnek oyun M8'de)

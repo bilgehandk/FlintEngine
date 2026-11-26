@@ -27,7 +27,7 @@ LANGUAGES = ["en", "tr"]
 
 NAV = [
     ("start", ["index", "getting-started"]),
-    ("engine", ["architecture", "ecs", "simulation", "input", "camera", "rendering", "new-system"]),
+    ("engine", ["architecture", "ecs", "simulation", "input", "camera", "content", "rendering", "new-system"]),
     ("algorithms", ["algorithms"]),
     ("quality", ["testing", "performance", "build-ci"]),
     ("project", ["decisions", "roadmap", "api"]),
@@ -38,7 +38,7 @@ TEXT = {
         "name": "English", "start": "Start", "engine": "Engine", "algorithms": "Algorithms", "quality": "Quality",
         "project": "Project", "index": "Overview", "getting-started": "Setup and first steps",
         "architecture": "Architecture", "ecs": "ECS: entities and components", "simulation": "Time and determinism",
-        "input": "Input", "camera": "Camera", "rendering": "Rendering", "new-system": "Adding a system",
+        "input": "Input", "camera": "Camera", "content": "Content and loading", "rendering": "Rendering", "new-system": "Adding a system",
         "algorithms-page": "Algorithm atlas", "testing": "Testing rules", "performance": "Performance",
         "build-ci": "Build and CI", "decisions": "Design decisions", "roadmap": "Roadmap", "api": "API reference",
         "skip": "Skip to content", "menu": "Menu", "search": "Search  ( / )", "search-label": "Search the documentation",
@@ -53,7 +53,7 @@ TEXT = {
         "name": "Türkçe", "start": "Başlangıç", "engine": "Motor", "algorithms": "Algoritmalar", "quality": "Kalite",
         "project": "Proje", "index": "Genel bakış", "getting-started": "Kurulum ve ilk adımlar",
         "architecture": "Mimari", "ecs": "ECS: entity ve component", "simulation": "Zaman ve determinizm",
-        "input": "Input", "camera": "Kamera", "rendering": "Render", "new-system": "Yeni sistem ekleme",
+        "input": "Input", "camera": "Kamera", "content": "İçerik ve yükleme", "rendering": "Render", "new-system": "Yeni sistem ekleme",
         "algorithms-page": "Algoritma atlası", "testing": "Test kuralları", "performance": "Performans",
         "build-ci": "Build ve CI", "decisions": "Tasarım kararları", "roadmap": "Yol haritası", "api": "API referansı",
         "skip": "İçeriğe geç", "menu": "Menü", "search": "Ara  ( / )", "search-label": "Dokümanlarda ara",

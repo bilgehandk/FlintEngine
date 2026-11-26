@@ -268,6 +268,51 @@
     draw();
   });
 
+  register("atlas-packer", function (box) {
+    var NS = "http://www.w3.org/2000/svg";
+    var sizes, padding = 2;
+    var controls = el(box, "div", null, "controls");
+    button(controls, t("Add a sprite", "Sprite ekle"), function () { add(1); draw(); }, true);
+    button(controls, t("Add 10", "10 ekle"), function () { add(10); draw(); });
+    button(controls, t("Reset", "Sıfırla"), function () { reset(); draw(); });
+    slider(controls, "padding", 0, 8, 1, padding, function (v) { padding = v; draw(); });
+    var holder = el(box, "div");
+    var status = el(box, "p", null, "status");
+    status.setAttribute("aria-live", "polite");
+    function side() { return [8, 16, 16, 24, 32, 32, 48, 64][Math.floor(Math.random() * 8)]; }
+    function add(count) { for (var i = 0; i < count && sizes.length < 80; i++) sizes.push([side(), side()]); }
+    function reset() { sizes = [[64, 64], [32, 48], [48, 16], [16, 16], [32, 32]]; }
+    function draw() {
+      var result = core.pack(sizes, padding, 1024);
+      holder.textContent = "";
+      if (!result) { status.textContent = t("They do not fit into 1024 × 1024.", "1024 × 1024'e sığmıyor."); return; }
+      var svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "-1 -1 " + (result.width + 2) + " " + (result.height + 2));
+      svg.setAttribute("style", "max-height:340px;margin:0 auto");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", t("Packed atlas", "Paketlenmiş atlas"));
+      function rect(x, y, w, h, style) {
+        var r = document.createElementNS(NS, "rect");
+        r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
+        r.setAttribute("style", style);
+        svg.appendChild(r);
+      }
+      rect(0, 0, result.width, result.height, "fill:var(--bg);stroke:var(--muted)");
+      var used = 0;
+      sizes.forEach(function (s, i) {
+        var x = result.positions[i][0], y = result.positions[i][1];
+        used += s[0] * s[1];
+        // The atlas origin is the lower left corner, as for texture coordinates.
+        if (padding) rect(x - padding, result.height - y - s[1] - padding, s[0] + 2 * padding, s[1] + 2 * padding, "fill:var(--accent);opacity:.18");
+        rect(x, result.height - y - s[1], s[0], s[1], "fill:var(--accent-soft);stroke:var(--accent);stroke-width:.8");
+      });
+      holder.appendChild(svg);
+      status.textContent = sizes.length + t(" sprites in ", " sprite, atlas ") + result.width + " × " + result.height + ", "
+        + Math.round(100 * used / (result.width * result.height)) + t("% of the pixels used.", "% doluluk.");
+    }
+    reset(); draw();
+  });
+
   document.querySelectorAll(".demo[data-demo]").forEach(function (box) {
     var build = demos[box.getAttribute("data-demo")];
     if (!build) return;

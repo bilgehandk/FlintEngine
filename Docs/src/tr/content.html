@@ -1,0 +1,74 @@
+<h1>İçerik ve yükleme</h1>
+<p class="lead">Kaynak dosyalar editörde derlenir; oyun doğrulanmış binary'leri beklemeden yükler.</p>
+<h2 id="pipeline">Hat</h2>
+<!-- diagram:content -->
+<div class="table"><table><thead><tr><th>Kaynak</th><th>Paketlenen</th><th>Yüklendiği yer</th></tr></thead><tbody>
+<tr><td>PNG dosyalarından <code>ad.atlas/</code> klasörü</td><td><code>ad.png</code> dokusu ve <code>ad.atlas.bytes</code></td><td><code>SpriteAtlas</code> → <code>SpriteLibrary</code></td></tr>
+<tr><td><code>ad.scene.json</code></td><td><code>ad.scene.bytes</code></td><td><code>SceneAsset</code> → <code>SceneTemplate</code></td></tr>
+</tbody></table></div>
+<p>İşi <code>ContentCompiler.CompileFolder</code> yapar; <em>Flint → Compile Game Content</em>, <code>Assets/Game/Source</code>'u <code>Assets/Game/Generated</code> ve <code>Assets/StreamingAssets/Flint</code> içine derler. Çıktılar commit edilir; eskidiklerinde <code>Playground_CommittedContent_MatchesItsSources</code> testi düşer. Değişmeyecek dosyalar yeniden yazılmaz.</p>
+<h2 id="atlas">Atlaslar</h2>
+<p>Sprite'lar dosya adına göre sıralanır. İsteğe bağlı <code>atlas.json</code> <code>pixelsPerUnit</code> (16), <code>padding</code> (2), <code>maxSize</code> (4096) ve pivot'ları belirler. Kenar pikselleri dolguya tekrarlanır; filtreleme komşuyu hiç örneklemez.</p>
+<!-- diagram:packer -->
+<!-- demo:atlas-packer -->
+<p><code>SpriteLibrary</code>'ye eklenen her atlas bir <strong>sayfa</strong> olur. <em>n</em>. sayfa <em>n</em>. materyalle çizilir: <code>FlintHost.SpriteMaterial</code> ve <code>AdditionalPageMaterials</code>'a atayın. Sayfa değiştirmek bir draw call'dur, bkz. <a href="rendering.html#batches">batch'ler</a>.</p>
+<h2 id="components">İçerikteki component'ler</h2>
+<p>Dosyalar component'leri C# tip adıyla değil, <strong>sabit bir anahtar</strong> ve sürümle anar. Anahtarları tiplere <code>ComponentSchema</code> bağlar. <code>CreateStandard()</code> <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code> ve <code>flint.sprite</code>'ı bilir; kendinizinkini ekleyin:</p>
+<!-- snippet:content-component -->
+<h2 id="json">JSON sahne biçimi</h2>
+<!-- snippet:content-json -->
+<div class="table"><table><thead><tr><th>Alan tipi</th><th>JSON</th></tr></thead><tbody>
+<tr><td>sayılar, <code>bool</code></td><td>aralık denetlenir; tam sayı alanında kesir hatadır</td></tr>
+<tr><td><code>float2/3/4</code>, <code>int2</code> …</td><td><code>[x, y]</code>, <code>{ "x": 1, "y": 2 }</code> veya tüm parçalar için tek sayı</td></tr>
+<tr><td><code>uint</code> renkler</td><td>sayı, <code>"#RRGGBB"</code> veya <code>"#RRGGBBAA"</code></td></tr>
+<tr><td>enum'lar</td><td>ad, sayı ya da bayraklar için <code>"A|B"</code></td></tr>
+<tr><td><code>Entity</code></td><td>entity adı veya <code>null</code>; ileriye referans çalışır</td></tr>
+<tr><td><code>SpriteId</code></td><td>sprite adı veya <code>null</code></td></tr>
+<tr><td>iç içe struct'lar</td><td>nesne</td></tr>
+</tbody></table></div>
+<p>Yazılmayan alanlar şema varsayılanını korur. Bilinmeyen anahtar, component ve alan; yinelenen anahtar, yorum ve sondaki virgül satır numarasıyla hatadır.</p>
+<h2 id="loading">Oyunda yükleme</h2>
+<!-- snippet:content-load -->
+<!-- diagram:loading -->
+<p><code>IAssetProvider</code> yüklemeyi başlatır ve yoklanacak bir <code>AssetRequest</code> döner. <code>StreamingAssetProvider</code> <code>UnityWebRequest</code> kullanır; Android paketinin içinde ve bekletilecek thread'in olmadığı Web'de de çalışır. <code>MemoryAssetProvider</code> testler ve üretilmiş içerik içindir. İçerik yolları göreli olmalı; <code>..</code> reddedilir.</p>
+<!-- snippet:loading -->
+<div class="note"><strong>Determinizm:</strong> dosyalar gelene kadar kaç adım geçeceği cihaza bağlıdır. Tekrar oynatma için input kaydına bölüm kurulduktan sonra başlayın.</div>
+<h2 id="binding">Doğrulama ve bağlama</h2>
+<p><code>SceneAsset.Load</code> tüm dosyayı denetler: başlık, uzunluk, checksum, sayılar, sıralama ve index aralıkları. Ardından <code>Bind</code> dosyayı kodla eşler. Her hata, <strong>dünya değişmeden önce</strong> fırlatılan bir <code>FlintAssetException</code>'dır.</p>
+<!-- diagram:bind -->
+<p><code>Instantiate</code> hazırlanmış component'leri depolara kopyalar, entity referanslarını düzeltir ve offset'i konumlara ekler. Yönetilen bellekte hiç ayırma yapmaz; sahne oyun sırasında prefab gibi kullanılabilir. Yapısal bir değişikliktir: sistemler arasında çağırın, biri gezinirken değil.</p>
+<h2 id="saving">Kaydetme</h2>
+<!-- snippet:content-save -->
+<p>Yalnızca şemadaki component'ler alınır. Referanslar alınan listenin içini göstermeli; sprite'lar adla saklandığı için kayıt, yeniden paketlenmiş atlasla da açılır.</p>
+<h2 id="migration">Sürümler ve migrasyon</h2>
+<p>Bir component'in yerleşimi değişince sürümünü artırın ve her eski sürümden bir yükseltme verin. Yükseltmeler sürüm sürüm zincirlenir.</p>
+<!-- snippet:content-migrate -->
+<p>Koddan yeni dosya, eksik adım veya uymayan boyut hatadır.</p>
+<h2 id="binary">Binary biçim</h2>
+<p>Little endian. Her dosya aynı 24 baytlık başlıkla başlar.</p>
+<div class="table"><table><thead><tr><th>Konum</th><th>Bayt</th><th>Alan</th></tr></thead><tbody>
+<tr><td>0</td><td>4</td><td>sihirli değer <code>FLNT</code></td></tr>
+<tr><td>4</td><td>2</td><td>kapsayıcı sürümü, 1</td></tr>
+<tr><td>6</td><td>2</td><td>tür: 1 sahne, 2 atlas</td></tr>
+<tr><td>8</td><td>4</td><td>veri uzunluğu</td></tr>
+<tr><td>12</td><td>4</td><td>ayrılmış, sıfır</td></tr>
+<tr><td>16</td><td>8</td><td>verinin xxHash3-64'ü</td></tr>
+</tbody></table></div>
+<pre><code>scene  = entityCount i32, name[entityCount]        // adsızsa ""
+         spriteCount i32, name[spriteCount]
+         componentCount i32, component[componentCount]    // anahtara göre sıralı
+component = key name, version i32, size i32, count i32,
+            entityIndex i32[count],                       // artan
+            data byte[count * size]                       // ham struct belleği
+atlas  = width i32, height i32, count i32,
+         { name, uv f32[4], size f32[2], pivot f32[2] }[count]
+name   = length u16, UTF-8 baytları</code></pre>
+<p>Veride entity alanı <code>(index, -1)</code> ya da sıfır, sprite alanı dosyadaki sprite adlarına 1 tabanlı index tutar. Aynı içerik her zaman aynı baytları üretir; golden dosya testleri buna dayanır.</p>
+<div class="note"><strong>Sınırlar:</strong> component verisi ham bellektir; alan sırası ve boyutu biçimin parçasıdır — değiştirmek sürüm artırmayı gerektirir ve aynı boyutta bir sıra değişikliği sürüm artırılmadan <em>algılanmaz</em>. Checksum kazaları yakalar, kurcalamayı değil. JSON derleyicisi reflection kullanır; editöre veya development build'e aittir. Yükleme, veri native belleğe geçmeden önce dosyayı bir kez yönetilen belleğe kopyalar. Atlas dokuları net pixel art için sıkıştırmasız içe aktarılır; mobil sıkıştırma biçimleri henüz ayarlanmadı. Hot reload yok.</div>
+<h2 id="tests">Testler neyi kanıtlıyor?</h2>
+<ul>
+<li><code>Scene_Load_RejectsEveryTruncation</code> ve <code>…EveryFlippedByte</code>.</li>
+<li><code>Scene_Load_SurvivesRandomCorruptionWithAValidChecksum</code>: bozulmuş 12.000 dosya ya yüklenir ya da dünyaya dokunmadan reddedilir; başka istisna çıkmaz.</li>
+<li><code>Scene_Capture_RoundTripsARandomWorld</code>, bir golden dosya ve migrasyon zincirleri.</li>
+<li><code>Template_Instantiate_DoesNotAllocate</code>; üç component'li 10k entity yaklaşık 1,3 ms'de yaratılıp yeniden silinir.</li>
+</ul>

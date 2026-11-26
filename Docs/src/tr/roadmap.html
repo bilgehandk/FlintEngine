@@ -5,16 +5,16 @@
 <tr><td id="m1">M1 Core ECS</td><td>Depolama, command buffer, fixed timestep</td><td><span class="partial">Kısmen:</span> testler, satır kapsamı ve bütçe tamam; dal kapsamı ölçülemiyor</td></tr>
 <tr><td id="m2">M2 Render v1</td><td>Quad mesh ve instancing prototipleri, SpriteRenderer taban çizgisi, 50k sprite</td><td><span class="ok">Bitti:</span> dinamik mesh ile çizim, PlayMode piksel testi, player karşılaştırması (50k = 1,0 ms); URP kıyası M7'ye ertelendi</td></tr>
 <tr><td id="m3">M3 Input, kamera, zaman</td><td>Latch'li input, klavye/gamepad/fare/dokunma, Camera2D, pixel-perfect, güvenli alan, interpolasyon, duraklatma, oyun alanı</td><td><span class="partial">Kodlandı ve masaüstünde test edildi;</span> gerçek gamepad, dokunma ve çentik cihazda denenmedi</td></tr>
-<tr><td id="m4">M4</td><td>Atlas packer, sahne formatı, yükleme, migrasyon</td><td><span class="todo">Planlandı</span></td></tr>
+<tr><td id="m4">M4 İçerik hattı</td><td>Atlas packer, JSON ve binary sahne biçimi, prefab, kaydetme, migrasyon, asenkron yükleme, sayfalı çizim</td><td><span class="partial">Kodlandı ve masaüstünde test edildi;</span> yükleme Android ve Web'de denenmedi, sıkıştırılmış doku yok</td></tr>
 <tr><td id="m5">M5</td><td>Çarpışma: broadphase, AABB/daire, tilemap</td><td><span class="todo">Planlandı</span></td></tr>
 <tr><td id="m6">M6</td><td>Animasyon, metin, ses</td><td><span class="todo">Planlandı</span></td></tr>
 <tr><td id="m7">M7</td><td>Dört platform build, Web boyutu, mobil cihaz ölçümü</td><td><span class="todo">Planlandı</span> (Android AAB ve iOS projesi smoke olarak alındı)</td></tr>
 <tr><td id="m8">M8</td><td>Top-down arcade örnek oyun</td><td><span class="todo">Planlandı</span></td></tr>
 <tr><td id="m9">M9</td><td>Dokümantasyonun tamamlanması</td><td><span class="partial">Sürekli:</span> her milestone kendi sayfasını ekler</td></tr>
 </tbody></table></div>
-<h2 id="next">Sıradaki: M4</h2>
+<h2 id="next">Sıradaki: M5</h2>
 <ol>
-<li>Build zamanında atlas paketleme ve atlas/materyal başına çizim grubu.</li>
-<li>Geliştirmede JSON, yayında başlıklı ve sürümlü binary sahne formatı; gidiş dönüş, golden dosya ve migrasyon testleri.</li>
-<li>Veriyi doğrudan <code>NativeArray</code>'e yükleyen, WebGL için asenkron yükleme API'si.</li>
+<li>Broadphase: Burst ile uniform grid, O(n²) oracle.</li>
+<li>AABB ve daire testleri, katman maskeleri, unmanaged olay tamponu.</li>
+<li>Tilemap'e karşı move-and-slide; 5k gövde 2 ms altında.</li>
 </ol>

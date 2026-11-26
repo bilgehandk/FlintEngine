@@ -35,7 +35,7 @@
 <tr><td>22</td><td>Sıralama?</td><td>32 bit anahtar (katman, y), kararlı radix sort; <code>Array.Sort</code> oracle.</td><td>M2</td></tr>
 <tr><td>23</td><td>Culling?</td><td>Düz Burst taraması: 100k sprite hazırlığı 1,2 ms, uzamsal grid gerekmiyor.</td><td>Karar verildi (M2)</td></tr>
 <tr><td>24</td><td>Input?</td><td>Yerleşik Input Manager (<code>GetKey</code>, <code>GetTouch</code>): ek paket yok, poll sıfır ayırma ile test edildi. <code>Input.touches</code> ayırma yaptığı için kullanılmaz. Gamepad düğme numaraları platforma göre değiştiğinden Input System paketi ileride bir <code>IInputSource</code> olarak eklenebilir.</td><td>Karar verildi (M3)</td></tr>
-<tr><td>25</td><td>Dosya formatı?</td><td>Geliştirmede JSON, yayında başlık + sürümlü binary; asenkron yükleme API'si baştan.</td><td>M4</td></tr>
+<tr><td>25</td><td>Dosya formatı?</td><td>Kaynak JSON, çalışma zamanı için tek başlıklı ve sürümlü binary (tek yükleme yolu); yoklanan asenkron yükleme.</td><td>Karar verildi (M4)</td></tr>
 <tr><td>26</td><td>Broadphase?</td><td>Uniform grid, hücre boyutu veriden; O(n²) oracle.</td><td>M5</td></tr>
 </tbody></table></div>
 <h2 id="round-5">Tur 5: input, kamera, zaman (M3)</h2>
@@ -55,3 +55,15 @@
 <tr><td>36</td><td>Logo?</td><td>Verilen pixel art, alan ortalamasıyla küçültülür; kaynak <code>Docs/brand/</code> altında saklanır.</td></tr>
 <tr><td>37</td><td>M3 nasıl görünür kanıtlanır?</td><td><code>Assets/Game</code> altında küçük bir oyun alanı; <code>FlintAppAsset</code> ile başlar, ikinci bir MonoBehaviour gerekmez. M8 örnek oyunu bunun yerini alacak.</td></tr>
 </tbody></table></div>
+<h2 id="round-7">Tur 7: içerik hattı (M4)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>38</td><td>Çalışma zamanı JSON okusun mu?</td><td>Hayır. JSON geliştirmede de binary'ye derlenir; tek yükleyici vardır ve test edilen odur. Derleyici Core'da, engine'sizdir ama reflection kullanır.</td></tr>
+<tr><td>39</td><td>Component'ler nasıl saklanır?</td><td>Sabit anahtar ve sürüm altında ham struct belleği: alan alan ayrıştırma yerine toplu kopya. Bedeli, yerleşim değişikliğinde sürüm artırmak.</td></tr>
+<tr><td>40</td><td>Component içindeki referanslar?</td><td><code>Entity</code> ve <code>SpriteId</code> alanları kayıtta bulunur; sahne index'i ve sprite adı olarak saklanır, yüklemede çözülür. Ham handle başka oturumda çöp olurdu.</td></tr>
+<tr><td>41</td><td>Yükleme ne zaman hata verebilir?</td><td>Yalnızca dünya değişmeden: load doğrular, bind çözer, instantiate veriden hata alamaz. Dosyalar rastgele bozularak test edildi.</td></tr>
+<tr><td>42</td><td>Prefab ve sahne?</td><td>Tek biçim. Bağlanmış şablon offset'le istendiği kadar, yönetilen ayırma olmadan yaratılır.</td></tr>
+<tr><td>43</td><td>Atlas dokusu nerede?</td><td>Engine asset'i olarak; GPU formatlarını Unity yönetir. Binary yalnızca dikdörtgen, ad, boyut ve pivot tutar.</td></tr>
+<tr><td>44</td><td>Birden çok atlas?</td><td>Atlas başına bir sayfa, aynı sayfanın dizisi başına bir draw, sıra asla değişmez. Texture array bölünmeyi kaldırırdı ama platform başına dizi asset'i ister; ölçüm gerektirirse yeniden bakılır.</td></tr>
+<tr><td>45</td><td>Asenkron API?</td><td>Sabit adımdan yoklanan istek; thread ve coroutine yok. Web'de çalışır ve dünya bilinen bir noktada değişir.</td></tr>
+</tbody></table></div>
+

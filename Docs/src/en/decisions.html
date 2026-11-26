@@ -35,7 +35,7 @@
 <tr><td>22</td><td>Sorting?</td><td>Layer and Y key, stable radix sort; a stable reference sort as oracle.</td><td>M2</td></tr>
 <tr><td>23</td><td>Culling?</td><td>A flat Burst scan: preparing 100k sprites takes 1.2 ms, no spatial grid needed.</td><td>Decided (M2)</td></tr>
 <tr><td>24</td><td>Input?</td><td>The built-in Input Manager (<code>GetKey</code>, <code>GetTouch</code>): no extra package, polling tested for zero allocation. <code>Input.touches</code> allocates and is not used. Pad button numbers differ between platforms, so the Input System package may later arrive as another <code>IInputSource</code>.</td><td>Decided (M3)</td></tr>
-<tr><td>25</td><td>File format?</td><td>JSON in development, header plus versioned binary in release; asynchronous loading API from the start.</td><td>M4</td></tr>
+<tr><td>25</td><td>File format?</td><td>JSON as the source, one header plus versioned binary for the runtime (a single load path); polled asynchronous loading.</td><td>Decided (M4)</td></tr>
 <tr><td>26</td><td>Broadphase?</td><td>Uniform grid, cell size from data; O(n²) oracle.</td><td>M5</td></tr>
 </tbody></table></div>
 <h2 id="round-5">Round 5: input, camera, time (M3)</h2>
@@ -55,3 +55,15 @@
 <tr><td>36</td><td>Logo?</td><td>The supplied pixel art, downscaled by area averaging; the source is kept in <code>Docs/brand/</code>.</td></tr>
 <tr><td>37</td><td>How is M3 shown to work?</td><td>A small playground under <code>Assets/Game</code>, started by a <code>FlintAppAsset</code> without a second MonoBehaviour. The M8 sample game will replace it.</td></tr>
 </tbody></table></div>
+<h2 id="round-7">Round 7: content pipeline (M4)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>38</td><td>Does the runtime read JSON?</td><td>No. JSON compiles to binary, also in development, so only one loader exists and it is the tested one. The compiler is in Core and engine free, but uses reflection.</td></tr>
+<tr><td>39</td><td>How are components stored?</td><td>Raw struct memory under a stable key with a version: a bulk copy instead of per-field parsing. The price is that layout changes need a version bump.</td></tr>
+<tr><td>40</td><td>References inside components?</td><td><code>Entity</code> and <code>SpriteId</code> fields are found at registration; stored as scene index and sprite name, resolved at load. Raw handles would be garbage in another session.</td></tr>
+<tr><td>41</td><td>When may loading fail?</td><td>Only before the world changes: load verifies, bind resolves, instantiate cannot fail on data. Tested by corrupting files at random.</td></tr>
+<tr><td>42</td><td>Prefab and scene?</td><td>One format. A bound template is instantiated any number of times with an offset, without managed allocations.</td></tr>
+<tr><td>43</td><td>Where does the atlas texture live?</td><td>As an engine asset, so Unity handles GPU formats; the binary holds only rectangles, names, sizes and pivots.</td></tr>
+<tr><td>44</td><td>Several atlases?</td><td>One page per atlas, one draw per run of a page, never reordering. A texture array would remove the breaks but needs per-platform array assets; revisit when measurements ask.</td></tr>
+<tr><td>45</td><td>Asynchronous API?</td><td>A request polled from the fixed step, no threads or coroutines, so it works on the Web and the world changes at a known point.</td></tr>
+</tbody></table></div>
+

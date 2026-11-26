@@ -67,8 +67,9 @@ class Diagram:
         if route == "hv":  # leave sideways, arrive from above or below
             down = 1 if by > ay else -1
             return [(ax + side * aw / 2, ay), (bx, ay), (bx, by - down * bh / 2)]
-        if route == "vh":  # leave downwards, arrive sideways
-            return [(ax, ay + ah / 2), (ax, by), (bx - side * bw / 2, by)]
+        if route == "vh":  # leave downwards or upwards, arrive sideways
+            down = 1 if by > ay else -1
+            return [(ax, ay + down * ah / 2), (ax, by), (bx - side * bw / 2, by)]
         if route == "vhv":
             down = 1 if by > ay else -1
             mid = by - down * (bh / 2 + 14)
@@ -361,6 +362,70 @@ DIAGRAMS = {
          N("zero", 0, 5, "term", "exit 0", "çıkış 0")],
         [E("start", "module"), E("module", "two", NO), E("module", "scene", YES), E("scene", "three", NO),
          E("scene", "apply", YES), E("apply", "ok"), E("ok", "one", NO), E("ok", "zero", YES)]),
+
+    "content": Diagram(
+        "From source files to entities",
+        "Kaynak dosyalardan entity'lere",
+        [N("src", 0, 0, "step", "PNG folders\nscene JSON", "PNG klasörleri\nsahne JSON'u"),
+         N("compile", 1, 0, "step", "ContentCompiler\n(editor)", "ContentCompiler\n(editör)"),
+         N("out", 2, 0, "step", "texture .png\n.atlas / .scene bytes", "doku .png\n.atlas / .scene bytes"),
+         N("provider", 2, 1, "step", "IAssetProvider\nStreamingAssets", "IAssetProvider\nStreamingAssets"),
+         N("parse", 1, 1, "step", "Load: verify\nchecksum and structure", "Load: checksum ve\nyapı doğrulaması"),
+         N("bind", 0, 1, "hot", "Bind: types, versions,\nsprites, references", "Bind: tip, sürüm,\nsprite, referans"),
+         N("make", 0, 2, "term", "Instantiate()", "Instantiate()")],
+        _chain("src", "compile", "out", "provider", "parse", "bind", "make")),
+
+    "bind": Diagram(
+        "SceneAsset.Bind reports every problem before the world changes",
+        "SceneAsset.Bind her sorunu dünya değişmeden bildirir",
+        [N("sprites", 0, 0, "dec", "All sprite names\nloaded?", "Sprite adlarının\nhepsi yüklü mü?"),
+         N("type", 0, 1, "dec", "Key in schema,\nstore registered?", "Anahtar şemada,\ndepo kayıtlı mı?"),
+         N("newer", 0, 2, "dec", "File version\nnewer than code?", "Dosya sürümü\nkoddan yeni mi?"),
+         N("up", 0, 3, "step", "Run migrations\none version at a time", "Migrasyonları sürüm\nsürüm uygula"),
+         N("size", 0, 4, "dec", "Size matches,\nreferences valid?", "Boyut uyuyor,\nreferans geçerli mi?"),
+         N("ok", 0, 5, "term", "SceneTemplate", "SceneTemplate"),
+         N("fail", 1.15, 2, "hot", "FlintAssetException\nworld untouched", "FlintAssetException\ndünya dokunulmamış")],
+        [E("sprites", "type", YES), E("type", "newer", YES), E("newer", "up", NO), E("up", "size"), E("size", "ok", YES),
+         E("sprites", "fail", NO), E("type", "fail", NO), E("newer", "fail", YES),
+         E("size", "fail", NO)]),
+
+    "loading": Diagram(
+        "Loading without blocking, deterministic once ready",
+        "Beklemeden yükleme, hazır olunca deterministik",
+        [N("init", 0, 0, "term", "Initialize: start loads", "Initialize: yüklemeyi aç"),
+         N("step", 0, 1, "step", "FixedStep", "FixedStep"),
+         N("done", 0, 2, "dec", "All requests\ndone?", "İsteklerin hepsi\nbitti mi?"),
+         N("wait", 1, 2, "step", "Return: world\nunchanged", "Dön: dünya\ndeğişmez"),
+         N("ok", 0, 3, "dec", "All\nsucceeded?", "Hepsi\nbaşarılı mı?"),
+         N("throw", 1, 3, "term", "Throw with the error", "Hatayla istisna fırlat"),
+         N("build", 0, 4, "hot", "Load, bind,\ninstantiate: ready", "Yükle, bağla,\nyarat: hazır")],
+        [E("init", "step"), E("step", "done"), E("done", "wait", NO), E("wait", "step", route="vh"),
+         E("done", "ok", YES), E("ok", "throw", NO), E("ok", "build", YES)]),
+
+    "packer": Diagram(
+        "Atlas packing: MaxRects, best short side fit",
+        "Atlas paketleme: MaxRects, en iyi kısa kenar",
+        [N("sort", 0, 0, "step", "Sort rectangles:\nlargest side first", "Dikdörtgenleri sırala:\nbüyük kenar önce"),
+         N("size", 0, 1, "step", "Next power of two\natlas, smallest first", "Sıradaki ikinin kuvveti\natlas, küçükten"),
+         N("more", 0, 2, "dec", "Rectangle\nleft?", "Dikdörtgen\nkaldı mı?"),
+         N("done", 1, 2, "term", "Success", "Başarılı"),
+         N("fit", 0, 3, "dec", "Fits a free\narea?", "Boş bir alana\nsığıyor mu?"),
+         N("grow", -1, 3, "step", "Give up this\natlas size", "Bu atlas boyutundan\nvazgeç"),
+         N("place", 0, 4, "hot", "Place where the short\nleftover is smallest", "Kısa artığın en küçük\nolduğu yere koy"),
+         N("split", 0, 5, "step", "Split free areas,\ndrop contained ones", "Boş alanları böl,\niçtekileri at")],
+        [E("sort", "size"), E("size", "more"), E("more", "done", NO), E("more", "fit", YES), E("fit", "grow", NO),
+         E("grow", "size", route="vh"),
+         E("fit", "place", YES), E("place", "split"), E("split", "more", route="left", channel=24)], col_width=250),
+
+    "batching": Diagram(
+        "When a new draw call starts",
+        "Yeni draw call ne zaman başlar",
+        [N("quad", 0, 0, "term", "Next sorted quad", "Sıradaki sıralı quad"),
+         N("first", 0, 1, "dec", "First quad of a\n16-bit chunk?", "16 bit chunk'ın\nilk quad'ı mı?"),
+         N("page", 0, 2, "dec", "Atlas page\nchanged?", "Atlas sayfası\ndeğişti mi?"),
+         N("same", 0, 3, "step", "Extend the batch", "Batch'i uzat"),
+         N("new", 1, 2, "hot", "Open a new batch", "Yeni batch aç")],
+        [E("quad", "first"), E("first", "new", YES), E("first", "page", NO), E("page", "new", YES), E("page", "same", NO)]),
 
     "hash": Diagram(
         "World.ComputeHash",

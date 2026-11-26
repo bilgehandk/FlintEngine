@@ -66,6 +66,14 @@ center = (corner + ekran / 2) / scale</code></pre>
 <p>Merkezi değil köşeyi yuvarlamak tek sayılı ekran boyutlarını da çözer. <strong>Kanıt:</strong> <code>PixelPerfect_Snap_PutsScreenEdgesOnThePixelGrid</code>.</p>
 <!-- diagram:pixel-perfect -->
 <!-- demo:pixel-perfect -->
+<h2 id="packer">Atlas paketleme</h2>
+<p>MaxRects tüm en büyük boş dikdörtgenleri tutar. Her sprite, kısa artık kenarın en küçük olduğu yere gider; hepsini alan en küçük ikinin kuvveti atlas seçilir. <strong>Maliyet:</strong> denenen boyut başına yaklaşık O(n × boş alan²), build zamanı için uygun. <strong>Kanıt:</strong> <code>Packer_RandomSets_NeverOverlap</code>.</p>
+<!-- diagram:packer -->
+<!-- demo:atlas-packer -->
+<h2 id="binding">İçerik bağlama</h2>
+<!-- diagram:bind -->
+<h2 id="batching">Draw gruplama</h2>
+<!-- diagram:batching -->
 <h2 id="touch">Birincil parmak</h2>
 <p>İzlenen tek parmak id'si ve diğer parmakların 64 bitlik kümesi, hızlı bir dokunuşu ikinci parmağın kalkmasından ayırır. <strong>Maliyet:</strong> O(dokunuş).</p>
 <!-- diagram:touch -->

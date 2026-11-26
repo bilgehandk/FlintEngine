@@ -1,0 +1,74 @@
+<h1>Content and loading</h1>
+<p class="lead">Source files are compiled in the editor; the game loads verified binaries without blocking.</p>
+<h2 id="pipeline">The pipeline</h2>
+<!-- diagram:content -->
+<div class="table"><table><thead><tr><th>Source</th><th>Shipped as</th><th>Loaded into</th></tr></thead><tbody>
+<tr><td><code>name.atlas/</code> folder of PNG files</td><td><code>name.png</code> texture and <code>name.atlas.bytes</code></td><td><code>SpriteAtlas</code> → <code>SpriteLibrary</code></td></tr>
+<tr><td><code>name.scene.json</code></td><td><code>name.scene.bytes</code></td><td><code>SceneAsset</code> → <code>SceneTemplate</code></td></tr>
+</tbody></table></div>
+<p><code>ContentCompiler.CompileFolder</code> does the work; <em>Flint → Compile Game Content</em> compiles <code>Assets/Game/Source</code> into <code>Assets/Game/Generated</code> and <code>Assets/StreamingAssets/Flint</code>. Results are committed, and the test <code>Playground_CommittedContent_MatchesItsSources</code> fails when they are stale. Files that would not change are not rewritten.</p>
+<h2 id="atlas">Atlases</h2>
+<p>Sprites are ordered by file name. An optional <code>atlas.json</code> sets <code>pixelsPerUnit</code> (16), <code>padding</code> (2), <code>maxSize</code> (4096) and pivots. Edge pixels are repeated into the padding so filtering never picks up a neighbour.</p>
+<!-- diagram:packer -->
+<!-- demo:atlas-packer -->
+<p>Each atlas added to a <code>SpriteLibrary</code> becomes a <strong>page</strong>. Page <em>n</em> is drawn with material <em>n</em>: assign them to <code>FlintHost.SpriteMaterial</code> and <code>AdditionalPageMaterials</code>. Switching pages costs a draw call, see <a href="rendering.html#batches">batches</a>.</p>
+<h2 id="components">Components in content</h2>
+<p>Files name components by a <strong>stable key</strong> and a version, not by C# type name. A <code>ComponentSchema</code> connects keys to types. <code>CreateStandard()</code> knows <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code> and <code>flint.sprite</code>; add your own:</p>
+<!-- snippet:content-component -->
+<h2 id="json">The JSON scene format</h2>
+<!-- snippet:content-json -->
+<div class="table"><table><thead><tr><th>Field type</th><th>JSON</th></tr></thead><tbody>
+<tr><td>numbers, <code>bool</code></td><td>range checked; a fraction in an integer field is an error</td></tr>
+<tr><td><code>float2/3/4</code>, <code>int2</code> …</td><td><code>[x, y]</code>, <code>{ "x": 1, "y": 2 }</code> or one number for all parts</td></tr>
+<tr><td><code>uint</code> colors</td><td>a number, <code>"#RRGGBB"</code> or <code>"#RRGGBBAA"</code></td></tr>
+<tr><td>enums</td><td>name, number, or <code>"A|B"</code> for flags</td></tr>
+<tr><td><code>Entity</code></td><td>entity name or <code>null</code>; forward references work</td></tr>
+<tr><td><code>SpriteId</code></td><td>sprite name or <code>null</code></td></tr>
+<tr><td>nested structs</td><td>objects</td></tr>
+</tbody></table></div>
+<p>Fields left out keep the schema's default. Unknown keys, components and fields are errors with the line number, as are duplicate keys, comments and trailing commas.</p>
+<h2 id="loading">Loading in a game</h2>
+<!-- snippet:content-load -->
+<!-- diagram:loading -->
+<p><code>IAssetProvider</code> starts a load and returns an <code>AssetRequest</code> to poll. <code>StreamingAssetProvider</code> uses <code>UnityWebRequest</code>, which also works inside an Android package and on the Web, where there are no threads to block. <code>MemoryAssetProvider</code> serves tests and generated content. Content paths must be relative; <code>..</code> is rejected.</p>
+<!-- snippet:loading -->
+<div class="note"><strong>Determinism:</strong> how many steps pass before the files arrive depends on the device. Start recording input for replays once the level is built.</div>
+<h2 id="binding">Verification and binding</h2>
+<p><code>SceneAsset.Load</code> checks the whole file: header, length, checksum, counts, ordering and index ranges. <code>Bind</code> then matches it against code. Every failure is a <code>FlintAssetException</code> raised <strong>before the world changes</strong>.</p>
+<!-- diagram:bind -->
+<p><code>Instantiate</code> copies the prepared components into their stores, patches entity references and adds the offset to positions. It allocates nothing on the managed heap, so a scene works as a prefab during play. It is a structural change: call it between systems, not while one iterates.</p>
+<h2 id="saving">Saving</h2>
+<!-- snippet:content-save -->
+<p>Only components in the schema are captured. References must point inside the captured list; sprites are stored by name, so a save survives a repacked atlas.</p>
+<h2 id="migration">Versions and migration</h2>
+<p>When a component's layout changes, raise its version and give an upgrade from each older version. They are chained, one version at a time.</p>
+<!-- snippet:content-migrate -->
+<p>A file newer than the code, a missing step or a size that does not match is an error.</p>
+<h2 id="binary">The binary format</h2>
+<p>Little endian. Every file starts with the same 24 byte header.</p>
+<div class="table"><table><thead><tr><th>Offset</th><th>Bytes</th><th>Field</th></tr></thead><tbody>
+<tr><td>0</td><td>4</td><td>magic <code>FLNT</code></td></tr>
+<tr><td>4</td><td>2</td><td>container version, 1</td></tr>
+<tr><td>6</td><td>2</td><td>kind: 1 scene, 2 atlas</td></tr>
+<tr><td>8</td><td>4</td><td>payload length</td></tr>
+<tr><td>12</td><td>4</td><td>reserved, zero</td></tr>
+<tr><td>16</td><td>8</td><td>xxHash3-64 of the payload</td></tr>
+</tbody></table></div>
+<pre><code>scene  = entityCount i32, name[entityCount]        // "" when unnamed
+         spriteCount i32, name[spriteCount]
+         componentCount i32, component[componentCount]    // sorted by key
+component = key name, version i32, size i32, count i32,
+            entityIndex i32[count],                       // increasing
+            data byte[count * size]                       // raw struct memory
+atlas  = width i32, height i32, count i32,
+         { name, uv f32[4], size f32[2], pivot f32[2] }[count]
+name   = length u16, UTF-8 bytes</code></pre>
+<p>In the data an entity field holds <code>(index, -1)</code> or zero, a sprite field holds the 1-based index into the file's sprite names. The same content always produces the same bytes, which golden file tests rely on.</p>
+<div class="note"><strong>Limits:</strong> component data is raw memory, so field order and size are part of the format — changing them needs a version bump, and a reorder at equal size is <em>not</em> detected without one. The checksum catches accidents, not tampering. The JSON compiler uses reflection and belongs in the editor or development builds. A load copies the file into managed memory once before the data moves to native memory. Atlas textures are imported uncompressed for crisp pixel art; compressed mobile formats are not set up yet. There is no hot reload.</div>
+<h2 id="tests">What the tests prove</h2>
+<ul>
+<li><code>Scene_Load_RejectsEveryTruncation</code> and <code>…EveryFlippedByte</code>.</li>
+<li><code>Scene_Load_SurvivesRandomCorruptionWithAValidChecksum</code>: 12,000 mutated files either load or are rejected without touching the world; nothing else is thrown.</li>
+<li><code>Scene_Capture_RoundTripsARandomWorld</code>, a golden file, and migration chains.</li>
+<li><code>Template_Instantiate_DoesNotAllocate</code>; 10k entities with three components instantiate and are destroyed again in about 1.3 ms.</li>
+</ul>

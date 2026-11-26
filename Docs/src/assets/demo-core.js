@@ -116,7 +116,73 @@
     return { x: snap(centerX, width), y: snap(centerY, height), halfHeight: height / 2 / scale, zoom: zoom };
   }
 
+  // AtlasPacker.TryPack: MaxRects, best short side fit, smallest power-of-two atlas first.
+  function pack(sizes, padding, maxSide) {
+    var area = 0, order = sizes.map(function (_, i) { return i; });
+    sizes.forEach(function (s) { area += (s[0] + 2 * padding) * (s[1] + 2 * padding); });
+    order.sort(function (a, b) {
+      return Math.max(sizes[b][0], sizes[b][1]) - Math.max(sizes[a][0], sizes[a][1])
+        || sizes[b][0] * sizes[b][1] - sizes[a][0] * sizes[a][1] || a - b;
+    });
+    var candidates = [];
+    for (var w = 16; w <= maxSide; w *= 2)
+      for (var h = 16; h <= maxSide; h *= 2) if (w * h >= area) candidates.push([w, h]);
+    candidates.sort(function (a, b) {
+      return a[0] * a[1] - b[0] * b[1] || Math.max(a[0], a[1]) - Math.max(b[0], b[1]) || b[0] - a[0];
+    });
+    for (var c = 0; c < candidates.length; c++) {
+      var positions = place(sizes, order, padding, candidates[c]);
+      if (positions) return { width: candidates[c][0], height: candidates[c][1], positions: positions };
+    }
+    return null;
+  }
+  function place(sizes, order, padding, atlas) {
+    var free = [{ x0: 0, y0: 0, x1: atlas[0], y1: atlas[1] }], positions = new Array(sizes.length);
+    for (var n = 0; n < order.length; n++) {
+      var index = order[n], w = sizes[index][0] + 2 * padding, h = sizes[index][1] + 2 * padding;
+      var best = null, score = null;
+      free.forEach(function (f) {
+        var lx = f.x1 - f.x0 - w, ly = f.y1 - f.y0 - h;
+        if (lx < 0 || ly < 0) return;
+        var s = [Math.min(lx, ly), Math.max(lx, ly), f.y0, f.x0];
+        for (var i = 0; score && i < 4; i++) {
+          if (s[i] > score[i]) return;
+          if (s[i] < score[i]) break;
+          if (i === 3) return;
+        }
+        best = f;
+        score = s;
+      });
+      if (!best) return null;
+      var used = { x0: best.x0, y0: best.y0, x1: best.x0 + w, y1: best.y0 + h };
+      positions[index] = [used.x0 + padding, used.y0 + padding];
+      free = split(free, used);
+    }
+    return positions;
+  }
+  function split(free, used) {
+    var result = free.slice();
+    for (var i = free.length - 1; i >= 0; i--) {
+      var a = result[i];
+      if (!(a.x0 < used.x1 && a.y0 < used.y1 && used.x0 < a.x1 && used.y0 < a.y1)) continue;
+      result.splice(i, 1);
+      if (used.x0 > a.x0) result.push({ x0: a.x0, y0: a.y0, x1: used.x0, y1: a.y1 });
+      if (used.x1 < a.x1) result.push({ x0: used.x1, y0: a.y0, x1: a.x1, y1: a.y1 });
+      if (used.y0 > a.y0) result.push({ x0: a.x0, y0: a.y0, x1: a.x1, y1: used.y0 });
+      if (used.y1 < a.y1) result.push({ x0: a.x0, y0: used.y1, x1: a.x1, y1: a.y1 });
+    }
+    for (var k = result.length - 1; k >= 0; k--) {
+      var inner = result[k];
+      var contained = result.some(function (o, j) {
+        return j !== k && inner.x0 >= o.x0 && inner.y0 >= o.y0 && inner.x1 <= o.x1 && inner.y1 <= o.y1;
+      });
+      if (contained) result.splice(k, 1);
+    }
+    return result;
+  }
+
   var core = {
+    pack: pack,
     sparseCreate: sparseCreate, sparseIndexOf: sparseIndexOf, sparseAdd: sparseAdd, sparseRemove: sparseRemove,
     timestepCreate: timestepCreate, timestepAdvance: timestepAdvance, timestepAlpha: timestepAlpha,
     radixPasses: radixPasses,

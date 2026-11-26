@@ -66,6 +66,14 @@ center = (corner + screen / 2) / scale</code></pre>
 <p>Rounding the corner rather than the center handles odd screen sizes. <strong>Proof:</strong> <code>PixelPerfect_Snap_PutsScreenEdgesOnThePixelGrid</code>.</p>
 <!-- diagram:pixel-perfect -->
 <!-- demo:pixel-perfect -->
+<h2 id="packer">Atlas packing</h2>
+<p>MaxRects keeps every maximal free rectangle. Each sprite goes where the shorter leftover side is smallest; the smallest power-of-two atlas that takes them all wins. <strong>Cost:</strong> about O(n × free areas²) per tried size, fine at build time. <strong>Proof:</strong> <code>Packer_RandomSets_NeverOverlap</code>.</p>
+<!-- diagram:packer -->
+<!-- demo:atlas-packer -->
+<h2 id="binding">Content binding</h2>
+<!-- diagram:bind -->
+<h2 id="batching">Draw batching</h2>
+<!-- diagram:batching -->
 <h2 id="touch">Primary finger</h2>
 <p>One tracked finger id plus a 64-bit set of the other fingers distinguishes a quick tap from a second finger lifting. <strong>Cost:</strong> O(touches).</p>
 <!-- diagram:touch -->
