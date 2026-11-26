@@ -93,6 +93,30 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public unsafe void Docs_Render_Runs()
+        {
+            using var world = new World(10);
+            var sprites = world.Register<Sprite2D>(10);
+            var positions = world.Register<Position2D>(10);
+
+            // snippet:render
+            using var table = new SpriteTable(16);
+            using var queue = new SpriteRenderQueue(1000);
+            var coin = table.Add(new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 1, Pivot = 0.5f });
+
+            var entity = world.CreateEntity();
+            positions.Add(entity, default);
+            sprites.Add(entity, new Sprite2D { Sprite = coin, Color = uint.MaxValue, Scale = 1 });
+
+            var view = Rect2D.FromCamera(center: float2.zero, halfHeight: 5, aspect: 16f / 9);
+            queue.Prepare(sprites, positions, table, view);
+            // queue.Vertices now holds queue.QuadCount * 4 vertices in draw order.
+            // endsnippet
+
+            Assert.AreEqual(1, queue.QuadCount);
+        }
+
+        [Test]
         public void Docs_NewSystem_Runs()
         {
             using var world = new World(10);

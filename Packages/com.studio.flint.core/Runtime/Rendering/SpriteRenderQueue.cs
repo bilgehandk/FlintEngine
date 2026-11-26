@@ -1,0 +1,106 @@
+using System;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.Jobs;
+using Unity.Profiling;
+
+namespace Flint.Core
+{
+    /// <summary>Turns sprite components into culled, sorted quad vertices without touching the engine.</summary>
+    public sealed unsafe class SpriteRenderQueue : IDisposable
+    {
+        private static readonly ProfilerMarker Marker = new ProfilerMarker("Flint.Render.Prepare");
+
+        private SortItem* items;
+        private SortItem* scratch;
+        private SpriteVertex* vertices;
+        private int* quadCount;
+        private int capacity;
+        private int growthCount;
+
+        /// <summary>Preallocates room for <paramref name="capacity"/> sprites.</summary>
+        public SpriteRenderQueue(int capacity)
+        {
+            if (capacity < 0) throw new ArgumentOutOfRangeException(nameof(capacity));
+            quadCount = Allocate<int>(1);
+            *quadCount = 0;
+            Reserve(Math.Max(capacity, 1));
+        }
+
+        /// <summary>Visible quads of the last preparation.</summary>
+        public int QuadCount => quadCount == null ? 0 : *quadCount;
+        /// <summary>Number of 16-bit index chunks needed to draw them.</summary>
+        public int ChunkCount => (QuadCount + QuadIndices.MaxQuadsPerChunk - 1) / QuadIndices.MaxQuadsPerChunk;
+        /// <summary>How many times storage had to grow beyond its preallocation.</summary>
+        public int GrowthCount => growthCount;
+        /// <summary>Four vertices per quad in draw order, clockwise from the bottom left. Valid until the next preparation.</summary>
+        public SpriteVertex* Vertices => vertices;
+
+        /// <summary>Number of quads in a chunk.</summary>
+        public int QuadsInChunk(int chunk)
+        {
+            if ((uint)chunk >= (uint)ChunkCount) throw new ArgumentOutOfRangeException(nameof(chunk));
+            return Math.Min(QuadCount - chunk * QuadIndices.MaxQuadsPerChunk, QuadIndices.MaxQuadsPerChunk);
+        }
+
+        /// <summary>
+        /// Culls against <paramref name="view"/>, sorts by layer, then Y (for <see cref="SpriteFlags.YSort"/>),
+        /// then storage order, and writes the vertices. Mirrored sprites reverse their winding, so draw without face culling.
+        /// </summary>
+        public void Prepare(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view)
+        {
+            if (quadCount == null) throw new ObjectDisposedException(nameof(SpriteRenderQueue));
+            using (Marker.Auto())
+            {
+                if (sprites.Count > capacity)
+                {
+                    Reserve(Math.Max(sprites.Count, capacity * 2));
+                    growthCount++;
+                }
+
+                new PrepareSpritesJob
+                {
+                    Sprites = sprites.View(),
+                    Positions = positions.View(),
+                    Table = table.Pointer,
+                    TableCount = table.Count,
+                    View = view,
+                    Items = items,
+                    Scratch = scratch,
+                    Vertices = vertices,
+                    QuadCount = quadCount,
+                }.Run();
+            }
+        }
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            if (quadCount == null) return;
+            Release();
+            UnsafeUtility.Free(quadCount, Allocator.Persistent);
+            quadCount = null;
+        }
+
+        private void Reserve(int newCapacity)
+        {
+            Release();
+            capacity = newCapacity;
+            items = Allocate<SortItem>(capacity);
+            scratch = Allocate<SortItem>(capacity);
+            vertices = Allocate<SpriteVertex>(capacity * 4);
+        }
+
+        private void Release()
+        {
+            if (items == null) return;
+            UnsafeUtility.Free(items, Allocator.Persistent);
+            UnsafeUtility.Free(scratch, Allocator.Persistent);
+            UnsafeUtility.Free(vertices, Allocator.Persistent);
+            items = null;
+        }
+
+        private static T* Allocate<T>(int count) where T : unmanaged =>
+            (T*)UnsafeUtility.Malloc((long)count * sizeof(T), UnsafeUtility.AlignOf<T>(), Allocator.Persistent);
+    }
+}
