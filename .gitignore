@@ -1,0 +1,16 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/Artifacts/
+/CodeCoverage/
+*.csproj
+*.sln
+*.slnx
+.DS_Store
+__pycache__/
+/Assets/Resources/
+/Assets/Resources.meta
