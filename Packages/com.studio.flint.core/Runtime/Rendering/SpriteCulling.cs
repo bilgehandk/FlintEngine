@@ -19,6 +19,7 @@ namespace Flint.Core
         /// <see cref="SortItem.Index"/> is the dense slot in <paramref name="sprites"/>.
         /// </summary>
         public static int Cull(in ComponentView<Sprite2D> sprites, in ComponentView<Position2D> positions,
+            in ComponentView<PreviousPosition2D> previous, float alpha,
             SpriteInfo* table, int tableCount, in Rect2D view, SortItem* items)
         {
             var visible = 0;
@@ -30,7 +31,7 @@ namespace Flint.Core
                 var p = positions.IndexOf(sprites.Entities[i]);
                 if (p < 0) continue;
 
-                var position = positions.Data[p].Value;
+                var position = DrawPosition(sprites.Entities[i], positions.Data[p].Value, previous, alpha);
                 if (!view.Overlaps(Bounds(Transform(sprite, table[id], position)))) continue;
 
                 var depth = (sprite.Flags & SpriteFlags.YSort) != 0 ? DepthKey(position.y) : 0u;
@@ -39,6 +40,16 @@ namespace Flint.Core
             }
 
             return visible;
+        }
+
+        /// <summary>
+        /// Where an entity is drawn: between its snapshot and <paramref name="current"/>, or at
+        /// <paramref name="current"/> without a snapshot. A default view means no interpolation at all.
+        /// </summary>
+        public static float2 DrawPosition(Entity entity, float2 current, in ComponentView<PreviousPosition2D> previous, float alpha)
+        {
+            var p = previous.IndexOf(entity);
+            return p < 0 ? current : math.lerp(previous.Data[p].Value, current, alpha);
         }
 
         /// <summary>Applies pivot, scale, rotation and position.</summary>

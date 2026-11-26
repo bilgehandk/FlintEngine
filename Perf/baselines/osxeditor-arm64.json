@@ -25,6 +25,12 @@
             "p99Ms": 0.6062000000000001
         },
         {
+            "name": "render.prepare.50k.interpolated",
+            "medianMs": 0.977,
+            "p95Ms": 1.155,
+            "p99Ms": 1.2618
+        },
+        {
             "name": "render.prepare.50k.ysort",
             "medianMs": 0.8274,
             "p95Ms": 0.875,

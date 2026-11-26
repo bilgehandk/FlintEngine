@@ -69,7 +69,26 @@ namespace Flint.Core
         /// Culls against <paramref name="view"/>, sorts by layer, then Y (for <see cref="SpriteFlags.YSort"/>),
         /// then storage order, and writes the vertices. Mirrored sprites reverse their winding, so draw without face culling.
         /// </summary>
-        public void Prepare(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view)
+        public void Prepare(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view) =>
+            Run(sprites, positions, table, view, default, 1);
+
+        /// <summary>
+        /// Like the other overload, but draws entities that have a <see cref="PreviousPosition2D"/> between that and their
+        /// current position. <paramref name="alpha"/> is clamped to [0, 1]; a value that is not a number counts as 1.
+        /// Culling and Y sorting use the interpolated position.
+        /// </summary>
+        public void Prepare(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view,
+            ComponentStore<PreviousPosition2D> previous, float alpha)
+        {
+            if (previous == null) throw new ArgumentNullException(nameof(previous));
+            // Written so that NaN ends up at 1. At exactly 1 the snapshots are not read at all.
+            if (!(alpha < 1)) alpha = 1;
+            else if (alpha < 0) alpha = 0;
+            Run(sprites, positions, table, view, alpha < 1 ? previous.View() : default, alpha);
+        }
+
+        private void Run(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view,
+            in ComponentView<PreviousPosition2D> previous, float alpha)
         {
             if (quadCount == null) throw new ObjectDisposedException(nameof(SpriteRenderQueue));
             using (Marker.Auto())
@@ -85,6 +104,8 @@ namespace Flint.Core
                 {
                     Sprites = sprites.View(),
                     Positions = positions.View(),
+                    Previous = previous,
+                    Alpha = alpha,
                     Table = table.Pointer,
                     TableCount = table.Count,
                     View = view,

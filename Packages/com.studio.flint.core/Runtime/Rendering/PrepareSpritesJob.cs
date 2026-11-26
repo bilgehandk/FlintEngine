@@ -11,6 +11,9 @@ namespace Flint.Core
     {
         public ComponentView<Sprite2D> Sprites;
         public ComponentView<Position2D> Positions;
+        /// <summary>Default when the frame is not interpolated.</summary>
+        public ComponentView<PreviousPosition2D> Previous;
+        public float Alpha;
         [NativeDisableUnsafePtrRestriction] public SpriteInfo* Table;
         public int TableCount;
         public Rect2D View;
@@ -21,7 +24,7 @@ namespace Flint.Core
 
         public void Execute()
         {
-            var visible = SpriteCulling.Cull(Sprites, Positions, Table, TableCount, View, Items);
+            var visible = SpriteCulling.Cull(Sprites, Positions, Previous, Alpha, Table, TableCount, View, Items);
             var sorted = RadixSort.Sort(Items, Scratch, visible);
             Write(sorted, visible);
             *QuadCount = visible;
@@ -34,7 +37,9 @@ namespace Flint.Core
                 var i = sorted[quad].Index;
                 ref var sprite = ref Sprites.Data[i];
                 ref var info = ref Table[sprite.Sprite.Value - 1];
-                var corners = SpriteCulling.Transform(sprite, info, Positions.Data[Positions.IndexOf(Sprites.Entities[i])].Value);
+                var entity = Sprites.Entities[i];
+                var position = SpriteCulling.DrawPosition(entity, Positions.Data[Positions.IndexOf(entity)].Value, Previous, Alpha);
+                var corners = SpriteCulling.Transform(sprite, info, position);
                 var v = Vertices + quad * 4;
                 v[0] = new SpriteVertex { Position = new float3(corners.BottomLeft, 0), Color = sprite.Color, Uv = info.Uv.xy };
                 v[1] = new SpriteVertex { Position = new float3(corners.TopLeft, 0), Color = sprite.Color, Uv = info.Uv.xw };
