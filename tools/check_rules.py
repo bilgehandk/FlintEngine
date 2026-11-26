@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Repository rules that need no Unity license."""
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+RULES = [
+    ("tests must not be ignored", "Packages", re.compile(r"\[\s*(Ignore|Explicit)\b"), lambda p: True),
+    ("Core must not use engine namespaces or LINQ", "Packages/com.studio.flint.core/Runtime",
+     re.compile(r"\bUnityEngine\b|\bUnityEditor\b|\busing\s+System\.Linq\b"), lambda p: True),
+    ("forbidden API in runtime code", "Packages",
+     re.compile(r"\b(Camera\.main|FindObjectOfType|FindObjectsOfType)\b|\busing\s+System\.Linq\b"), lambda p: "Runtime" in p.parts),
+]
+
+failures = []
+for title, folder, pattern, applies in RULES:
+    for path in sorted((ROOT / folder).rglob("*.cs")):
+        if not applies(path):
+            continue
+        for number, line in enumerate(path.read_text().split("\n"), 1):
+            if pattern.search(line):
+                failures.append(f"{path.relative_to(ROOT)}:{number}: {title}: {line.strip()}")
+for failure in failures:
+    print(failure)
+print(f"rules: {len(failures)} violation(s)")
+sys.exit(1 if failures else 0)
