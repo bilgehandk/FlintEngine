@@ -1,0 +1,10 @@
+{
+  "name": "Flint.Host",
+  "rootNamespace": "Flint.Host",
+  "references": [
+    "Flint.Core",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics"
+  ]
+}

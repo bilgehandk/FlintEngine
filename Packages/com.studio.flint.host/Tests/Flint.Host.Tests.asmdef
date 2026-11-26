@@ -1,0 +1,24 @@
+{
+  "name": "Flint.Host.Tests",
+  "rootNamespace": "Flint.Host.Tests",
+  "references": [
+    "Flint.Host",
+    "Flint.Core",
+    "Flint.TestSupport",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Unity.PerformanceTesting"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false,
+  "allowUnsafeCode": true
+}
