@@ -1,0 +1,44 @@
+using System.IO;
+using Flint.Host;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Flint.Tools
+{
+    /// <summary>Generates the minimal Flint scene: a host, an orthographic camera and an audio listener.</summary>
+    public static class SceneBootstrap
+    {
+        /// <summary>Default location of the main scene.</summary>
+        public const string MainScenePath = "Assets/Game/Scenes/Main.unity";
+
+        /// <summary>Creates the main scene and registers it in the build settings.</summary>
+        [MenuItem("Flint/Create Main Scene")]
+        public static void CreateMainScene()
+        {
+            Create(MainScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MainScenePath, true) };
+        }
+
+        /// <summary>Writes a minimal scene to <paramref name="path"/>, replacing the open scenes.</summary>
+        public static void Create(string path)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            new GameObject("Host").AddComponent<FlintHost>();
+
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            camera.transform.position = new Vector3(0, 0, -10);
+            camera.allowHDR = false;
+            camera.allowMSAA = false;
+
+            new GameObject("AudioListener").AddComponent<AudioListener>();
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            EditorSceneManager.SaveScene(scene, path);
+        }
+    }
+}

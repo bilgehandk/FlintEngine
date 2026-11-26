@@ -1,0 +1,10 @@
+{
+  "name": "Flint.Tools",
+  "rootNamespace": "Flint.Tools",
+  "references": [
+    "Flint.Host"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

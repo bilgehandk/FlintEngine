@@ -1,0 +1,11 @@
+{
+  "name": "Game",
+  "rootNamespace": "Game",
+  "references": [
+    "Flint.Host",
+    "Flint.Core",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics"
+  ]
+}
