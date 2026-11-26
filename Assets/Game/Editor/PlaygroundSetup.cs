@@ -12,14 +12,14 @@ namespace Game.Editor
     {
         public const string AssetPath = "Assets/Game/Playground.asset";
         public const string MaterialPath = "Assets/Game/Materials/Playground.mat";
-        public const string TexturePath = "Assets/Game/Textures/PlaygroundLogo.png";
+        public const string TexturePath = "Assets/Game/Generated/playground.png";
 
         private static readonly Color Background = new Color32(22, 24, 31, 255);
 
         [MenuItem("Flint/Set Up Playground")]
         public static void Apply()
         {
-            ImportTexture();
+            ContentCompiler.CompileGame();
             SceneBootstrap.Create(SceneBootstrap.MainScenePath, MaterialPath);
 
             var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
@@ -52,15 +52,6 @@ namespace Game.Editor
             EditorSceneManager.SaveScene(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SceneBootstrap.MainScenePath, true) };
             AssetDatabase.SaveAssets();
-        }
-
-        private static void ImportTexture()
-        {
-            var importer = (TextureImporter)AssetImporter.GetAtPath(TexturePath);
-            importer.alphaIsTransparency = true;
-            importer.wrapMode = TextureWrapMode.Clamp;
-            importer.mipmapEnabled = true;
-            importer.SaveAndReimport();
         }
     }
 }

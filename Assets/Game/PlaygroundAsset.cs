@@ -7,6 +7,6 @@ namespace Game
     [CreateAssetMenu(menuName = "Flint/Playground")]
     public sealed class PlaygroundAsset : FlintAppAsset
     {
-        public override IFlintApp CreateApp() => new PlaygroundApp();
+        public override IFlintApp CreateApp() => new PlaygroundApp(new StreamingAssetProvider());
     }
 }

@@ -1,5 +1,7 @@
 using System;
+using System.IO;
 using System.Linq;
+using Flint.Tools;
 using Flint.Core;
 using Flint.Host;
 using Flint.TestSupport;
@@ -29,12 +31,23 @@ namespace Game.Tests
         private ScriptedInput input;
         private HostLoop loop;
 
+        private const string Content = "Assets/StreamingAssets/Flint/";
+
+        /// <summary>Entities of the arena: the player and the stones around it.</summary>
+        private const int ArenaEntities = 157;
+
+        private static MemoryAssetProvider CommittedContent() => new MemoryAssetProvider()
+            .Add(PlaygroundApp.AtlasFile, File.ReadAllBytes(Content + PlaygroundApp.AtlasFile))
+            .Add(PlaygroundApp.SceneFile, File.ReadAllBytes(Content + PlaygroundApp.SceneFile));
+
         [SetUp]
         public void SetUp()
         {
-            app = new PlaygroundApp();
+            app = new PlaygroundApp(CommittedContent());
             input = new ScriptedInput { Next = new RawInput { Pointer = 0.5f } };
             loop = new HostLoop(app, 4096, spriteCapacity: 4096, input: input) { Screen = ScreenInfo.FromPixels(1600, 900) };
+            // The first step builds the arena from the loaded content.
+            Run(1);
         }
 
         [TearDown]
@@ -61,9 +74,11 @@ namespace Game.Tests
         [Test]
         public void Playground_Start_ShowsThePlayerAndTheSparks()
         {
-            Run(1);
+            Assert.IsTrue(app.Ready);
             Assert.AreEqual(PlaygroundApp.InitialSparks, app.SparkCount);
-            Assert.AreEqual(PlaygroundApp.InitialSparks + 1, loop.World.EntityCount);
+            Assert.AreEqual(PlaygroundApp.InitialSparks + ArenaEntities, loop.World.EntityCount);
+            Assert.LessOrEqual(ArenaEntities, PlaygroundApp.SceneCapacity);
+            Assert.AreEqual(1, loop.Sprites.BatchCount, "one atlas, one draw call");
             Assert.Greater(loop.Sprites.QuadCount, 1);
             Assert.AreEqual(PlaygroundApp.CameraHalfHeight, loop.Camera.HalfHeight);
         }
@@ -124,7 +139,7 @@ namespace Game.Tests
         {
             for (var i = 0; i < 120; i++) Tap(InputButton.Primary);
             Assert.AreEqual(PlaygroundApp.MaxSparks, app.SparkCount);
-            Assert.AreEqual(PlaygroundApp.MaxSparks + 1, loop.World.EntityCount);
+            Assert.AreEqual(PlaygroundApp.MaxSparks + ArenaEntities, loop.World.EntityCount);
         }
 
         [Test]
@@ -132,11 +147,14 @@ namespace Game.Tests
         {
             Run(seconds * 600);
             var positions = loop.World.Store<Position2D>().View();
+            var sparks = loop.World.Store<Velocity2D>().View();
+            Assert.AreEqual(app.SparkCount, sparks.Count);
             unsafe
             {
-                for (var i = 0; i < positions.Count; i++)
+                // Only sparks have a velocity; the stones of the arena stand just outside it.
+                for (var i = 0; i < sparks.Count; i++)
                 {
-                    var p = positions.Data[i].Value;
+                    var p = positions.Data[positions.IndexOf(sparks.Entities[i])].Value;
                     Assert.LessOrEqual(math.abs(p.x), PlaygroundApp.ArenaHalfSize.x + 1e-3f);
                     Assert.LessOrEqual(math.abs(p.y), PlaygroundApp.ArenaHalfSize.y + 1e-3f);
                 }
@@ -161,9 +179,10 @@ namespace Game.Tests
         [Test]
         public void Playground_SameInput_GivesTheSameWorld()
         {
-            using var otherApp = new PlaygroundApp();
+            using var otherApp = new PlaygroundApp(CommittedContent());
             var otherInput = new ScriptedInput { Next = new RawInput { Pointer = 0.5f } };
             using var other = new HostLoop(otherApp, 4096, spriteCapacity: 4096, input: otherInput) { Screen = ScreenInfo.FromPixels(1600, 900) };
+            other.Frame(1.0 / 60);
             for (var i = 0; i < 200; i++)
             {
                 var raw = new RawInput
@@ -197,7 +216,63 @@ namespace Game.Tests
         }
 
         [Test]
-        public void Playground_MainScene_RunsItWithTheLogoTexture()
+        public void Playground_WhileLoading_ShowsNothingAndDoesNotChangeTheWorld()
+        {
+            var content = CommittedContent();
+            content.Hold = true;
+            using var loading = new PlaygroundApp(content);
+            using var waiting = new HostLoop(loading, 4096, input: input) { Screen = ScreenInfo.FromPixels(1600, 900) };
+            for (var i = 0; i < 30; i++) waiting.Frame(1.0 / 60);
+            Assert.IsFalse(loading.Ready);
+            Assert.AreEqual(0, waiting.World.EntityCount);
+            Assert.AreEqual(0, waiting.Sprites.QuadCount);
+
+            content.Hold = false;
+            waiting.Frame(1.0 / 60);
+            Assert.IsTrue(loading.Ready);
+            Assert.Greater(waiting.Sprites.QuadCount, 0);
+        }
+
+        [Test]
+        public void Playground_MissingContent_FailsWithTheFileName()
+        {
+            using var broken = new PlaygroundApp(new MemoryAssetProvider());
+            using var failing = new HostLoop(broken, 16);
+            var error = Assert.Throws<InvalidOperationException>(() => failing.Frame(1.0 / 60));
+            StringAssert.Contains(PlaygroundApp.SceneFile, error.Message);
+        }
+
+        // The binaries that ship are committed; they must be what the sources compile to.
+        [Test]
+        public void Playground_CommittedContent_MatchesItsSources()
+        {
+            var root = Path.Combine("Temp", "FlintPlayground");
+            try
+            {
+                ContentCompiler.CompileFolder("Assets/Game/Source", root, root);
+                foreach (var file in new[] { PlaygroundApp.AtlasFile, PlaygroundApp.SceneFile })
+                    CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(root, file)), File.ReadAllBytes(Content + file),
+                        $"{file} is stale: run Flint/Compile Game Content");
+                CollectionAssert.AreEqual(Pixels(Path.Combine(root, "playground.png")), Pixels(PlaygroundSetup.TexturePath),
+                    "the atlas texture is stale");
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        private static Color32[] Pixels(string path)
+        {
+            var texture = new Texture2D(2, 2);
+            texture.LoadImage(File.ReadAllBytes(path));
+            var pixels = texture.GetPixels32();
+            UnityEngine.Object.DestroyImmediate(texture);
+            return pixels;
+        }
+
+        [Test]
+        public void Playground_MainScene_RunsItWithTheGeneratedAtlas()
         {
             var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Main.unity");
             var roots = scene.GetRootGameObjects();
@@ -207,8 +282,8 @@ namespace Game.Tests
             Assert.AreEqual(PlaygroundSetup.MaterialPath, AssetDatabase.GetAssetPath(host.SpriteMaterial));
             Assert.AreEqual(PlaygroundSetup.TexturePath, AssetDatabase.GetAssetPath(host.SpriteMaterial.mainTexture));
             var settings = new SerializedObject(host);
-            Assert.GreaterOrEqual(settings.FindProperty("entityCapacity").intValue, PlaygroundApp.MaxSparks + 1);
-            Assert.GreaterOrEqual(settings.FindProperty("spriteCapacity").intValue, PlaygroundApp.MaxSparks + 1);
+            Assert.GreaterOrEqual(settings.FindProperty("entityCapacity").intValue, PlaygroundApp.MaxSparks + PlaygroundApp.SceneCapacity);
+            Assert.GreaterOrEqual(settings.FindProperty("spriteCapacity").intValue, PlaygroundApp.MaxSparks + PlaygroundApp.SceneCapacity);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
     }
