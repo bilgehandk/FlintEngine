@@ -1,0 +1,12 @@
+{
+  "name": "Flint.Benchmarks.Editor",
+  "rootNamespace": "Flint.Benchmarks.Editor",
+  "references": [
+    "Flint.Benchmarks",
+    "Flint.Host"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}

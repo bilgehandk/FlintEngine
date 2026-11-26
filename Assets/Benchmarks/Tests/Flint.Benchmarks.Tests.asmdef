@@ -1,0 +1,26 @@
+{
+  "name": "Flint.Benchmarks.Tests",
+  "rootNamespace": "Flint.Benchmarks.Tests",
+  "references": [
+    "Flint.Benchmarks",
+    "Flint.Core",
+    "Flint.Host",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false,
+  "allowUnsafeCode": true
+}

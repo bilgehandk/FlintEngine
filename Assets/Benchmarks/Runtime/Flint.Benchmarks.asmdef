@@ -1,0 +1,13 @@
+{
+  "name": "Flint.Benchmarks",
+  "rootNamespace": "Flint.Benchmarks",
+  "references": [
+    "Flint.Core",
+    "Flint.Host",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics"
+  ],
+  "allowUnsafeCode": true,
+  "autoReferenced": false
+}
