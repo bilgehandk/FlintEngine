@@ -4,9 +4,9 @@
 <div class="table"><table><thead><tr><th>Hedef</th><th>Bütçe</th><th>Durum</th></tr></thead><tbody>
 <tr><td>100k entity basit sistem (Burst, masaüstü)</td><td>&lt; 0,5 ms</td><td><span class="ok">karşılandı (editör, M2 Pro)</span></td></tr>
 <tr><td>Frame başına GC</td><td>0 B</td><td><span class="partial">Core ve HostLoop için testli; player'da ölçülmedi</span></td></tr>
-<tr><td>50k hareketli sprite, masaüstü ana thread</td><td>&lt; 4 ms</td><td><span class="partial">yalnızca CPU hazırlığı ölçüldü (0,55–0,82 ms); yükleme ve çizim M2</span></td></tr>
+<tr><td>50k hareketli sprite, masaüstü ana thread</td><td>&lt; 4 ms</td><td><span class="ok">karşılandı: 1,0 ms kare (macOS player, M2 Pro)</span></td></tr>
 <tr><td>10k sprite, orta seviye Android</td><td>&lt; 8 ms</td><td><span class="todo">M2/M7, cihaz gerekli</span></td></tr>
-<tr><td>Toplam draw call</td><td>≤ 10</td><td><span class="todo">M2</span></td></tr>
+<tr><td>Toplam draw call</td><td>≤ 10</td><td><span class="ok">karşılandı: 16.383 quad başına 1 (100k = 7)</span></td></tr>
 <tr><td>5k dinamik gövde çarpışma</td><td>&lt; 2 ms</td><td><span class="todo">M5</span></td></tr>
 </tbody></table></div>
 <h2 id="olcumler">İlk ölçümler</h2>
@@ -21,6 +21,23 @@
 <p>Güncel referans değerler <code>Perf/baselines/</code> altındadır. Hash ve command buffer bütçeleri ilk taslakta yoktu; ilk ölçümlerden sonra belirlendi.</p>
 <div class="note">Windows referans masaüstü, Android, iOS ve Web üzerinde <strong>hiçbir ölçüm yapılmadı</strong>. Editör sonuçları player veya mobil adına kabul edilmez.</div>
 <p>Bir koşuda <code>ecs.commandbuffer.10k</code> p99 değeri 4,36 ms'ye sıçradı (medyan 1,54 ms). Kapı medyana baktığı için geçti; tekil sıçramalar şu an testi düşürmez.</p>
+<h2 id="player">Render yolları: player ölçümü</h2>
+<p>macOS Mono player, Apple M2 Pro, Metal, 1280×720 pencere, vSync kapalı; 60 kare ısınma, 300 kare ölçüm. Hareketli, hepsi görünür sprite'lar, 4 katman. Medyan ms (ikinci koşu; ham veri <code>Perf/bench/</code>).</p>
+<div class="table"><table><thead><tr><th>Yol</th><th>Sprite</th><th>Hazırlık</th><th>Render CPU</th><th>Render thread</th><th>GPU</th><th>Kare</th></tr></thead><tbody>
+<tr><td>A mesh (varsayılan)</td><td>50k</td><td>0,59</td><td>0,70</td><td>0,61</td><td>0,48</td><td>1,00</td></tr>
+<tr><td>B instancing</td><td>50k</td><td>0,45</td><td>0,51</td><td>0,03</td><td>0,43</td><td>0,80</td></tr>
+<tr><td>C SpriteRenderer</td><td>50k</td><td>—</td><td>0,38</td><td>2,94</td><td>0,67</td><td>35,29</td></tr>
+<tr><td>A mesh (varsayılan)</td><td>100k</td><td>1,19</td><td>1,43</td><td>1,15</td><td>1,30</td><td>1,88</td></tr>
+<tr><td>B instancing</td><td>100k</td><td>0,91</td><td>1,01</td><td>0,03</td><td>0,87</td><td>1,40</td></tr>
+<tr><td>C SpriteRenderer</td><td>100k</td><td>—</td><td>0,72</td><td>5,45</td><td>1,30</td><td>79,20</td></tr>
+</tbody></table></div>
+<ul>
+<li>C'nin "render CPU" değeri yalnızca transform kopyalama job'ıdır; asıl maliyeti Unity'nin kendi culling/batching'inde, kare süresinde görünür. Flint, aynı sahneyi 35–42 kat hızlı çiziyor.</li>
+<li>B, 50k'da kareyi %20 kısaltıyor; karar eşiği %30'du ve A bütçenin çok altında. B WebGL'de yok. Karar: A varsayılan, B prototip (bkz. <a href="decisions.html">karar 19</a>).</li>
+<li>10k satırları ve ilk koşunun 50k A satırı gürültülüydü (p95 10 ms'yi aştı); koşular arası fark bu yüzden tabloda ikinci koşudur.</li>
+</ul>
+<h2 id="bulgu-strip">Bulgu: High stripping Burst'ü sessizce kapatıyordu</h2>
+<p>İlk player ölçümünde 50k mesh yolu 25,7 ms sürdü; hazırlık editörden 35 kat yavaştı. <code>lib_burst_generated</code> içinde yalnızca <code>burst.initialize</code> vardı: High managed stripping, Burst AOT'nin job'ları bulduğu kodu siliyordu. Aynı durum önceki Android ve iOS build'lerinde de vardı. <code>Assets/Game/link.xml</code> <code>Unity.Burst</code>'ü korur; <code>LinkXml_PreservesUnityBurstForAheadOfTimeCompilation</code> testi geri gelmesini engeller. Düzeltmeden sonra aynı ölçüm 1,0 ms.</p>
 <h2 id="bulgu">Bulgu: eşzamansız Burst derlemesi</h2>
 <p>İlk 100k ölçümü 1,86 ms çıktı: editör job'ı arka planda derlerken Mono yedeği zamanlanıyordu. <code>CompileSynchronously = true</code> ve test komutundaki <code>--burst-force-sync-compilation</code> ile aynı iş 0,14 ms ölçüldü. Burst kapalı referans 1,76 ms'dir.</p>
 <h2 id="kapi">Performans kapısı nasıl çalışır?</h2>

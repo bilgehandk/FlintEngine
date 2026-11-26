@@ -10,6 +10,7 @@ namespace Flint.Benchmarks
         private readonly BenchWorld world;
         private readonly SpriteRenderQueue queue;
         private readonly SpriteMeshRenderer renderer;
+        private readonly System.Diagnostics.Stopwatch watch = new System.Diagnostics.Stopwatch();
 
         /// <summary>Draws <paramref name="world"/> with <paramref name="material"/> (Flint/Sprite).</summary>
         public MeshPath(BenchWorld world, Material material)
@@ -23,9 +24,14 @@ namespace Flint.Benchmarks
         public string Name => "mesh";
 
         /// <inheritdoc />
+        public double PrepareMs { get; private set; }
+
+        /// <inheritdoc />
         public void Render()
         {
+            watch.Restart();
             queue.Prepare(world.Sprites, world.Positions, world.Table, world.View);
+            PrepareMs = watch.Elapsed.TotalMilliseconds;
             renderer.Draw(queue);
         }
 

@@ -38,6 +38,8 @@ namespace Flint.Benchmarks
         {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
+            // Standalone players pause without focus by default, which would stall the run.
+            Application.runInBackground = true;
             var frames = ReadInt("-flintBenchFrames", measuredFrames);
             var output = ReadString("-flintBenchOut", Path.Combine(Application.persistentDataPath, "flint-bench.json"));
             var texture = BenchTexture.Create();
@@ -98,7 +100,7 @@ namespace Flint.Benchmarks
                 FrameTimingManager.CaptureFrameTimings();
                 var hasTiming = FrameTimingManager.GetLatestTimings(1, timing) == 1;
                 if (frame >= warmupFrames)
-                    samples.Add(simulated, rendered, Time.unscaledDeltaTime * 1000.0, hasTiming ? timing[0] : default, hasTiming);
+                    samples.Add(simulated, path.PrepareMs, rendered, Time.unscaledDeltaTime * 1000.0, hasTiming ? timing[0] : default, hasTiming);
                 yield return null;
             }
 
@@ -134,13 +136,14 @@ namespace Flint.Benchmarks
         /// <summary>Per frame series of one scenario.</summary>
         private sealed class Samples
         {
-            private readonly double[] simulation, render, frame, mainThread, renderThread, gpu;
+            private readonly double[] simulation, prepare, render, frame, mainThread, renderThread, gpu;
             private int count, timed;
 
             public Samples(int capacity)
             {
                 Capacity = capacity;
                 simulation = new double[capacity];
+                prepare = new double[capacity];
                 render = new double[capacity];
                 frame = new double[capacity];
                 mainThread = new double[capacity];
@@ -151,9 +154,10 @@ namespace Flint.Benchmarks
             public int Capacity { get; }
             public bool Unsupported { get; set; }
 
-            public void Add(double simulationMs, double renderMs, double frameMs, FrameTiming frameTiming, bool hasTiming)
+            public void Add(double simulationMs, double prepareMs, double renderMs, double frameMs, FrameTiming frameTiming, bool hasTiming)
             {
                 simulation[count] = simulationMs;
+                prepare[count] = prepareMs;
                 render[count] = renderMs;
                 frame[count] = frameMs;
                 count++;
@@ -166,7 +170,7 @@ namespace Flint.Benchmarks
 
             public string Summary() => Unsupported
                 ? "unsupported"
-                : $"render cpu {SampleStats.From(render, count).Median:F3} ms, frame {SampleStats.From(frame, count).Median:F3} ms, gpu {SampleStats.From(gpu, timed).Median:F3} ms";
+                : $"prepare {SampleStats.From(prepare, count).Median:F3} ms, render cpu {SampleStats.From(render, count).Median:F3} ms, frame {SampleStats.From(frame, count).Median:F3} ms, gpu {SampleStats.From(gpu, timed).Median:F3} ms";
 
             public string ToJson(string pathName, int sprites)
             {
@@ -174,6 +178,7 @@ namespace Flint.Benchmarks
                 json.Append("    { \"path\": \"").Append(pathName).Append("\", \"sprites\": ").Append(sprites);
                 if (Unsupported) return json.Append(", \"unsupported\": true }").ToString();
                 Append(json, "simulationMs", simulation, count);
+                Append(json, "prepareMs", prepare, count);
                 Append(json, "renderCpuMs", render, count);
                 Append(json, "frameMs", frame, count);
                 Append(json, "mainThreadMs", mainThread, timed);

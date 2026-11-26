@@ -1,6 +1,6 @@
-<h1>Render hazırlığı</h1>
-<p class="lead">Core, sprite component'lerini elenmiş, sıralanmış quad vertex'lerine çevirir. Ekrana çizim henüz yok.</p>
-<div class="note"><strong>M2'nin ilk bölümü.</strong> Mesh yükleme, shader, <code>Graphics.RenderMesh</code>, instancing karşılaştırması ve SpriteRenderer taban çizgisi sıradaki adımdır. Aşağıdaki süreler yalnızca CPU hazırlığını kapsar.</div>
+<h1>Render</h1>
+<p class="lead">Core, sprite component'lerini elenmiş, sıralanmış quad vertex'lerine çevirir; Host bunları dinamik mesh'lere yükleyip <code>Graphics.RenderMesh</code> ile çizer.</p>
+<div class="note">50k hareketli sprite macOS player'da 1,0 ms'de çizilir; aynı sahne SpriteRenderer ile 35 ms. Ayrıntı: <a href="performance.html#player">Performans</a>.</div>
 <h2 id="akis">Akış</h2>
 <ol>
 <li><strong>Culling:</strong> dönme, ölçek ve pivot uygulanmış sınır kutusu kamera dikdörtgeniyle kesişmeli; yalnızca kenara değmek sayılmaz.</li>
@@ -27,5 +27,13 @@
 <li>Negatif ölçek yüz yönünü ters çevirir; shader yüz elemesiz (<code>Cull Off</code>) olmalı.</li>
 <li><code>SpriteId</code> varsayılan değeri "sprite yok" demektir ve çizilmez. Handle yalnızca onu üreten tabloyla kullanılmalıdır; başka tablonun handle'ı güvenilir biçimde algılanmaz.</li>
 </ul>
+<h2 id="cizim">Çizim</h2>
+<ul>
+<li><code>HostLoop</code> bir <code>SpriteRenderQueue</code> sahiplenir ve <code>IFlintApp.Render(world, alpha, sprites)</code>'a verir; uygulama <code>sprites.Prepare(...)</code> çağırır. Kuyruk bir sonraki <code>Prepare</code>'e kadar içeriğini korur.</li>
+<li>Ardından <code>ISpriteDrawer.Draw</code> çağrılır. Varsayılan uygulama <code>SpriteMeshRenderer</code>: 16 bit chunk başına bir dinamik mesh, kapasite ikinin kuvvetleriyle büyür, ortak indeksler bir kez yazılır, sınırlar <code>queue.View</code>'dan gelir. Sabit durumda 0 GC.</li>
+<li><code>FlintHost</code>'a <code>Flint/Sprite</code> shader'lı bir materyal atanınca çizim açılır. <em>Flint → Create Main Scene</em> materyali <code>Assets/Game/Materials/FlintSprite.mat</code> olarak üretip bağlar; sahnedeki referans shader'ı build'e taşır.</li>
+<li>Shader: unlit, premultiplied alpha (<code>Blend One OneMinusSrcAlpha</code>), <code>Cull Off</code>, derinlik yok; sıra CPU sıralamasından gelir. Atlas <code>_MainTex</code>'tir.</li>
+<li>Player build'lerinde <code>Assets/Game/link.xml</code> zorunludur: High stripping aksi halde Burst AOT'yi boşaltır.</li>
+</ul>
 <h2 id="eksik">Henüz yok</h2>
-<p>Atlas/materyal başına gruplama, statik katman cache'i ve dirty chunk, uzamsal grid, interpolasyon.</p>
+<p>Atlas/materyal başına gruplama (M4), kamera senkronu ve interpolasyon (M3), statik katman cache'i ve dirty chunk. Uzamsal grid ölçüme göre gerekmiyor.</p>

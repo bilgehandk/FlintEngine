@@ -53,11 +53,18 @@ namespace Flint.Benchmarks.Editor
             var width = PlayerSettings.defaultScreenWidth;
             var height = PlayerSettings.defaultScreenHeight;
             var development = EditorUserBuildSettings.development;
+            var background = PlayerSettings.runInBackground;
+            var stripping = PlayerSettings.GetManagedStrippingLevel(target);
+            var strippingArgument = Environment.GetCommandLineArgs();
+            var strippingOverride = Array.IndexOf(strippingArgument, "-flintStripping");
             try
             {
                 CreateScene();
                 PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.Mono2x);
                 PlayerSettings.enableFrameTimingStats = true;
+                PlayerSettings.runInBackground = true;
+                if (strippingOverride >= 0)
+                    PlayerSettings.SetManagedStrippingLevel(target, (ManagedStrippingLevel)Enum.Parse(typeof(ManagedStrippingLevel), strippingArgument[strippingOverride + 1]));
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
                 PlayerSettings.defaultScreenWidth = 1280;
                 PlayerSettings.defaultScreenHeight = 720;
@@ -80,6 +87,8 @@ namespace Flint.Benchmarks.Editor
             {
                 PlayerSettings.SetScriptingBackend(target, backend);
                 PlayerSettings.enableFrameTimingStats = frameTiming;
+                PlayerSettings.runInBackground = background;
+                PlayerSettings.SetManagedStrippingLevel(target, stripping);
                 PlayerSettings.fullScreenMode = mode;
                 PlayerSettings.defaultScreenWidth = width;
                 PlayerSettings.defaultScreenHeight = height;

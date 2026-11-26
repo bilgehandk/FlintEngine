@@ -10,5 +10,8 @@ namespace Flint.Benchmarks
 
         /// <summary>Does this frame's CPU work and submits the draws.</summary>
         void Render();
+
+        /// <summary>Milliseconds the last <see cref="Render"/> spent before handing data to the GPU (cull, sort, write).</summary>
+        double PrepareMs { get; }
     }
 }

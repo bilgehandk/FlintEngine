@@ -1,0 +1,8 @@
+<!--
+  High managed stripping removes the Burst attributes and registration code that Burst AOT uses to find jobs,
+  which leaves lib_burst_generated empty and runs every job on Mono/IL2CPP (measured 30-70x slower).
+  Keep Unity.Burst so that every [BurstCompile] job is compiled ahead of time.
+-->
+<linker>
+  <assembly fullname="Unity.Burst" preserve="all" />
+</linker>

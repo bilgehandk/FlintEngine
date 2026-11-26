@@ -29,11 +29,11 @@
 </tbody></table></div>
 <h2 id="tur-4">Tur 4: sonraki milestone'lar için öneriler</h2>
 <div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Öneri</th><th>Durum</th></tr></thead><tbody>
-<tr><td>19</td><td>Render yaklaşımı?</td><td>Dinamik quad mesh (A) varsayılan; instancing (B) ve SpriteRenderer taban çizgisiyle karşılaştır.</td><td>Ölçülecek (M2)</td></tr>
-<tr><td>20</td><td>Render pipeline?</td><td>Önce Built-in (ek paket yok), sonra en yalın URP ile kıyas.</td><td>Ölçülecek (M2)</td></tr>
+<tr><td>19</td><td>Render yaklaşımı?</td><td>Dinamik quad mesh (A) varsayılan. B yalnızca 50k'da kareyi %30'dan fazla kısaltır ve A bütçeyi aşarsa varsayılan olurdu; ölçüm %20 ve A 1,0 ms / 4 ms. B WebGL'de yok, prototip kalır; mobilde M7'de yeniden ölçülür.</td><td>Karar verildi (M2)</td></tr>
+<tr><td>20</td><td>Render pipeline?</td><td>v1 Built-in. GPU süresi 100k'da 1,3 ms; pipeline darboğaz değil. URP kıyası ek paket ve shader ister, M7 platform ölçümlerine ertelendi.</td><td>Built-in (M2); URP kıyası açık (M7)</td></tr>
 <tr><td>21</td><td>İndeks formatı?</td><td><code>ushort</code>, parça başına en çok 16.383 quad.</td><td>M2</td></tr>
 <tr><td>22</td><td>Sıralama?</td><td>32 bit anahtar (katman, y), kararlı radix sort; <code>Array.Sort</code> oracle.</td><td>M2</td></tr>
-<tr><td>23</td><td>Culling?</td><td>Önce düz Burst taraması; grid ancak ölçüm gerektirirse.</td><td>Ölçülecek (M2)</td></tr>
+<tr><td>23</td><td>Culling?</td><td>Düz Burst taraması: 100k sprite hazırlığı 1,2 ms, uzamsal grid gerekmiyor.</td><td>Karar verildi (M2)</td></tr>
 <tr><td>24</td><td>Input?</td><td>Input System paketi, frame başına tek poll; alloc davranışı ölçülmeden kesinleşmez.</td><td>Ölçülecek (M3)</td></tr>
 <tr><td>25</td><td>Dosya formatı?</td><td>Geliştirmede JSON, yayında başlık + sürümlü binary; asenkron yükleme API'si baştan.</td><td>M4</td></tr>
 <tr><td>26</td><td>Broadphase?</td><td>Uniform grid, hücre boyutu veriden; O(n²) oracle.</td><td>M5</td></tr>

@@ -19,6 +19,7 @@ namespace Flint.Benchmarks
         private readonly SpriteInstanceWriter writer;
         private readonly GraphicsBuffer instances;
         private readonly GraphicsBuffer table;
+        private readonly System.Diagnostics.Stopwatch watch = new System.Diagnostics.Stopwatch();
         private RenderParams renderParams;
 
         /// <summary>True when the device can run this path.</summary>
@@ -53,9 +54,14 @@ namespace Flint.Benchmarks
         public string Name => "instanced";
 
         /// <inheritdoc />
+        public double PrepareMs { get; private set; }
+
+        /// <inheritdoc />
         public void Render()
         {
+            watch.Restart();
             writer.Prepare(world.Sprites, world.Positions, world.Table, world.View);
+            PrepareMs = watch.Elapsed.TotalMilliseconds;
             if (writer.Count == 0) return;
             instances.SetData(writer.AsArray());
             Graphics.RenderPrimitives(renderParams, MeshTopology.Triangles, 6, writer.Count);

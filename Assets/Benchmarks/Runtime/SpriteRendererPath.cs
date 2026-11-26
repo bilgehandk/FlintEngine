@@ -44,6 +44,9 @@ namespace Flint.Benchmarks
         public string Name => "spriterenderer";
 
         /// <inheritdoc />
+        public double PrepareMs => 0;
+
+        /// <inheritdoc />
         public void Render()
         {
             new CopyPositionsJob { Positions = world.Positions.View() }.Schedule(transforms).Complete();

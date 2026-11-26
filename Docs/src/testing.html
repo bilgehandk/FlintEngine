@@ -21,7 +21,7 @@
 <h2 id="kurallar">Değişmez kurallar</h2>
 <ul>
 <li><code>[Ignore]</code>, yorum satırına alınmış test veya sessizce yükseltilmiş baseline yok.</li>
-<li>Tek koşullu atlama: performans kapıları Burst kapalıyken <code>Assert.Ignore</code> ile işaretlenir; sayıları o durumda anlamsızdır. Doğruluk testleri iki durumda da koşar.</li>
+<li>İki koşullu atlama var: performans kapıları Burst kapalıyken, GPU'ya çizip piksel okuyan testler grafik aygıtı yokken (<code>-nographics</code>) <code>Assert.Ignore</code> ile işaretlenir. Doğruluk testleri her durumda koşar; <code>tools/test.sh playmode</code> grafik aygıtıyla çalışır.</li>
 <li>Hata bulununca önce onu yakalayan regresyon testi yazılır.</li>
 <li>Testler sıradan, saatten ve ağdan bağımsızdır; rastgelelik tohumludur ve tohum mesajda görünür.</li>
 <li>Test adı davranışı anlatır.</li>

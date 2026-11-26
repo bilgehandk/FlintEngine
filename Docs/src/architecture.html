@@ -25,9 +25,9 @@
 <rect class="box" x="10" y="25" width="120" height="48" rx="8"/><text x="32" y="54">Input (M3)</text>
 <rect class="box hot" x="160" y="25" width="200" height="48" rx="8"/><text x="178" y="54">FixedStep × 0..5 + Playback</text>
 <rect class="box" x="390" y="25" width="150" height="48" rx="8"/><text x="410" y="54">Render(alpha)</text>
-<rect class="box" x="570" y="25" width="130" height="48" rx="8"/><text x="592" y="54">Çizim (M2)</text>
+<rect class="box" x="570" y="25" width="130" height="48" rx="8"/><text x="592" y="54">Draw</text>
 <path class="arrow" d="M130 49h28M360 49h28M540 49h28"/>
-</svg><figcaption><code>HostLoop.Frame</code> bugün orta iki aşamayı yürütür; komut oynatmayı sistemleri çalıştıran uygulama yapar.</figcaption></figure>
+</svg><figcaption><code>HostLoop.Frame</code> sabit adımları, <code>IFlintApp.Render</code>'ı ve ardından <code>ISpriteDrawer.Draw</code>'ı yürütür; komut oynatmayı sistemleri çalıştıran uygulama yapar.</figcaption></figure>
 <h2 id="kurallar">Hot path kuralları</h2>
 <ul>
 <li>Frame başına 0 B GC. LINQ, <code>List</code>/<code>Dictionary</code> üzerinde <code>foreach</code>, string birleştirme, boxing, closure yok.</li>
