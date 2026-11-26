@@ -109,6 +109,74 @@ namespace Flint.Host.EditorTests
             Assert.IsNotNull(source);
         }
 
+        // snippet:loading
+        public sealed class LevelApp : IFlintApp, IDisposable
+        {
+            private readonly IAssetProvider assets;
+            private AssetRequest atlas, level;
+            private SpriteLibrary library;
+            private ComponentStore<Position2D> positions;
+            private ComponentStore<Sprite2D> sprites;
+
+            public LevelApp(IAssetProvider assets) => this.assets = assets;
+            public bool Ready => library != null;
+
+            public void Initialize(World world)
+            {
+                positions = world.Register<Position2D>(1000);
+                sprites = world.Register<Sprite2D>(1000);
+                atlas = assets.Load("level.atlas.bytes");
+                level = assets.Load("level.scene.bytes");
+            }
+
+            public void FixedStep(World world, in InputState input, float deltaTime)
+            {
+                // Poll, never block. The world only changes inside a fixed step.
+                if (Ready || !atlas.IsDone || !level.IsDone) return;
+                if (!atlas.Succeeded || !level.Succeeded) throw new InvalidOperationException(atlas.Error + level.Error);
+
+                library = new SpriteLibrary();
+                library.AddAtlas(SpriteAtlas.Load(atlas.GetBytes()));
+                var scene = SceneAsset.Load(level.GetBytes());
+                using var template = scene.Bind(world, ComponentSchema.CreateStandard(), library);
+                template.Instantiate();
+            }
+
+            public void Render(World world, RenderFrame frame)
+            {
+                if (Ready) frame.Sprites.Prepare(sprites, positions, library.Table, frame.View);
+            }
+
+            public void Dispose()
+            {
+                atlas?.Dispose();
+                level?.Dispose();
+                library?.Dispose();
+            }
+        }
+        // endsnippet
+
+        [Test]
+        public void Docs_LoadingExample_ShowsTheLevelOnceTheFilesArrive()
+        {
+            var sprite = new NamedSprite("dot", new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 1, Pivot = 0.5f });
+            var schema = ComponentSchema.CreateStandard();
+            var builder = new SceneBuilder(schema);
+            builder.Set(builder.AddEntity(), new Position2D()).Set(0, new Sprite2D { Sprite = builder.Sprite("dot"), Scale = 1 });
+            var assets = new MemoryAssetProvider { Hold = true }
+                .Add("level.atlas.bytes", new SpriteAtlas(4, 4, new[] { sprite }).ToBytes())
+                .Add("level.scene.bytes", builder.ToBytes());
+
+            using var app = new LevelApp(assets);
+            using var loop = new HostLoop(app, 16);
+            loop.Frame(1.0 / 60);
+            Assert.IsFalse(app.Ready);
+            assets.Hold = false;
+            loop.Frame(1.0 / 60);
+            Assert.IsTrue(app.Ready);
+            Assert.AreEqual(1, loop.Sprites.QuadCount);
+        }
+
         [Test]
         public void Docs_CameraExample_MapsThePointerAndSnaps()
         {

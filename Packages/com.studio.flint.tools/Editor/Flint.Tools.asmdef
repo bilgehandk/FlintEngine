@@ -2,7 +2,10 @@
   "name": "Flint.Tools",
   "rootNamespace": "Flint.Tools",
   "references": [
-    "Flint.Host"
+    "Flint.Host",
+    "Flint.Core",
+    "Unity.Collections",
+    "Unity.Mathematics"
   ],
   "includePlatforms": [
     "Editor"

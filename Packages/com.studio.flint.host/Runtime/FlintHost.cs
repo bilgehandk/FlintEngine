@@ -14,6 +14,8 @@ namespace Flint.Host
         [SerializeField, Min(1)] private int spriteCapacity = 1024;
         [SerializeField, Tooltip("Material with the Flint/Sprite shader. Without it nothing is drawn.")]
         private Material spriteMaterial;
+        [SerializeField, Tooltip("Materials of atlas pages 1 and up.")]
+        private Material[] additionalPageMaterials;
 
         [SerializeField, Tooltip("Camera that follows the app's Camera2D.")]
         private Camera viewCamera;
@@ -31,6 +33,16 @@ namespace Flint.Host
         {
             get => spriteMaterial;
             set => spriteMaterial = value;
+        }
+
+        /// <summary>
+        /// Materials of atlas pages 1 and up; page 0 uses <see cref="SpriteMaterial"/>.
+        /// Changing them only takes effect before <see cref="Run"/>.
+        /// </summary>
+        public Material[] AdditionalPageMaterials
+        {
+            get => additionalPageMaterials;
+            set => additionalPageMaterials = value;
         }
 
         /// <summary>Camera that shows the app's <see cref="Camera2D"/>; may be null.</summary>
@@ -57,7 +69,7 @@ namespace Flint.Host
             // vSync overrides targetFrameRate on desktop, so it is switched off deliberately.
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = targetFrameRate;
-            spriteRenderer = spriteMaterial != null ? new SpriteMeshRenderer(spriteMaterial, gameObject.layer) : null;
+            spriteRenderer = spriteMaterial != null ? new SpriteMeshRenderer(PageMaterials(), gameObject.layer) : null;
             try
             {
                 var source = InputSource ?? new UnityInputSource(new UnityInputBackend());
@@ -98,6 +110,15 @@ namespace Flint.Host
             // After the loop: the app's resources outlive the world that refers to them.
             ownedApp?.Dispose();
             ownedApp = null;
+        }
+
+        private Material[] PageMaterials()
+        {
+            var extra = additionalPageMaterials?.Length ?? 0;
+            var pages = new Material[extra + 1];
+            pages[0] = spriteMaterial;
+            for (var i = 0; i < extra; i++) pages[i + 1] = additionalPageMaterials[i];
+            return pages;
         }
 
         private ScreenInfo ReadScreen()

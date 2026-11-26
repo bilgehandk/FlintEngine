@@ -196,10 +196,127 @@ namespace Flint.Host.EditorTests
             Assert.Throws<ObjectDisposedException>(() => renderer.Submit());
         }
 
+        // Pages 0 1 1 0 in draw order: three draws.
+        private void SpawnPages(params int[] pages)
+        {
+            var second = table.Add(new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 1, Pivot = 0.5f, Page = 1 });
+            foreach (var page in pages)
+            {
+                var e = world.CreateEntity();
+                positions.Add(e, default);
+                sprites.Add(e, new Sprite2D { Sprite = page == 0 ? unit : second, Scale = 1 });
+            }
+        }
+
+        [Test]
+        public void Upload_MultiplePages_IssuesOneSubMeshAndMaterialPerBatch()
+        {
+            var other = new Material(material);
+            using var paged = new SpriteMeshRenderer(new[] { material, other });
+            SpawnPages(0, 1, 1, 0);
+            Prepare();
+            paged.Upload(queue);
+
+            Assert.AreEqual(3, paged.DrawCount);
+            var mesh = paged.MeshAt(0);
+            Assert.AreEqual(3, mesh.subMeshCount);
+            Assert.AreEqual(0, mesh.GetSubMesh(0).indexStart);
+            Assert.AreEqual(6, mesh.GetSubMesh(1).indexStart);
+            Assert.AreEqual(12, mesh.GetSubMesh(1).indexCount);
+            Assert.AreEqual(4, mesh.GetSubMesh(1).firstVertex);
+            Assert.AreEqual(18, mesh.GetSubMesh(2).indexStart);
+            Assert.AreSame(material, paged.MaterialOf(0));
+            Assert.AreSame(other, paged.MaterialOf(1));
+            Assert.AreSame(material, paged.MaterialOf(2));
+            paged.Submit();
+            UnityEngine.Object.DestroyImmediate(other);
+        }
+
+        // Transparent geometry is sorted back to front, so each later draw must sit closer to the camera.
+        [Test]
+        public void Upload_LaterDraws_HaveCloserBounds()
+        {
+            using var paged = new SpriteMeshRenderer(new[] { material, material });
+            SpawnPages(0, 1, 0, 1, 0);
+            Prepare();
+            paged.Upload(queue);
+            for (var i = 1; i < paged.DrawCount; i++)
+                Assert.Less(paged.BoundsOf(i).center.z, paged.BoundsOf(i - 1).center.z, $"draw {i}");
+            Assert.AreEqual(paged.WorldBounds.center.x, paged.BoundsOf(4).center.x);
+        }
+
+        [Test]
+        public void Upload_ShrinkingBatchCount_DropsOldSubMeshes()
+        {
+            using var paged = new SpriteMeshRenderer(new[] { material, material });
+            SpawnPages(0, 1, 0, 1);
+            Prepare();
+            paged.Upload(queue);
+            world.DestroyEntity(sprites.EntityAt(1));
+            world.DestroyEntity(sprites.EntityAt(1));
+            world.DestroyEntity(sprites.EntityAt(1));
+            Prepare();
+            paged.Upload(queue);
+            Assert.AreEqual(1, paged.DrawCount);
+            Assert.AreEqual(1, paged.MeshAt(0).subMeshCount);
+        }
+
+        // Changing the number of sub meshes must not damage the shared index pattern.
+        [Test]
+        public void Upload_ChangingBatchCounts_KeepsTheIndexPattern()
+        {
+            using var paged = new SpriteMeshRenderer(new[] { material, material });
+            SpawnPages(0, 1, 0, 1, 0, 1);
+            Prepare();
+            paged.Upload(queue);
+            var all = new Entity[6];
+            for (var i = 0; i < 6; i++) all[i] = sprites.EntityAt(i);
+            for (var i = 1; i < 6; i++) world.DestroyEntity(all[i]);
+            Prepare();
+            paged.Upload(queue);
+            world.DestroyEntity(all[0]);
+            SpawnPages(0, 0, 1, 1, 0);
+            Prepare();
+            paged.Upload(queue);
+
+            var mesh = paged.MeshAt(0);
+            Assert.AreEqual(3, mesh.subMeshCount);
+            var indices = mesh.GetIndices(2);
+            CollectionAssert.AreEqual(new[] { 16, 17, 18, 18, 19, 16 }, indices);
+        }
+
+        [Test]
+        public void Upload_PageWithoutAMaterial_Throws()
+        {
+            SpawnPages(1);
+            Prepare();
+            var error = Assert.Throws<InvalidOperationException>(() => renderer.Upload(queue));
+            StringAssert.Contains("page 1", error.Message);
+        }
+
+        [Test]
+        public void Draw_MultiplePages_DoesNotAllocate()
+        {
+            using var paged = new SpriteMeshRenderer(new[] { material, material });
+            SpawnPages(0, 1, 0, 1, 1, 0);
+            Prepare();
+            paged.Draw(queue);
+            Action draw = () => paged.Draw(queue);
+            AllocAssert.Zero(draw);
+        }
+
+        [Test]
+        public void Constructor_RejectsBadPageLists()
+        {
+            Assert.Throws<ArgumentNullException>(() => new SpriteMeshRenderer((Material[])null));
+            Assert.Throws<ArgumentException>(() => new SpriteMeshRenderer(new Material[0]));
+            Assert.Throws<ArgumentNullException>(() => new SpriteMeshRenderer(new[] { material, null }));
+        }
+
         [Test]
         public void Constructor_RejectsMissingMaterial()
         {
-            Assert.Throws<ArgumentNullException>(() => new SpriteMeshRenderer(null));
+            Assert.Throws<ArgumentNullException>(() => new SpriteMeshRenderer((Material)null));
         }
     }
 }

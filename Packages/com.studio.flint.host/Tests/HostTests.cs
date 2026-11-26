@@ -234,6 +234,140 @@ namespace Flint.Host.Tests
             UnityEngine.Object.Destroy(asset);
         }
 
+        /// <summary>
+        /// Stacked sprites in the middle of the screen. Draw order across atlas pages and 16-bit chunks must
+        /// still decide which one is visible.
+        /// </summary>
+        private sealed class StackApp : IFlintApp, IDisposable
+        {
+            private readonly SpriteTable table = new SpriteTable(2);
+            private readonly (int count, uint color, int page)[] stack;
+            private ComponentStore<Sprite2D> sprites;
+            private ComponentStore<Position2D> positions;
+
+            public StackApp(params (int, uint, int)[] stack) => this.stack = stack;
+
+            public void Initialize(World world)
+            {
+                sprites = world.Register<Sprite2D>(20000);
+                positions = world.Register<Position2D>(20000);
+                var ids = new[]
+                {
+                    table.Add(new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 4, Pivot = 0.5f }),
+                    table.Add(new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 4, Pivot = 0.5f, Page = 1 }),
+                };
+                foreach (var (count, color, page) in stack)
+                    for (var i = 0; i < count; i++)
+                    {
+                        var e = world.CreateEntity();
+                        positions.Add(e, default);
+                        sprites.Add(e, new Sprite2D { Sprite = ids[page], Color = color, Scale = 1 });
+                    }
+            }
+
+            public void FixedStep(World world, in InputState input, float deltaTime) { }
+
+            public void Render(World world, RenderFrame frame) =>
+                frame.Sprites.Prepare(sprites, positions, table, Rect2D.FromCamera(float2.zero, 5, 1));
+
+            public void Dispose() => table.Dispose();
+        }
+
+        // Draws the stack with a white page 0 and a page 1 whose texture is pure green, and returns the center pixel.
+        private static IEnumerator CenterPixel(StackApp app, Action<Color> assert)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("Needs a graphics device; run PlayMode tests without -nographics.");
+
+            var target = new RenderTexture(64, 64, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { filterMode = FilterMode.Point };
+            var camera = CreateCamera(target);
+            var first = new Material(Shader.Find(SpriteMeshRenderer.ShaderName));
+            var second = new Material(first);
+            var green = new Texture2D(1, 1, TextureFormat.RGBA32, false, true);
+            green.SetPixel(0, 0, Color.green);
+            green.Apply();
+            second.mainTexture = green;
+            var go = new GameObject("Host");
+            var host = go.AddComponent<FlintHost>();
+            host.SpriteMaterial = first;
+            host.AdditionalPageMaterials = new[] { second };
+            host.Run(app);
+
+            for (var i = 0; i < 4; i++) yield return null;
+
+            var pixels = Read(target);
+            try
+            {
+                assert(pixels.GetPixel(32, 32));
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(go);
+                UnityEngine.Object.Destroy(camera.gameObject);
+                UnityEngine.Object.Destroy(first);
+                UnityEngine.Object.Destroy(second);
+                UnityEngine.Object.Destroy(green);
+                UnityEngine.Object.Destroy(pixels);
+                target.Release();
+                UnityEngine.Object.Destroy(target);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Drawing_AcrossAtlasPages_KeepsTheSortOrder()
+        {
+            // White tint on page 1 shows its green texture. Red, green page, blue: blue is on top.
+            using var app = new StackApp((1, Red, 0), (1, 0xFFFFFFFF, 1), (1, Blue, 0));
+            yield return CenterPixel(app, c => AssertColor(new Color32(0, 0, 255, 255), c, "the last of three pages"));
+        }
+
+        [UnityTest]
+        public IEnumerator Drawing_AcrossAtlasPages_UsesTheMaterialOfEachPage()
+        {
+            using var app = new StackApp((1, Red, 0), (1, Blue, 0), (1, 0xFFFFFFFF, 1));
+            yield return CenterPixel(app, c => AssertColor(new Color32(0, 255, 0, 255), c, "page 1 on top"));
+        }
+
+        [UnityTest]
+        public IEnumerator Drawing_AcrossChunks_KeepsTheSortOrder()
+        {
+            // The blue sprite is alone in the third chunk.
+            using var app = new StackApp((QuadIndices.MaxQuadsPerChunk, Red, 0), (QuadIndices.MaxQuadsPerChunk, Red, 0), (1, Blue, 0));
+            yield return CenterPixel(app, c => AssertColor(new Color32(0, 0, 255, 255), c, "the last chunk"));
+        }
+
+        [UnityTest]
+        public IEnumerator StreamingProvider_LoadsAFileOverSeveralFrames()
+        {
+            var folder = System.IO.Path.Combine(Application.streamingAssetsPath, "FlintTest");
+            var created = !System.IO.Directory.Exists(Application.streamingAssetsPath);
+            System.IO.Directory.CreateDirectory(folder);
+            var expected = new byte[100000];
+            for (var i = 0; i < expected.Length; i++) expected[i] = (byte)(i * 7);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, "a file #1.bytes"), expected);
+            try
+            {
+                var provider = new StreamingAssetProvider("FlintTest");
+                using var request = provider.Load("a file #1.bytes");
+                using var missing = provider.Load("missing.bytes");
+                // A request cannot have finished before the first frame passed.
+                if (!request.IsDone) Assert.Throws<InvalidOperationException>(() => request.GetBytes());
+                for (var i = 0; i < 600 && !(request.IsDone && missing.IsDone); i++) yield return null;
+
+                Assert.IsTrue(request.Succeeded, request.Error);
+                CollectionAssert.AreEqual(expected, request.GetBytes());
+                Assert.IsTrue(missing.IsDone);
+                Assert.IsFalse(missing.Succeeded);
+                StringAssert.Contains("missing.bytes", missing.Error);
+                Assert.Throws<InvalidOperationException>(() => missing.GetBytes());
+            }
+            finally
+            {
+                System.IO.Directory.Delete(folder, true);
+                if (created) System.IO.Directory.Delete(Application.streamingAssetsPath, true);
+            }
+        }
+
         private static Camera CreateCamera(RenderTexture target)
         {
             var camera = new GameObject("Camera").AddComponent<Camera>();

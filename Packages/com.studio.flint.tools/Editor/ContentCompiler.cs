@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Flint.Core;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEngine;
+
+namespace Flint.Tools
+{
+    /// <summary>
+    /// Turns source content into what the player loads. In the source folder every <c>name.atlas</c> directory of PNG files
+    /// becomes a texture <c>name.png</c> and <c>name.atlas.bytes</c>, and every <c>name.scene.json</c> becomes
+    /// <c>name.scene.bytes</c>.
+    /// </summary>
+    public static class ContentCompiler
+    {
+        private const string GameSource = "Assets/Game/Source";
+        private const string GameTextures = "Assets/Game/Generated";
+        private const string GameBinaries = "Assets/StreamingAssets/Flint";
+
+        [Serializable]
+        private sealed class AtlasOptions
+        {
+            public float pixelsPerUnit = 16;
+            public int padding = 2;
+            public int maxSize = 4096;
+            public SpriteOptions[] sprites;
+        }
+
+        [Serializable]
+        private sealed class SpriteOptions
+        {
+            public string name;
+            public float[] pivot;
+        }
+
+        /// <summary>Compiles the sample game's content and applies pixel art import settings to its textures.</summary>
+        [MenuItem("Flint/Compile Game Content")]
+        public static void CompileGame()
+        {
+            CompileFolder(GameSource, GameTextures, GameBinaries);
+            AssetDatabase.Refresh();
+            foreach (var path in Directory.GetFiles(GameTextures, "*.png")) ImportAtlasTexture(path.Replace('\\', '/'));
+        }
+
+        /// <summary>
+        /// Compiles a source folder. Textures go to <paramref name="textureFolder"/>, binaries to
+        /// <paramref name="binaryFolder"/>. Files whose content would not change are left untouched.
+        /// An atlas folder may contain <c>atlas.json</c> with <c>pixelsPerUnit</c> (default 16), <c>padding</c> (default 2),
+        /// <c>maxSize</c> (default 4096) and <c>sprites</c>, a list of <c>{ "name": "a", "pivot": [0.5, 0] }</c>.
+        /// </summary>
+        public static void CompileFolder(string sourceFolder, string textureFolder, string binaryFolder, ComponentSchema schema = null)
+        {
+            if (!Directory.Exists(sourceFolder)) throw new DirectoryNotFoundException($"There is no folder {sourceFolder}.");
+            schema ??= ComponentSchema.CreateStandard();
+
+            foreach (var folder in Sorted(Directory.GetDirectories(sourceFolder, "*.atlas")))
+                CompileAtlas(folder, textureFolder, binaryFolder);
+
+            foreach (var file in Sorted(Directory.GetFiles(sourceFolder, "*.scene.json")))
+            {
+                byte[] bytes;
+                try
+                {
+                    bytes = SceneJson.Compile(File.ReadAllText(file), schema);
+                }
+                catch (FlintAssetException exception)
+                {
+                    throw new FlintAssetException($"{file}: {exception.Message}", exception);
+                }
+
+                var name = Path.GetFileName(file);
+                WriteIfChanged(Path.Combine(binaryFolder, name.Substring(0, name.Length - ".json".Length) + ".bytes"), bytes);
+            }
+        }
+
+        private static string[] Sorted(string[] paths)
+        {
+            Array.Sort(paths, StringComparer.Ordinal);
+            return paths;
+        }
+
+        private static void CompileAtlas(string folder, string textureFolder, string binaryFolder)
+        {
+            var options = ReadOptions(Path.Combine(folder, "atlas.json"));
+            var files = Sorted(Directory.GetFiles(folder, "*.png"));
+            var names = new string[files.Length];
+            var sizes = new int2[files.Length];
+            var images = new Color32[files.Length][];
+            for (var i = 0; i < files.Length; i++)
+            {
+                names[i] = Path.GetFileNameWithoutExtension(files[i]);
+                images[i] = ReadPng(files[i], out sizes[i]);
+            }
+
+            var pivots = new Dictionary<string, float2>(StringComparer.Ordinal);
+            foreach (var sprite in options.sprites ?? Array.Empty<SpriteOptions>())
+            {
+                if (Array.IndexOf(names, sprite.name) < 0)
+                    throw new FlintAssetException($"{folder}/atlas.json names '{sprite.name}', but there is no such PNG.");
+                if (sprite.pivot == null || sprite.pivot.Length == 0) continue;
+                if (sprite.pivot.Length != 2)
+                    throw new FlintAssetException($"{folder}/atlas.json: the pivot of '{sprite.name}' needs two numbers.");
+                pivots[sprite.name] = new float2(sprite.pivot[0], sprite.pivot[1]);
+            }
+
+            if (!AtlasPacker.TryPack(sizes, options.padding, options.maxSize, out var size, out var positions))
+                throw new FlintAssetException($"The sprites of {folder} do not fit into {options.maxSize} x {options.maxSize} pixels.");
+
+            var pixels = new Color32[size.x * size.y];
+            var sprites = new NamedSprite[files.Length];
+            for (var i = 0; i < files.Length; i++)
+            {
+                Blit(images[i], sizes[i], pixels, size.x, positions[i], options.padding);
+                var min = (float2)positions[i] / size;
+                var max = (float2)(positions[i] + sizes[i]) / size;
+                sprites[i] = new NamedSprite(names[i], new SpriteInfo
+                {
+                    Uv = new float4(min, max),
+                    Size = (float2)sizes[i] / options.pixelsPerUnit,
+                    Pivot = pivots.TryGetValue(names[i], out var pivot) ? pivot : new float2(0.5f, 0.5f),
+                });
+            }
+
+            var atlasName = Path.GetFileNameWithoutExtension(folder);
+            var texture = new Texture2D(size.x, size.y, TextureFormat.RGBA32, false);
+            try
+            {
+                texture.SetPixels32(pixels);
+                WriteIfChanged(Path.Combine(textureFolder, atlasName + ".png"), texture.EncodeToPNG());
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+
+            WriteIfChanged(Path.Combine(binaryFolder, atlasName + ".atlas.bytes"), new SpriteAtlas(size.x, size.y, sprites).ToBytes());
+        }
+
+        private static AtlasOptions ReadOptions(string path)
+        {
+            var options = new AtlasOptions();
+            if (!File.Exists(path)) return options;
+            try
+            {
+                JsonUtility.FromJsonOverwrite(File.ReadAllText(path), options);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new FlintAssetException($"{path}: {exception.Message}", exception);
+            }
+
+            if (!(options.pixelsPerUnit > 0)) throw new FlintAssetException($"{path}: pixelsPerUnit must be positive.");
+            if (options.padding < 0 || options.maxSize < 1) throw new FlintAssetException($"{path}: padding or maxSize is invalid.");
+            return options;
+        }
+
+        private static Color32[] ReadPng(string path, out int2 size)
+        {
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!texture.LoadImage(File.ReadAllBytes(path))) throw new FlintAssetException($"{path} is not a readable image.");
+                size = new int2(texture.width, texture.height);
+                return texture.GetPixels32();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+        }
+
+        // Copies a sprite and repeats its edge pixels into the padding, so filtering never picks up a neighbour.
+        private static void Blit(Color32[] source, int2 size, Color32[] target, int targetWidth, int2 position, int padding)
+        {
+            for (var y = -padding; y < size.y + padding; y++)
+            {
+                var row = math.clamp(y, 0, size.y - 1) * size.x;
+                for (var x = -padding; x < size.x + padding; x++)
+                    target[(position.y + y) * targetWidth + position.x + x] = source[row + math.clamp(x, 0, size.x - 1)];
+            }
+        }
+
+        private static void WriteIfChanged(string path, byte[] bytes)
+        {
+            if (File.Exists(path))
+            {
+                var old = File.ReadAllBytes(path);
+                if (old.AsSpan().SequenceEqual(bytes)) return;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllBytes(path, bytes);
+        }
+
+        private static void ImportAtlasTexture(string path)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Default;
+            importer.filterMode = FilterMode.Point;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+        }
+    }
+}
