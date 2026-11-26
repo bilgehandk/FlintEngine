@@ -4,12 +4,13 @@ Unity 6 üzerinde çalışan, **veri odaklı, yalnızca 2D** bir mini oyun motor
 
 📚 **Dokümantasyon:** https://bilgehandk.github.io/FlintEngine/
 
-> **Durum:** erken geliştirme. Core ECS ve iskelet hazır; **henüz sprite çizmiyor** (render M2'de).
+> **Durum:** erken geliştirme. Core ECS, iskelet ve render'ın CPU hazırlığı hazır; **henüz ekrana çizmiyor**.
 
 ## Bugün neler var
 
 - Nesil sayaçlı entity'ler, sparse-set component depoları, Burst job'lara açılan view'lar
 - Burst içinden yazılabilen command buffer
+- Sprite culling, kararlı radix sıralama ve quad vertex üretimi (tek Burst job)
 - Sabit timestep, PCG32 RNG, deterministik dünya hash'i
 - Tek `MonoBehaviour`'lu host döngüsü
 - Komut satırı build script'i (Android AAB ve iOS Xcode projesi yerelde alındı)
@@ -34,6 +35,7 @@ Apple M2 Pro, Unity editörü, Burst açık. Mobil ve player ölçümü henüz y
 | 100k entity hız entegrasyonu | 0,14 ms | 0,5 ms |
 | 100k entity dünya hash'i | 0,09 ms | 2 ms |
 | 10k yarat + 10k sil (command buffer) | 1,54 ms | 4 ms |
+| 50k sprite render hazırlığı (Y sıralamalı, çizim hariç) | 0,82 ms | 4 ms |
 
 ## Yapı
 

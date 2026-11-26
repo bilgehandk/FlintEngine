@@ -1,0 +1,31 @@
+<h1>Render hazırlığı</h1>
+<p class="lead">Core, sprite component'lerini elenmiş, sıralanmış quad vertex'lerine çevirir. Ekrana çizim henüz yok.</p>
+<div class="note"><strong>M2'nin ilk bölümü.</strong> Mesh yükleme, shader, <code>Graphics.RenderMesh</code>, instancing karşılaştırması ve SpriteRenderer taban çizgisi sıradaki adımdır. Aşağıdaki süreler yalnızca CPU hazırlığını kapsar.</div>
+<h2 id="akis">Akış</h2>
+<ol>
+<li><strong>Culling:</strong> dönme, ölçek ve pivot uygulanmış sınır kutusu kamera dikdörtgeniyle kesişmeli; yalnızca kenara değmek sayılmaz.</li>
+<li><strong>Anahtar:</strong> 48 bit; üstte sorting layer, altta Y derinliği.</li>
+<li><strong>Sıralama:</strong> kararlı LSD radix sort; tüm anahtarlarda aynı olan basamak atlanır.</li>
+<li><strong>Yazma:</strong> quad başına 4 vertex, sol alttan saat yönünde.</li>
+</ol>
+<p>Üçü tek bir Burst job'ında koşar.</p>
+<h2 id="kullanim">Kullanım</h2>
+<!-- snippet:render -->
+<h2 id="siralama">Sıralama kuralları</h2>
+<ul>
+<li>Yüksek <code>Layer</code> üstte çizilir.</li>
+<li><code>SpriteFlags.YSort</code> olanlarda yukarıdaki önce çizilir, aşağıdaki üstünü örter.</li>
+<li>Aynı katmanda Y sıralaması olmayanlar, olanların altında kalır.</li>
+<li>Eşit anahtarlar depodaki yoğun sırayı korur; bir component silinince bu sıra değişebilir.</li>
+</ul>
+<h2 id="mesh">Mesh sözleşmesi</h2>
+<div class="table"><table><thead><tr><th>Alan</th><th>Biçim</th></tr></thead><tbody>
+<tr><td>Position</td><td>float3</td></tr><tr><td>Color</td><td>RGBA, 4 × UNorm8</td></tr><tr><td>UV0</td><td>float2</td></tr>
+</tbody></table></div>
+<ul>
+<li>16 bit indeksle parça başına en çok 16.383 quad; <code>QuadIndices.Fill</code> ortak kalıbı yazar.</li>
+<li>Negatif ölçek yüz yönünü ters çevirir; shader yüz elemesiz (<code>Cull Off</code>) olmalı.</li>
+<li><code>SpriteId</code> varsayılan değeri "sprite yok" demektir ve çizilmez. Handle yalnızca onu üreten tabloyla kullanılmalıdır; başka tablonun handle'ı güvenilir biçimde algılanmaz.</li>
+</ul>
+<h2 id="eksik">Henüz yok</h2>
+<p>Atlas/materyal başına gruplama, statik katman cache'i ve dirty chunk, uzamsal grid, interpolasyon.</p>

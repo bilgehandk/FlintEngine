@@ -21,7 +21,7 @@ PACKAGES = ["com.studio.flint.core", "com.studio.flint.host", "com.studio.flint.
 NAV = [
     ("Başlangıç", [("index", "Genel bakış"), ("getting-started", "Kurulum ve ilk adımlar")]),
     ("Motor", [("architecture", "Mimari"), ("ecs", "ECS: entity ve component"),
-               ("simulation", "Zaman, rastgelelik, determinizm"), ("new-system", "Yeni sistem ekleme")]),
+               ("simulation", "Zaman, rastgelelik, determinizm"), ("rendering", "Render hazırlığı"), ("new-system", "Yeni sistem ekleme")]),
     ("Kalite", [("testing", "Test kuralları"), ("performance", "Performans"), ("build-ci", "Build ve CI")]),
     ("Proje", [("decisions", "Tasarım kararları"), ("roadmap", "Yol haritası"), ("api", "API referansı")]),
 ]

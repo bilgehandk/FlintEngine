@@ -4,7 +4,7 @@
 <div class="table"><table><thead><tr><th>Hedef</th><th>Bütçe</th><th>Durum</th></tr></thead><tbody>
 <tr><td>100k entity basit sistem (Burst, masaüstü)</td><td>&lt; 0,5 ms</td><td><span class="ok">karşılandı (editör, M2 Pro)</span></td></tr>
 <tr><td>Frame başına GC</td><td>0 B</td><td><span class="partial">Core ve HostLoop için testli; player'da ölçülmedi</span></td></tr>
-<tr><td>50k hareketli sprite, masaüstü ana thread</td><td>&lt; 4 ms</td><td><span class="todo">M2</span></td></tr>
+<tr><td>50k hareketli sprite, masaüstü ana thread</td><td>&lt; 4 ms</td><td><span class="partial">yalnızca CPU hazırlığı ölçüldü (0,55–0,82 ms); yükleme ve çizim M2</span></td></tr>
 <tr><td>10k sprite, orta seviye Android</td><td>&lt; 8 ms</td><td><span class="todo">M2/M7, cihaz gerekli</span></td></tr>
 <tr><td>Toplam draw call</td><td>≤ 10</td><td><span class="todo">M2</span></td></tr>
 <tr><td>5k dinamik gövde çarpışma</td><td>&lt; 2 ms</td><td><span class="todo">M5</span></td></tr>
@@ -15,9 +15,12 @@
 <tr><td><code>ecs.integrate.100k</code></td><td>0,141</td><td>0,152</td><td>0,158</td><td>0,5</td></tr>
 <tr><td><code>ecs.hash.100k</code></td><td>0,093</td><td>0,154</td><td>0,154</td><td>2,0</td></tr>
 <tr><td><code>ecs.commandbuffer.10k</code> (10k yarat + 10k sil)</td><td>1,54</td><td>1,56</td><td>1,57</td><td>4,0</td></tr>
+<tr><td><code>render.prepare.50k</code> (hepsi görünür)</td><td>0,55</td><td>0,59</td><td>0,60</td><td>4,0</td></tr>
+<tr><td><code>render.prepare.50k.ysort</code></td><td>0,82</td><td>0,86</td><td>0,88</td><td>4,0</td></tr>
 </tbody></table></div>
 <p>Güncel referans değerler <code>Perf/baselines/</code> altındadır. Hash ve command buffer bütçeleri ilk taslakta yoktu; ilk ölçümlerden sonra belirlendi.</p>
 <div class="note">Windows referans masaüstü, Android, iOS ve Web üzerinde <strong>hiçbir ölçüm yapılmadı</strong>. Editör sonuçları player veya mobil adına kabul edilmez.</div>
+<p>Bir koşuda <code>ecs.commandbuffer.10k</code> p99 değeri 4,36 ms'ye sıçradı (medyan 1,54 ms). Kapı medyana baktığı için geçti; tekil sıçramalar şu an testi düşürmez.</p>
 <h2 id="bulgu">Bulgu: eşzamansız Burst derlemesi</h2>
 <p>İlk 100k ölçümü 1,86 ms çıktı: editör job'ı arka planda derlerken Mono yedeği zamanlanıyordu. <code>CompileSynchronously = true</code> ve test komutundaki <code>--burst-force-sync-compilation</code> ile aynı iş 0,14 ms ölçüldü. Burst kapalı referans 1,76 ms'dir.</p>
 <h2 id="kapi">Performans kapısı nasıl çalışır?</h2>

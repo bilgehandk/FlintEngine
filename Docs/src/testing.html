@@ -15,7 +15,7 @@
 <p><code>GC.GetAllocatedBytesForCurrentThread()</code> Unity'nin Mono çalışma zamanında <strong>her zaman 0 döner</strong>: 1000 adet 1 KiB'lık dizi ayrılırken bile. Bu API ile yazılan her sıfır-alloc testi boş yere geçer. <code>AllocAssert</code> bunun yerine <code>GC.Alloc</code> profiler kaydedicisinin örnek sayısını kullanır ve bir pozitif kontrol testi sayacın çalıştığını kanıtlar. Ölçülen değer bayt değil ayırma sayısıdır; 0 ayırma 0 bayt demektir.</p>
 <h2 id="kapsam">Kapsam</h2>
 <div class="table"><table><thead><tr><th>Assembly</th><th>Satır eşiği</th><th>Son yerel ölçüm</th></tr></thead><tbody>
-<tr><td>Flint.Core</td><td>%90</td><td>%99,7</td></tr><tr><td>Flint.Host</td><td>%70</td><td>%100</td></tr><tr><td>Flint.Tools</td><td>%70</td><td>%71,5</td></tr>
+<tr><td>Flint.Core</td><td>%90</td><td>%99,8</td></tr><tr><td>Flint.Host</td><td>%70</td><td>%100</td></tr><tr><td>Flint.Tools</td><td>%70</td><td>%71,5</td></tr>
 </tbody></table></div>
 <div class="note"><strong>Açık eksik:</strong> hedefte Core için ≥ %80 dal kapsamı da vardı. Unity Code Coverage paketi dal kapsamı ölçmüyor; bu eşik şu an <em>doğrulanamıyor</em>. Eşik sessizce karşılanmış sayılmaz.</div>
 <h2 id="kurallar">Değişmez kurallar</h2>
