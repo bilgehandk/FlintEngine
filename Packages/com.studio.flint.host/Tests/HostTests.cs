@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using Flint.Core;
 using NUnit.Framework;
+using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 
 namespace Flint.Host.Tests
@@ -12,11 +14,46 @@ namespace Flint.Host.Tests
         private sealed class CountingApp : IFlintApp
         {
             public int Initialized, Steps, Renders;
-            public float LastDelta, LastAlpha;
             public void Initialize(World world) => Initialized++;
-            public void FixedStep(World world, float deltaTime) { Steps++; LastDelta = deltaTime; }
-            public void Render(World world, float alpha) { Renders++; LastAlpha = alpha; }
+            public void FixedStep(World world, float deltaTime) => Steps++;
+            public void Render(World world, float alpha, SpriteRenderQueue sprites) => Renders++;
         }
+
+        /// <summary>One opaque sprite per entry, all on a camera looking at (-5,-5)..(5,5).</summary>
+        private sealed class SpriteApp : IFlintApp, IDisposable
+        {
+            public readonly SpriteTable Table = new SpriteTable(1);
+            private readonly (float2 position, uint color, short layer)[] spawns;
+            private ComponentStore<Sprite2D> sprites;
+            private ComponentStore<Position2D> positions;
+
+            public SpriteApp(params (float2, uint, short)[] spawns) => this.spawns = spawns;
+
+            public void Initialize(World world)
+            {
+                sprites = world.Register<Sprite2D>(16);
+                positions = world.Register<Position2D>(16);
+                var square = Table.Add(new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 4, Pivot = 0.5f });
+                foreach (var (position, color, layer) in spawns)
+                {
+                    var e = world.CreateEntity();
+                    positions.Add(e, new Position2D { Value = position });
+                    sprites.Add(e, new Sprite2D { Sprite = square, Color = color, Scale = 1, Layer = layer });
+                }
+            }
+
+            public void FixedStep(World world, float deltaTime) { }
+
+            public void Render(World world, float alpha, SpriteRenderQueue queue) =>
+                queue.Prepare(sprites, positions, Table, Rect2D.FromCamera(float2.zero, 5, 1));
+
+            public void Dispose() => Table.Dispose();
+        }
+
+        // Packed RGBA, red in the lowest byte.
+        private const uint Red = 0xFF0000FF;
+        private const uint Blue = 0xFFFF0000;
+        private const uint HalfGreen = 0x8000FF00;
 
         [UnityTest]
         public IEnumerator FlintHost_Run_DrivesAppOnRealFrames()
@@ -34,6 +71,86 @@ namespace Flint.Host.Tests
             UnityEngine.Object.Destroy(go);
             yield return null;
             Assert.IsNull(host.Loop, "Destroying the host must dispose the loop.");
+        }
+
+        [UnityTest]
+        public IEnumerator FlintHost_WithSpriteMaterial_DrawsSortedSpritesToTheCamera()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("Needs a graphics device; run PlayMode tests without -nographics.");
+
+            // Red on the left, blue on the right, and a half transparent green on top of both in the middle.
+            using var app = new SpriteApp(
+                (new float2(-2.5f, 0), Red, 0),
+                (new float2(2.5f, 0), Blue, 0),
+                (new float2(0, 0), HalfGreen, 1));
+            var target = new RenderTexture(64, 64, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { filterMode = FilterMode.Point };
+            var camera = CreateCamera(target);
+            var material = new Material(Shader.Find(SpriteMeshRenderer.ShaderName));
+            var go = new GameObject("Host");
+            var host = go.AddComponent<FlintHost>();
+            host.SpriteMaterial = material;
+            host.Run(app);
+
+            // WaitForEndOfFrame never fires in batchmode; a few frames guarantee that one complete camera render happened.
+            for (var i = 0; i < 4; i++) yield return null;
+
+            var pixels = Read(target);
+            try
+            {
+                // 64 px span 10 units: x = -4 is pixel 6, x = 0 is pixel 32, x = 4 is pixel 57.
+                AssertColor(new Color32(255, 0, 0, 255), pixels.GetPixel(6, 32), "red sprite");
+                AssertColor(new Color32(0, 0, 255, 255), pixels.GetPixel(57, 32), "blue sprite");
+                AssertColor(new Color32(0, 0, 0, 255), pixels.GetPixel(32, 61), "background above every sprite");
+                // Green at half alpha over red (left half of the middle sprite) and blue (right half).
+                AssertColor(new Color32(127, 128, 0, 255), pixels.GetPixel(24, 32), "green blended over red");
+                AssertColor(new Color32(0, 128, 127, 255), pixels.GetPixel(40, 32), "green blended over blue");
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(go);
+                UnityEngine.Object.Destroy(camera.gameObject);
+                UnityEngine.Object.Destroy(material);
+                UnityEngine.Object.Destroy(pixels);
+                target.Release();
+                UnityEngine.Object.Destroy(target);
+            }
+        }
+
+        private static Camera CreateCamera(RenderTexture target)
+        {
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5;
+            camera.aspect = 1;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.black;
+            camera.transform.position = new Vector3(0, 0, -10);
+            camera.allowHDR = false;
+            camera.allowMSAA = false;
+            camera.targetTexture = target;
+            return camera;
+        }
+
+        private static Texture2D Read(RenderTexture source)
+        {
+            // Linear read/write keeps the stored bytes free of sRGB conversion, so expectations are plain blend math.
+            var previous = RenderTexture.active;
+            RenderTexture.active = source;
+            var texture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false, true);
+            texture.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+            texture.Apply();
+            RenderTexture.active = previous;
+            return texture;
+        }
+
+        private static void AssertColor(Color32 expected, Color actual, string what)
+        {
+            Color32 got = actual;
+            const int tolerance = 2;
+            var close = Math.Abs(expected.r - got.r) <= tolerance && Math.Abs(expected.g - got.g) <= tolerance &&
+                        Math.Abs(expected.b - got.b) <= tolerance;
+            Assert.IsTrue(close, $"{what}: expected {expected}, got {got}");
         }
     }
 }

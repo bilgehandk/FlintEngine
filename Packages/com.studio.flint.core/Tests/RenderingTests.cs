@@ -321,6 +321,59 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void Queue_View_IsTheRectangleOfTheLastPreparation()
+        {
+            Assert.AreEqual(default(Rect2D), queue.View);
+            Prepare();
+            Assert.AreEqual(view, queue.View);
+        }
+
+        [Test]
+        public void Queue_ChunkVertices_AreSlicesOfTheVertexStream()
+        {
+            for (var i = 0; i < 16384; i++) Spawn(0, 0, (uint)i);
+            Prepare();
+            var first = queue.ChunkVertices(0);
+            var second = queue.ChunkVertices(1);
+            Assert.AreEqual(16383 * 4, first.Length);
+            Assert.AreEqual(4, second.Length);
+            Assert.AreEqual(0u, first[0].Color);
+            Assert.AreEqual(16383u, second[0].Color);
+            Assert.AreEqual(16383u, second[3].Color);
+            Assert.Throws<ArgumentOutOfRangeException>(() => queue.ChunkVertices(2));
+            Assert.Throws<ArgumentOutOfRangeException>(() => queue.ChunkVertices(-1));
+        }
+
+        [Test]
+        public void Queue_ChunkVertices_DoNotAllocate()
+        {
+            Spawn(0, 0);
+            Prepare();
+            var sum = 0;
+            Action read = () => sum += queue.ChunkVertices(0).Length;
+            AllocAssert.Zero(read);
+            Assert.Greater(sum, 0);
+        }
+
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+        [Test]
+        public void Queue_ChunkVertices_AreInvalidatedByGrowthAndDispose()
+        {
+            for (var i = 0; i < 4; i++) Spawn(0, 0);
+            Prepare();
+            var beforeGrowth = queue.ChunkVertices(0);
+            Spawn(0, 0);
+            Prepare();
+            Assert.Catch<Exception>(() => _ = beforeGrowth[0]);
+
+            var beforeDispose = queue.ChunkVertices(0);
+            queue.Dispose();
+            Assert.Catch<Exception>(() => _ = beforeDispose[0]);
+            Assert.Throws<ObjectDisposedException>(() => queue.ChunkVertices(0));
+        }
+#endif
+
+        [Test]
         public void Queue_UseAfterDispose_Throws()
         {
             var disposed = new SpriteRenderQueue(1);

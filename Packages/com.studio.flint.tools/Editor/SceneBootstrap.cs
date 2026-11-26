@@ -6,11 +6,13 @@ using UnityEngine;
 
 namespace Flint.Tools
 {
-    /// <summary>Generates the minimal Flint scene: a host, an orthographic camera and an audio listener.</summary>
+    /// <summary>Generates the minimal Flint scene: a host with its sprite material, an orthographic camera and an audio listener.</summary>
     public static class SceneBootstrap
     {
         /// <summary>Default location of the main scene.</summary>
         public const string MainScenePath = "Assets/Game/Scenes/Main.unity";
+        /// <summary>Default location of the sprite material; referencing it from the scene keeps the shader in builds.</summary>
+        public const string SpriteMaterialPath = "Assets/Game/Materials/FlintSprite.mat";
 
         /// <summary>Creates the main scene and registers it in the build settings.</summary>
         [MenuItem("Flint/Create Main Scene")]
@@ -20,11 +22,15 @@ namespace Flint.Tools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MainScenePath, true) };
         }
 
-        /// <summary>Writes a minimal scene to <paramref name="path"/>, replacing the open scenes.</summary>
-        public static void Create(string path)
+        /// <summary>
+        /// Writes a minimal scene to <paramref name="path"/>, replacing the open scenes.
+        /// The sprite material at <paramref name="materialPath"/> is created when missing and reused otherwise.
+        /// </summary>
+        public static void Create(string path, string materialPath = SpriteMaterialPath)
         {
+            var material = LoadOrCreateSpriteMaterial(materialPath);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            new GameObject("Host").AddComponent<FlintHost>();
+            new GameObject("Host").AddComponent<FlintHost>().SpriteMaterial = material;
 
             var camera = new GameObject("Camera").AddComponent<Camera>();
             camera.orthographic = true;
@@ -39,6 +45,19 @@ namespace Flint.Tools
 
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             EditorSceneManager.SaveScene(scene, path);
+        }
+
+        private static Material LoadOrCreateSpriteMaterial(string path)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null) return existing;
+
+            var shader = Shader.Find(SpriteMeshRenderer.ShaderName);
+            if (shader == null) throw new FileNotFoundException($"Shader {SpriteMeshRenderer.ShaderName} is missing.");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var material = new Material(shader) { name = Path.GetFileNameWithoutExtension(path) };
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
     }
 }

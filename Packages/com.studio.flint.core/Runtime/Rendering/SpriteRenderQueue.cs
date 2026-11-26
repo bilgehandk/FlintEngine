@@ -17,6 +17,10 @@ namespace Flint.Core
         private int* quadCount;
         private int capacity;
         private int growthCount;
+        private Rect2D view;
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+        private AtomicSafetyHandle safety;
+#endif
 
         /// <summary>Preallocates room for <paramref name="capacity"/> sprites.</summary>
         public SpriteRenderQueue(int capacity)
@@ -35,6 +39,24 @@ namespace Flint.Core
         public int GrowthCount => growthCount;
         /// <summary>Four vertices per quad in draw order, clockwise from the bottom left. Valid until the next preparation.</summary>
         public SpriteVertex* Vertices => vertices;
+        /// <summary>The view rectangle of the last preparation; use it as the bounds of the drawn geometry.</summary>
+        public Rect2D View => view;
+
+        /// <summary>
+        /// The vertices of one chunk as a native array, for example for <c>Mesh.SetVertexBufferData</c>.
+        /// It aliases the queue's storage: it does not need disposing and becomes invalid when the storage grows or the queue is disposed.
+        /// </summary>
+        public NativeArray<SpriteVertex> ChunkVertices(int chunk)
+        {
+            if (quadCount == null) throw new ObjectDisposedException(nameof(SpriteRenderQueue));
+            var quads = QuadsInChunk(chunk);
+            var array = NativeArrayUnsafeUtility.ConvertExistingDataToNativeArray<SpriteVertex>(
+                vertices + (long)chunk * QuadIndices.MaxQuadsPerChunk * 4, quads * 4, Allocator.None);
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+            NativeArrayUnsafeUtility.SetAtomicSafetyHandle(ref array, safety);
+#endif
+            return array;
+        }
 
         /// <summary>Number of quads in a chunk.</summary>
         public int QuadsInChunk(int chunk)
@@ -52,6 +74,7 @@ namespace Flint.Core
             if (quadCount == null) throw new ObjectDisposedException(nameof(SpriteRenderQueue));
             using (Marker.Auto())
             {
+                this.view = view;
                 if (sprites.Count > capacity)
                 {
                     Reserve(Math.Max(sprites.Count, capacity * 2));
@@ -85,6 +108,9 @@ namespace Flint.Core
         private void Reserve(int newCapacity)
         {
             Release();
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+            safety = AtomicSafetyHandle.Create();
+#endif
             capacity = newCapacity;
             items = Allocate<SortItem>(capacity);
             scratch = Allocate<SortItem>(capacity);
@@ -98,6 +124,9 @@ namespace Flint.Core
             UnsafeUtility.Free(scratch, Allocator.Persistent);
             UnsafeUtility.Free(vertices, Allocator.Persistent);
             items = null;
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+            AtomicSafetyHandle.Release(safety);
+#endif
         }
 
         private static T* Allocate<T>(int count) where T : unmanaged =>

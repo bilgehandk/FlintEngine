@@ -30,7 +30,7 @@ tools/build.sh ios       # Xcode projesi</code></pre>
 {
     public void Initialize(World world) { /* component kaydı ve ilk entity'ler */ }
     public void FixedStep(World world, float deltaTime) { /* sistemler */ }
-    public void Render(World world, float alpha) { /* M2 ile birlikte */ }
+    public void Render(World world, float alpha, SpriteRenderQueue sprites) { /* sprites.Prepare(...) */ }
 }
 
 // host: sahnedeki FlintHost bileşeni

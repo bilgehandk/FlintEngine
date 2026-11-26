@@ -11,7 +11,10 @@ namespace Flint.Host
         /// <summary>Advances the simulation by exactly one fixed step.</summary>
         void FixedStep(World world, float deltaTime);
 
-        /// <summary>Prepares the frame. <paramref name="alpha"/> interpolates between the last two steps.</summary>
-        void Render(World world, float alpha);
+        /// <summary>
+        /// Prepares the frame. <paramref name="alpha"/> interpolates between the last two steps.
+        /// Whatever <paramref name="sprites"/> holds afterwards is drawn; it keeps its content until the next <c>Prepare</c>.
+        /// </summary>
+        void Render(World world, float alpha, SpriteRenderQueue sprites);
     }
 }
