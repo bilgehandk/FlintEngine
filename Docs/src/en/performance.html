@@ -52,7 +52,8 @@
 <p>The observed run-to-run variation of the 100k test reached about 7%, close to the 10% threshold. The threshold was not changed.</p>
 <h2 id="noise">Noise</h2>
 <p>During M3, <code>ecs.commandbuffer.10k</code> measured between 1.49 ms and 1.99 ms on the same code. The failing runs happened while other heavy processes ran on the machine (logo processing, <code>mediaanalysisd</code>, a game client); the command buffer code did not change in this milestone. Neither the threshold nor the baseline was changed: the gate is confirmed by running it again.</p>
-<p>During M4 it failed once more (1.79 ms), in the first run right after scripts were recompiled, and passed on the repeat (1.51 ms) with the same background processes running. The readings fall into two groups, about 1.5 ms and 1.8–2.0 ms; compilation work still running in the background is a likely but unproven cause.</p>
+<p>During M4 it failed once more (1.79 ms), in the first run right after scripts were recompiled, and passed on the repeat (1.51 ms) with the same background processes running. The readings fall into two groups, about 1.5 ms and 1.8–2.0 ms; compilation work still running in the background was the first suspect.</p>
+<p>While committing M4 the same happened to <code>content.instantiate.10k</code> (1.45–1.55 ms against 1.30). Compiling the project in a separate step first did <em>not</em> prevent it: the following test run was still slow and the one after it passed. The cause is unknown. Both affected benchmarks spend their time in managed code that Burst does not compile; the Burst benchmarks stayed within their limits. Until this is understood, a red result on these two is only trusted when it repeats.</p>
 <h2 id="baseline">Updating baselines</h2>
 <p>Only as a deliberate decision, with the reason in the commit message:</p>
 <pre><code>FLINT_UPDATE_BASELINE=1 tools/test.sh editmode</code></pre>
