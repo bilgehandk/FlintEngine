@@ -23,6 +23,7 @@ jobs:
       - run: python3 tools/check_rules.py
       - run: python3 tools/docs.py check
       - run: node tools/test_demos.js
+      - run: python3 tools/test_perf_gate.py
 
   license:
     runs-on: ubuntu-latest

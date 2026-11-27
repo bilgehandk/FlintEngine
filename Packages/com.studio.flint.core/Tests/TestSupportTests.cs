@@ -63,6 +63,19 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void PerfBaseline_Judge_MessagesTellRegressionFromBudget()
+        {
+            // tools/perf_gate.py measures a regression again, never a broken budget: it relies on these words.
+            var stats = PerfStats.From(new[] { 3.0 });
+            var entry = new PerfBaseline.Entry { name = "x", medianMs = 1 };
+            StringAssert.IsMatch(@"^[^\n]*: median [\d.,]+ ms regressed more than [^\n]{1,8} against the baseline ",
+                PerfBaseline.Judge("x", stats, 4, entry));
+            var overBudget = PerfBaseline.Judge("x", stats, 2, entry);
+            StringAssert.Contains("exceeds the budget", overBudget);
+            StringAssert.DoesNotContain("regressed", overBudget);
+        }
+
+        [Test]
         public void PerfBaseline_SaveLoad_RoundTripsSortedEntries()
         {
             var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "flint-baseline-" + Guid.NewGuid(), "b.json");

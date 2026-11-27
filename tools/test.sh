@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs Flint tests in batch mode.
 #   tools/test.sh [editmode|playmode|noburst|coverage|all]
+# editmode may launch the editor up to three times: see tools/perf_gate.py.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -10,7 +11,7 @@ OUT="$ROOT/Artifacts/tests"
 mkdir -p "$OUT"
 FAILED=0
 
-run() { # name platform [extra args...]; GRAPHICS=1 keeps the GPU device (pixel tests need it)
+launch() { # name platform [extra args...]; GRAPHICS=1 keeps the GPU device (pixel tests need it)
   local name="$1" platform="$2"; shift 2
   local graphics=-nographics
   [ "${GRAPHICS:-0}" = 1 ] && graphics=
@@ -22,14 +23,36 @@ run() { # name platform [extra args...]; GRAPHICS=1 keeps the GPU device (pixel 
     echo "$name: no results (exit $code). Compiler errors:"
     grep -E 'error CS' "$OUT/$name.log" | sort -u | head -40
     FAILED=1
-    return
+    return 1
   fi
-  python3 tools/summarize.py "$name" "$OUT/$name.xml" || FAILED=1
+}
+
+run() { # like launch, and the run fails on any failed test
+  launch "$@" || return
+  python3 tools/summarize.py "$1" "$OUT/$1.xml" || FAILED=1
+}
+
+# A benchmark that regressed gets another fresh editor, three in all; every other failure stops here.
+run_perf_gated() {
+  local results=() name verdict n
+  rm -f "$OUT"/editmode-launch*
+  for n in 1 2 3; do
+    name=editmode
+    [ "$n" -gt 1 ] && name="editmode-launch$n"
+    # Synchronous Burst compilation: otherwise the first measurements time the Mono fallback.
+    launch "$name" EditMode --burst-force-sync-compilation || return
+    python3 tools/summarize.py "$name" "$OUT/$name.xml" || true
+    results+=("$OUT/$name.xml")
+    python3 tools/perf_gate.py "${results[@]}"
+    verdict=$?
+    [ "$verdict" = 3 ] || break
+    echo "perf gate: measuring again in a fresh editor"
+  done
+  [ "$verdict" = 0 ] || FAILED=1
 }
 
 case "${1:-all}" in
-  # Synchronous Burst compilation: otherwise the first measurements time the Mono fallback.
-  editmode) run editmode EditMode --burst-force-sync-compilation ;;
+  editmode) run_perf_gated ;;
   # PlayMode keeps the graphics device so that the pixel tests draw for real.
   playmode) GRAPHICS=1 run playmode PlayMode ;;
   noburst)  run noburst EditMode --burst-disable-compilation ;;
