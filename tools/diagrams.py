@@ -332,10 +332,12 @@ DIAGRAMS = {
          N("budget", 0, 2, "dec", "median ≤\nbudget?", "medyan ≤\nbütçe mi?"),
          N("fail1", 1, 2, "term", "FAIL", "BAŞARISIZ"),
          N("base", 0, 3, "dec", "median ≤ baseline\n× 1.10?", "medyan ≤ baseline\n× 1.10 mu?"),
-         N("fail2", 1, 3, "term", "FAIL: regression", "BAŞARISIZ: gerileme"),
+         N("third", 1, 3, "dec", "third\nlaunch?", "üçüncü\naçılış mı?"),
+         N("fail2", 1, 4, "term", "FAIL: regression", "BAŞARISIZ: gerileme"),
          N("pass", 0, 4, "term", "PASS", "GEÇTİ")],
         [E("run", "burst"), E("burst", "ignore", NO), E("burst", "budget", YES), E("budget", "fail1", NO),
-         E("budget", "base", YES), E("base", "fail2", NO), E("base", "pass", YES)]),
+         E("budget", "base", YES), E("base", "third", NO), E("base", "pass", YES), E("third", "fail2", YES),
+         E("third", "run", NO, route="right")]),
 
     "tdd": Diagram(
         "The working loop for every change",

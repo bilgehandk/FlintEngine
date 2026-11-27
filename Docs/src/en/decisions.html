@@ -66,4 +66,8 @@
 <tr><td>44</td><td>Several atlases?</td><td>One page per atlas, one draw per run of a page, never reordering. A texture array would remove the breaks but needs per-platform array assets; revisit when measurements ask.</td></tr>
 <tr><td>45</td><td>Asynchronous API?</td><td>A request polled from the fixed step, no threads or coroutines, so it works on the Web and the world changes at a known point.</td></tr>
 </tbody></table></div>
+<h2 id="round-8">Round 8: measurement</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>46</td><td>A gate that fails on unchanged code?</td><td>A regression is measured again in a fresh editor, three launches in all, and the fastest median meets the unchanged 10% limit. The speed of managed code is fixed per editor process, so repeating inside one process cannot help. Raising baselines or the limit would also have hidden slowdowns in the Burst benchmarks. Budgets and other failures are never repeated. Approved by the project owner.</td></tr>
+</tbody></table></div>
 
