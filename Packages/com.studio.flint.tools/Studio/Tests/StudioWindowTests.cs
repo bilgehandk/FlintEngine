@@ -206,6 +206,49 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator Assets_AreListed_Filtered_AndPlacedByDoubleClickOrDrag()
+        {
+            yield return Open();
+            var assets = window.rootVisualElement.Q<AssetsPanel>();
+            CollectionAssert.Contains(assets.Shown.Select(a => a.Name).ToArray(), "stone");
+            assets.Q<ToolbarSearchField>().value = "ston";
+            CollectionAssert.AreEqual(new[] { "stone" }, assets.Shown.Select(a => a.Name).ToArray());
+            yield return null;
+            yield return null;
+
+            var tile = assets.Q<VisualElement>(className: "asset-tile");
+            var from = tile.worldBound.center;
+            var to = OnScreen(new float2(0, -2));
+            Mouse(EventType.MouseDown, from);
+            Mouse(EventType.MouseDrag, (from + to) / 2);
+            Mouse(EventType.MouseDrag, to);
+            Mouse(EventType.MouseUp, to);
+            Assert.AreEqual(4, window.Session.Document.Entities.Count, "dropped into the scene");
+            var added = window.Session.Selection.Single();
+            Assert.AreEqual("stone", window.Session.Document.Get(added, "flint.sprite", "Sprite").AsText());
+            CollectionAssert.AreEqual(new[] { 0f, -2f }, window.Session.Document.Get(added, "flint.position", "Value").AsVector(2));
+
+            // Released outside the scene: nothing happens.
+            Mouse(EventType.MouseDown, from);
+            Mouse(EventType.MouseDrag, from + new Vector2(30, 0));
+            Mouse(EventType.MouseUp, from + new Vector2(30, 0));
+            Assert.AreEqual(4, window.Session.Document.Entities.Count);
+
+            window.SendEvent(new Event { type = EventType.MouseDown, mousePosition = from, button = 0, clickCount = 2 });
+            window.SendEvent(new Event { type = EventType.MouseUp, mousePosition = from, button = 0, clickCount = 2 });
+            Assert.AreEqual(5, window.Session.Document.Entities.Count, "double click adds at the view center");
+        }
+
+        [UnityTest]
+        public IEnumerator Commands_OfferATemplateForEveryGenre()
+        {
+            yield return Open();
+            var names = window.CreateCommands().Select(c => c.Name).ToList();
+            foreach (var template in SceneTemplates.All) CollectionAssert.Contains(names, "New scene: " + template.Title);
+            CollectionAssert.IsSubsetOf(new[] { "Play", "Run game", "Import picture…" }, names);
+        }
+
+        [UnityTest]
         public IEnumerator HierarchySearch_AndPalette_Filter()
         {
             yield return Open();

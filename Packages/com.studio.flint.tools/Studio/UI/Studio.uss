@@ -12,7 +12,15 @@
 .status { flex-direction: row; flex-shrink: 0; height: 20px; padding: 0 8px; align-items: center; border-top-width: 1px; border-top-color: rgba(0,0,0,0.35); }
 .status > Label { margin-right: 16px; }
 .status .error { color: rgb(255, 120, 90); -unity-font-style: bold; }
-.problems { flex-shrink: 0; height: 92px; border-top-width: 1px; border-top-color: rgba(0,0,0,0.35); }
+.bottom { flex-direction: row; flex-shrink: 0; height: 168px; border-top-width: 1px; border-top-color: rgba(0,0,0,0.35); }
+.assets { flex-grow: 1; }
+.asset-grid { flex-direction: row; flex-wrap: wrap; padding: 4px; }
+.asset-tile { width: 76px; height: 92px; margin: 3px; padding: 4px; border-radius: 6px; align-items: center; }
+.asset-tile:hover { background-color: rgba(214, 90, 36, 0.35); }
+.asset-picture { width: 56px; height: 56px; -unity-text-align: middle-center; font-size: 26px; background-color: rgb(22, 24, 31); border-radius: 4px; }
+.asset-name { width: 72px; overflow: hidden; text-overflow: ellipsis; -unity-text-align: middle-center; font-size: 11px; }
+.ghost { position: absolute; padding: 2px 8px; border-radius: 4px; background-color: rgb(214, 90, 36); color: white; }
+.problems { width: 360px; flex-shrink: 0; border-left-width: 1px; border-left-color: rgba(0,0,0,0.35); }
 .component { margin: 6px 4px 0 4px; padding-bottom: 6px; border-bottom-width: 1px; border-bottom-color: rgba(0,0,0,0.25); }
 .component-header { flex-direction: row; align-items: center; -unity-font-style: bold; margin-bottom: 3px; }
 .component-header .spacer { flex-grow: 1; }

@@ -36,6 +36,7 @@ namespace Flint.Studio
         private InspectorPanel inspector;
         private CommandPalette palette;
         private ListView problemList;
+        private AssetsPanel assets;
         private DropdownField sceneChoice;
         private ToolbarButton undo, redo, save;
         private Label status, pointer, statistics;
@@ -96,7 +97,24 @@ namespace Flint.Studio
                 session.Select(problems[problemList.selectedIndex].EntityId);
                 scene.Frame(true);
             };
-            root.Add(problemList);
+            assets = new AssetsPanel(name => preview?.Picture(name));
+            assets.Dropped += (sprite, at) =>
+            {
+                if (!scene.worldBound.Contains(at)) return;
+                var local = at - scene.worldBound.position;
+                PlaceSprite(sprite, scene.Viewport.ScreenToWorld(new Unity.Mathematics.float2(local.x, local.y)));
+            };
+            assets.Chosen += entry =>
+            {
+                if (entry.Kind == AssetKind.Sprite) PlaceSprite(entry.Name, scene.Viewport.Center);
+                else if (entry.Kind == AssetKind.Scene) Switch(entry.Path.Replace('\\', '/'));
+            };
+            assets.Import += Import;
+            var bottom = new VisualElement();
+            bottom.AddToClassList("bottom");
+            bottom.Add(assets);
+            bottom.Add(problemList);
+            root.Add(bottom);
 
             var bar = new VisualElement();
             bar.AddToClassList("status");
@@ -114,6 +132,7 @@ namespace Flint.Studio
             root.Add(palette);
 
             LoadPreview();
+            ShowAssets();
             var scenes = Scenes();
             if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) scenePath = scenes.FirstOrDefault();
             if (scenePath != null) Load(scenePath, unsavedText);
@@ -146,6 +165,55 @@ namespace Flint.Studio
             base.DiscardChanges();
         }
 
+        private void PlaceSprite(string sprite, Unity.Mathematics.float2 world)
+        {
+            if (session == null) return;
+            var at = SceneViewport.Snap(world, scene.SnapStep);
+            Attempt(() => session.AddEntity(at.x, at.y, sprite));
+        }
+
+        private void ShowAssets() => assets.Show(AssetCatalog.Scan(SourceFolder));
+
+        private void Import(string[] files)
+        {
+            var imported = 0;
+            Attempt(() =>
+            {
+                foreach (var file in files)
+                {
+                    AssetCatalog.Import(SourceFolder, "sprites", file);
+                    imported++;
+                }
+            });
+            if (imported == 0) return;
+            Reload();
+            Report($"Imported {imported} picture(s) into the sprites atlas.");
+        }
+
+        // After pictures were added or changed.
+        private void Reload()
+        {
+            LoadPreview();
+            ShowAssets();
+            Refresh();
+        }
+
+        private void NewScene(string template)
+        {
+            if (!MayLeaveScene()) return;
+            Attempt(() =>
+            {
+                if (StarterArt.Ensure(SourceFolder)) LoadPreview();
+                var path = SceneTemplates.Create(SourceFolder, template, ContentSchemas.Create()).Replace('\\', '/');
+                ShowAssets();
+                viewHalfHeight = 0;
+                Load(path, null);
+            });
+        }
+
+        private bool MayLeaveScene() => session == null || !session.Document.IsDirty
+            || EditorUtility.DisplayDialog("Flint Studio", $"Discard the unsaved changes of {Path.GetFileName(scenePath)}?", "Discard", "Cancel");
+
         private VisualElement Toolbar()
         {
             var bar = new VisualElement();
@@ -154,6 +222,19 @@ namespace Flint.Studio
             sceneChoice.style.width = 180;
             sceneChoice.RegisterValueChangedCallback(e => Switch(SourceFolder + "/" + e.newValue));
             bar.Add(sceneChoice);
+            var create = new Button { text = "New ▾", tooltip = "New scene from a genre template" };
+            create.clicked += () =>
+            {
+                var menu = new GenericMenu();
+                foreach (var template in SceneTemplates.All)
+                {
+                    var id = template.Id;
+                    menu.AddItem(new GUIContent(template.Title, template.Description), false, () => NewScene(id));
+                }
+
+                menu.DropDown(create.worldBound);
+            };
+            bar.Add(create);
             save = Button("Save", "⌘S", "Save");
             undo = Button("↶ Undo", "⌘Z", "Undo");
             redo = Button("↷ Redo", "⇧⌘Z", "Redo");
@@ -171,7 +252,8 @@ namespace Flint.Studio
             spacer.AddToClassList("spacer");
             bar.Add(spacer);
             bar.Add(new Button(() => palette.Open()) { text = "⌘K  Commands" });
-            var play = new Button(() => Run("Play")) { text = "▶  Play", tooltip = "Save, compile the content and enter play mode" };
+            bar.Add(new Button(() => Run("Run game")) { text = "Run game", tooltip = "Save, compile and play the main scene with the game's own code" });
+            var play = new Button(() => Run("Play")) { text = "▶  Play scene", tooltip = "Save, compile and try this scene: arrows steer the entity called player  ⌥⌘P" };
             play.AddToClassList("play");
             bar.Add(play);
             return bar;
@@ -184,7 +266,7 @@ namespace Flint.Studio
         {
             bool Open() => session != null;
             bool Selected() => session != null && session.Selection.Count > 0;
-            return new List<StudioCommand>
+            var list = new List<StudioCommand>
             {
                 new StudioCommand("Save", "⌘S", () => Attempt(() => { session.Save(); Report("Saved " + scenePath); }), Open),
                 new StudioCommand("Undo", "⌘Z", () => session.Document.Undo(), () => Open() && session.Document.CanUndo),
@@ -199,10 +281,23 @@ namespace Flint.Studio
                 new StudioCommand("Select all entities", "⌘A", () => session.SelectAll(), Open),
                 new StudioCommand("Frame selection", "F", () => scene.Frame(true), Open),
                 new StudioCommand("Frame whole scene", "⇧F", () => scene.Frame(false), Open),
-                new StudioCommand("Reload sprites", "", () => { LoadPreview(); Refresh(); }),
+                new StudioCommand("Reload sprites", "", Reload),
+                new StudioCommand("Import picture…", "", () =>
+                {
+                    var file = EditorUtility.OpenFilePanel("Import a picture", string.Empty, "png");
+                    if (!string.IsNullOrEmpty(file)) Import(new[] { file });
+                }),
                 new StudioCommand("Reload scene from disk", "", () => Load(scenePath, null), () => Open() && !session.Document.IsDirty),
-                new StudioCommand("Play", "⌥⌘P", Play, Open),
+                new StudioCommand("Play", "⌥⌘P", PlayScene, Open),
+                new StudioCommand("Run game", "", RunGame, Open),
             };
+            foreach (var template in SceneTemplates.All)
+            {
+                var id = template.Id;
+                list.Add(new StudioCommand("New scene: " + template.Title, "", () => NewScene(id)));
+            }
+
+            return list;
         }
 
         private void Run(string name)
@@ -247,8 +342,7 @@ namespace Flint.Studio
         private void Switch(string path)
         {
             if (path == scenePath) return;
-            if (session != null && session.Document.IsDirty
-                && !EditorUtility.DisplayDialog("Flint Studio", $"Discard the unsaved changes of {Path.GetFileName(scenePath)}?", "Discard", "Cancel"))
+            if (!MayLeaveScene())
             {
                 sceneChoice.SetValueWithoutNotify(Path.GetFileName(scenePath));
                 return;
@@ -262,7 +356,7 @@ namespace Flint.Studio
         {
             Attempt(() =>
             {
-                var schema = ComponentSchema.CreateStandard();
+                var schema = ContentSchemas.Create();
                 var next = string.IsNullOrEmpty(restore)
                     ? StudioSession.Open(path, schema)
                     : new StudioSession(SceneDocument.Restore(restore, File.ReadAllText(path), schema), path);
@@ -320,7 +414,17 @@ namespace Flint.Studio
         }
 
         // The scene is saved and compiled first, so play mode never loses or misses an edit.
-        private void Play()
+        private void PlayScene()
+        {
+            Attempt(() =>
+            {
+                if (session.Document.IsDirty) session.Save();
+                ContentCompiler.CompileGame();
+                ScenePlayer.Play(Path.GetFileNameWithoutExtension(scenePath) + ".bytes");
+            });
+        }
+
+        private void RunGame()
         {
             Attempt(() =>
             {

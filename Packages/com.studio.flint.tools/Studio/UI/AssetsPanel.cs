@@ -1,0 +1,147 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Flint.Studio
+{
+    /// <summary>
+    /// The content of the source folder. Drag a sprite into the scene or double click it; double click a scene to open
+    /// it; drop PNG files from the desktop to import them.
+    /// </summary>
+    internal sealed class AssetsPanel : VisualElement
+    {
+        private const float DragStart = 6;
+
+        private readonly ToolbarSearchField search = new ToolbarSearchField { tooltip = "Filter assets by name" };
+        private readonly DropdownField kind;
+        private readonly ScrollView grid = new ScrollView();
+        private readonly Func<string, (Texture texture, Rect uv)?> picture;
+        private IReadOnlyList<AssetEntry> all = new AssetEntry[0];
+        private Label ghost;
+        private Vector2 pressed;
+        private bool dragging;
+
+        public AssetsPanel(Func<string, (Texture texture, Rect uv)?> picture)
+        {
+            this.picture = picture;
+            AddToClassList("assets");
+            var header = new VisualElement();
+            header.AddToClassList("panel-header");
+            header.Add(new Label("Assets"));
+            kind = new DropdownField(new[] { "All", "Sprite", "Scene", "Animation", "Font" }.ToList(), 0);
+            kind.RegisterValueChangedCallback(_ => Draw());
+            header.Add(kind);
+            search.RegisterValueChangedCallback(_ => Draw());
+            search.style.flexGrow = 1;
+            header.Add(search);
+            Add(header);
+            grid.contentContainer.AddToClassList("asset-grid");
+            grid.style.flexGrow = 1;
+            Add(grid);
+
+            RegisterCallback<DragUpdatedEvent>(_ => DragAndDrop.visualMode = DragAndDropVisualMode.Copy);
+            RegisterCallback<DragPerformEvent>(_ =>
+            {
+                DragAndDrop.AcceptDrag();
+                Import?.Invoke(DragAndDrop.paths);
+            });
+        }
+
+        /// <summary>A sprite was released at a window position.</summary>
+        public event Action<string, Vector2> Dropped;
+        /// <summary>An asset was double clicked.</summary>
+        public event Action<AssetEntry> Chosen;
+        /// <summary>Files were dropped from outside.</summary>
+        public event Action<string[]> Import;
+
+        /// <summary>The entries that pass the filter.</summary>
+        public IReadOnlyList<AssetEntry> Shown { get; private set; } = new AssetEntry[0];
+
+        public void Show(IReadOnlyList<AssetEntry> entries)
+        {
+            all = entries;
+            Draw();
+        }
+
+        private void Draw()
+        {
+            var only = kind.index > 0 ? (AssetKind?)(kind.index - 1) : null;
+            Shown = AssetCatalog.Filter(all, search.value, only);
+            grid.Clear();
+            foreach (var entry in Shown) grid.Add(Tile(entry));
+        }
+
+        private VisualElement Tile(AssetEntry entry)
+        {
+            var tile = new VisualElement { tooltip = entry.Problem ?? $"{entry.Kind}: {entry.Path}" };
+            tile.AddToClassList("asset-tile");
+            var thumbnail = entry.Kind == AssetKind.Sprite ? picture(entry.Name) : null;
+            if (thumbnail != null)
+            {
+                var image = new Image { image = thumbnail.Value.texture, uv = thumbnail.Value.uv, scaleMode = ScaleMode.ScaleToFit };
+                image.AddToClassList("asset-picture");
+                tile.Add(image);
+            }
+            else
+            {
+                var icon = new Label(entry.Problem != null ? "⚠" : entry.Kind == AssetKind.Scene ? "▦" : entry.Kind == AssetKind.Animation ? "▶" : entry.Kind == AssetKind.Font ? "Aa" : "?");
+                icon.AddToClassList("asset-picture");
+                tile.Add(icon);
+            }
+
+            var name = new Label(entry.Name);
+            name.AddToClassList("asset-name");
+            tile.Add(name);
+            foreach (var child in tile.Children()) child.pickingMode = PickingMode.Ignore;
+
+            tile.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0) return;
+                if (e.clickCount == 2)
+                {
+                    Chosen?.Invoke(entry);
+                    return;
+                }
+
+                pressed = (Vector2)e.position;
+                dragging = false;
+                tile.CapturePointer(e.pointerId);
+            });
+            tile.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (!tile.HasPointerCapture(e.pointerId) || entry.Kind != AssetKind.Sprite) return;
+                if (!dragging && Vector2.Distance((Vector2)e.position, pressed) < DragStart) return;
+                if (!dragging)
+                {
+                    dragging = true;
+                    ghost = new Label(entry.Name) { pickingMode = PickingMode.Ignore };
+                    ghost.AddToClassList("ghost");
+                    panel.visualTree.Add(ghost);
+                }
+
+                ghost.style.left = e.position.x + 10;
+                ghost.style.top = e.position.y + 8;
+            });
+            tile.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (!tile.HasPointerCapture(e.pointerId)) return;
+                tile.ReleasePointer(e.pointerId);
+                if (dragging) Dropped?.Invoke(entry.Name, (Vector2)e.position);
+                EndDrag();
+            });
+            tile.RegisterCallback<PointerCaptureOutEvent>(_ => EndDrag());
+            return tile;
+        }
+
+        private void EndDrag()
+        {
+            dragging = false;
+            ghost?.RemoveFromHierarchy();
+            ghost = null;
+        }
+    }
+}

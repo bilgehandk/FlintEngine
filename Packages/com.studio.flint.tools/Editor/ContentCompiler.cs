@@ -89,7 +89,7 @@ namespace Flint.Tools
         public static void CompileFolder(string sourceFolder, string textureFolder, string binaryFolder, ComponentSchema schema = null)
         {
             if (!Directory.Exists(sourceFolder)) throw new DirectoryNotFoundException($"There is no folder {sourceFolder}.");
-            schema ??= ComponentSchema.CreateStandard();
+            schema ??= ContentSchemas.Create();
 
             CompileAtlases(sourceFolder, textureFolder, binaryFolder);
             CompileFiles(sourceFolder, binaryFolder, "*.scene.json", json => SceneJson.Compile(json, schema));

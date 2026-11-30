@@ -22,6 +22,7 @@ namespace Flint.Studio
         private readonly List<string> names = new List<string>();
         private readonly List<Material> pages = new List<Material>();
         private readonly List<Texture2D> textures = new List<Texture2D>();
+        private readonly Dictionary<string, (Texture texture, Rect uv)> pictures = new Dictionary<string, (Texture, Rect)>();
         private readonly World world = new World(1);
         private readonly ComponentStore<Sprite2D> sprites;
         private readonly ComponentStore<Position2D> positions;
@@ -51,7 +52,12 @@ namespace Flint.Studio
                     texture.LoadImage(File.ReadAllBytes(Path.Combine(cacheFolder, name + ".png")));
                     pages.Add(new Material(shader) { mainTexture = texture, hideFlags = HideFlags.HideAndDontSave });
                     library.AddAtlas(atlas);
-                    foreach (var sprite in atlas.Sprites) names.Add(sprite.Name);
+                    foreach (var sprite in atlas.Sprites)
+                    {
+                        names.Add(sprite.Name);
+                        var uv = sprite.Info.Uv;
+                        pictures[sprite.Name] = (texture, new Rect(uv.x, uv.y, uv.z - uv.x, uv.w - uv.y));
+                    }
                 }
 
                 names.Sort(StringComparer.Ordinal);
@@ -73,6 +79,10 @@ namespace Flint.Studio
         /// <summary>Size and pivot of a sprite, or null when there is none of that name.</summary>
         public SpriteInfo? Info(string name) =>
             library.TryFind(name, out var id) ? library.Table.Info(id) : (SpriteInfo?)null;
+
+        /// <summary>The atlas texture and rectangle of a sprite, or null.</summary>
+        public (Texture texture, Rect uv)? Picture(string name) =>
+            pictures.TryGetValue(name, out var found) ? found : ((Texture, Rect)?)null;
 
         /// <summary>Draws what the viewport sees into a texture of the given pixel size, reused between calls.</summary>
         public RenderTexture Render(SceneDocument document, SceneViewport viewport, int width, int height)

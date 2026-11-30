@@ -66,6 +66,18 @@ namespace Flint.Core
             .Add("flint.collider", defaults: Collider2D.Box(0))
             .Add<TileBody2D>("flint.tile-body");
 
+        /// <summary>
+        /// Registers a store of <paramref name="capacity"/> components in <paramref name="world"/> for every type of
+        /// the schema that has none yet, so that any content of this schema can be loaded.
+        /// </summary>
+        public void RegisterStores(World world, int capacity)
+        {
+            if (world == null) throw new ArgumentNullException(nameof(world));
+            if (capacity < 0) throw new ArgumentOutOfRangeException(nameof(capacity));
+            foreach (var entry in entries)
+                if (!entry.HasStore(world)) entry.Register(world, capacity);
+        }
+
         internal ComponentEntry Find(string key)
         {
             for (var i = 0; i < entries.Count; i++)
@@ -126,6 +138,7 @@ namespace Flint.Core
         /// <summary>The raw bytes of a boxed component.</summary>
         public abstract byte[] Unbox(object boxed);
         public abstract bool HasStore(World world);
+        public abstract void Register(World world, int capacity);
         public abstract bool TryRead(World world, Entity entity, out byte[] bytes);
         public abstract BoundBlock Bind(World world, int[] indices, byte[] data);
 
@@ -159,6 +172,7 @@ namespace Flint.Core
         public override object CreateDefault() => defaults;
         public override byte[] Unbox(object boxed) => ToArray((T)boxed);
         public override bool HasStore(World world) => world.Find<T>() != null;
+        public override void Register(World world, int capacity) => world.Register<T>(capacity);
 
         public override bool TryRead(World world, Entity entity, out byte[] bytes)
         {
