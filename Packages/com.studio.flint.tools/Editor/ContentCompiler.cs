@@ -58,12 +58,20 @@ namespace Flint.Tools
             foreach (var folder in Sorted(Directory.GetDirectories(sourceFolder, "*.atlas")))
                 CompileAtlas(folder, textureFolder, binaryFolder);
 
-            foreach (var file in Sorted(Directory.GetFiles(sourceFolder, "*.scene.json")))
+            CompileFiles(sourceFolder, binaryFolder, "*.scene.json", json => SceneJson.Compile(json, schema));
+            CompileFiles(sourceFolder, binaryFolder, "*.anim.json", AnimationJson.Compile);
+            CompileFiles(sourceFolder, binaryFolder, "*.font.json", FontJson.Compile);
+        }
+
+        // name.kind.json becomes name.kind.bytes; errors name the source file.
+        private static void CompileFiles(string sourceFolder, string binaryFolder, string pattern, Func<string, byte[]> compile)
+        {
+            foreach (var file in Sorted(Directory.GetFiles(sourceFolder, pattern)))
             {
                 byte[] bytes;
                 try
                 {
-                    bytes = SceneJson.Compile(File.ReadAllText(file), schema);
+                    bytes = compile(File.ReadAllText(file));
                 }
                 catch (FlintAssetException exception)
                 {

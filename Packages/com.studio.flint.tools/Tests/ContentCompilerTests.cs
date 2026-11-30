@@ -143,5 +143,29 @@ namespace Flint.Tools.Tests
 
             Assert.Throws<DirectoryNotFoundException>(() => ContentCompiler.CompileFolder(Path.Combine(root, "nope"), textures, binaries));
         }
+
+        [Test]
+        public void Compiler_AnimationsAndFonts_BecomeBinaries()
+        {
+            Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, "hero.anim.json"),
+                "{ \"format\": \"flint.animations\", \"version\": 1, \"clips\": [ { \"name\": \"run\", \"fps\": 8, \"frames\": [\"a\"] } ] }");
+            File.WriteAllText(Path.Combine(source, "mono.font.json"),
+                "{ \"format\": \"flint.font\", \"version\": 1, \"sheet\": \"sheet\", \"characters\": [\"0123\"] }");
+            Compile();
+
+            var clips = AnimationAsset.Load(File.ReadAllBytes(Path.Combine(binaries, "hero.anim.bytes")));
+            Assert.AreEqual("run", clips.Clips[0].Name);
+            Assert.AreEqual("sheet", FontAsset.Load(File.ReadAllBytes(Path.Combine(binaries, "mono.font.bytes"))).Sheet);
+        }
+
+        [TestCase("broken.anim.json")]
+        [TestCase("broken.font.json")]
+        public void Compiler_BrokenAnimationOrFont_NamesTheFile(string file)
+        {
+            Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, file), "{ }");
+            StringAssert.Contains(file, Assert.Throws<FlintAssetException>(Compile).Message);
+        }
     }
 }
