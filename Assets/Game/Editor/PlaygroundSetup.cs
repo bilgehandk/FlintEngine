@@ -13,6 +13,7 @@ namespace Game.Editor
         public const string AssetPath = "Assets/Game/Playground.asset";
         public const string MaterialPath = "Assets/Game/Materials/Playground.mat";
         public const string TexturePath = "Assets/Game/Generated/playground.png";
+        private static readonly string[] SoundPaths = { "Assets/Game/Audio/burst.wav", "Assets/Game/Audio/pickup.wav" };
 
         private static readonly Color Background = new Color32(22, 24, 31, 255);
 
@@ -43,6 +44,11 @@ namespace Game.Editor
 
             if (host == null) throw new FileNotFoundException("The bootstrapped scene has no FlintHost.");
             host.AppAsset = asset;
+            var sounds = new AudioClip[SoundPaths.Length];
+            for (var i = 0; i < sounds.Length; i++)
+                sounds[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(SoundPaths[i])
+                            ?? throw new FileNotFoundException($"There is no sound at {SoundPaths[i]}.");
+            host.Sounds = sounds;
             var settings = new SerializedObject(host);
             settings.FindProperty("entityCapacity").intValue = 4096;
             settings.FindProperty("spriteCapacity").intValue = 4096;

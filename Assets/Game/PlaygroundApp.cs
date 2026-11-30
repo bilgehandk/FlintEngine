@@ -7,11 +7,12 @@ using Unity.Mathematics;
 namespace Game
 {
     /// <summary>
-    /// Shows the content pipeline, input, the fixed timestep, interpolation, the camera and collision together: an atlas
-    /// and a scene are loaded, then the logo is steered with the movement keys or by holding the pointer, the primary button
-    /// or a click bursts sparks and Start pauses. Stone pillars block the logo, and sparks it touches light up.
+    /// Shows the engine's systems together: an atlas, a scene, animation clips and a font are loaded, then the logo is
+    /// steered with the movement keys or by holding the pointer, the primary button or a click bursts sparks and Start
+    /// pauses. Stone pillars block the logo, sparks flicker and light up when it touches them, a text counts them and
+    /// bursts and touches are heard.
     /// </summary>
-    public sealed class PlaygroundApp : IFlintApp, IDisposable
+    public sealed class PlaygroundApp : IFlintApp, IAudioApp, IDisposable
     {
         public const int InitialSparks = 300;
         public const int BurstSize = 24;
@@ -22,6 +23,11 @@ namespace Game
         public const int SceneCapacity = 256;
         public const string AtlasFile = "playground.atlas.bytes";
         public const string SceneFile = "arena.scene.bytes";
+        public const string AnimationFile = "ember.anim.bytes";
+        public const string FontFile = "hud.font.bytes";
+        private const float HudScale = 10;
+        private const float HudMargin = 0.4f;
+        private const short HudLayer = 100;
         /// <summary>Half size of the arena in world units.</summary>
         public static readonly float2 ArenaHalfSize = new float2(24, 14);
         /// <summary>Color of the sparks the player has touched.</summary>
@@ -35,6 +41,17 @@ namespace Game
         private readonly IAssetProvider assets;
         private AssetRequest atlasRequest;
         private AssetRequest sceneRequest;
+        private AssetRequest animationRequest;
+        private AssetRequest fontRequest;
+        private AnimationLibrary clips;
+        private AnimationId flicker;
+        private float flickerLength;
+        private ComponentStore<SpriteAnimation2D> animations;
+        private BitmapFont font;
+        private SpriteStream hud;
+        private AudioQueue audio;
+        private SoundId burstSound;
+        private SoundId pickupSound;
         private SpriteLibrary library;
         private SpriteId ember;
         private ComponentStore<Position2D> positions;
@@ -54,6 +71,16 @@ namespace Game
         public bool Ready { get; private set; }
         public Entity Player { get; private set; }
         public int SparkCount => velocities.Count;
+        /// <summary>Glyph sprites of the text drawn in the latest frame.</summary>
+        public int HudGlyphs => hud?.Count ?? 0;
+
+        public void BindAudio(AudioQueue queue, SoundCatalog sounds)
+        {
+            audio = queue;
+            // A host without these clips simply stays silent.
+            sounds.TryFind("burst", out burstSound);
+            sounds.TryFind("pickup", out pickupSound);
+        }
 
         public void Initialize(World world)
         {
@@ -65,10 +92,14 @@ namespace Game
             colliders = world.Register<Collider2D>(capacity);
             tileBodies = world.Register<TileBody2D>(1);
             collisions = new CollisionDetector(capacity, capacity);
-            commands = world.CreateCommandBuffer(16 * 1024);
+            animations = world.Register<SpriteAnimation2D>(MaxSparks);
+            hud = new SpriteStream(64);
+            commands = world.CreateCommandBuffer(64 * 1024);
             random = new FlintRandom(2026);
             atlasRequest = assets.Load(AtlasFile);
             sceneRequest = assets.Load(SceneFile);
+            animationRequest = assets.Load(AnimationFile);
+            fontRequest = assets.Load(FontFile);
         }
 
         public void FixedStep(World world, in InputState input, float deltaTime)
@@ -76,7 +107,7 @@ namespace Game
             // The world only ever changes inside a fixed step, also when the content arrives.
             if (!Ready)
             {
-                if (atlasRequest.IsDone && sceneRequest.IsDone) Build(world);
+                if (atlasRequest.IsDone && sceneRequest.IsDone && animationRequest.IsDone && fontRequest.IsDone) Build(world);
                 return;
             }
 
@@ -93,7 +124,16 @@ namespace Game
             var count = velocities.Count;
             if (input.WasPressed(InputButton.Primary)) count = Burst(positions.Get(Player).Value, count);
             if (input.WasPressed(InputButton.Pointer)) Burst(math.clamp(input.PointerWorld, -ArenaHalfSize, ArenaHalfSize), count);
+            if (input.WasPressed(InputButton.Primary) || input.WasPressed(InputButton.Pointer))
+                audio?.Play(burstSound, volume: 0.8f, priority: 1);
             world.Playback(ref commands);
+            new AnimateSpritesJob
+            {
+                Animations = animations.View(),
+                Sprites = sprites.View(),
+                Clips = clips.Table.View(),
+                DeltaTime = deltaTime,
+            }.Run();
             LightTouchedSparks();
         }
 
@@ -104,13 +144,22 @@ namespace Game
 
             var focus = math.lerp(previous.Get(Player).Value, positions.Get(Player).Value, frame.Alpha);
             frame.Camera = new Camera2D(focus, CameraHalfHeight);
-            frame.Sprites.Prepare(sprites, positions, library.Table, frame.View, previous, frame.Alpha);
+            DrawHud(frame);
+            frame.Sprites.Prepare(sprites, positions, library.Table, frame.View, previous, frame.Alpha, hud);
         }
 
         public void Dispose()
         {
             atlasRequest?.Dispose();
             sceneRequest?.Dispose();
+            animationRequest?.Dispose();
+            fontRequest?.Dispose();
+            clips?.Dispose();
+            clips = null;
+            font?.Dispose();
+            font = null;
+            hud?.Dispose();
+            hud = null;
             commands.Dispose();
             collisions?.Dispose();
             collisions = null;
@@ -122,12 +171,18 @@ namespace Game
 
         private void Build(World world)
         {
-            if (!atlasRequest.Succeeded || !sceneRequest.Succeeded)
-                throw new InvalidOperationException($"The playground content failed to load: {atlasRequest.Error} {sceneRequest.Error}");
+            if (!atlasRequest.Succeeded || !sceneRequest.Succeeded || !animationRequest.Succeeded || !fontRequest.Succeeded)
+                throw new InvalidOperationException("The playground content failed to load: "
+                    + $"{atlasRequest.Error} {sceneRequest.Error} {animationRequest.Error} {fontRequest.Error}");
 
             library = new SpriteLibrary();
             library.AddAtlas(SpriteAtlas.Load(atlasRequest.GetBytes()));
             ember = library.Find("ember");
+            clips = new AnimationLibrary();
+            clips.Add(AnimationAsset.Load(animationRequest.GetBytes()), library);
+            flicker = clips.Find("ember");
+            flickerLength = clips.Table.Length(flicker);
+            font = BitmapFont.Create(FontAsset.Load(fontRequest.GetBytes()), library, "hud");
 
             var scene = SceneAsset.Load(sceneRequest.GetBytes());
             using (var arena = scene.Bind(world, ComponentSchema.CreateStandard(), library))
@@ -163,8 +218,26 @@ namespace Game
             for (var i = 0; i < collisions.Count; i++)
             {
                 var contact = collisions[i];
-                sprites.Get(contact.A == Player ? contact.B : contact.A).Color = TouchTint;
+                ref var sprite = ref sprites.Get(contact.A == Player ? contact.B : contact.A);
+                if (sprite.Color == TouchTint) continue;
+                sprite.Color = TouchTint;
+                audio?.Play(pickupSound, volume: 0.5f);
             }
+        }
+
+        // Screen text: placed relative to what the camera shows, inside the safe area.
+        private void DrawHud(RenderFrame frame)
+        {
+            hud.Clear();
+            var safe = frame.SafeView;
+            var line = font.LineHeight * HudScale;
+            var corner = new float2(safe.Min.x + HudMargin, safe.Max.y - HudMargin - line);
+            var style = TextStyle.Create(HudLayer, HudScale);
+            var pen = font.Draw(hud, "SPARKS ", corner, style);
+            font.DrawNumber(hud, SparkCount, pen, style);
+            if (frame.TimeScale > 0) return;
+            style.Align = TextAlign.Center;
+            font.Draw(hud, "PAUSED", (safe.Min + safe.Max) * 0.5f, style);
         }
 
         // The movement keys win; otherwise a held pointer pulls the player towards it.
@@ -201,6 +274,9 @@ namespace Game
             commands.Set(spark, positions.Id, new Position2D { Value = position });
             commands.Set(spark, previous.Id, new PreviousPosition2D { Value = position });
             commands.Set(spark, colliders.Id, Collider2D.Circle(SparkRadius, SparkLayer, PlayerLayer));
+            var animation = SpriteAnimation2D.Play(flicker);
+            animation.Time = random.NextFloat(0, flickerLength);
+            commands.Set(spark, animations.Id, animation);
             commands.Set(spark, velocities.Id, new Velocity2D { Value = new float2(math.cos(angle), math.sin(angle)) * speed });
             commands.Set(spark, sprites.Id, new Sprite2D
             {
