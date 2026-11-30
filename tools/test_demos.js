@@ -174,4 +174,14 @@ test("voice allocation matches the C# cases", () => {
   assert.strictEqual(core.acquire(two, 0, 0.6, 0.1), 1);
 });
 
+test("easing curves match the C# values", () => {
+  const known = [["Linear", 0.25, 0.25], ["QuadIn", 0.5, 0.25], ["QuadOut", 0.5, 0.75], ["QuadInOut", 0.25, 0.125],
+    ["QuadInOut", 0.75, 0.875], ["CubicOut", 0.5, 0.875], ["SineInOut", 0.5, 0.5], ["BackOut", 0.5, 1.0876975]];
+  known.forEach(([name, t, value]) => assert.ok(Math.abs(core.ease(name, t) - value) < 1e-5, name));
+  core.EASES.forEach((name) => {
+    assert.ok(Math.abs(core.ease(name, 0)) < 1e-9 && Math.abs(core.ease(name, 1) - 1) < 1e-9, name);
+    assert.strictEqual(core.ease(name, NaN), core.ease(name, 0));
+  });
+});
+
 console.log("demos: " + passed + " passed" + (process.exitCode ? ", some failed" : ""));

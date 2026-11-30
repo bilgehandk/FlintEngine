@@ -61,10 +61,10 @@
 <p>The editing model (<code>Flint.Studio.Model</code>) uses no Unity types, which a test enforces, and holds the behaviour: <code>SceneDocument</code> (text, validation, undo), <code>StudioSession</code> (selection and operations), <code>SceneViewport</code>, <code>ScenePicker</code> and <code>DragSession</code>. The window (<code>Flint.Studio</code>) only presents it, so another front end could reuse the model.</p>
 <h2 id="genres">What each genre still needs</h2>
 <div class="table"><table><thead><tr><th>Genre</th><th>Usable today</th><th>Missing in the engine</th><th>Missing in Studio</th></tr></thead><tbody>
-<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>user interface widgets, tweening, particles, swipe gestures, music, saving progress</td><td>screen size previews</td></tr>
+<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>particles, music, saving progress</td><td>screen size previews</td></tr>
 <tr><td>Pixel platformer</td><td>tile movement, animation, pixel-perfect camera</td><td>slopes and one-way tiles, jumping, camera follow tools</td><td>animation editor</td></tr>
-<tr><td>Card game</td><td>sprites, text, touch</td><td>user interface and layout, drag and drop, tweening, text wrapping</td><td>interface designer, prefab editing</td></tr>
-<tr><td>RPG</td><td>Y sorting, collision, saving scenes</td><td>several tile layers, dialogue and wrapping text, pathfinding, scene switching, save games</td><td>data tables</td></tr>
+<tr><td>Card game</td><td>sprites, text, touch</td><td>dragging cards (the gestures exist, the pieces do not), scrolling lists</td><td>interface designer, prefab editing</td></tr>
+<tr><td>RPG</td><td>Y sorting, collision, saving scenes</td><td>several tile layers, dialogue boxes, pathfinding, scene switching, save games</td><td>data tables</td></tr>
 <tr><td>Action</td><td>collision at thousands of bodies, animation, pooled sound</td><td>particles, camera shake, trigger enter and exit, gamepad testing</td><td>animation editor, collider handles</td></tr>
 </tbody></table></div>
 <h2 id="limits">Limits of this version</h2>

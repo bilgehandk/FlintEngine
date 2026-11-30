@@ -101,6 +101,10 @@ for large bodies: test against everything after / before them, once</code></pre>
 <p>A scan over the voices. <strong>Cost:</strong> O(voices). <strong>Proof:</strong> <code>Voices_WhenAllBusy_StealTheLeastImportant_ThenTheOldest</code>.</p>
 <!-- diagram:voices -->
 <!-- demo:voices -->
+<h2 id="easing">Easing</h2>
+<p>One curve per tween, evaluated in the Burst job. <strong>Proof:</strong> <code>Easing_HasTheKnownValues</code>.</p>
+<!-- diagram:ui-click -->
+<!-- demo:easing -->
 <h2 id="random">PCG32</h2>
 <pre class="pseudo"><code>state = old * 6364136223846793005 + increment
 x   = ((old >> 18) ^ old) >> 27

@@ -131,4 +131,13 @@
 <tr><td>88</td><td>Draw order?</td><td>By atlas page, as tiles do not overlap: one draw call per atlas.</td></tr>
 <tr><td>89</td><td>One undo history or two?</td><td>One, over scene and tiles, in the order of the work.</td></tr>
 </tbody></table></div>
+<h2 id="round-15">Round 15: interface, tweens, gestures (E4)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>90</td><td>Retained or immediate mode?</td><td>Immediate: no tree to keep in sync with game state, nothing allocated, and small enough to test completely. A designer can be added on top later.</td></tr>
+<tr><td>91</td><td>Where does it run?</td><td>In Render with the frame input, so menus work while paused. It never changes the world itself.</td></tr>
+<tr><td>92</td><td>Units?</td><td>A hundredth of the view height inside the safe area: one layout for every aspect ratio.</td></tr>
+<tr><td>93</td><td>Overlapping widgets?</td><td>Not resolved. Layering rules would need a second pass; dialogs disable what is below.</td></tr>
+<tr><td>94</td><td>Tweens as components or objects?</td><td>A component in the Burst job, so they are part of the deterministic world and can come from content.</td></tr>
+<tr><td>95</td><td>Gestures where?</td><td>In Core from input alone, usable in the fixed step and in replays.</td></tr>
+</tbody></table></div>
 

@@ -426,6 +426,18 @@ DIAGRAMS = {
          N("draw", 0, 5, "term", "Panels refresh, engine\nqueue draws", "Paneller yenilenir,\nmotor kuyruğu çizer")],
         [E("input", "session"), E("session", "edit"), E("edit", "ok"), E("ok", "refuse", NO), E("ok", "commit", YES), E("commit", "draw")]),
 
+    "ui-click": Diagram(
+        "When is a button clicked?",
+        "Düğme ne zaman tıklanır?",
+        [N("press", 0, 0, "dec", "pointer pressed\non it?", "işaretçi üstünde\nbasıldı mı?"),
+         N("own", 1, 0, "step", "It becomes the\nactive widget", "Etkin bileşen\no olur"),
+         N("release", 0, 1, "dec", "released on it\nwhile active?", "etkinken üstünde\nbırakıldı mı?"),
+         N("key", 0, 2, "dec", "focused and\nPrimary pressed?", "odakta ve Primary\nbasıldı mı?"),
+         N("click", 1, 2, "hot", "Clicked", "Tıklandı"),
+         N("none", 0, 3, "term", "Nothing", "Bir şey olmaz")],
+        [E("press", "own", YES), E("press", "release", NO), E("own", "release", route="vh"), E("release", "click", YES, route="hv"),
+         E("release", "key", NO), E("key", "click", YES), E("key", "none", NO)]),
+
     "tdd": Diagram(
         "The working loop for every change",
         "Her değişiklik için çalışma döngüsü",

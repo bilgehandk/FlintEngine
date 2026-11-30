@@ -463,6 +463,31 @@
     reset(); draw();
   });
 
+  register("easing", function (box) {
+    var name = "BackOut", at = 0.5;
+    var controls = el(box, "div", null, "controls");
+    core.EASES.forEach(function (ease) { button(controls, ease, function () { name = ease; draw(); }); });
+    slider(controls, t("Time", "Zaman"), 0, 1, 0.01, at, function (v) { at = v; draw(); });
+    var holder = el(box, "div");
+    var status = el(box, "p", null, "status");
+    status.setAttribute("aria-live", "polite");
+    function draw() {
+      holder.textContent = "";
+      var add = drawing(holder, 120, 80, t("Easing curve", "Yumuşatma eğrisi"));
+      function x(t) { return 10 + t * 100; }
+      function y(v) { return 65 - v * 50; }
+      [0, 1].forEach(function (v) { add("line", { x1: 10, x2: 110, y1: y(v), y2: y(v), style: "stroke:var(--muted);stroke-width:.3" }); });
+      var points = [];
+      for (var i = 0; i <= 60; i++) points.push(x(i / 60) + "," + y(core.ease(name, i / 60)));
+      add("polyline", { points: points.join(" "), style: "fill:none;stroke:var(--accent);stroke-width:1" });
+      var value = core.ease(name, at);
+      add("circle", { cx: x(at), cy: y(value), r: 2, style: "fill:var(--accent)" });
+      add("rect", { x: x(Math.max(Math.min(value, 1.1), 0)) - 3, y: 71, width: 6, height: 6, style: "fill:var(--accent-soft);stroke:var(--accent);stroke-width:.4" });
+      status.textContent = name + "(" + at.toFixed(2) + ") = " + value.toFixed(3);
+    }
+    draw();
+  });
+
   document.querySelectorAll(".demo[data-demo]").forEach(function (box) {
     var build = demos[box.getAttribute("data-demo")];
     if (!build) return;

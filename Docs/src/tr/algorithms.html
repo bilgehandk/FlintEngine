@@ -101,6 +101,10 @@ büyük gövdeler: öncekiler ve sonrakilerle birer kez test</code></pre>
 <p>Kanallar üzerinde bir tarama. <strong>Maliyet:</strong> O(kanal). <strong>Kanıt:</strong> <code>Voices_WhenAllBusy_StealTheLeastImportant_ThenTheOldest</code>.</p>
 <!-- diagram:voices -->
 <!-- demo:voices -->
+<h2 id="easing">Yumuşatma (easing)</h2>
+<p>Tween başına bir eğri, Burst job'ında hesaplanır. <strong>Kanıt:</strong> <code>Easing_HasTheKnownValues</code>.</p>
+<!-- diagram:ui-click -->
+<!-- demo:easing -->
 <h2 id="random">PCG32</h2>
 <pre class="pseudo"><code>state = old * 6364136223846793005 + increment
 x   = ((old >> 18) ^ old) >> 27

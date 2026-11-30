@@ -1,0 +1,37 @@
+<h1>UI, tweens and gestures</h1>
+<p class="lead">An immediate mode interface drawn through the sprite path, eased motion, and taps and swipes from one pointer.</p>
+<h2 id="ui">Widgets</h2>
+<p>Between <code>Begin</code> and <code>End</code> every call draws one widget and returns what the player did with it. There is no widget tree, no layout asset and no per widget object, and nothing is allocated. The result is a <code>SpriteStream</code> that goes to the render queue with the world's sprites.</p>
+<!-- snippet:ui-menu -->
+<div class="table"><table><thead><tr><th>Call</th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>Panel</code></td><td>a filled rectangle that blocks the pointer</td></tr>
+<tr><td><code>Label</code>, <code>Number</code></td><td>wrapped text, or a number without a string</td></tr>
+<tr><td><code>Button</code></td><td>clicked when pressed and released on it</td></tr>
+<tr><td><code>Toggle</code></td><td>switches a <code>bool</code></td></tr>
+<tr><td><code>Slider</code></td><td>sets a value from 0 to 1 by dragging</td></tr>
+<tr><td><code>Bar</code></td><td>health or progress</td></tr>
+</tbody></table></div>
+<h2 id="layout">Layout</h2>
+<p><code>Place</code> attaches a rectangle to one of nine anchors of the safe area. Sizes and offsets are in <strong>units of a hundredth of the view height</strong>, so a screen looks alike on a phone and a monitor, and nothing hides under a notch.</p>
+<h2 id="input">Pointer and keys</h2>
+<!-- diagram:ui-click -->
+<ul>
+<li>Up and Down move a keyboard or gamepad focus through the enabled widgets in call order; Primary presses it; Left and Right move a focused slider. Using the pointer hides the focus.</li>
+<li><code>PointerOverUi</code> tells the game to ignore a pointer that was on the interface.</li>
+<li>Give every widget its own non-zero id. Widgets should not overlap: the later one is drawn on top, but both react. Disable the ones under a dialog.</li>
+</ul>
+<div class="note"><strong>Not there yet:</strong> text input, scrolling lists, nine-slice frames, automatic rows and columns, a visual designer in Studio.</div>
+<h2 id="tween">Tweens</h2>
+<p><code>Tween2D</code> moves a position or a sprite's scale from one value to another with an easing curve, once, looping or back and forth. <code>TweenJob</code> advances all of them in the fixed step; in content the key is <code>flint.tween</code>.</p>
+<!-- demo:easing -->
+<h2 id="gestures">Gestures</h2>
+<!-- snippet:tween-gesture -->
+<div class="table"><table><thead><tr><th>Gesture</th><th>Rule (distances in screen heights)</th></tr></thead><tbody>
+<tr><td>Tap</td><td>released within 0.3 s, moved at most 0.03</td></tr>
+<tr><td>Long press</td><td>held still for 0.5 s; reported once</td></tr>
+<tr><td>Drag</td><td>moved more than 0.03 while held; every further movement</td></tr>
+<tr><td>Swipe</td><td>released within 0.6 s after moving at least 0.08; with its main direction</td></tr>
+</tbody></table></div>
+<p>One pointer only: there is no pinch or rotation. The thresholds have not been tried on a phone.</p>
+<h2 id="cost">Cost</h2>
+<p>100,000 tweens take 0.47 ms; a screen of 60 labelled buttons takes 0.07 ms (Apple M2 Pro, editor, Burst for the tweens and glyphs).</p>

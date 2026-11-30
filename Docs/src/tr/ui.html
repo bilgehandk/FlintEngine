@@ -1,0 +1,37 @@
+<h1>Arayüz, tween ve dokunma hareketleri</h1>
+<p class="lead">Sprite hattından çizilen anlık (immediate mode) arayüz, yumuşatılmış hareket ve tek işaretçiden dokunma ile kaydırma.</p>
+<h2 id="ui">Bileşenler</h2>
+<p><code>Begin</code> ile <code>End</code> arasında her çağrı bir bileşen çizer ve oyuncunun onunla ne yaptığını döndürür. Bileşen ağacı, yerleşim dosyası ve bileşen başına nesne yoktur; bellek ayrılmaz. Sonuç, dünyanın sprite'larıyla birlikte render kuyruğuna giden bir <code>SpriteStream</code>'dir.</p>
+<!-- snippet:ui-menu -->
+<div class="table"><table><thead><tr><th>Çağrı</th><th>Ne olduğu</th></tr></thead><tbody>
+<tr><td><code>Panel</code></td><td>işaretçiyi engelleyen dolu dikdörtgen</td></tr>
+<tr><td><code>Label</code>, <code>Number</code></td><td>satır kaydıran metin ya da string kurmadan sayı</td></tr>
+<tr><td><code>Button</code></td><td>üstünde basılıp bırakılınca tıklanır</td></tr>
+<tr><td><code>Toggle</code></td><td>bir <code>bool</code> değiştirir</td></tr>
+<tr><td><code>Slider</code></td><td>sürükleyerek 0–1 arası değer</td></tr>
+<tr><td><code>Bar</code></td><td>can ya da ilerleme çubuğu</td></tr>
+</tbody></table></div>
+<h2 id="layout">Yerleşim</h2>
+<p><code>Place</code> bir dikdörtgeni güvenli alanın dokuz çapasından birine bağlar. Boyut ve kaydırma <strong>görünüm yüksekliğinin yüzde biri</strong> birimindedir; ekran telefonda ve monitörde benzer görünür, hiçbir şey çentiğin altında kalmaz.</p>
+<h2 id="input">İşaretçi ve tuşlar</h2>
+<!-- diagram:ui-click -->
+<ul>
+<li>Yukarı ve aşağı, klavye ya da gamepad odağını etkin bileşenlerde çağrı sırasıyla gezdirir; Primary basar; sol ve sağ odaktaki slider'ı oynatır. İşaretçi kullanılınca odak gizlenir.</li>
+<li><code>PointerOverUi</code>, arayüzün üstündeki işaretçiyi oyunun yok saymasını söyler.</li>
+<li>Her bileşene sıfır olmayan kendi id'sini verin. Bileşenler üst üste binmemeli: sonraki üstte çizilir ama ikisi de tepki verir. Diyalog altındakileri devre dışı bırakın.</li>
+</ul>
+<div class="note"><strong>Henüz yok:</strong> metin girişi, kaydırılabilir liste, nine-slice çerçeve, otomatik satır ve sütun, Studio'da görsel tasarımcı.</div>
+<h2 id="tween">Tween</h2>
+<p><code>Tween2D</code> bir konumu ya da sprite ölçeğini bir değerden diğerine yumuşatma eğrisiyle taşır: bir kez, döngüyle ya da ileri geri. <code>TweenJob</code> hepsini sabit adımda ilerletir; içerikteki anahtarı <code>flint.tween</code>'dir.</p>
+<!-- demo:easing -->
+<h2 id="gestures">Dokunma hareketleri</h2>
+<!-- snippet:tween-gesture -->
+<div class="table"><table><thead><tr><th>Hareket</th><th>Kural (uzaklıklar ekran yüksekliği cinsinden)</th></tr></thead><tbody>
+<tr><td>Tap</td><td>0,3 sn içinde bırakıldı, en çok 0,03 oynadı</td></tr>
+<tr><td>Uzun basış</td><td>0,5 sn kıpırdamadan tutuldu; bir kez bildirilir</td></tr>
+<tr><td>Sürükleme</td><td>tutarken 0,03'ten fazla oynadı; sonraki her hareket</td></tr>
+<tr><td>Kaydırma (swipe)</td><td>en az 0,08 oynayıp 0,6 sn içinde bırakıldı; ana yönüyle</td></tr>
+</tbody></table></div>
+<p>Tek işaretçi vardır: kıstırma ve döndürme yoktur. Eşikler telefonda denenmedi.</p>
+<h2 id="cost">Maliyet</h2>
+<p>100.000 tween 0,47 ms; 60 yazılı düğmelik ekran 0,07 ms (Apple M2 Pro, editör, tween ve glifler Burst ile).</p>

@@ -284,7 +284,22 @@
     return chosen;
   }
 
+  // Easing.Apply.
+  var EASES = ["Linear", "QuadIn", "QuadOut", "QuadInOut", "CubicOut", "SineInOut", "BackOut"];
+  function ease(name, t) {
+    t = t > 0 ? Math.min(t, 1) : 0;
+    var back = t - 1, k = 1.70158;
+    if (name === "QuadIn") return t * t;
+    if (name === "QuadOut") return t * (2 - t);
+    if (name === "QuadInOut") return t < 0.5 ? 2 * t * t : 1 - 2 * back * back;
+    if (name === "CubicOut") return 1 + back * back * back;
+    if (name === "SineInOut") return 0.5 - 0.5 * Math.cos(Math.PI * t);
+    if (name === "BackOut") return 1 + (k + 1) * back * back * back + k * back * back;
+    return t;
+  }
+
   var core = {
+    EASES: EASES, ease: ease,
     animate: animate, voicePool: voicePool, acquire: acquire,
     broadphase: broadphase, overlapShapes: overlapShapes, tileMove: tileMove,
     pack: pack,
