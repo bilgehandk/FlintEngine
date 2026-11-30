@@ -4,6 +4,7 @@
 <div class="table"><table><thead><tr><th>Method</th><th>Output</th><th>Settings</th></tr></thead><tbody>
 <tr><td><code>BuildAndroid</code></td><td><code>Builds/Android/Flint.aab</code></td><td>IL2CPP, ARM64, AAB, ASTC</td></tr>
 <tr><td><code>BuildIOS</code></td><td><code>Builds/iOS</code> (Xcode)</td><td>IL2CPP</td></tr>
+<tr><td><code>BuildIOSSimulator</code></td><td><code>Builds/iOSSimulator</code> (Xcode)</td><td>IL2CPP, Apple silicon simulator; device settings are restored</td></tr>
 <tr><td><code>BuildWeb</code></td><td><code>Builds/Web</code></td><td>Brotli, no threads, IL2CPP optimized for size</td></tr>
 <tr><td><code>BuildWindows</code></td><td><code>Builds/Windows/Flint.exe</code></td><td>IL2CPP, x64</td></tr>
 <tr><td><code>BuildMacOS</code></td><td><code>Builds/macOS/Flint.app</code></td><td>IL2CPP</td></tr>
@@ -19,16 +20,29 @@
 </tbody></table></div>
 <h2 id="smoke">Smoke results (local, macOS)</h2>
 <div class="table"><table><thead><tr><th>Platform</th><th>Result</th></tr></thead><tbody>
-<tr><td>Android</td><td><span class="ok">succeeds</span> (M4, playground scene): AAB 12.6 MiB, 91 s; app icons (checked in M3), the Burst library and the compiled content files verified inside the bundle. Not run on a device.</td></tr>
-<tr><td>iOS</td><td><span class="partial">Xcode project generated</span> (M3, app icon set included); no <code>xcodebuild</code>, signing or device test.</td></tr>
+<tr><td>Android</td><td><span class="ok">succeeds</span> (M7): AAB 12.8 MiB, about 1 minute with a warm cache; the Burst library and content files are inside. Not run on a device.</td></tr>
+<tr><td>iOS</td><td><span class="partial">runs in the simulator</span> (M7): the unsigned device app compiles (31.6 MiB uncompressed); on the iPhone 16 Pro simulator (iOS 18.6) content loads, sprites and text draw inside the safe area, taps burst sparks and contacts register. No signing, no physical device; sound not listened to.</td></tr>
 <tr><td>Web, Windows</td><td><span class="todo">module not installed (code 2)</span></td></tr>
 <tr><td>macOS</td><td><span class="todo">IL2CPP module not installed (code 1)</span>; not a target platform.</td></tr>
 </tbody></table></div>
+<h2 id="measure">Size and start-up</h2>
+<pre><code>tools/build.sh android                  # builds, then fails if the bundle grew by more than 10 %
+tools/ios.sh app                        # unsigned device app, same size gate
+tools/ios.sh simulator &lt;udid&gt;           # build, install and time 7 launches
+python3 tools/measure.py size android Builds/Android/Flint.aab --update   # a deliberate new baseline</code></pre>
+<p>Size baselines are in <code>Perf/baselines/builds.json</code>. The start-up time is the wall time from the launch command to the line <code>FLINT_FIRST_SPRITES</code>, which <code>FlintHost</code> logs once, when the first frame with sprites has been drawn.</p>
+<div class="table"><table><thead><tr><th>Measurement (M7)</th><th>Value</th><th>Baseline gate</th></tr></thead><tbody>
+<tr><td>Android app bundle</td><td>13,384,731 bytes</td><td>yes</td></tr>
+<tr><td>iOS app, unsigned, uncompressed</td><td>33,112,062 bytes</td><td>yes</td></tr>
+<tr><td>Simulator start to first sprites, Unity splash screen on (current setting)</td><td>median 2.71 s (first launch after install 3.60 s)</td><td>no, report only</td></tr>
+<tr><td>The same with the splash screen off (temporary build)</td><td>median 0.81 s</td><td>no, report only</td></tr>
+</tbody></table></div>
+<div class="note">The simulator runs on the Mac's processor, so these start-up times say nothing about a phone; they show how much of the start is the splash screen. The project keeps the splash screen on. The simulator log names the build type “Development” although release settings are applied, and warns that one ASTC 6x6 texture is decompressed; neither cause has been checked (the Flint atlas is imported uncompressed). Download size from a store is smaller than the app size and was not measured.</div>
 <h2 id="icons">App icons</h2>
 <p>The icons live in <code>Assets/Game/Icons</code> and <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) writes them into the player settings: the transparent logo for desktop and Web, an opaque version for iOS and legacy Android, and separate background and foreground for Android adaptive icons. Tests check that every slot is filled.</p>
 <h2 id="ci">GitHub Actions</h2>
 <ul>
-<li><code>ci.yml</code> → the <em>static</em> job needs no license: repository rules, the bilingual documentation check and the tests of the documentation demos.</li>
+<li><code>ci.yml</code> → the <em>static</em> job needs no license: repository rules, the bilingual documentation check and the tests of the documentation demos, the performance gate and the measuring tool.</li>
 <li><code>ci.yml</code> → the <em>unity</em> and <em>build</em> jobs run only when the Unity license secrets exist. Otherwise they are skipped with a visible warning; <strong>a green run then does not mean the Unity tests passed.</strong></li>
 <li><code>pages.yml</code> publishes this site.</li>
 </ul>

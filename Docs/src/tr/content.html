@@ -10,7 +10,8 @@
 </tbody></table></div>
 <p>İşi <code>ContentCompiler.CompileFolder</code> yapar; <em>Flint → Compile Game Content</em>, <code>Assets/Game/Source</code>'u <code>Assets/Game/Generated</code> ve <code>Assets/StreamingAssets/Flint</code> içine derler. Çıktılar commit edilir; eskidiklerinde <code>Playground_CommittedContent_MatchesItsSources</code> testi düşer. Değişmeyecek dosyalar yeniden yazılmaz.</p>
 <h2 id="atlas">Atlaslar</h2>
-<p>Sprite'lar dosya adına göre sıralanır. İsteğe bağlı <code>atlas.json</code> <code>pixelsPerUnit</code> (16), <code>padding</code> (2), <code>maxSize</code> (4096) ve pivot'ları belirler. Kenar pikselleri dolguya tekrarlanır; filtreleme komşuyu hiç örneklemez.</p>
+<p>Sprite'lar dosya adına göre sıralanır. İsteğe bağlı <code>atlas.json</code> <code>pixelsPerUnit</code> (16), <code>padding</code> (2), <code>maxSize</code> (4096), pivot'ları ve <code>mobileCompression</code>'ı belirler. Kenar pikselleri dolguya tekrarlanır; filtreleme komşuyu hiç örneklemez.</p>
+<p>Dokular nokta filtreli, tam boyutta ve sıkıştırmasız içe aktarılır. <code>"mobileCompression": "astc4x4"</code> (ya da <code>astc6x6</code>, <code>astc8x8</code>) bir atlası yalnızca Android ve iOS'ta sıkıştırır; bellek kazandırır ve pixel art'ı bulandırır, bu yüzden varsayılan olarak kapalıdır.</p>
 <!-- diagram:packer -->
 <!-- demo:atlas-packer -->
 <p><code>SpriteLibrary</code>'ye eklenen her atlas bir <strong>sayfa</strong> olur. <em>n</em>. sayfa <em>n</em>. materyalle çizilir: <code>FlintHost.SpriteMaterial</code> ve <code>AdditionalPageMaterials</code>'a atayın. Sayfa değiştirmek bir draw call'dur, bkz. <a href="rendering.html#batches">batch'ler</a>.</p>
@@ -68,7 +69,7 @@ anim   = count i32, { name, loop i32, frames i32, { sprite name, duration f32 }[
 font   = sheet name, advance f32, lineHeight f32, rows i32, name[rows]
 name   = length u16, UTF-8 baytları</code></pre>
 <p>Veride entity alanı <code>(index, -1)</code> ya da sıfır, sprite alanı dosyadaki sprite adlarına 1 tabanlı index tutar. Aynı içerik her zaman aynı baytları üretir; golden dosya testleri buna dayanır.</p>
-<div class="note"><strong>Sınırlar:</strong> component verisi ham bellektir; alan sırası ve boyutu biçimin parçasıdır — değiştirmek sürüm artırmayı gerektirir ve aynı boyutta bir sıra değişikliği sürüm artırılmadan <em>algılanmaz</em>. Checksum kazaları yakalar, kurcalamayı değil. JSON derleyicisi reflection kullanır; editöre veya development build'e aittir. Yükleme, veri native belleğe geçmeden önce dosyayı bir kez yönetilen belleğe kopyalar. Atlas dokuları net pixel art için sıkıştırmasız içe aktarılır; mobil sıkıştırma biçimleri henüz ayarlanmadı. Hot reload yok.</div>
+<div class="note"><strong>Sınırlar:</strong> component verisi ham bellektir; alan sırası ve boyutu biçimin parçasıdır — değiştirmek sürüm artırmayı gerektirir ve aynı boyutta bir sıra değişikliği sürüm artırılmadan <em>algılanmaz</em>. Checksum kazaları yakalar, kurcalamayı değil. JSON derleyicisi reflection kullanır; editöre veya development build'e aittir. Yükleme, veri native belleğe geçmeden önce dosyayı bir kez yönetilen belleğe kopyalar. Atlas dokuları, atlas mobil sıkıştırma istemedikçe sıkıştırmasızdır. Hot reload yok.</div>
 <h2 id="tests">Testler neyi kanıtlıyor?</h2>
 <ul>
 <li><code>Scene_Load_RejectsEveryTruncation</code> ve <code>…EveryFlippedByte</code>.</li>

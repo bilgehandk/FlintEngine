@@ -93,4 +93,12 @@
 <tr><td>62</td><td>Too many sounds?</td><td>One per sound and frame, priority, then oldest voice. All fixed size, no allocation.</td></tr>
 <tr><td>63</td><td>Audio assets?</td><td>Unity AudioClips on the host: platform decoding and compression are the platform layer's job.</td></tr>
 </tbody></table></div>
+<h2 id="round-11">Round 11: builds and measurement (M7)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>64</td><td>What can be checked without a phone?</td><td>The simulator runs the shipped code path (IL2CPP, high stripping) without signing. Its timings are not phone timings and are labelled so.</td></tr>
+<tr><td>65</td><td>What does start-up mean?</td><td>Launch command to the first drawn sprites, logged by the host, so engine start and content loading are both inside.</td></tr>
+<tr><td>66</td><td>What is gated?</td><td>Build size, which is exact and stable: 10% over the baseline fails. Start-up is reported only until it can be measured on a device.</td></tr>
+<tr><td>67</td><td>Compress atlases?</td><td>Opt in per atlas and only for phones. Lossy blocks damage pixel art, and the current atlases are tiny.</td></tr>
+<tr><td>68</td><td>Splash screen?</td><td>Left on. It is a product choice of the owner; the measurement shows its cost.</td></tr>
+</tbody></table></div>
 

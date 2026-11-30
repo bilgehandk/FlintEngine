@@ -10,7 +10,8 @@
 </tbody></table></div>
 <p><code>ContentCompiler.CompileFolder</code> does the work; <em>Flint → Compile Game Content</em> compiles <code>Assets/Game/Source</code> into <code>Assets/Game/Generated</code> and <code>Assets/StreamingAssets/Flint</code>. Results are committed, and the test <code>Playground_CommittedContent_MatchesItsSources</code> fails when they are stale. Files that would not change are not rewritten.</p>
 <h2 id="atlas">Atlases</h2>
-<p>Sprites are ordered by file name. An optional <code>atlas.json</code> sets <code>pixelsPerUnit</code> (16), <code>padding</code> (2), <code>maxSize</code> (4096) and pivots. Edge pixels are repeated into the padding so filtering never picks up a neighbour.</p>
+<p>Sprites are ordered by file name. An optional <code>atlas.json</code> sets <code>pixelsPerUnit</code> (16), <code>padding</code> (2), <code>maxSize</code> (4096), pivots and <code>mobileCompression</code>. Edge pixels are repeated into the padding so filtering never picks up a neighbour.</p>
+<p>Textures are imported point filtered, at full size and uncompressed. <code>"mobileCompression": "astc4x4"</code> (or <code>astc6x6</code>, <code>astc8x8</code>) compresses an atlas on Android and iOS only; it saves memory and blurs pixel art, so it is off by default.</p>
 <!-- diagram:packer -->
 <!-- demo:atlas-packer -->
 <p>Each atlas added to a <code>SpriteLibrary</code> becomes a <strong>page</strong>. Page <em>n</em> is drawn with material <em>n</em>: assign them to <code>FlintHost.SpriteMaterial</code> and <code>AdditionalPageMaterials</code>. Switching pages costs a draw call, see <a href="rendering.html#batches">batches</a>.</p>
@@ -68,7 +69,7 @@ anim   = count i32, { name, loop i32, frames i32, { sprite name, duration f32 }[
 font   = sheet name, advance f32, lineHeight f32, rows i32, name[rows]
 name   = length u16, UTF-8 bytes</code></pre>
 <p>In the data an entity field holds <code>(index, -1)</code> or zero, a sprite field holds the 1-based index into the file's sprite names. The same content always produces the same bytes, which golden file tests rely on.</p>
-<div class="note"><strong>Limits:</strong> component data is raw memory, so field order and size are part of the format — changing them needs a version bump, and a reorder at equal size is <em>not</em> detected without one. The checksum catches accidents, not tampering. The JSON compiler uses reflection and belongs in the editor or development builds. A load copies the file into managed memory once before the data moves to native memory. Atlas textures are imported uncompressed for crisp pixel art; compressed mobile formats are not set up yet. There is no hot reload.</div>
+<div class="note"><strong>Limits:</strong> component data is raw memory, so field order and size are part of the format — changing them needs a version bump, and a reorder at equal size is <em>not</em> detected without one. The checksum catches accidents, not tampering. The JSON compiler uses reflection and belongs in the editor or development builds. A load copies the file into managed memory once before the data moves to native memory. Atlas textures are uncompressed unless an atlas asks for mobile compression. There is no hot reload.</div>
 <h2 id="tests">What the tests prove</h2>
 <ul>
 <li><code>Scene_Load_RejectsEveryTruncation</code> and <code>…EveryFlippedByte</code>.</li>
