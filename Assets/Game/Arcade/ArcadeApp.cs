@@ -1,0 +1,486 @@
+using System;
+using Flint.Core;
+using Flint.Host;
+using Unity.Jobs;
+using Unity.Mathematics;
+
+namespace Game.Arcade
+{
+    public enum ArcadePhase
+    {
+        Loading,
+        Menu,
+        Playing,
+        Paused,
+        Over,
+    }
+
+    /// <summary>
+    /// Ember Run, the sample game: collect coins in a walled arena and keep away from the slimes. The movement keys or a
+    /// dragged finger walk, the primary button or a tap dashes, Start or the button at the top pauses. Every fifth coin
+    /// brings another slime; three touches end the game. The best score and the sound switch are saved.
+    /// </summary>
+    /// <remarks>
+    /// The world only changes in <see cref="FixedStep"/>. The interface runs in <see cref="Render"/> so that it also works
+    /// while the game is paused; what it asks of the world waits for the next step.
+    /// </remarks>
+    public sealed class ArcadeApp : IFlintApp, IAudioApp, IDisposable
+    {
+        public const string AtlasFile = "arcade.atlas.bytes";
+        public const string SceneFile = "arcade.scene.bytes";
+        public const string AnimationFile = "arcade.anim.bytes";
+        public const string FontFile = "arcade.font.bytes";
+        public const string TilemapFile = "arcade.tilemap.bytes";
+        public const string BestKey = "ember-run.best";
+        public const string SoundKey = "ember-run.sound";
+        public const float WalkSpeed = 6;
+        public const float DashSpeed = 18;
+        public const float SlimeSpeed = 3;
+
+        private const int Capacity = ArcadeRules.MaxSlimes + 8;
+        private const uint HeroLayer = 1;
+        private const uint SlimeLayer = 2;
+        private const float SlimeHalf = 0.35f;
+        private const float SlimeBodyHalf = 0.4f;
+        private const float CoinDistance = 3.5f;
+        private const float SlimeDistance = 5;
+        // A drag of this part of the screen height is full speed.
+        private const float StickRadius = 0.08f;
+        private const float StickDeadZone = 0.02f;
+        private const uint Faded = 0x50FFFFFF;
+        private const uint Shade = 0xD0140E10;
+        private const ulong InterfaceKeys = ~0UL;
+
+        private enum Command
+        {
+            None,
+            Start,
+            Menu,
+        }
+
+        private readonly IAssetProvider assets;
+        private readonly ISaveStore store;
+        private AssetRequest atlasRequest;
+        private AssetRequest sceneRequest;
+        private AssetRequest animationRequest;
+        private AssetRequest fontRequest;
+        private AssetRequest tilemapRequest;
+        private ComponentSchema schema;
+        private SpriteLibrary library;
+        private AnimationLibrary clips;
+        private BitmapFont font;
+        private Ui ui;
+        private TileLevel level;
+        private SceneTemplate template;
+        private CollisionDetector collisions;
+        private ComponentStore<Position2D> positions;
+        private ComponentStore<PreviousPosition2D> previous;
+        private ComponentStore<Velocity2D> velocities;
+        private ComponentStore<Sprite2D> sprites;
+        private ComponentStore<Collider2D> colliders;
+        private ComponentStore<TileBody2D> bodies;
+        private ComponentStore<Tween2D> tweens;
+        private ComponentStore<SpriteAnimation2D> animations;
+        private int heroIndex;
+        private int coinIndex;
+        private SpriteId slimeSprite;
+        private AnimationId heroClip;
+        private AnimationId slimeClip;
+        private AnimationId coinClip;
+        private AudioQueue audio;
+        private SoundId hitSound;
+        private SoundId coinSound;
+        private FlintRandom random = new FlintRandom(2026);
+        private ArcadeRules rules = ArcadeRules.New();
+        private GestureRecognizer gestures;
+        private float2 facing = new float2(1, 0);
+        // -1 looks left, 1 looks right; walking up or down keeps it.
+        private float side = 1;
+        private float2 anchor;
+        private bool steering;
+        private bool touchOnInterface;
+        // Where the pause button was in the latest frame, in parts of the screen.
+        private Rect2D pauseArea;
+        private float aspect = 1;
+        private Command command;
+        private ArcadePhase shown;
+
+        public ArcadeApp(IAssetProvider assets, ISaveStore store)
+        {
+            this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
+            this.store = store ?? throw new ArgumentNullException(nameof(store));
+        }
+
+        public ArcadePhase Phase { get; private set; }
+        public ArcadeRules Rules => rules;
+        public Entity Player { get; private set; }
+        public Entity Coin { get; private set; }
+        public int SlimeCount => velocities?.Count ?? 0;
+        public int Best { get; private set; }
+        public bool SoundOn { get; private set; } = true;
+
+        /// <summary>Whether a wall tile covers this point.</summary>
+        public bool IsWall(float2 point) => level.Collision.IsSolid(level.Collision.CellAt(point));
+
+        public void BindAudio(AudioQueue queue, SoundCatalog sounds)
+        {
+            audio = queue;
+            // A host without these clips simply stays silent.
+            sounds.TryFind("burst", out hitSound);
+            sounds.TryFind("pickup", out coinSound);
+        }
+
+        public void Initialize(World world)
+        {
+            schema = ComponentSchema.CreateStandard();
+            schema.RegisterStores(world, Capacity);
+            positions = world.Store<Position2D>();
+            previous = world.Store<PreviousPosition2D>();
+            velocities = world.Store<Velocity2D>();
+            sprites = world.Store<Sprite2D>();
+            colliders = world.Store<Collider2D>();
+            bodies = world.Store<TileBody2D>();
+            tweens = world.Store<Tween2D>();
+            animations = world.Register<SpriteAnimation2D>(Capacity);
+            collisions = new CollisionDetector(Capacity, Capacity * 2);
+            Best = store.Read(BestKey);
+            SoundOn = store.Read(SoundKey, 1) != 0;
+            atlasRequest = assets.Load(AtlasFile);
+            sceneRequest = assets.Load(SceneFile);
+            animationRequest = assets.Load(AnimationFile);
+            fontRequest = assets.Load(FontFile);
+            tilemapRequest = assets.Load(TilemapFile);
+        }
+
+        public void FixedStep(World world, in InputState input, float deltaTime)
+        {
+            if (Phase == ArcadePhase.Loading)
+            {
+                if (atlasRequest.IsDone && sceneRequest.IsDone && animationRequest.IsDone && fontRequest.IsDone
+                    && tilemapRequest.IsDone) Build(world);
+                return;
+            }
+
+            if (command != Command.None)
+            {
+                // This step belongs to the button: its presses must not move or dash the new game.
+                Reset(world);
+                Phase = command == Command.Start ? ArcadePhase.Playing : ArcadePhase.Menu;
+                command = Command.None;
+                return;
+            }
+
+            new SnapshotPositionsJob { Positions = positions.View(), Previous = previous.View() }.Run();
+            if (Phase != ArcadePhase.Playing) return;
+
+            rules.Tick(deltaTime);
+            MoveHero(input, deltaTime);
+            new RoamJob
+            {
+                Velocities = velocities.View(), Positions = positions.View(), Bodies = bodies.View(),
+                Map = level.Collision.View(), DeltaTime = deltaTime,
+            }.Run();
+            new TweenJob { Tweens = tweens.View(), Positions = positions.View(), Sprites = sprites.View(), DeltaTime = deltaTime }.Run();
+            new AnimateSpritesJob
+            {
+                Animations = animations.View(), Sprites = sprites.View(), Clips = clips.Table.View(), DeltaTime = deltaTime,
+            }.Run();
+            Touch(world);
+            // Blinks while a hit still protects.
+            ref var hero = ref sprites.Get(Player);
+            hero.Color = math.frac(rules.Invulnerable * 5) > 0.5f ? Faded : uint.MaxValue;
+            // A negative width mirrors: the hero looks the way it last walked sideways.
+            hero.Scale.x = math.abs(hero.Scale.x) * side;
+        }
+
+        public void Render(World world, RenderFrame frame)
+        {
+            if (Phase == ArcadePhase.Loading) return;
+            aspect = frame.Screen.Aspect;
+            // The whole arena, with room for the texts above it.
+            frame.Camera = new Camera2D(0, math.max(7.2f, 10.4f / math.max(aspect, 0.01f)));
+
+            var view = frame.View;
+            ui.Begin(view, frame.SafeView, InterfaceInput(frame.Input));
+            level.Draw(ui.Stream, view);
+            // Width of the safe area in interface units, so that panels also fit a narrow screen.
+            var safe = frame.SafeView;
+            var width = (safe.Max.x - safe.Min.x) / math.max(view.Max.y - view.Min.y, 1e-6f) * 100;
+            var startKey = frame.Input.WasPressed(InputButton.Start);
+            var backKey = frame.Input.WasPressed(InputButton.Back);
+            switch (Phase)
+            {
+                case ArcadePhase.Menu:
+                    Menu(width, startKey);
+                    break;
+                case ArcadePhase.Playing:
+                    Hud(view);
+                    if (startKey || backKey) Phase = ArcadePhase.Paused;
+                    break;
+                case ArcadePhase.Paused:
+                    PauseMenu(width, startKey || backKey);
+                    break;
+                case ArcadePhase.Over:
+                    OverMenu(width, startKey);
+                    break;
+            }
+
+            ui.End();
+            // A change made by a button used its own press; only changes made by a step need protecting against.
+            shown = Phase;
+            frame.TimeScale = Phase == ArcadePhase.Paused && command == Command.None ? 0 : 1;
+            frame.Sprites.Prepare(sprites, positions, library.Table, view, previous, frame.Alpha, ui.Stream);
+        }
+
+        public void Dispose()
+        {
+            atlasRequest?.Dispose();
+            sceneRequest?.Dispose();
+            animationRequest?.Dispose();
+            fontRequest?.Dispose();
+            tilemapRequest?.Dispose();
+            template?.Dispose();
+            template = null;
+            ui?.Dispose();
+            ui = null;
+            level?.Dispose();
+            level = null;
+            font?.Dispose();
+            font = null;
+            clips?.Dispose();
+            clips = null;
+            collisions?.Dispose();
+            collisions = null;
+            library?.Dispose();
+            library = null;
+        }
+
+        private void Build(World world)
+        {
+            foreach (var request in new[] { sceneRequest, atlasRequest, animationRequest, fontRequest, tilemapRequest })
+                if (!request.Succeeded) throw new InvalidOperationException($"The game could not be loaded: {request.Error}");
+
+            library = new SpriteLibrary();
+            library.AddAtlas(SpriteAtlas.Load(atlasRequest.GetBytes()));
+            clips = new AnimationLibrary();
+            clips.Add(AnimationAsset.Load(animationRequest.GetBytes()), library);
+            heroClip = clips.Find("hero");
+            slimeClip = clips.Find("slime");
+            coinClip = clips.Find("coin");
+            slimeSprite = library.Find("slime");
+            font = BitmapFont.Create(FontAsset.Load(fontRequest.GetBytes()), library, "arcade");
+            ui = new Ui(font, library, "pixel", 512);
+            level = TileLevel.Create(TileMapAsset.Load(tilemapRequest.GetBytes()), library);
+            var scene = SceneAsset.Load(sceneRequest.GetBytes());
+            heroIndex = scene.IndexOf("player");
+            coinIndex = scene.IndexOf("coin");
+            template = scene.Bind(world, schema, library);
+            Reset(world);
+            Phase = ArcadePhase.Menu;
+        }
+
+        // A fresh arena from the scene.
+        private void Reset(World world)
+        {
+            // Every entity of the game has a collider.
+            while (colliders.Count > 0) world.DestroyEntity(colliders.EntityAt(colliders.Count - 1));
+            var created = template.Instantiate();
+            Player = created[heroIndex];
+            Coin = created[coinIndex];
+            for (var i = 0; i < created.Length; i++) previous.Add(created[i], new PreviousPosition2D { Value = positions.Get(created[i]).Value });
+
+            animations.Add(Player, SpriteAnimation2D.Play(heroClip));
+            animations.Add(Coin, SpriteAnimation2D.Play(coinClip));
+            for (var i = 0; i < velocities.Count; i++) animations.Add(velocities.EntityAt(i), SpriteAnimation2D.Play(slimeClip));
+            var pulse = Tween2D.Scale(1, 1.25f, 0.4f, Ease.SineInOut);
+            pulse.Mode = TweenMode.PingPong;
+            tweens.Add(Coin, pulse);
+
+            rules = ArcadeRules.New();
+            gestures = default;
+            steering = touchOnInterface = false;
+            facing = new float2(1, 0);
+            side = 1;
+        }
+
+        // Keys win over the finger. A finger steers from where it went down, like a stick; a tap dashes.
+        private void MoveHero(in InputState input, float deltaTime)
+        {
+            var finger = input.Pointer * new float2(aspect, 1);
+            if (input.WasPressed(InputButton.Pointer))
+            {
+                touchOnInterface = math.all(input.Pointer >= pauseArea.Min & input.Pointer < pauseArea.Max);
+                anchor = finger;
+                steering = !touchOnInterface;
+            }
+
+            if (!input.IsHeld(InputButton.Pointer)) steering = false;
+            var tapped = gestures.Update(input, deltaTime, aspect, out var gesture) && gesture.Kind == GestureKind.Tap
+                                                                                    && !touchOnInterface;
+
+            var move = input.Move;
+            if (math.all(move == 0) && steering)
+            {
+                var pull = finger - anchor;
+                var length = math.length(pull);
+                if (length > StickDeadZone) move = pull / math.max(length, StickRadius);
+            }
+
+            if (math.lengthsq(move) > 0) facing = math.normalize(move);
+            if (move.x != 0) side = math.sign(move.x);
+            if ((tapped || input.WasPressed(InputButton.Primary)) && rules.TryDash())
+            {
+                var pop = Tween2D.Scale(1.4f, 1, ArcadeRules.DashSeconds, Ease.QuadOut);
+                if (tweens.Has(Player)) tweens.Set(Player, pop);
+                else tweens.Add(Player, pop);
+            }
+
+            var offset = rules.Dashing ? facing * (DashSpeed * deltaTime) : move * (WalkSpeed * deltaTime);
+            level.Collision.View().Move(ref positions.Get(Player).Value, bodies.Get(Player).HalfSize, offset);
+        }
+
+        // The masks only allow contacts between the hero and something else.
+        private void Touch(World world)
+        {
+            collisions.Detect(colliders.View(), positions.View());
+            var slimeDue = false;
+            for (var i = 0; i < collisions.Count; i++)
+            {
+                var contact = collisions[i];
+                var other = contact.A == Player ? contact.B : contact.A;
+                if (other == Coin)
+                {
+                    slimeDue |= rules.CollectCoin();
+                    Play(coinSound, 0.6f);
+                    var place = FreePlace(CoinDistance);
+                    positions.Get(Coin).Value = place;
+                    previous.Get(Coin).Value = place;
+                }
+                else if (rules.Hit())
+                {
+                    Play(hitSound, 0.8f);
+                }
+            }
+
+            // After the contacts: a new body would change what they refer to.
+            if (slimeDue && velocities.Count < ArcadeRules.MaxSlimes) SpawnSlime(world);
+            if (!rules.Over) return;
+            Phase = ArcadePhase.Over;
+            if (rules.Score <= Best) return;
+            Best = rules.Score;
+            store.Write(BestKey, Best);
+        }
+
+        private void SpawnSlime(World world)
+        {
+            var place = FreePlace(SlimeDistance);
+            var direction = new float2(random.NextInt(0, 2) * 2 - 1, random.NextInt(0, 2) * 2 - 1);
+            var angle = math.normalize(direction * new float2(random.NextFloat(0.5f, 1), random.NextFloat(0.5f, 1)));
+            var slime = world.CreateEntity();
+            positions.Add(slime, new Position2D { Value = place });
+            previous.Add(slime, new PreviousPosition2D { Value = place });
+            velocities.Add(slime, new Velocity2D { Value = angle * SlimeSpeed });
+            sprites.Add(slime, new Sprite2D { Sprite = slimeSprite, Color = uint.MaxValue, Scale = 1, Layer = 1 });
+            colliders.Add(slime, Collider2D.Box(SlimeHalf, SlimeLayer, HeroLayer));
+            bodies.Add(slime, new TileBody2D { HalfSize = SlimeBodyHalf });
+            animations.Add(slime, SpriteAnimation2D.Play(slimeClip));
+        }
+
+        // The middle of a floor tile away from the hero.
+        private float2 FreePlace(float distance)
+        {
+            var map = level.Collision;
+            var hero = positions.Get(Player).Value;
+            for (var attempt = 0; attempt < 64; attempt++)
+            {
+                var cell = new int2(random.NextInt(0, map.Size.x), random.NextInt(0, map.Size.y));
+                // The arena is centred on the origin and its tiles are one unit.
+                var place = (float2)cell + 0.5f - (float2)map.Size * 0.5f;
+                if (!map.IsSolid(cell) && math.distance(place, hero) > distance) return place;
+            }
+
+            // Practically unreachable; the corner opposite the hero is always floor.
+            return math.select(1, -1, hero > 0) * ((float2)map.Size * 0.5f - 1.5f);
+        }
+
+        // During the game the keys belong to the hero. After the screen changed, presses made for the old one are dropped.
+        private InputState InterfaceInput(InputState input)
+        {
+            if (Phase == ArcadePhase.Playing)
+                input.Pressed &= ~(RawInput.Bit(InputButton.Up) | RawInput.Bit(InputButton.Down) | RawInput.Bit(InputButton.Primary));
+            else if (Phase != shown) input.Pressed &= ~InterfaceKeys;
+            return input;
+        }
+
+        private void Menu(float width, bool startKey)
+        {
+            Board(width);
+            Title(width, "EMBER RUN");
+            Score(12, "BEST", Best);
+            if (ui.Button(1, Wide(width, 0), "PLAY") || startKey) command = Command.Start;
+            var sound = SoundOn;
+            if (!ui.Toggle(2, Wide(width, -13), "SOUND", ref sound)) return;
+            SoundOn = sound;
+            store.Write(SoundKey, sound ? 1 : 0);
+        }
+
+        private void Hud(in Rect2D view)
+        {
+            Counter(UiAnchor.TopLeft, new float2(2, -2), "SCORE", rules.Score);
+            // A wide screen has one line above the arena; a tall one has room for two.
+            var wide = aspect >= 1.2f;
+            Counter(wide ? UiAnchor.Top : UiAnchor.TopLeft, new float2(0, -2) + new float2(wide ? 0 : 2, wide ? 0 : -6), "LIVES", rules.Lives);
+            var button = ui.Place(UiAnchor.TopRight, new float2(10, 6), new float2(-2, -1));
+            var size = view.Max - view.Min;
+            pauseArea = new Rect2D((button.Min - view.Min) / size, (button.Max - view.Min) / size);
+            if (ui.Button(10, button, "II")) Phase = ArcadePhase.Paused;
+        }
+
+        private void PauseMenu(float width, bool resumeKey)
+        {
+            Board(width);
+            Title(width, "PAUSED");
+            if (ui.Button(20, Wide(width, 0), "RESUME") || resumeKey) Phase = ArcadePhase.Playing;
+            if (ui.Button(21, Wide(width, -13), "MENU")) command = Command.Menu;
+        }
+
+        private void OverMenu(float width, bool startKey)
+        {
+            Board(width);
+            Title(width, "GAME OVER");
+            Score(12, "SCORE", rules.Score);
+            if (ui.Button(30, Wide(width, 0), "AGAIN") || startKey) command = Command.Start;
+            if (ui.Button(31, Wide(width, -13), "MENU")) command = Command.Menu;
+        }
+
+        private void Board(float width) =>
+            ui.Panel(ui.Place(UiAnchor.Center, new float2(math.min(80, width - 4), 62), new float2(0, 4)), Shade);
+
+        // Smaller on a narrow screen, so that the words keep to two short lines.
+        private void Title(float width, string text) =>
+            ui.Label(ui.Place(UiAnchor.Center, new float2(math.min(76, width - 6), 20), new float2(0, 23)), text,
+                math.min(8, (width - 6) / 5.6f));
+
+        private Rect2D Wide(float width, float height) =>
+            ui.Place(UiAnchor.Center, new float2(math.min(44, width - 8), 10), new float2(0, height));
+
+        // A centred "NAME 120" line.
+        private void Score(float height, string name, int value)
+        {
+            ui.Label(ui.Place(UiAnchor.Center, new float2(30, 6), new float2(-6, height)), name, 5, TextAlign.Right);
+            ui.Number(ui.Place(UiAnchor.Center, new float2(12, 6), new float2(18, height)), value, 5, TextAlign.Left);
+        }
+
+        private void Counter(UiAnchor corner, float2 offset, string name, int value)
+        {
+            var line = ui.Place(corner, new float2(28, 5), offset);
+            ui.Label(line, name, 4.5f, TextAlign.Left);
+            ui.Number(new Rect2D(new float2(math.lerp(line.Min.x, line.Max.x, 0.65f), line.Min.y), line.Max), value, 4.5f, TextAlign.Left);
+        }
+
+        private void Play(SoundId sound, float volume)
+        {
+            if (SoundOn) audio?.Play(sound, volume);
+        }
+    }
+}

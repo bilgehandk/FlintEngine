@@ -1,0 +1,5 @@
+{"format": "flint.animations", "version": 1, "clips": [
+  {"name": "hero", "loop": true, "fps": 6, "frames": ["hero", "hero1"]},
+  {"name": "slime", "loop": true, "fps": 4, "frames": ["slime", "slime1"]},
+  {"name": "coin", "loop": true, "fps": 8, "frames": ["coin", "coin1", "coin2", "coin3"]}
+]}

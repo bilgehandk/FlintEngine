@@ -1,0 +1,10 @@
+{
+  "format": "flint.scene",
+  "version": 1,
+  "entities": [
+    {"name": "player", "components": {"flint.position": {"Value": [0, 0]}, "flint.sprite": {"Sprite": "hero", "Layer": 2}, "flint.collider": {"HalfSize": 0.35, "Layers": 1, "Mask": 6}, "flint.tile-body": {"HalfSize": 0.35}}},
+    {"name": "coin", "components": {"flint.position": {"Value": [5.5, 0.5]}, "flint.sprite": {"Sprite": "coin", "Layer": 1}, "flint.collider": {"HalfSize": 0.35, "Layers": 4, "Mask": 1, "Shape": 1}}},
+    {"name": "slime-a", "components": {"flint.position": {"Value": [-7.5, 3.5]}, "flint.sprite": {"Sprite": "slime", "Layer": 1}, "flint.collider": {"HalfSize": 0.35, "Layers": 2, "Mask": 1}, "flint.velocity": {"Value": [2.4, -1.8]}, "flint.tile-body": {"HalfSize": 0.4}}},
+    {"name": "slime-b", "components": {"flint.position": {"Value": [7.5, -3.5]}, "flint.sprite": {"Sprite": "slime", "Layer": 1}, "flint.collider": {"HalfSize": 0.35, "Layers": 2, "Mask": 1}, "flint.velocity": {"Value": [-1.8, 2.4]}, "flint.tile-body": {"HalfSize": 0.4}}}
+  ]
+}
