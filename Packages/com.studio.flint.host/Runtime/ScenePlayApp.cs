@@ -8,8 +8,8 @@ namespace Flint.Host
 {
     /// <summary>
     /// Plays one compiled scene without game code, to try a level: entities with a velocity move, the move input steers
-    /// the entity called <c>player</c>, which is stopped by colliders that have no velocity, and the camera follows it,
-    /// or shows the whole scene when there is none.
+    /// the entity called <c>player</c>, which is stopped by solid tiles and by colliders that have no velocity, and the
+    /// camera follows it, or shows the whole scene when there is none.
     /// </summary>
     public sealed class ScenePlayApp : IFlintApp, IDisposable
     {
@@ -24,6 +24,10 @@ namespace Flint.Host
         private readonly string[] atlasFiles;
         private readonly int capacity;
         private readonly SpriteLibrary library = new SpriteLibrary();
+        private readonly string tilemapFile;
+        private readonly SpriteStream stream = new SpriteStream(256);
+        private TileLevel level;
+        private AssetRequest tilemapRequest;
         private AssetRequest[] requests;
         private SceneAsset scene;
         private Entity[] created = Array.Empty<Entity>();
@@ -32,17 +36,20 @@ namespace Flint.Host
         private ComponentStore<Velocity2D> velocities;
         private ComponentStore<Sprite2D> sprites;
         private ComponentStore<Collider2D> colliders;
+        private ComponentStore<TileBody2D> tileBodies;
         private readonly CollisionDetector collisions;
         private Entity player;
         private Rect2D bounds;
 
         /// <summary>
         /// Plays <paramref name="sceneFile"/> with the sprites of <paramref name="atlasFiles"/>, in the order of their
-        /// materials. <paramref name="capacity"/> is the room of each component store.
+        /// materials. <paramref name="capacity"/> is the room of each component store;
+        /// <paramref name="tilemapFile"/> is the scene's tilemap, if it has one.
         /// </summary>
         public ScenePlayApp(IAssetProvider assets, ComponentSchema schema, string sceneFile, IReadOnlyList<string> atlasFiles,
-            int capacity = 4096)
+            int capacity = 4096, string tilemapFile = null)
         {
+            this.tilemapFile = tilemapFile;
             this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
             this.schema = schema ?? throw new ArgumentNullException(nameof(schema));
             this.sceneFile = sceneFile ?? throw new ArgumentNullException(nameof(sceneFile));
@@ -74,9 +81,11 @@ namespace Flint.Host
             velocities = world.Store<Velocity2D>();
             sprites = world.Store<Sprite2D>();
             colliders = world.Store<Collider2D>();
+            tileBodies = world.Store<TileBody2D>();
             requests = new AssetRequest[atlasFiles.Length + 1];
             requests[0] = assets.Load(sceneFile);
             for (var i = 0; i < atlasFiles.Length; i++) requests[i + 1] = assets.Load(atlasFiles[i]);
+            if (tilemapFile != null) tilemapRequest = assets.Load(tilemapFile);
         }
 
         /// <inheritdoc />
@@ -86,6 +95,7 @@ namespace Flint.Host
             {
                 for (var i = 0; i < requests.Length; i++)
                     if (!requests[i].IsDone) return;
+                if (tilemapRequest != null && !tilemapRequest.IsDone) return;
                 Build(world);
                 return;
             }
@@ -93,8 +103,19 @@ namespace Flint.Host
             new SnapshotPositionsJob { Positions = positions.View(), Previous = previous.View() }.Run();
             new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = deltaTime }.Run();
             if (!world.IsAlive(player) || !positions.Has(player)) return;
-            positions.Get(player).Value += input.Move * (PlayerSpeed * deltaTime);
+            var offset = input.Move * (PlayerSpeed * deltaTime);
+            if (level?.Collision == null) positions.Get(player).Value += offset;
+            else level.Collision.View().Move(ref positions.Get(player).Value, PlayerHalfSize(world), offset);
             PushPlayerOut();
+        }
+
+        // The box that meets the tiles: the tile body, else the collider, else a little less than a unit.
+        private float2 PlayerHalfSize(World world)
+        {
+            if (tileBodies.TryGet(player, out var body) && math.all(body.HalfSize > 0)) return body.HalfSize;
+            if (colliders.TryGet(player, out var collider) && collider.HalfSize.x > 0)
+                return collider.Shape == ColliderShape.Circle ? new float2(collider.HalfSize.x) : collider.HalfSize;
+            return 0.45f;
         }
 
         // Standing colliders are walls: the player is moved back out of them, which lets it slide along.
@@ -131,7 +152,9 @@ namespace Flint.Host
                 frame.Camera = new Camera2D((bounds.Min + bounds.Max) * 0.5f, math.max(needed, FollowHalfHeight));
             }
 
-            frame.Sprites.Prepare(sprites, positions, library.Table, frame.View, previous, frame.Alpha);
+            stream.Clear();
+            level?.Draw(stream, frame.View);
+            frame.Sprites.Prepare(sprites, positions, library.Table, frame.View, previous, frame.Alpha, stream);
         }
 
         /// <inheritdoc />
@@ -140,6 +163,11 @@ namespace Flint.Host
             if (requests != null)
                 foreach (var request in requests) request?.Dispose();
             requests = null;
+            tilemapRequest?.Dispose();
+            tilemapRequest = null;
+            level?.Dispose();
+            level = null;
+            stream.Dispose();
             collisions.Dispose();
             library.Dispose();
         }
@@ -150,12 +178,24 @@ namespace Flint.Host
                 if (!request.Succeeded) throw new InvalidOperationException($"The scene could not be loaded: {request.Error}");
 
             for (var i = 1; i < requests.Length; i++) library.AddAtlas(SpriteAtlas.Load(requests[i].GetBytes()));
+            var first = true;
+            if (tilemapRequest != null)
+            {
+                if (!tilemapRequest.Succeeded) throw new InvalidOperationException($"The scene could not be loaded: {tilemapRequest.Error}");
+                var map = TileMapAsset.Load(tilemapRequest.GetBytes());
+                level = TileLevel.Create(map, library);
+                if (map.Size.x > 0)
+                {
+                    bounds = new Rect2D(map.Origin, map.Origin + (float2)map.Size * map.TileSize);
+                    first = false;
+                }
+            }
+
             scene = SceneAsset.Load(requests[0].GetBytes());
             using (var template = scene.Bind(world, schema, library)) created = template.Instantiate().ToArray();
             player = Entity("player");
 
             // Everything that moves is drawn between its last two positions.
-            var first = true;
             foreach (var entity in created)
             {
                 if (!positions.TryGet(entity, out var position)) continue;

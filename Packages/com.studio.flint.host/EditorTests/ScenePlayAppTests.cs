@@ -134,6 +134,48 @@ namespace Flint.Host.EditorTests
             StringAssert.Contains("gone.scene.bytes", Assert.Throws<InvalidOperationException>(() => loop.Frame(1.0 / 60)).Message);
         }
 
+        // Tiles of one unit: a wall column at x 3..4 from y -3 to 3.
+        private const string Tiles = "{ \"format\": \"flint.tilemap\", \"version\": 1, \"origin\": [3, -3], \"tiles\": [ { \"sprite\": \"a\", \"solid\": true } ], \"rows\": [ \"0\", \"0\", \"0\", \"0\", \"0\", \"0\" ] }";
+
+        private static (HostLoop loop, ScenePlayApp app, Input input) StartWithTiles(string entities)
+        {
+            var content = Content(entities).Add("level.tilemap.bytes", TileMapJson.Compile(Tiles));
+            var app = new ScenePlayApp(content, Schema(), "level.scene.bytes", new[] { "one.atlas.bytes" }, tilemapFile: "level.tilemap.bytes");
+            var input = new Input { Next = new RawInput { Pointer = 0.5f } };
+            var loop = new HostLoop(app, 256, spriteCapacity: 256, input: input);
+            loop.Frame(1.0 / 60);
+            return (loop, app, input);
+        }
+
+        [TestCase("\"flint.tile-body\": { \"HalfSize\": 0.5 }", 2.5f)]
+        [TestCase("\"flint.collider\": { \"HalfSize\": 0.25 }", 2.75f)]
+        [TestCase("\"flint.velocity\": {}", 2.55f)]
+        public void Play_DrawsTheTilemap_AndItsSolidTilesStopThePlayer(string body, float stopsAt)
+        {
+            var (loop, app, input) = StartWithTiles(
+                "{ \"name\": \"player\", \"components\": { \"flint.position\": {}, \"flint.sprite\": { \"Sprite\": \"a\" }, " + body + " } }");
+            using (loop)
+            using (app)
+            {
+                Assert.AreEqual(7, loop.Sprites.QuadCount, "six tiles and the player");
+                input.Next.Held = RawInput.Bit(InputButton.Right);
+                for (var i = 0; i < 60; i++) loop.Frame(1.0 / 60);
+                Assert.AreEqual(stopsAt, PositionOf(loop, app, "player").x, 1e-3f);
+                loop.Frame(1.0 / 60);
+                Action frame = () => loop.Frame(1.0 / 60);
+                AllocAssert.Zero(frame);
+            }
+        }
+
+        [Test]
+        public void Play_WithoutAPlayer_FramesTheTilemapToo()
+        {
+            var (loop, app, _) = StartWithTiles("{ \"components\": { \"flint.position\": { \"Value\": [-40, 0] } } }");
+            using (loop)
+            using (app)
+                Assert.AreEqual(-18, loop.Camera.Center.x, 0.01f, "between the entity at -40 and the right edge of the tiles at 4");
+        }
+
         [Test]
         public void Constructor_RejectsMissingArguments()
         {

@@ -159,6 +159,17 @@ namespace Flint.Tools.Tests
             Assert.AreEqual("sheet", FontAsset.Load(File.ReadAllBytes(Path.Combine(binaries, "mono.font.bytes"))).Sheet);
         }
 
+        [Test]
+        public void Compiler_Tilemaps_BecomeBinaries()
+        {
+            File.WriteAllText(Path.Combine(source, "level.tilemap.json"),
+                "{ \"format\": \"flint.tilemap\", \"version\": 1, \"tiles\": [ { \"sprite\": \"a\" } ], \"rows\": [ \"0\" ] }");
+            Compile();
+            var map = TileMapAsset.Load(File.ReadAllBytes(Path.Combine(binaries, "level.tilemap.bytes")));
+            Assert.AreEqual(0, map.KindAt(0));
+        }
+
+        [TestCase("broken.tilemap.json")]
         [TestCase("broken.anim.json")]
         [TestCase("broken.font.json")]
         public void Compiler_BrokenAnimationOrFont_NamesTheFile(string file)
