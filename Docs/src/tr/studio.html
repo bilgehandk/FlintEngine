@@ -1,0 +1,48 @@
+<h1>Flint Studio (editör)</h1>
+<p class="lead">Unity editörünün içinde Flint için sahne editörü: hiyerarşi, sahne görünümü, inspector, sorun listesi ve komut paleti.</p>
+<div class="note"><strong>Ne olduğu ve olmadığı:</strong> Studio bağımsız bir uygulama değil, Unity editörünün bir penceresidir ve bu ilk sürümüdür. Sahne dosyalarını düzenler. Henüz asset tarayıcısı, tilemap boyama, animasyon editörü veya arayüz tasarımcısı yoktur; bkz. <a href="#genres">her türün hâlâ neye ihtiyacı var</a>.</div>
+<p><img src="{assets}studio.png" alt="Dört taş seçiliyken Flint Studio" style="max-width:100%;border-radius:8px"></p>
+<h2 id="open">Açmak</h2>
+<p><em>Flint → Studio</em>. <code>Assets/Game/Source</code> içindeki <code>*.scene.json</code> dosyalarını açar ve aynı klasörden derlenen atlaslarla, motorun kendi render kuyruğu ve sprite shader'ıyla çizer.</p>
+<h2 id="controls">Kontroller</h2>
+<div class="table"><table><thead><tr><th>Eylem</th><th>Girdi</th></tr></thead><tbody>
+<tr><td>İşaretçide yakınlaştır / kaydır</td><td>tekerlek / sağ ya da orta tuşla sürükle, veya ⌥ sürükle</td></tr>
+<tr><td>Seç / seçime ekle / alan seç</td><td>tıkla / ⇧ ya da ⌘ tıkla / boşlukta sürükle</td></tr>
+<tr><td>Izgaraya yapışarak taşı</td><td>seçimi sürükle; yapışmasız için ⌘ basılı tut; oklar küçük adım atar</td></tr>
+<tr><td>Seçimi / sahneyi çerçevele</td><td><code>F</code> / <code>⇧F</code></td></tr>
+<tr><td>Geri al, yinele, kaydet</td><td><code>⌘Z</code>, <code>⇧⌘Z</code>, <code>⌘S</code></td></tr>
+<tr><td>Ekle, çoğalt, sil, tümünü seç</td><td><code>⇧⌘N</code>, <code>⌘D</code>, <code>⌫</code>, <code>⌘A</code></td></tr>
+<tr><td>Adıyla her komut</td><td><code>⌘K</code></td></tr>
+<tr><td>Oynat</td><td>Play düğmesi ya da <code>⌥⌘P</code>: kaydeder, içeriği derler, ana sahneyi açıp play moduna girer</td></tr>
+</tbody></table></div>
+<h2 id="ux">Neyi farklı yapıyor?</h2>
+<ul>
+<li><strong>Sahneler okunur kalır.</strong> Satır başına bir entity, yalnızca değiştirdiğiniz alanlar. Dokunulmamış dosyayı açıp kaydetmek hiçbir şeyi değiştirmez; sürüm kontrolü gerçek düzenlemeleri gösterir.</li>
+<li><strong>Varsayılanlar görünür.</strong> Değiştirilen alan vurgulanır ve kendi sıfırlama düğmesi vardır.</li>
+<li><strong>Çoklu düzenleme.</strong> Ortak component'ler gösterilir, farklı değerler “—” görünür, düzenleme hepsine uygulanır ve tek geri alma adımıdır.</li>
+<li><strong>Bozuk sahne oluşturulamaz.</strong> Her değişiklik kabul edilmeden önce derlenir; reddedilen değişiklik nedenini söyler ve iz bırakmaz.</li>
+<li><strong>Referanslar yeniden adlandırmayı izler</strong>, hedefi silinince boşalır.</li>
+<li><strong>Play'den önce sorunlar:</strong> eksik sprite, görünmeyen sprite ve boyutsuz collider listelenir; tıklayınca oraya gider.</li>
+<li><strong>Play düzenlemelerinize dokunmaz.</strong> Oyun derlenmiş kopyadan çalışır.</li>
+<li><strong>Bütçe gözünüzün önünde:</strong> görünen sprite sayısı ve on draw call bütçesine karşı kullanım.</li>
+</ul>
+<h2 id="design">Tasarım</h2>
+<!-- diagram:studio -->
+<p>Düzenleme modeli (<code>Flint.Studio.Model</code>) hiçbir Unity tipi kullanmaz (bunu bir test zorlar) ve davranışı barındırır: <code>SceneDocument</code> (metin, doğrulama, geri alma), <code>StudioSession</code> (seçim ve işlemler), <code>SceneViewport</code>, <code>ScenePicker</code> ve <code>DragSession</code>. Pencere (<code>Flint.Studio</code>) yalnızca sunar; başka bir arayüz aynı modeli kullanabilir.</p>
+<h2 id="genres">Her türün hâlâ neye ihtiyacı var?</h2>
+<div class="table"><table><thead><tr><th>Tür</th><th>Bugün kullanılabilen</th><th>Motorda eksik</th><th>Studio'da eksik</th></tr></thead><tbody>
+<tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses</td><td>arayüz bileşenleri, tween, parçacık, kaydırma hareketleri, müzik, ilerleme kaydı</td><td>ekran boyutu önizlemeleri, sahne listesi</td></tr>
+<tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera</td><td>tilemap dosyaları, eğim ve tek yönlü tile, kamera takip araçları</td><td>tilemap boyama, animasyon editörü</td></tr>
+<tr><td>Kart oyunu</td><td>sprite, metin, dokunma</td><td>arayüz ve yerleşim, sürükle bırak, tween, metin kaydırma</td><td>arayüz tasarımcısı, prefab düzenleme</td></tr>
+<tr><td>RPG</td><td>Y sıralama, çarpışma, sahne kaydetme</td><td>tilemap, diyalog ve metin kaydırma, yol bulma, sahne geçişi, oyun kaydı</td><td>tilemap boyama, veri tabloları</td></tr>
+<tr><td>Aksiyon</td><td>binlerce gövdede çarpışma, animasyon, havuzlu ses</td><td>parçacık, kamera sarsıntısı, temas başladı/bitti, gamepad denemesi</td><td>animasyon editörü, collider tutamaçları</td></tr>
+</tbody></table></div>
+<h2 id="limits">Bu sürümün sınırları</h2>
+<ul>
+<li>Yalnızca standart component'ler. Oyunun kendi component'lerini kullanan sahne henüz açılmaz.</li>
+<li>Döndürme/ölçek tutamacı, kopyala yapıştır, prefab, sprite sürükle bırak ve sahne görünümünde oynatma yok.</li>
+<li>Play ana sahneyi çalıştırır; o sahne açık olan hangisi olursa olsun oyun alanının arenasını yükler.</li>
+<li>Yalnızca macOS'ta kullanıldı. Klavye kısayolları bağlama olarak ve komut listesi üzerinden denetlendi, oturum içinde basılarak değil.</li>
+</ul>
+<h2 id="tests">Testler neyi kanıtlıyor?</h2>
+<p>Modelin her işlemi için davranış testi vardır; örnek sahnenin yükle-kaydet sonrası bayt bayt aynı kaldığı da buna dahildir. Pencere testleri gerçek pencereyi açar; tıklar, sürükler, inspector'a yazar ve paleti kullanır (<code>tools/test.sh playmode</code>, GPU gerekir).</p>

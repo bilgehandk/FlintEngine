@@ -34,10 +34,10 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # a de
 <div class="table"><table><thead><tr><th>Measurement (M7)</th><th>Value</th><th>Baseline gate</th></tr></thead><tbody>
 <tr><td>Android app bundle</td><td>13,384,731 bytes</td><td>yes</td></tr>
 <tr><td>iOS app, unsigned, uncompressed</td><td>33,112,062 bytes</td><td>yes</td></tr>
-<tr><td>Simulator start to first sprites, Unity splash screen on (current setting)</td><td>median 2.71 s (first launch after install 3.60 s)</td><td>no, report only</td></tr>
+<tr><td>Simulator start to first sprites, Unity splash screen on</td><td>median 2.71 s (first launch after install 3.60 s)</td><td>no, report only</td></tr>
 <tr><td>The same with the splash screen off (temporary build)</td><td>median 0.81 s</td><td>no, report only</td></tr>
 </tbody></table></div>
-<div class="note">The simulator runs on the Mac's processor, so these start-up times say nothing about a phone; they show how much of the start is the splash screen. The project keeps the splash screen on. The simulator log names the build type “Development” although release settings are applied, and warns that one ASTC 6x6 texture is decompressed; neither cause has been checked (the Flint atlas is imported uncompressed). Download size from a store is smaller than the app size and was not measured.</div>
+<div class="note">The simulator runs on the Mac's processor, so these start-up times say nothing about a phone; they show how much of the start is the splash screen. The splash screen has since been switched off (a test keeps it off). The simulator log names the build type “Development” although release settings are applied, and warns that one ASTC 6x6 texture is decompressed; neither cause has been checked (the Flint atlas is imported uncompressed). Download size from a store is smaller than the app size and was not measured.</div>
 <h2 id="icons">App icons</h2>
 <p>The icons live in <code>Assets/Game/Icons</code> and <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) writes them into the player settings: the transparent logo for desktop and Web, an opaque version for iOS and legacy Android, and separate background and foreground for Android adaptive icons. Tests check that every slot is filled.</p>
 <h2 id="ci">GitHub Actions</h2>

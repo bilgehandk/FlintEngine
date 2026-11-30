@@ -101,4 +101,17 @@
 <tr><td>67</td><td>Compress atlases?</td><td>Opt in per atlas and only for phones. Lossy blocks damage pixel art, and the current atlases are tiny.</td></tr>
 <tr><td>68</td><td>Splash screen?</td><td>Left on. It is a product choice of the owner; the measurement shows its cost.</td></tr>
 </tbody></table></div>
+<h2 id="round-12">Round 12: the editor</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>69</td><td>An editor although v1 excluded one?</td><td>Yes: the owner asked for it on 2026-11-30, which replaces that line of the brief. The runtime rules stand.</td></tr>
+<tr><td>70</td><td>Standalone application or inside Unity?</td><td>A Unity editor window. Importing, play mode, platforms and text input already work there; a standalone editor is months of work before it edits anything. The model is Unity free, so that choice stays open.</td></tr>
+<tr><td>71</td><td>What is the source of truth?</td><td>The JSON file. No second editor format that could drift; only written fields are saved.</td></tr>
+<tr><td>72</td><td>How is undo done?</td><td>Immutable states of the whole scene. Simple and exact; a gesture makes one step.</td></tr>
+<tr><td>73</td><td>Can an edit leave an invalid scene?</td><td>No. The compiler runs on every change, which is fast enough for the scene sizes Flint targets.</td></tr>
+<tr><td>74</td><td>How is the view drawn?</td><td>With the engine's render queue and sprite shader, so sorting, pivots and batches match the game.</td></tr>
+<tr><td>75</td><td>Layout?</td><td>Unity's: hierarchy left, scene center, inspector right, because the owner asked for it and users know it.</td></tr>
+<tr><td>76</td><td>Where to improve on Unity and Godot?</td><td>Readable minimal diffs, per field reset, mixed multi-editing, refusals with reasons, a problem list, a command palette and play that cannot lose edits.</td></tr>
+<tr><td>77</td><td>UI Toolkit or IMGUI?</td><td>UI Toolkit for panels. The rule against per entity UI concerns the game, not this window.</td></tr>
+<tr><td>78</td><td>What comes next?</td><td>Asset browser and new scenes from genre templates, then tilemaps, then runtime UI widgets, in that order: each unlocks more genres.</td></tr>
+</tbody></table></div>
 

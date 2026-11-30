@@ -34,10 +34,10 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # bili
 <div class="table"><table><thead><tr><th>Ölçüm (M7)</th><th>Değer</th><th>Baseline kapısı</th></tr></thead><tbody>
 <tr><td>Android uygulama paketi</td><td>13.384.731 bayt</td><td>var</td></tr>
 <tr><td>iOS uygulaması, imzasız, sıkıştırılmamış</td><td>33.112.062 bayt</td><td>var</td></tr>
-<tr><td>Simülatörde ilk sprite'a süre, Unity açılış ekranı açık (mevcut ayar)</td><td>medyan 2,71 sn (kurulumdan sonraki ilk açılış 3,60 sn)</td><td>yok, yalnızca rapor</td></tr>
+<tr><td>Simülatörde ilk sprite'a süre, Unity açılış ekranı açık</td><td>medyan 2,71 sn (kurulumdan sonraki ilk açılış 3,60 sn)</td><td>yok, yalnızca rapor</td></tr>
 <tr><td>Aynısı, açılış ekranı kapalı (geçici build)</td><td>medyan 0,81 sn</td><td>yok, yalnızca rapor</td></tr>
 </tbody></table></div>
-<div class="note">Simülatör Mac'in işlemcisinde çalışır; bu açılış süreleri telefon hakkında bir şey söylemez, açılışın ne kadarının açılış ekranı olduğunu gösterir. Projede açılış ekranı açık bırakıldı. Simülatör günlüğü, release ayarları uygulandığı halde build türünü “Development” yazıyor ve bir ASTC 6x6 dokunun açıldığı konusunda uyarıyor; ikisinin de nedeni incelenmedi (Flint atlası sıkıştırmasız içe aktarılıyor). Mağazadan indirme boyutu uygulama boyutundan küçüktür ve ölçülmedi.</div>
+<div class="note">Simülatör Mac'in işlemcisinde çalışır; bu açılış süreleri telefon hakkında bir şey söylemez, açılışın ne kadarının açılış ekranı olduğunu gösterir. Açılış ekranı sonradan kapatıldı (bir test kapalı kalmasını sağlar). Simülatör günlüğü, release ayarları uygulandığı halde build türünü “Development” yazıyor ve bir ASTC 6x6 dokunun açıldığı konusunda uyarıyor; ikisinin de nedeni incelenmedi (Flint atlası sıkıştırmasız içe aktarılıyor). Mağazadan indirme boyutu uygulama boyutundan küçüktür ve ölçülmedi.</div>
 <h2 id="icons">Uygulama ikonları</h2>
 <p>İkonlar <code>Assets/Game/Icons</code> altındadır ve <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) ile oyuncu ayarlarına yazılır: masaüstü ve Web için şeffaf logo, iOS ve eski Android için opak sürüm, Android adaptive ikon için ayrı arka plan ve ön plan. Testler her yuvanın dolu olduğunu denetler.</p>
 <h2 id="ci">GitHub Actions</h2>

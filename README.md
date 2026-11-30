@@ -19,7 +19,7 @@ Unity is only the platform layer (window, input, audio, GPU, build). Simulation,
 
 📚 **Documentation:** https://bilgehandk.github.io/FlintEngine/ — flowcharts, interactive algorithm demonstrations, API reference.
 
-> **Status:** early development. ECS (M1), sprite rendering (M2), input, camera and time (M3), the content pipeline (M4), collision (M5) and animation, text and audio (M6) work on desktop. The sample game is still to come, and nothing has been measured on a phone.
+> **Status:** early development. ECS (M1), sprite rendering (M2), input, camera and time (M3), the content pipeline (M4), collision (M5) and animation, text and audio (M6) work on desktop. A first scene editor (Flint Studio) is available inside Unity. The sample game is still to come, and nothing has been measured on a phone.
 
 ### What works today
 
@@ -30,6 +30,9 @@ Unity is only the platform layer (window, input, audio, GPU, build). Simulation,
 - 2D camera with pixel-perfect snapping and safe area; position interpolation; pause and time scale
 - Fixed timestep, PCG32 random numbers, deterministic world hash and input replay
 - Content pipeline: atlas packer, JSON scenes compiled to verified binaries, prefabs, saving, version migration, non-blocking loading
+- Collision: boxes and circles on a hashed grid, swept movement against tile levels
+- Sprite animation, bitmap text and pooled sound effects
+- **Flint Studio**: a scene editor inside Unity with hierarchy, scene view, inspector, undo, problem list and command palette ([guide](https://bilgehandk.github.io/FlintEngine/studio.html))
 - A host with a single `MonoBehaviour`, command line builds, app icons
 - Behaviour, oracle, invariant, determinism, zero-allocation, pixel read-back and performance tests
 
@@ -43,7 +46,7 @@ cd FlintEngine
 tools/test.sh all
 ```
 
-Open `Assets/Game/Scenes/Main.unity` and press Play: move with the arrows or WASD, burst with Space or a click, pause with Return.
+Open the editor with *Flint → Studio*, or open `Assets/Game/Scenes/Main.unity` and press Play: move with the arrows or WASD, burst with Space or a click, pause with Return.
 
 ### Measurements
 
@@ -57,6 +60,8 @@ Apple M2 Pro, Burst on, medians. Rows are measured in the editor unless noted; t
 | Render preparation, 50k sprites, Y sorted | 0.84 ms | 4 ms |
 | The same, interpolated | 0.98 ms | 4 ms |
 | Load 10k entities from a scene template and destroy them | 1.3 ms | 4 ms |
+| Collision of 5,000 moving bodies | 0.50 ms | 2 ms |
+| 100,000 animated sprites | 0.50 ms | 1 ms |
 | 50k moving sprites, whole frame (macOS player, M2) | 1.0 ms | 4 ms |
 | The same scene with Unity's SpriteRenderer | 35 ms | — |
 
@@ -83,7 +88,7 @@ Unity yalnızca platform katmanıdır (pencere, input, ses, GPU, build). Simüla
 
 📚 **Dokümantasyon:** https://bilgehandk.github.io/FlintEngine/tr/ — akış şemaları, etkileşimli algoritma gösterimleri, API referansı.
 
-> **Durum:** erken geliştirme. ECS (M1), sprite çizimi (M2), input, kamera ve zaman (M3), içerik hattı (M4), çarpışma (M5) ile animasyon, metin ve ses (M6) masaüstünde çalışıyor. Örnek oyun henüz yok; telefonda hiçbir ölçüm yapılmadı.
+> **Durum:** erken geliştirme. ECS (M1), sprite çizimi (M2), input, kamera ve zaman (M3), içerik hattı (M4), çarpışma (M5) ile animasyon, metin ve ses (M6) masaüstünde çalışıyor. Unity içinde ilk sahne editörü (Flint Studio) kullanılabiliyor. Örnek oyun henüz yok; telefonda hiçbir ölçüm yapılmadı.
 
 ### Bugün neler var
 
