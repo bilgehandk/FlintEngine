@@ -1,0 +1,147 @@
+using System;
+using Flint.Core;
+using Flint.TestSupport;
+using NUnit.Framework;
+using Unity.Mathematics;
+
+namespace Flint.Host.EditorTests
+{
+    public sealed class ScenePlayAppTests
+    {
+        private struct Marker
+        {
+            public int Value;
+        }
+
+        private sealed class Input : IInputSource
+        {
+            public RawInput Next;
+            public void Poll(ref RawInput input) => input = Next;
+        }
+
+        private static ComponentSchema Schema() => ComponentSchema.CreateStandard().Add<Marker>("game.marker");
+
+        private static MemoryAssetProvider Content(string entities)
+        {
+            var atlas = new SpriteAtlas(4, 4, new[] { new NamedSprite("a", new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 1, Pivot = 0.5f }) });
+            var scene = "{ \"format\": \"flint.scene\", \"version\": 1, \"entities\": [" + entities + "] }";
+            return new MemoryAssetProvider().Add("one.atlas.bytes", atlas.ToBytes()).Add("level.scene.bytes", SceneJson.Compile(scene, Schema()));
+        }
+
+        private const string Player = "{ \"name\": \"player\", \"components\": { \"flint.position\": {}, \"flint.sprite\": { \"Sprite\": \"a\" } } }";
+        private const string Drifter = "{ \"name\": \"drifter\", \"components\": { \"flint.position\": { \"Value\": [3, 0] }, \"flint.velocity\": { \"Value\": [0, 6] }, \"flint.sprite\": { \"Sprite\": \"a\" }, \"game.marker\": { \"Value\": 7 } } }";
+
+        private static (HostLoop loop, ScenePlayApp app, Input input) Start(string entities)
+        {
+            var app = new ScenePlayApp(Content(entities), Schema(), "level.scene.bytes", new[] { "one.atlas.bytes" });
+            var input = new Input { Next = new RawInput { Pointer = 0.5f } };
+            var loop = new HostLoop(app, 256, spriteCapacity: 256, input: input);
+            loop.Frame(1.0 / 60);
+            return (loop, app, input);
+        }
+
+        private static float2 PositionOf(HostLoop loop, ScenePlayApp app, string name) =>
+            loop.World.Store<Position2D>().Get(app.Entity(name)).Value;
+
+        [Test]
+        public void Play_LoadsTheScene_WithTheGamesComponents_AndDrawsIt()
+        {
+            var (loop, app, _) = Start(Player + ", " + Drifter);
+            using (loop)
+            using (app)
+            {
+                Assert.IsTrue(app.Ready);
+                Assert.AreEqual(2, loop.World.EntityCount);
+                Assert.AreEqual(2, loop.Sprites.QuadCount);
+                Assert.AreEqual(7, loop.World.Store<Marker>().Get(app.Entity("drifter")).Value);
+                Assert.AreEqual(Entity.Null, app.Entity("nobody"));
+            }
+        }
+
+        [Test]
+        public void Play_MovesVelocities_SteersThePlayer_AndFollowsIt()
+        {
+            var (loop, app, input) = Start(Player + ", " + Drifter);
+            using (loop)
+            using (app)
+            {
+                input.Next.Held = RawInput.Bit(InputButton.Right);
+                for (var i = 0; i < 60; i++) loop.Frame(1.0 / 60);
+                Assert.AreEqual(ScenePlayApp.PlayerSpeed, PositionOf(loop, app, "player").x, 0.2f);
+                Assert.AreEqual(6, PositionOf(loop, app, "drifter").y, 0.2f);
+                Assert.AreEqual(PositionOf(loop, app, "player").x, loop.Camera.Center.x, 0.3f);
+            }
+        }
+
+        [Test]
+        public void Play_StopsThePlayerAtStandingColliders_AndLetsItSlideAlong()
+        {
+            const string Hero = "{ \"name\": \"player\", \"components\": { \"flint.position\": {}, \"flint.collider\": { \"HalfSize\": 0.5 } } }";
+            const string Wall = "{ \"components\": { \"flint.position\": { \"Value\": [3, 0] }, \"flint.collider\": { \"HalfSize\": [0.5, 20] } } }";
+            // A moving body and one on a layer the player ignores do not block.
+            const string Mover = "{ \"components\": { \"flint.position\": { \"Value\": [1, 0] }, \"flint.velocity\": {}, \"flint.collider\": { \"HalfSize\": 0.5 } } }";
+            const string Ghost = "{ \"components\": { \"flint.position\": { \"Value\": [-2, 0] }, \"flint.collider\": { \"HalfSize\": 0.5, \"Mask\": 0 } } }";
+            var (loop, app, input) = Start(Hero + ", " + Wall + ", " + Mover + ", " + Ghost);
+            using (loop)
+            using (app)
+            {
+                input.Next.Held = RawInput.Bit(InputButton.Right);
+                for (var i = 0; i < 60; i++) loop.Frame(1.0 / 60);
+                Assert.AreEqual(2, PositionOf(loop, app, "player").x, 1e-3f);
+
+                input.Next.Held = RawInput.Bit(InputButton.Right) | RawInput.Bit(InputButton.Up);
+                for (var i = 0; i < 30; i++) loop.Frame(1.0 / 60);
+                Assert.AreEqual(2, PositionOf(loop, app, "player").x, 1e-3f);
+                Assert.Greater(PositionOf(loop, app, "player").y, 2);
+
+                input.Next.Held = RawInput.Bit(InputButton.Left);
+                for (var i = 0; i < 60; i++) loop.Frame(1.0 / 60);
+                Assert.Less(PositionOf(loop, app, "player").x, -3);
+            }
+        }
+
+        [Test]
+        public void Play_WithoutAPlayer_FramesTheWholeScene()
+        {
+            var (loop, app, _) = Start(Drifter.Replace("[3, 0]", "[40, 10]") + ", " + Drifter.Replace("drifter", "other").Replace("[3, 0]", "[-40, -10]"));
+            using (loop)
+            using (app)
+            {
+                var view = loop.Camera.View(16f / 9);
+                Assert.Less(view.Min.x, -40);
+                Assert.Greater(view.Max.x, 40);
+            }
+        }
+
+        [Test]
+        public void Play_AFrameDoesNotAllocate()
+        {
+            var (loop, app, _) = Start(Player + ", " + Drifter);
+            using (loop)
+            using (app)
+            {
+                loop.Frame(1.0 / 60);
+                Action frame = () => loop.Frame(1.0 / 60);
+                AllocAssert.Zero(frame);
+            }
+        }
+
+        [Test]
+        public void Play_MissingContent_NamesTheFile()
+        {
+            using var app = new ScenePlayApp(new MemoryAssetProvider(), Schema(), "gone.scene.bytes", new string[0]);
+            using var loop = new HostLoop(app, 16);
+            StringAssert.Contains("gone.scene.bytes", Assert.Throws<InvalidOperationException>(() => loop.Frame(1.0 / 60)).Message);
+        }
+
+        [Test]
+        public void Constructor_RejectsMissingArguments()
+        {
+            var content = new MemoryAssetProvider();
+            Assert.Throws<ArgumentNullException>(() => new ScenePlayApp(null, Schema(), "s", new string[0]));
+            Assert.Throws<ArgumentNullException>(() => new ScenePlayApp(content, null, "s", new string[0]));
+            Assert.Throws<ArgumentNullException>(() => new ScenePlayApp(content, Schema(), null, new string[0]));
+            Assert.Throws<ArgumentNullException>(() => new ScenePlayApp(content, Schema(), "s", null));
+        }
+    }
+}

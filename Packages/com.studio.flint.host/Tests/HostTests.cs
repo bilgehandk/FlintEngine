@@ -146,6 +146,32 @@ namespace Flint.Host.Tests
             yield return null;
         }
 
+        // Regression: running the game in the editor left vSync switched off in the project's quality settings.
+        [UnityTest]
+        public IEnumerator FlintHost_Destroyed_PutsTheFrameSettingsBack()
+        {
+            var vSync = QualitySettings.vSyncCount;
+            var rate = Application.targetFrameRate;
+            QualitySettings.vSyncCount = 1;
+            Application.targetFrameRate = 30;
+            try
+            {
+                var go = new GameObject("Host");
+                go.AddComponent<FlintHost>().Run(new CountingApp());
+                yield return null;
+                Assert.AreEqual(0, QualitySettings.vSyncCount);
+                UnityEngine.Object.Destroy(go);
+                yield return null;
+                Assert.AreEqual(1, QualitySettings.vSyncCount);
+                Assert.AreEqual(30, Application.targetFrameRate);
+            }
+            finally
+            {
+                QualitySettings.vSyncCount = vSync;
+                Application.targetFrameRate = rate;
+            }
+        }
+
         [UnityTest]
         public IEnumerator FlintHost_WithSpriteMaterial_DrawsSortedSpritesToTheCamera()
         {

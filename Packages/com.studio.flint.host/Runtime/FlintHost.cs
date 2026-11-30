@@ -30,6 +30,8 @@ namespace Flint.Host
         private IDisposable ownedApp;
         private UnityAudioOutput audioOutput;
         private bool startupLogged;
+        private int? previousVSync;
+        private int previousFrameRate;
 
         /// <summary>The running loop, or null before <see cref="Run"/> and after destruction.</summary>
         public HostLoop Loop { get; private set; }
@@ -82,6 +84,8 @@ namespace Flint.Host
         {
             if (Loop != null) throw new InvalidOperationException("The host is already running.");
             // vSync overrides targetFrameRate on desktop, so it is switched off deliberately.
+            previousVSync = QualitySettings.vSyncCount;
+            previousFrameRate = Application.targetFrameRate;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = targetFrameRate;
             spriteRenderer = spriteMaterial != null ? new SpriteMeshRenderer(PageMaterials(), gameObject.layer) : null;
@@ -132,6 +136,11 @@ namespace Flint.Host
             // After the loop: the app's resources outlive the world that refers to them.
             ownedApp?.Dispose();
             ownedApp = null;
+            if (previousVSync == null) return;
+            // In the editor a changed quality setting would stay in the project.
+            QualitySettings.vSyncCount = previousVSync.Value;
+            Application.targetFrameRate = previousFrameRate;
+            previousVSync = null;
         }
 
         // Once per run: the moment the player has something to see. tools/measure.py waits for this line.
