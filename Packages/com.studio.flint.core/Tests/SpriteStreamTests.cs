@@ -130,6 +130,16 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void Table_GivesTheDefinitionOfAHandle()
+        {
+            Assert.AreEqual(1, table.Info(other).Page);
+            Assert.Throws<ArgumentOutOfRangeException>(() => table.Info(default));
+            var gone = new SpriteTable(1);
+            gone.Dispose();
+            Assert.Throws<ObjectDisposedException>(() => gone.Info(square));
+        }
+
+        [Test]
         public void Clear_EmptiesTheStream_AndTheQueueKeepsItsLastResult()
         {
             stream.Add(Quad(square, 1), 0);

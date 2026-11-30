@@ -23,6 +23,14 @@ namespace Flint.Core
             return new SpriteId(sprites.Length);
         }
 
+        /// <summary>The definition behind a handle. Throws for a handle this table does not have.</summary>
+        public SpriteInfo Info(SpriteId id)
+        {
+            if (!sprites.IsCreated) throw new ObjectDisposedException(nameof(SpriteTable));
+            var index = id.Value - 1;
+            return (uint)index < (uint)sprites.Length ? sprites[index] : throw new ArgumentOutOfRangeException(nameof(id));
+        }
+
         internal SpriteInfo* Pointer => sprites.Ptr;
 
         /// <inheritdoc />
