@@ -1,0 +1,36 @@
+<h1>Sample game: Ember Run</h1>
+<p class="lead">A complete small arcade game on the engine: collect coins, keep away from the slimes. Every part of it is tested.</p>
+<h2 id="play">Playing it</h2>
+<p>Open <code>Assets/Game/Scenes/Arcade.unity</code> and press Play. It is also the scene a build starts.</p>
+<div class="table"><table><thead><tr><th>Action</th><th>Keyboard</th><th>Touch or mouse</th></tr></thead><tbody>
+<tr><td>Walk</td><td>Arrows or WASD (gamepad: left stick)</td><td>Drag: the finger works like a stick from where it went down</td></tr>
+<tr><td>Dash (also protects)</td><td>Space or J</td><td>Tap</td></tr>
+<tr><td>Pause</td><td>Return</td><td>The button at the top</td></tr>
+<tr><td>Menus</td><td>Up, Down, Space; Return starts</td><td>Tap the button</td></tr>
+</tbody></table></div>
+<p>A coin is worth 10. Every fifth coin brings another slime, up to 24. Three touches end the game. The best score and the sound switch are saved.</p>
+<h2 id="parts">What uses what</h2>
+<div class="table"><table><thead><tr><th>File</th><th>Role</th><th>Engine parts</th></tr></thead><tbody>
+<tr><td><code>Source/arcade.atlas</code></td><td>pixel art, drawn by <code>tools/arcade_art.py</code></td><td><a href="content.html">atlas packer</a>, one draw call</td></tr>
+<tr><td><code>Source/arcade.scene.json</code></td><td>hero, coin and the first two slimes</td><td><a href="content.html">scene template</a>; a new game destroys everything and instantiates again</td></tr>
+<tr><td><code>Source/arcade.tilemap.json</code></td><td>floor and walls</td><td><a href="collision.html">tile level</a></td></tr>
+<tr><td><code>Arcade/ArcadeRules.cs</code></td><td>score, lives, protection, dash</td><td>none: plain data, tested on its own</td></tr>
+<tr><td><code>Arcade/RoamJob.cs</code></td><td>slimes bounce off walls</td><td>Burst job over component views</td></tr>
+<tr><td><code>Arcade/ArcadeApp.cs</code></td><td>menu, game, pause, end</td><td><a href="ui.html">UI, tweens, gestures</a>, <a href="animation.html">animation</a>, <a href="audio.html">audio</a>, collision</td></tr>
+</tbody></table></div>
+<h2 id="step">One step of the game</h2>
+<p>The world changes only here. A button pressed in the interface leaves a command that the next step carries out.</p>
+<!-- snippet:ember-step -->
+<h2 id="roam">A system of the game</h2>
+<!-- snippet:ember-roam -->
+<h2 id="menus">Keys that serve two masters</h2>
+<p>Up and Space move and dash in the game and also drive the interface. During the game they are taken away from the interface, and on the first frame of a screen that a step opened, presses meant for the game do not press its buttons.</p>
+<!-- snippet:ember-interface-input -->
+<h2 id="save">Saving</h2>
+<p><code>ISaveStore</code> reads and writes whole numbers by key. The game receives one: <code>PlayerPrefsSaveStore</code> in the player, <code>MemorySaveStore</code> in tests. It is written only when something happens.</p>
+<h2 id="verified">What was checked</h2>
+<ul>
+<li>Behaviour tests drive the whole game headless through <code>HostLoop</code>: menus, movement, walls, coins, slimes, lives, saving, pause, one draw call and no allocation while playing.</li>
+<li>Rendered in the editor at 1280×720 and 540×1170, and played in the iOS Simulator (iPhone 16 Pro, iOS 18.6): menu, dragging, a coin, a hit, pause.</li>
+</ul>
+<div class="note"><strong>Limits:</strong> the arena is wide, so on a phone held upright it is small; hold the phone sideways or make a taller arena for a portrait game. Not played on a physical phone, sound not listened to, no gamepad tried. One level, one kind of enemy.</div>

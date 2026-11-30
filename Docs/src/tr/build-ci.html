@@ -22,6 +22,7 @@
 <div class="table"><table><thead><tr><th>Platform</th><th>Sonuç</th></tr></thead><tbody>
 <tr><td>Android</td><td><span class="ok">başarılı</span> (M7): AAB 12,8 MiB, sıcak önbellekle yaklaşık 1 dakika; Burst kütüphanesi ve içerik dosyaları içinde. Cihazda çalıştırılmadı.</td></tr>
 <tr><td>iOS</td><td><span class="partial">simülatörde çalışıyor</span> (M7): imzasız cihaz uygulaması derleniyor (31,6 MiB, sıkıştırılmamış); iPhone 16 Pro simülatöründe (iOS 18.6) içerik yükleniyor, sprite ve metin güvenli alanda çiziliyor, dokunma kıvılcım patlatıyor ve temaslar algılanıyor. İmzalama ve fiziksel cihaz yok; ses dinlenmedi.</td></tr>
+<tr><td>iOS, örnek oyun</td><td><span class="partial">simülatörde oynandı</span> (M8): Ember Run güvenli alanın içinde çiziliyor; oynat düğmesi, sürükleme, altın, temas ve duraklatma düğmesi çalışıyor. İlk sprite'lara kadar açılış, 7 başlatmanın medyanı: 0,81 s.</td></tr>
 <tr><td>Web, Windows</td><td><span class="todo">modül kurulu değil (kod 2)</span></td></tr>
 <tr><td>macOS</td><td><span class="todo">IL2CPP modülü kurulu değil (kod 1)</span>; hedef platform değil.</td></tr>
 </tbody></table></div>
@@ -38,6 +39,8 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # bili
 <tr><td>Aynısı, açılış ekranı kapalı (geçici build)</td><td>medyan 0,81 sn</td><td>yok, yalnızca rapor</td></tr>
 </tbody></table></div>
 <div class="note">Simülatör Mac'in işlemcisinde çalışır; bu açılış süreleri telefon hakkında bir şey söylemez, açılışın ne kadarının açılış ekranı olduğunu gösterir. Açılış ekranı sonradan kapatıldı (bir test kapalı kalmasını sağlar). Simülatör günlüğü, release ayarları uygulandığı halde build türünü “Development” yazıyor ve bir ASTC 6x6 dokunun açıldığı konusunda uyarıyor; ikisinin de nedeni incelenmedi (Flint atlası sıkıştırmasız içe aktarılıyor). Mağazadan indirme boyutu uygulama boyutundan küçüktür ve ölçülmedi.</div>
+<h3 id="ui-module">Bir paket modülünün bedeli</h3>
+<p>Boyut kapısı, editör eklendikten sonra Android paketinin %12,4 büyüdüğünü yakaladı (13,38 → 15,05 MB). Neden <code>Packages/manifest.json</code> içindeki tek satırdı: editör aracının orada ihtiyaç duymadığı UI Toolkit modülü player ile birlikte gidiyor ve UI, IMGUI, hierarchy ve physics modüllerini de getiriyordu. Satır olmadan paket 13.328.624 bayt, baseline'ın %0,4 altında. Bir test satırı dışarıda tutuyor; baseline değiştirilmedi.</p>
 <h2 id="icons">Uygulama ikonları</h2>
 <p>İkonlar <code>Assets/Game/Icons</code> altındadır ve <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) ile oyuncu ayarlarına yazılır: masaüstü ve Web için şeffaf logo, iOS ve eski Android için opak sürüm, Android adaptive ikon için ayrı arka plan ve ön plan. Testler her yuvanın dolu olduğunu denetler.</p>
 <h2 id="ci">GitHub Actions</h2>

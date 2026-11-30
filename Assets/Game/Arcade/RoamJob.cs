@@ -15,6 +15,7 @@ namespace Game.Arcade
         public TilemapView Map;
         public float DeltaTime;
 
+        // snippet:ember-roam
         public void Execute()
         {
             for (var i = 0; i < Velocities.Count; i++)
@@ -30,5 +31,6 @@ namespace Game.Arcade
                 Velocities.Data[i].Value = velocity;
             }
         }
+        // endsnippet
     }
 }

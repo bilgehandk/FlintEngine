@@ -1,0 +1,36 @@
+<h1>Örnek oyun: Ember Run</h1>
+<p class="lead">Motorun üstünde küçük ama tam bir arcade oyunu: altınları topla, slime'lardan kaç. Her parçası testli.</p>
+<h2 id="play">Oynamak</h2>
+<p><code>Assets/Game/Scenes/Arcade.unity</code> sahnesini açıp Play'e basın. Build'in başlattığı sahne de budur.</p>
+<div class="table"><table><thead><tr><th>Eylem</th><th>Klavye</th><th>Dokunma veya fare</th></tr></thead><tbody>
+<tr><td>Yürüme</td><td>Ok tuşları veya WASD (gamepad: sol çubuk)</td><td>Sürükle: parmak, değdiği yerden itibaren çubuk gibi çalışır</td></tr>
+<tr><td>Atılma (korur da)</td><td>Space veya J</td><td>Dokun</td></tr>
+<tr><td>Duraklatma</td><td>Return</td><td>Üstteki düğme</td></tr>
+<tr><td>Menüler</td><td>Yukarı, aşağı, Space; Return başlatır</td><td>Düğmeye dokun</td></tr>
+</tbody></table></div>
+<p>Altın 10 puandır. Her beşinci altın yeni bir slime getirir, en çok 24. Üç temas oyunu bitirir. En iyi skor ve ses anahtarı kaydedilir.</p>
+<h2 id="parts">Ne neyi kullanıyor</h2>
+<div class="table"><table><thead><tr><th>Dosya</th><th>Görevi</th><th>Motor parçaları</th></tr></thead><tbody>
+<tr><td><code>Source/arcade.atlas</code></td><td>pixel art, <code>tools/arcade_art.py</code> çizer</td><td><a href="content.html">atlas paketleyici</a>, tek draw call</td></tr>
+<tr><td><code>Source/arcade.scene.json</code></td><td>kahraman, altın ve ilk iki slime</td><td><a href="content.html">sahne şablonu</a>; yeni oyun her şeyi silip yeniden kurar</td></tr>
+<tr><td><code>Source/arcade.tilemap.json</code></td><td>zemin ve duvarlar</td><td><a href="collision.html">tile seviyesi</a></td></tr>
+<tr><td><code>Arcade/ArcadeRules.cs</code></td><td>skor, can, koruma, atılma</td><td>yok: düz veri, tek başına testli</td></tr>
+<tr><td><code>Arcade/RoamJob.cs</code></td><td>slime'lar duvardan seker</td><td>component view'ları üzerinde Burst job</td></tr>
+<tr><td><code>Arcade/ArcadeApp.cs</code></td><td>menü, oyun, duraklatma, bitiş</td><td><a href="ui.html">arayüz, tween, dokunma</a>, <a href="animation.html">animasyon</a>, <a href="audio.html">ses</a>, çarpışma</td></tr>
+</tbody></table></div>
+<h2 id="step">Oyunun bir adımı</h2>
+<p>Dünya yalnızca burada değişir. Arayüzde basılan düğme, sonraki adımın yerine getirdiği bir komut bırakır.</p>
+<!-- snippet:ember-step -->
+<h2 id="roam">Oyuna ait bir sistem</h2>
+<!-- snippet:ember-roam -->
+<h2 id="menus">İki işe yarayan tuşlar</h2>
+<p>Yukarı ve Space oyunda hareket ve atılmadır, arayüzü de sürer. Oyun sırasında arayüzden alınırlar; bir adımın açtığı ekranın ilk karesinde ise oyun için basılan tuşlar düğmelere basmaz.</p>
+<!-- snippet:ember-interface-input -->
+<h2 id="save">Kayıt</h2>
+<p><code>ISaveStore</code> anahtarla tam sayı okur ve yazar. Oyuna dışarıdan verilir: player'da <code>PlayerPrefsSaveStore</code>, testlerde <code>MemorySaveStore</code>. Yalnızca bir şey olduğunda yazılır.</p>
+<h2 id="verified">Neler kontrol edildi</h2>
+<ul>
+<li>Davranış testleri oyunun tamamını <code>HostLoop</code> ile ekransız sürer: menüler, hareket, duvarlar, altın, slime, can, kayıt, duraklatma, tek draw call ve oynarken sıfır bellek ayırma.</li>
+<li>Editörde 1280×720 ve 540×1170 çizildi; iOS Simulator'da (iPhone 16 Pro, iOS 18.6) oynandı: menü, sürükleme, altın, temas, duraklatma.</li>
+</ul>
+<div class="note"><strong>Sınırlar:</strong> arena geniştir; dik tutulan telefonda küçük görünür. Telefonu yan tutun ya da dikey oyun için daha uzun arena yapın. Fiziksel telefonda oynanmadı, ses dinlenmedi, gamepad denenmedi. Tek seviye, tek düşman türü.</div>

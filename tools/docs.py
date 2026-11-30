@@ -26,7 +26,7 @@ PACKAGES = ["com.studio.flint.core", "com.studio.flint.host", "com.studio.flint.
 LANGUAGES = ["en", "tr"]
 
 NAV = [
-    ("start", ["index", "getting-started"]),
+    ("start", ["index", "getting-started", "sample-game"]),
     ("editor", ["studio"]),
     ("engine", ["architecture", "ecs", "simulation", "input", "camera", "content", "rendering", "collision", "animation", "text", "audio", "ui", "new-system"]),
     ("algorithms", ["algorithms"]),
@@ -37,7 +37,7 @@ NAV = [
 TEXT = {
     "en": {
         "name": "English", "start": "Start", "engine": "Engine", "editor": "Editor", "studio": "Flint Studio", "algorithms": "Algorithms", "quality": "Quality",
-        "project": "Project", "index": "Overview", "getting-started": "Setup and first steps",
+        "project": "Project", "index": "Overview", "getting-started": "Setup and first steps", "sample-game": "Sample game: Ember Run",
         "architecture": "Architecture", "ecs": "ECS: entities and components", "simulation": "Time and determinism",
         "input": "Input", "camera": "Camera", "content": "Content and loading", "rendering": "Rendering", "collision": "Collision", "animation": "Animation", "text": "Text", "audio": "Audio", "ui": "UI and gestures", "new-system": "Adding a system",
         "algorithms-page": "Algorithm atlas", "testing": "Testing rules", "performance": "Performance",
@@ -52,7 +52,7 @@ TEXT = {
     },
     "tr": {
         "name": "Türkçe", "start": "Başlangıç", "engine": "Motor", "editor": "Editör", "studio": "Flint Studio", "algorithms": "Algoritmalar", "quality": "Kalite",
-        "project": "Proje", "index": "Genel bakış", "getting-started": "Kurulum ve ilk adımlar",
+        "project": "Proje", "index": "Genel bakış", "getting-started": "Kurulum ve ilk adımlar", "sample-game": "Örnek oyun: Ember Run",
         "architecture": "Mimari", "ecs": "ECS: entity ve component", "simulation": "Zaman ve determinizm",
         "input": "Input", "camera": "Kamera", "content": "İçerik ve yükleme", "rendering": "Render", "collision": "Çarpışma", "animation": "Animasyon", "text": "Metin", "audio": "Ses", "ui": "Arayüz ve dokunma", "new-system": "Yeni sistem ekleme",
         "algorithms-page": "Algoritma atlası", "testing": "Test kuralları", "performance": "Performans",
@@ -78,7 +78,8 @@ errors = []
 
 def snippets():
     found = {}
-    for path in (ROOT / "Packages").rglob("DocsExample*.cs"):
+    paths = list((ROOT / "Packages").rglob("DocsExample*.cs")) + list((ROOT / "Assets/Game").rglob("*.cs"))
+    for path in paths:
         for name, body in re.findall(r"// snippet:([\w-]+)\n(.*?)\n[ \t]*// endsnippet", path.read_text(), re.S):
             lines = body.split("\n")
             indent = min(len(l) - len(l.lstrip()) for l in lines if l.strip())

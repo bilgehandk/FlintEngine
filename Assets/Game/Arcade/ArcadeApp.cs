@@ -173,6 +173,7 @@ namespace Game.Arcade
             new SnapshotPositionsJob { Positions = positions.View(), Previous = previous.View() }.Run();
             if (Phase != ArcadePhase.Playing) return;
 
+            // snippet:ember-step
             rules.Tick(deltaTime);
             MoveHero(input, deltaTime);
             new RoamJob
@@ -191,6 +192,7 @@ namespace Game.Arcade
             hero.Color = math.frac(rules.Invulnerable * 5) > 0.5f ? Faded : uint.MaxValue;
             // A negative width mirrors: the hero looks the way it last walked sideways.
             hero.Scale.x = math.abs(hero.Scale.x) * side;
+            // endsnippet
         }
 
         public void Render(World world, RenderFrame frame)
@@ -403,6 +405,7 @@ namespace Game.Arcade
             return math.select(1, -1, hero > 0) * ((float2)map.Size * 0.5f - 1.5f);
         }
 
+        // snippet:ember-interface-input
         // During the game the keys belong to the hero. After the screen changed, presses made for the old one are dropped.
         private InputState InterfaceInput(InputState input)
         {
@@ -411,6 +414,7 @@ namespace Game.Arcade
             else if (Phase != shown) input.Pressed &= ~InterfaceKeys;
             return input;
         }
+        // endsnippet
 
         private void Menu(float width, bool startKey)
         {

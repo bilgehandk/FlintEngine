@@ -13,8 +13,10 @@
 <pre><code>git clone https://github.com/bilgehandk/FlintEngine.git
 cd FlintEngine</code></pre>
 <p>Open the folder with Unity Hub. The packages are embedded under <code>Packages/</code>; nothing has to be added.</p>
-<h2 id="playground">Start the playground</h2>
-<p>Open <code>Assets/Game/Scenes/Main.unity</code> and press Play.</p>
+<h2 id="playground">Start the sample game</h2>
+<p>Open <code>Assets/Game/Scenes/Arcade.unity</code> and press Play. Controls and a walk through its code: <a href="sample-game.html">Ember Run</a>.</p>
+<h3 id="playground-scene">The playground</h3>
+<p><code>Assets/Game/Scenes/Main.unity</code> shows the engine's systems together:</p>
 <div class="table"><table><thead><tr><th>Action</th><th>Keyboard</th><th>Gamepad, mouse, touch</th></tr></thead><tbody>
 <tr><td>Move</td><td>Arrows or WASD</td><td>Left stick, or hold the pointer</td></tr>
 <tr><td>Burst of sparks</td><td>Space or J</td><td>Button 0, click or tap</td></tr>
@@ -31,6 +33,7 @@ tools/test.sh coverage   # line coverage and thresholds
 tools/test.sh all</code></pre>
 <p>If Unity lives elsewhere, point the <code>UNITY_EDITOR</code> environment variable at the executable. Results land in <code>Artifacts/</code>.</p>
 <h2 id="build">Build</h2>
+<p>A build starts the sample game. <em>Flint → Set Up Playground</em> and <em>Flint → Set Up Sample Game</em> each write their scene and make it the one a build starts.</p>
 <pre><code>tools/build.sh android   # IL2CPP, ARM64, AAB, ASTC
 tools/build.sh ios       # Xcode project</code></pre>
 <p>Details: <a href="build-ci.html">Build and CI</a>.</p>

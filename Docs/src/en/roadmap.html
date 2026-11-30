@@ -11,11 +11,13 @@
 <tr><td id="m7">M7</td><td>Four platform builds, Web size, measurement on a mobile device</td><td><span class="partial">Partly:</span> Android bundle and iOS app measured and size gated, runs in the iOS Simulator; no phone measurement, no Web or Windows build</td></tr>
 <tr><td id="e1">E1–E3</td><td>Flint Studio</td><td><span class="partial">Working:</span> scene editing, assets, templates, scene play, tilemap painting; no UI or animation tools</td></tr>
 <tr><td id="e4">E4</td><td>UI, tweens, gestures</td><td><span class="partial">Done on desktop:</span> immediate mode widgets, text wrapping, tweens, gestures; not tried on a phone</td></tr>
-<tr><td id="m8">M8</td><td>Top-down arcade sample game</td><td><span class="todo">Planned</span></td></tr>
-<tr><td id="m9">M9</td><td>Complete documentation</td><td><span class="partial">Continuous:</span> every milestone adds its pages</td></tr>
+<tr><td id="m8">M8</td><td>Top-down arcade sample game</td><td><span class="partial">Done on desktop and in the iOS Simulator:</span> <a href="sample-game.html">Ember Run</a>; not played on a phone</td></tr>
+<tr><td id="m9">M9</td><td>Complete documentation</td><td><span class="partial">Pages for every part, in both languages;</span> API reference generated; kept current with each change</td></tr>
 </tbody></table></div>
 <h2 id="next">Next</h2>
 <ol>
-<li>M8: the sample game, built with Studio.</li>
-<li>The rest of M7 when a phone and the missing Unity modules are available.</li>
+<li>M7: measure on an Android phone; Web and Windows builds (Unity modules needed); signing for iOS (the owner decides how).</li>
+<li>Unity license secrets so that CI runs the Unity tests.</li>
+<li>Move command buffer playback to Burst: its performance gate is slow in some editor launches.</li>
+<li>Studio: UI and animation tools.</li>
 </ol>

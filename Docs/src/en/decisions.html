@@ -140,4 +140,13 @@
 <tr><td>94</td><td>Tweens as components or objects?</td><td>A component in the Burst job, so they are part of the deterministic world and can come from content.</td></tr>
 <tr><td>95</td><td>Gestures where?</td><td>In Core from input alone, usable in the fixed step and in replays.</td></tr>
 </tbody></table></div>
+<h2 id="round-16">Round 16: sample game and size (M8)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>96</td><td>What kind of game?</td><td>A one screen arcade game: it needs menus, tiles, collision, animation, sound, touch and saving, and nothing the engine does not have.</td></tr>
+<tr><td>97</td><td>Where do rules live?</td><td>In a struct without a world, so they are tested without a frame.</td></tr>
+<tr><td>98</td><td>Restarting?</td><td>Destroy every entity and instantiate the scene template again: one path for the first game and every later one.</td></tr>
+<tr><td>99</td><td>Touch controls?</td><td>Drag as a stick from the touch point, tap to dash. No fixed buttons covering the arena.</td></tr>
+<tr><td>100</td><td>Saving?</td><td>A two method store handed to the game; the PlayerPrefs adapter is in Host. Strings and files wait for a game that needs them.</td></tr>
+<tr><td>101</td><td>The build grew past the gate. Raise the baseline?</td><td>No. Find the cause: a module in the manifest. Removing it restored the size.</td></tr>
+</tbody></table></div>
 

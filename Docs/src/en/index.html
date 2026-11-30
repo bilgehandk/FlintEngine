@@ -1,9 +1,10 @@
 <img class="hero" src="{assets}logo.png" alt="Flint logo" width="160" height="160">
 <h1>Flint</h1>
 <p class="lead">A data-oriented, 2D-only mini game engine on Unity 6. Unity is just the platform layer; game logic, render preparation, input and camera math live in Flint.</p>
-<div class="note"><strong>Status:</strong> early development. ECS storage (M1), sprite rendering (M2), input, camera and time (M3), the content pipeline (M4), collision (M5) and animation, text and audio (M6) and a first scene editor work and are tested on one machine (Apple M2 Pro). There is no sample game yet, and nothing has been measured on a phone. See the <a href="roadmap.html">roadmap</a>.</div>
+<div class="note"><strong>Status:</strong> early development. ECS storage (M1), sprite rendering (M2), input, camera and time (M3), the content pipeline (M4), collision (M5) and animation, text and audio (M6) a scene editor, an in-game UI and a sample game work and are tested on one machine (Apple M2 Pro) and in the iOS Simulator. Nothing has been measured on a phone. See the <a href="roadmap.html">roadmap</a>.</div>
 <div class="cards">
 <a href="getting-started.html"><strong>Setup</strong>Open the project, run the tests, start the playground.</a>
+<a href="sample-game.html"><strong>Sample game</strong>Ember Run, from art to tests.</a>
 <a href="architecture.html"><strong>Architecture</strong>Layers, frame flow, dependency rules.</a>
 <a href="ecs.html"><strong>ECS</strong>Entities, sparse sets, Burst jobs, command buffers.</a>
 <a href="input.html"><strong>Input</strong>One poll per frame, no lost presses.</a>
@@ -30,4 +31,4 @@
 <li><strong>Features.</strong></li>
 </ol>
 <h2 id="out-of-scope">Out of scope</h2>
-<p>3D, Unity Physics and Physics2D, the Entities (DOTS) package, one GameObject per entity, Animator, SpriteRenderer (only as the M2 comparison baseline), ParticleSystem; in v1 also an editor UI, networking and a scripting language.</p>
+<p>3D, Unity Physics and Physics2D, the Entities (DOTS) package, one GameObject per entity, Animator, SpriteRenderer (only as the M2 comparison baseline), ParticleSystem; in v1 also networking and a scripting language. (An editor was out of scope at first and was added at the owner's request: <a href="studio.html">Flint Studio</a>.)</p>

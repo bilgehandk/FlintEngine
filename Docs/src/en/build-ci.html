@@ -22,6 +22,7 @@
 <div class="table"><table><thead><tr><th>Platform</th><th>Result</th></tr></thead><tbody>
 <tr><td>Android</td><td><span class="ok">succeeds</span> (M7): AAB 12.8 MiB, about 1 minute with a warm cache; the Burst library and content files are inside. Not run on a device.</td></tr>
 <tr><td>iOS</td><td><span class="partial">runs in the simulator</span> (M7): the unsigned device app compiles (31.6 MiB uncompressed); on the iPhone 16 Pro simulator (iOS 18.6) content loads, sprites and text draw inside the safe area, taps burst sparks and contacts register. No signing, no physical device; sound not listened to.</td></tr>
+<tr><td>iOS, sample game</td><td><span class="partial">played in the simulator</span> (M8): Ember Run draws inside the safe area; the play button, dragging, a coin, a hit and the pause button work. Start to first sprites, median of 7 launches: 0.81 s.</td></tr>
 <tr><td>Web, Windows</td><td><span class="todo">module not installed (code 2)</span></td></tr>
 <tr><td>macOS</td><td><span class="todo">IL2CPP module not installed (code 1)</span>; not a target platform.</td></tr>
 </tbody></table></div>
@@ -38,6 +39,8 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # a de
 <tr><td>The same with the splash screen off (temporary build)</td><td>median 0.81 s</td><td>no, report only</td></tr>
 </tbody></table></div>
 <div class="note">The simulator runs on the Mac's processor, so these start-up times say nothing about a phone; they show how much of the start is the splash screen. The splash screen has since been switched off (a test keeps it off). The simulator log names the build type “Development” although release settings are applied, and warns that one ASTC 6x6 texture is decompressed; neither cause has been checked (the Flint atlas is imported uncompressed). Download size from a store is smaller than the app size and was not measured.</div>
+<h3 id="ui-module">What a package module costs</h3>
+<p>The size gate caught the Android bundle growing by 12.4% (13.38 → 15.05 MB) after the editor was added. The cause was one line in <code>Packages/manifest.json</code>: the UI Toolkit module, which the editor tool does not need there, ships with the player and brings the UI, IMGUI, hierarchy and physics modules. Without it the bundle is 13,328,624 bytes, 0.4% under the baseline. A test keeps the line out; the baseline was not changed.</p>
 <h2 id="icons">App icons</h2>
 <p>The icons live in <code>Assets/Game/Icons</code> and <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) writes them into the player settings: the transparent logo for desktop and Web, an opaque version for iOS and legacy Android, and separate background and foreground for Android adaptive icons. Tests check that every slot is filled.</p>
 <h2 id="ci">GitHub Actions</h2>

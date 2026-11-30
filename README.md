@@ -19,7 +19,7 @@ Unity is only the platform layer (window, input, audio, GPU, build). Simulation,
 
 📚 **Documentation:** https://bilgehandk.github.io/FlintEngine/ — flowcharts, interactive algorithm demonstrations, API reference.
 
-> **Status:** early development. ECS (M1), sprite rendering (M2), input, camera and time (M3), the content pipeline (M4), collision (M5) and animation, text and audio (M6) work on desktop. A first scene editor (Flint Studio) is available inside Unity. The sample game is still to come, and nothing has been measured on a phone.
+> **Status:** early development. ECS (M1), sprite rendering (M2), input, camera and time (M3), the content pipeline (M4), collision (M5) and animation, text and audio (M6) work on desktop. A scene editor (Flint Studio), an in-game UI and a sample game are included. Nothing has been measured on a phone.
 
 ### What works today
 
@@ -32,6 +32,7 @@ Unity is only the platform layer (window, input, audio, GPU, build). Simulation,
 - Content pipeline: atlas packer, JSON scenes compiled to verified binaries, prefabs, saving, version migration, non-blocking loading
 - Collision: boxes and circles on a hashed grid, swept movement against tile levels
 - Immediate mode UI, easing tweens and touch gestures
+- **Ember Run**, a tested arcade sample game ([walk through](https://bilgehandk.github.io/FlintEngine/sample-game.html))
 - Sprite animation, bitmap text and pooled sound effects
 - **Flint Studio**: a scene editor inside Unity with hierarchy, scene view, inspector, assets, genre templates, tilemap painting, undo, command palette and scene play ([guide](https://bilgehandk.github.io/FlintEngine/studio.html))
 - A host with a single `MonoBehaviour`, command line builds, app icons
@@ -47,7 +48,7 @@ cd FlintEngine
 tools/test.sh all
 ```
 
-Open the editor with *Flint → Studio*, or open `Assets/Game/Scenes/Main.unity` and press Play: move with the arrows or WASD, burst with Space or a click, pause with Return.
+Open `Assets/Game/Scenes/Arcade.unity` and press Play: walk with the arrows or WASD (or drag), dash with Space or a tap, pause with Return. The editor opens with *Flint → Studio*.
 
 ### Measurements
 
@@ -72,7 +73,7 @@ Apple M2 Pro, Burst on, medians. Rows are measured in the editor unless noted; t
 Packages/com.studio.flint.core    ECS, time, input state, camera math, content, collision, animation, text, audio, render preparation
 Packages/com.studio.flint.host    Unity platform layer
 Packages/com.studio.flint.tools   Editor tools and build
-Assets/Game                       Playground (sample game in M8)
+Assets/Game                       Sample game (Ember Run) and playground
 Assets/Benchmarks                 Render path benchmark
 Perf/                             Performance baselines and raw measurements
 Docs/src                          Documentation sources (en, tr)
@@ -89,7 +90,7 @@ Unity yalnızca platform katmanıdır (pencere, input, ses, GPU, build). Simüla
 
 📚 **Dokümantasyon:** https://bilgehandk.github.io/FlintEngine/tr/ — akış şemaları, etkileşimli algoritma gösterimleri, API referansı.
 
-> **Durum:** erken geliştirme. ECS (M1), sprite çizimi (M2), input, kamera ve zaman (M3), içerik hattı (M4), çarpışma (M5) ile animasyon, metin ve ses (M6) masaüstünde çalışıyor. Unity içinde ilk sahne editörü (Flint Studio) kullanılabiliyor. Örnek oyun henüz yok; telefonda hiçbir ölçüm yapılmadı.
+> **Durum:** erken geliştirme. ECS (M1), sprite çizimi (M2), input, kamera ve zaman (M3), içerik hattı (M4), çarpışma (M5) ile animasyon, metin ve ses (M6) masaüstünde çalışıyor. Sahne editörü (Flint Studio), oyun içi arayüz ve örnek oyun dahil. Telefonda hiçbir ölçüm yapılmadı.
 
 ### Bugün neler var
 
@@ -100,6 +101,11 @@ Unity yalnızca platform katmanıdır (pencere, input, ses, GPU, build). Simüla
 - Pixel-perfect yuvarlama ve güvenli alanlı 2D kamera; konum interpolasyonu; duraklatma ve zaman ölçeği
 - Sabit timestep, PCG32 rastgele sayılar, deterministik dünya hash'i ve input tekrar oynatma
 - İçerik hattı: atlas paketleyici, doğrulanmış binary'ye derlenen JSON sahneler, prefab, kaydetme, sürüm migrasyonu, bekletmeyen yükleme
+- Çarpışma: hash'li ızgarada kutu ve daire, tile seviyelerine karşı süpürmeli hareket
+- Anlık (immediate) arayüz, yumuşatmalı tween ve dokunma hareketleri
+- Sprite animasyonu, bitmap metin ve havuzlu ses efektleri
+- **Flint Studio**: Unity içinde hiyerarşi, sahne görünümü, inspector, asset'ler, tür şablonları, tilemap boyama, geri alma, komut paleti ve sahne oynatma ([kılavuz](https://bilgehandk.github.io/FlintEngine/tr/studio.html))
+- **Ember Run**: testli örnek arcade oyunu ([anlatım](https://bilgehandk.github.io/FlintEngine/tr/sample-game.html))
 - Tek `MonoBehaviour`'lu host, komut satırı build'i, uygulama ikonları
 - Davranış, oracle, invariant, determinizm, sıfır-alloc, piksel okuma ve performans testleri
 
@@ -113,7 +119,7 @@ cd FlintEngine
 tools/test.sh all
 ```
 
-`Assets/Game/Scenes/Main.unity` sahnesini açıp Play'e basın: ok tuşları veya WASD ile hareket, Space veya tıklama ile patlama, Return ile duraklatma.
+`Assets/Game/Scenes/Arcade.unity` sahnesini açıp Play'e basın: ok tuşları veya WASD ile (ya da sürükleyerek) yürüyün, Space veya dokunmayla atılın, Return ile duraklatın. Editör *Flint → Studio* ile açılır.
 
 ### Ölçümler
 
@@ -133,10 +139,10 @@ Apple M2 Pro, Burst açık, medyan. Aksi belirtilmedikçe editörde ölçüldü;
 ### Yapı
 
 ```
-Packages/com.studio.flint.core    ECS, zaman, input durumu, kamera matematiği, içerik, render hazırlığı
+Packages/com.studio.flint.core    ECS, zaman, input durumu, kamera matematiği, içerik, çarpışma, animasyon, metin, ses, arayüz, render hazırlığı
 Packages/com.studio.flint.host    Unity platform katmanı
 Packages/com.studio.flint.tools   Editör araçları ve build
-Assets/Game                       Oyun alanı (örnek oyun M8'de)
+Assets/Game                       Örnek oyun (Ember Run) ve oyun alanı
 Assets/Benchmarks                 Render yolu benchmark'ı
 Perf/                             Performans referansları ve ham ölçümler
 Docs/src                          Doküman kaynakları (en, tr)

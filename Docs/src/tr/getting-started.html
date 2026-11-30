@@ -13,8 +13,10 @@
 <pre><code>git clone https://github.com/bilgehandk/FlintEngine.git
 cd FlintEngine</code></pre>
 <p>Klasörü Unity Hub ile açın. Paketler <code>Packages/</code> altında gömülüdür; ayrıca eklemeniz gerekmez.</p>
-<h2 id="playground">Oyun alanını başlat</h2>
-<p><code>Assets/Game/Scenes/Main.unity</code> sahnesini açıp Play'e basın.</p>
+<h2 id="playground">Örnek oyunu başlatma</h2>
+<p><code>Assets/Game/Scenes/Arcade.unity</code> sahnesini açıp Play'e basın. Kontroller ve kodunun anlatımı: <a href="sample-game.html">Ember Run</a>.</p>
+<h3 id="playground-scene">Oyun alanı</h3>
+<p><code>Assets/Game/Scenes/Main.unity</code> motorun sistemlerini bir arada gösterir:</p>
 <div class="table"><table><thead><tr><th>Eylem</th><th>Klavye</th><th>Gamepad, fare, dokunma</th></tr></thead><tbody>
 <tr><td>Hareket</td><td>Ok tuşları veya WASD</td><td>Sol çubuk ya da işaretçiyi basılı tutmak</td></tr>
 <tr><td>Kıvılcım patlaması</td><td>Space veya J</td><td>0. düğme, tıklama veya dokunma</td></tr>
@@ -31,6 +33,7 @@ tools/test.sh coverage   # satır kapsamı ve eşik kontrolü
 tools/test.sh all</code></pre>
 <p>Unity farklı bir yerdeyse <code>UNITY_EDITOR</code> ortam değişkenine çalıştırılabilir dosyanın yolunu verin. Sonuçlar <code>Artifacts/</code> altına yazılır.</p>
 <h2 id="build">Build al</h2>
+<p>Build örnek oyunu başlatır. <em>Flint → Set Up Playground</em> ve <em>Flint → Set Up Sample Game</em> kendi sahnesini yazar ve build'in başlattığı sahne yapar.</p>
 <pre><code>tools/build.sh android   # IL2CPP, ARM64, AAB, ASTC
 tools/build.sh ios       # Xcode projesi</code></pre>
 <p>Ayrıntılar: <a href="build-ci.html">Build ve CI</a>.</p>

@@ -17,9 +17,9 @@
 </tbody></table></div>
 <h2 id="latest">Son yerel koşu</h2>
 <div class="table"><table><thead><tr><th>Koşu</th><th>Toplam</th><th>Geçen</th><th>Kalan</th><th>Atlanan</th></tr></thead><tbody>
-<tr><td>EditMode, Burst açık</td><td>926</td><td>916</td><td>0</td><td>10 (GPU)</td></tr>
-<tr><td>EditMode, Burst kapalı</td><td>926</td><td>900</td><td>0</td><td>26 (performans kapıları)</td></tr>
-<tr><td>PlayMode, GPU'lu</td><td>11</td><td>11</td><td>0</td><td>0</td></tr>
+<tr><td>EditMode, Burst açık</td><td>968</td><td>958</td><td>0</td><td>10 (GPU)</td></tr>
+<tr><td>EditMode, Burst kapalı</td><td>968</td><td>942</td><td>0</td><td>26 (performans kapıları)</td></tr>
+<tr><td>PlayMode, GPU'lu</td><td>14</td><td>14</td><td>0</td><td>0</td></tr>
 <tr><td>Studio penceresi ve önizleme, GPU'lu</td><td>114</td><td>114</td><td>0</td><td>0</td></tr>
 </tbody></table></div>
 <p>Apple M2 Pro, Unity 6000.3.7f1. Makine başka süreçlerle yüklüyken <code>ecs.commandbuffer.10k</code> kapısı kırmızı olabiliyor; ayrıntı <a href="performance.html#noise">gürültü</a> bölümünde.</p>
@@ -27,7 +27,7 @@
 <p><code>GC.GetAllocatedBytesForCurrentThread()</code> Unity'nin Mono çalışma zamanında <strong>her zaman 0 döner</strong>: 1000 adet 1 KiB'lık dizi ayrılırken bile. Bu API ile yazılan her sıfır-alloc testi boş yere geçer. <code>AllocAssert</code> bunun yerine <code>GC.Alloc</code> profiler kaydedicisinin örnek sayısını kullanır ve bir pozitif kontrol testi sayacın çalıştığını kanıtlar. Ölçülen değer bayt değil ayırma sayısıdır; 0 ayırma 0 bayt demektir.</p>
 <h2 id="coverage">Kapsam</h2>
 <div class="table"><table><thead><tr><th>Assembly</th><th>Satır eşiği</th><th>Son yerel ölçüm</th></tr></thead><tbody>
-<tr><td>Flint.Core</td><td>%90</td><td>%99,1</td></tr><tr><td>Flint.Host</td><td>%70</td><td>%97,9</td></tr><tr><td>Flint.Tools</td><td>%70</td><td>%87,2</td></tr><tr><td>Flint.Studio.Model</td><td>%90</td><td>%99,3</td></tr><tr><td>Flint.Studio</td><td>%70</td><td>%85,8</td></tr>
+<tr><td>Flint.Core</td><td>%90</td><td>%99,1</td></tr><tr><td>Flint.Host</td><td>%70</td><td>%98,0</td></tr><tr><td>Flint.Tools</td><td>%70</td><td>%87,2</td></tr><tr><td>Flint.Studio.Model</td><td>%90</td><td>%99,3</td></tr><tr><td>Flint.Studio</td><td>%70</td><td>%85,8</td></tr>
 </tbody></table></div>
 <div class="note"><strong>Açık eksik:</strong> hedefte Core için ≥ %80 dal kapsamı da vardı. Unity Code Coverage paketi dal kapsamı ölçmüyor; bu eşik şu an <em>doğrulanamıyor</em>. Eşik sessizce karşılanmış sayılmaz.</div>
 <h2 id="rules">Değişmez kurallar</h2>
