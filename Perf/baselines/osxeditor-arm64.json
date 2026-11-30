@@ -1,6 +1,24 @@
 {
     "entries": [
         {
+            "name": "collision.detect.5k",
+            "medianMs": 0.5281,
+            "p95Ms": 0.5726,
+            "p99Ms": 0.625
+        },
+        {
+            "name": "collision.detect.5k.crowded",
+            "medianMs": 1.0933,
+            "p95Ms": 1.1698,
+            "p99Ms": 1.1762
+        },
+        {
+            "name": "collision.tiles.5k",
+            "medianMs": 0.2053,
+            "p95Ms": 0.2441,
+            "p99Ms": 0.261
+        },
+        {
             "name": "content.instantiate.10k",
             "medianMs": 1.2966,
             "p95Ms": 1.333,
