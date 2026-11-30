@@ -84,7 +84,15 @@ namespace Flint.Core
         /// then storage order, and writes the vertices. Mirrored sprites reverse their winding, so draw without face culling.
         /// </summary>
         public void Prepare(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view) =>
-            Run(sprites, positions, table, view, default, 1);
+            Run(sprites, positions, table, view, default, 1, null);
+
+        /// <summary>Like the first overload, and draws the sprites of a stream among those of the components.</summary>
+        public void Prepare(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view,
+            SpriteStream stream)
+        {
+            if (stream == null) throw new ArgumentNullException(nameof(stream));
+            Run(sprites, positions, table, view, default, 1, stream);
+        }
 
         /// <summary>
         /// Like the other overload, but draws entities that have a <see cref="PreviousPosition2D"/> between that and their
@@ -92,25 +100,42 @@ namespace Flint.Core
         /// Culling and Y sorting use the interpolated position.
         /// </summary>
         public void Prepare(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view,
-            ComponentStore<PreviousPosition2D> previous, float alpha)
+            ComponentStore<PreviousPosition2D> previous, float alpha) =>
+            Interpolated(sprites, positions, table, view, previous, alpha, null);
+
+        /// <summary>
+        /// Interpolates the component sprites and also draws the sprites of a stream, which are drawn where they are.
+        /// </summary>
+        public void Prepare(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view,
+            ComponentStore<PreviousPosition2D> previous, float alpha, SpriteStream stream)
+        {
+            if (stream == null) throw new ArgumentNullException(nameof(stream));
+            Interpolated(sprites, positions, table, view, previous, alpha, stream);
+        }
+
+        private void Interpolated(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view,
+            ComponentStore<PreviousPosition2D> previous, float alpha, SpriteStream stream)
         {
             if (previous == null) throw new ArgumentNullException(nameof(previous));
             // Written so that NaN ends up at 1. At exactly 1 the snapshots are not read at all.
             if (!(alpha < 1)) alpha = 1;
             else if (alpha < 0) alpha = 0;
-            Run(sprites, positions, table, view, alpha < 1 ? previous.View() : default, alpha);
+            Run(sprites, positions, table, view, alpha < 1 ? previous.View() : default, alpha, stream);
         }
 
         private void Run(ComponentStore<Sprite2D> sprites, ComponentStore<Position2D> positions, SpriteTable table, in Rect2D view,
-            in ComponentView<PreviousPosition2D> previous, float alpha)
+            in ComponentView<PreviousPosition2D> previous, float alpha, SpriteStream stream)
         {
             if (quadCount == null) throw new ObjectDisposedException(nameof(SpriteRenderQueue));
             using (Marker.Auto())
             {
                 this.view = view;
-                if (sprites.Count > capacity)
+                var streamed = stream == null ? null : stream.Items;
+                var streamCount = streamed == null ? 0 : streamed->Length;
+                var needed = sprites.Count + streamCount;
+                if (needed > capacity)
                 {
-                    Reserve(Math.Max(sprites.Count, capacity * 2));
+                    Reserve(Math.Max(needed, capacity * 2));
                     growthCount++;
                 }
 
@@ -120,6 +145,8 @@ namespace Flint.Core
                     Positions = positions.View(),
                     Previous = previous,
                     Alpha = alpha,
+                    Stream = streamed == null ? null : streamed->Ptr,
+                    StreamCount = streamCount,
                     Table = table.Pointer,
                     TableCount = table.Count,
                     View = view,

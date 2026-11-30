@@ -140,6 +140,9 @@ namespace Flint.Core
         {
             if (type == typeof(Entity)) entities.Add(offset);
             else if (type == typeof(SpriteId)) sprites.Add(offset);
+            // A raw handle would mean something else in another session, and scenes cannot name clips yet.
+            else if (type == typeof(AnimationId))
+                throw new ArgumentException($"Content cannot refer to animation clips; add {nameof(SpriteAnimation2D)} from code.");
             else if (type.IsValueType && !type.IsPrimitive && !type.IsEnum)
                 foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
                     FindReferences(field.FieldType, offset + UnsafeUtility.GetFieldOffset(field), entities, sprites);

@@ -32,14 +32,38 @@ namespace Flint.Core
                 if (p < 0) continue;
 
                 var position = DrawPosition(sprites.Entities[i], positions.Data[p].Value, previous, alpha);
-                if (!view.Overlaps(Bounds(Transform(sprite, table[id], position)))) continue;
-
-                var depth = (sprite.Flags & SpriteFlags.YSort) != 0 ? DepthKey(position.y) : 0u;
-                var layer = (ulong)(ushort)(sprite.Layer - short.MinValue);
-                items[visible++] = new SortItem { Key = (layer << 32) | depth, Index = i };
+                if (TryKey(sprite, table[id], position, view, out var key)) items[visible++] = new SortItem { Key = key, Index = i };
             }
 
             return visible;
+        }
+
+        /// <summary>
+        /// Appends the visible streamed sprites after <paramref name="visible"/> items and returns the new count.
+        /// Their <see cref="SortItem.Index"/> starts at <paramref name="firstIndex"/>.
+        /// </summary>
+        public static int CullStream(StreamedSprite* stream, int count, int firstIndex,
+            SpriteInfo* table, int tableCount, in Rect2D view, SortItem* items, int visible)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var id = stream[i].Sprite.Sprite.Value - 1;
+                if ((uint)id < (uint)tableCount && TryKey(stream[i].Sprite, table[id], stream[i].Position, view, out var key))
+                    items[visible++] = new SortItem { Key = key, Index = firstIndex + i };
+            }
+
+            return visible;
+        }
+
+        // Whether the sprite is inside the view, and its place in the draw order.
+        private static bool TryKey(in Sprite2D sprite, in SpriteInfo info, float2 position, in Rect2D view, out ulong key)
+        {
+            key = 0;
+            if (!view.Overlaps(Bounds(Transform(sprite, info, position)))) return false;
+            var depth = (sprite.Flags & SpriteFlags.YSort) != 0 ? DepthKey(position.y) : 0u;
+            var layer = (ulong)(ushort)(sprite.Layer - short.MinValue);
+            key = (layer << 32) | depth;
+            return true;
         }
 
         /// <summary>

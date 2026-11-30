@@ -1,0 +1,71 @@
+using NUnit.Framework;
+using Unity.Jobs;
+using Unity.Mathematics;
+
+namespace Flint.Core.Tests
+{
+    // The documentation site quotes the marked regions, so they are compiled and run with every test pass.
+    public sealed class DocsExampleMediaTests
+    {
+        [Test]
+        public void Docs_AnimationExample_ShowsTheSecondFrame()
+        {
+            using var sprites = new SpriteLibrary();
+            sprites.Add("walk1", new SpriteInfo { Size = 1 });
+            sprites.Add("walk2", new SpriteInfo { Size = 1 });
+            var file = AnimationJson.Compile(
+                @"{ ""format"": ""flint.animations"", ""version"": 1, ""clips"": [
+                     { ""name"": ""walk"", ""loop"": true, ""fps"": 8, ""frames"": [""walk1"", ""walk2""] } ] }");
+            using var world = new World(4);
+            var drawn = world.Register<Sprite2D>(4);
+            var hero = world.CreateEntity();
+            drawn.Add(hero, default);
+
+            // snippet:animation
+            // Once, when the content has arrived. Keep the library as long as the sprites.
+            using var clips = new AnimationLibrary();
+            clips.Add(AnimationAsset.Load(file), sprites);
+            var animations = world.Register<SpriteAnimation2D>(4);
+            animations.Add(hero, SpriteAnimation2D.Play(clips.Find("walk")));
+
+            // In every FixedStep:
+            new AnimateSpritesJob
+            {
+                Animations = animations.View(), Sprites = drawn.View(), Clips = clips.Table.View(), DeltaTime = 0.15f,
+            }.Run();
+            // endsnippet
+
+            Assert.AreEqual(sprites.Find("walk2"), drawn.Get(hero).Sprite);
+        }
+
+        [Test]
+        public void Docs_TextExample_DrawsLabelAndNumber()
+        {
+            using var sprites = new SpriteLibrary();
+            sprites.Add("hudsheet", new SpriteInfo { Uv = 1, Size = 1 });
+            var file = FontJson.Compile(@"{ ""format"": ""flint.font"", ""version"": 1, ""sheet"": ""hudsheet"",
+                ""characters"": [""0123456789"", ""SCORE""] }");
+            using var world = new World(1);
+            var drawn = world.Register<Sprite2D>(1);
+            var positions = world.Register<Position2D>(1);
+            using var queue = new SpriteRenderQueue(16);
+            var view = new Rect2D(-8, 8);
+            long score = 1200;
+
+            // snippet:text
+            // Once: the sheet is an ordinary sprite of an atlas.
+            using var font = BitmapFont.Create(FontAsset.Load(file), sprites, "hud");
+            using var text = new SpriteStream(256);
+
+            // In every Render: clear, write, and pass the stream along with the sprites.
+            text.Clear();
+            var style = TextStyle.Create(layer: 100, scale: 4);
+            var pen = font.Draw(text, "SCORE ", view.Min, style);
+            font.DrawNumber(text, score, pen, style);   // no string is created
+            queue.Prepare(drawn, positions, sprites.Table, view, text);
+            // endsnippet
+
+            Assert.AreEqual(9, queue.QuadCount);
+        }
+    }
+}
