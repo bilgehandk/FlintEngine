@@ -54,14 +54,17 @@ namespace Flint.Core
         }
 
         /// <summary>
-        /// A schema with the engine components under the keys flint.position, flint.previous-position, flint.velocity
-        /// and flint.sprite. Sprites default to white at scale one.
+        /// A schema with the engine components under the keys flint.position, flint.previous-position, flint.velocity,
+        /// flint.sprite, flint.collider and flint.tile-body. Sprites default to white at scale one, colliders to
+        /// layer 1 colliding with every layer.
         /// </summary>
         public static ComponentSchema CreateStandard() => new ComponentSchema()
             .Add<Position2D>("flint.position")
             .Add<PreviousPosition2D>("flint.previous-position")
             .Add<Velocity2D>("flint.velocity")
-            .Add("flint.sprite", defaults: new Sprite2D { Color = uint.MaxValue, Scale = new float2(1, 1) });
+            .Add("flint.sprite", defaults: new Sprite2D { Color = uint.MaxValue, Scale = new float2(1, 1) })
+            .Add("flint.collider", defaults: Collider2D.Box(0))
+            .Add<TileBody2D>("flint.tile-body");
 
         internal ComponentEntry Find(string key)
         {
