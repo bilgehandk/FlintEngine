@@ -55,7 +55,7 @@ namespace Flint.Core
 
         /// <summary>
         /// A schema with the engine components under the keys flint.position, flint.previous-position, flint.velocity,
-        /// flint.sprite, flint.collider and flint.tile-body. Sprites default to white at scale one, colliders to
+        /// flint.sprite, flint.collider, flint.tile-body and flint.tween. Sprites default to white at scale one, colliders to
         /// layer 1 colliding with every layer.
         /// </summary>
         public static ComponentSchema CreateStandard() => new ComponentSchema()
@@ -64,7 +64,8 @@ namespace Flint.Core
             .Add<Velocity2D>("flint.velocity")
             .Add("flint.sprite", defaults: new Sprite2D { Color = uint.MaxValue, Scale = new float2(1, 1) })
             .Add("flint.collider", defaults: Collider2D.Box(0))
-            .Add<TileBody2D>("flint.tile-body");
+            .Add<TileBody2D>("flint.tile-body")
+            .Add("flint.tween", defaults: new Tween2D { Duration = 1 });
 
         /// <summary>
         /// Registers a store of <paramref name="capacity"/> components in <paramref name="world"/> for every type of

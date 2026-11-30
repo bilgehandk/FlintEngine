@@ -1,0 +1,306 @@
+using System;
+using Unity.Mathematics;
+
+namespace Flint.Core
+{
+    /// <summary>The nine places of a rectangle that a widget can be attached to.</summary>
+    public enum UiAnchor
+    {
+        /// <summary>Upper left corner.</summary>
+        TopLeft,
+        /// <summary>Middle of the upper edge.</summary>
+        Top,
+        /// <summary>Upper right corner.</summary>
+        TopRight,
+        /// <summary>Middle of the left edge.</summary>
+        Left,
+        /// <summary>The middle.</summary>
+        Center,
+        /// <summary>Middle of the right edge.</summary>
+        Right,
+        /// <summary>Lower left corner.</summary>
+        BottomLeft,
+        /// <summary>Middle of the lower edge.</summary>
+        Bottom,
+        /// <summary>Lower right corner.</summary>
+        BottomRight,
+    }
+
+    /// <summary>Colors of the widgets as packed RGBA bytes, red in the lowest byte.</summary>
+    public struct UiColors
+    {
+        /// <summary>Panels and the background of bars.</summary>
+        public uint Panel;
+        /// <summary>A button at rest.</summary>
+        public uint Button;
+        /// <summary>A button under the pointer or with the keyboard focus.</summary>
+        public uint Hover;
+        /// <summary>A button being pressed.</summary>
+        public uint Pressed;
+        /// <summary>A widget that cannot be used.</summary>
+        public uint Disabled;
+        /// <summary>Text.</summary>
+        public uint Text;
+        /// <summary>The filled part of sliders and switched on toggles.</summary>
+        public uint Accent;
+
+        /// <summary>The default colors: dark panels, ember accent.</summary>
+        public static UiColors Default => new UiColors
+        {
+            Panel = 0xE6221C1A, Button = 0xFF4A3F3A, Hover = 0xFF245AD6, Pressed = 0xFF1A43A0, Disabled = 0x804A3F3A,
+            Text = 0xFFFFFFFF, Accent = 0xFF2D8CFF,
+        };
+    }
+
+    /// <summary>
+    /// Immediate mode user interface drawn as streamed sprites: between <see cref="Begin"/> and <see cref="End"/> each
+    /// call draws a widget and reports what the player did with it, so there is no widget tree to keep in sync. Widgets
+    /// are drawn in call order. Sizes are in units of a hundredth of the view height, so a layout looks alike on every
+    /// screen. Call it from Render with the frame's input; nothing is allocated.
+    /// </summary>
+    public sealed class Ui : IDisposable
+    {
+        private const float SliderStep = 0.1f;
+
+        private readonly BitmapFont font;
+        private readonly SpriteId white;
+        private readonly SpriteInfo whiteInfo;
+        // Width of one character per unit of text height.
+        private readonly float characterWidth;
+        private SpriteStream stream;
+        private Rect2D view;
+        private Rect2D safe;
+        private InputState input;
+        private float2 pointer;
+        private float unit;
+        private bool open;
+        private bool over;
+        private int active;
+        private bool focusVisible;
+        private int focus;
+        private int focusables;
+        private int previousFocusables;
+
+        /// <summary>
+        /// Draws with <paramref name="font"/> and the sprite <paramref name="white"/> of <paramref name="library"/>, a
+        /// plain white picture that widgets stretch and tint.
+        /// </summary>
+        public Ui(BitmapFont font, SpriteLibrary library, string white, int capacity = 256)
+        {
+            this.font = font ?? throw new ArgumentNullException(nameof(font));
+            if (library == null) throw new ArgumentNullException(nameof(library));
+            this.white = library.Find(white);
+            whiteInfo = library.Table.Info(this.white);
+            characterWidth = font.Measure("M", 1).x / font.LineHeight;
+            stream = new SpriteStream(capacity);
+            Colors = UiColors.Default;
+        }
+
+        /// <summary>The widget colors; may be changed between widgets.</summary>
+        public UiColors Colors { get; set; }
+
+        /// <summary>The sprites of the frame; pass them to the render queue.</summary>
+        public SpriteStream Stream => stream ?? throw new ObjectDisposedException(nameof(Ui));
+
+        /// <summary>Whether the pointer was over a widget or panel in the latest frame: the game should ignore it then.</summary>
+        public bool PointerOverUi { get; private set; }
+
+        /// <summary>
+        /// Starts a frame. <paramref name="visible"/> is the world rectangle on screen, <paramref name="safeArea"/> the part
+        /// of it widgets are placed in, and <paramref name="frameInput"/> the input of this frame.
+        /// </summary>
+        public void Begin(in Rect2D visible, in Rect2D safeArea, in InputState frameInput)
+        {
+            if (stream == null) throw new ObjectDisposedException(nameof(Ui));
+            if (open) throw new InvalidOperationException("The frame has already begun.");
+            open = true;
+            view = visible;
+            safe = safeArea;
+            input = frameInput;
+            unit = (view.Max.y - view.Min.y) / 100;
+            pointer = math.lerp(view.Min, view.Max, input.Pointer);
+            over = false;
+            previousFocusables = focusables;
+            focusables = 0;
+            stream.Clear();
+
+            // The pointer takes over from the keys.
+            if (input.WasPressed(InputButton.Pointer)) focusVisible = false;
+            var move = (input.WasPressed(InputButton.Down) ? 1 : 0) - (input.WasPressed(InputButton.Up) ? 1 : 0);
+            if (move != 0 && previousFocusables > 0)
+            {
+                focus = focusVisible ? (focus + move + previousFocusables) % previousFocusables : 0;
+                focusVisible = true;
+            }
+        }
+
+        /// <summary>Ends the frame.</summary>
+        public void End()
+        {
+            RequireOpen();
+            open = false;
+            if (!input.IsHeld(InputButton.Pointer)) active = 0;
+            PointerOverUi = over;
+        }
+
+        /// <summary>
+        /// A rectangle of <paramref name="size"/> units attached to an anchor of the safe area, moved by
+        /// <paramref name="offset"/> units to the right and up. The result is in world units.
+        /// </summary>
+        public Rect2D Place(UiAnchor anchor, float2 size, float2 offset = default)
+        {
+            RequireOpen();
+            var at = new float2((int)anchor % 3 * 0.5f, 1 - (int)anchor / 3 * 0.5f);
+            var world = size * unit;
+            var min = math.lerp(safe.Min, safe.Max - world, at) + offset * unit;
+            return new Rect2D(min, min + world);
+        }
+
+        /// <summary>A filled rectangle that blocks the pointer from the game.</summary>
+        public void Panel(in Rect2D rect, uint? color = null)
+        {
+            RequireOpen();
+            Track(rect);
+            Fill(rect, color ?? Colors.Panel);
+        }
+
+        /// <summary>Text of <paramref name="height"/> units, wrapped to the rectangle and centered vertically in it.</summary>
+        public void Label(in Rect2D rect, ReadOnlySpan<char> text, float height, TextAlign align = TextAlign.Center, uint? color = null)
+        {
+            RequireOpen();
+            var line = height * unit;
+            var fits = (int)math.floor((rect.Max.x - rect.Min.x) / (characterWidth * line) + 1e-4f);
+            var count = 0;
+            for (var position = 0; TextWrap.Next(text, ref position, fits, out _, out _);) count++;
+
+            var style = Style(line, align, color ?? Colors.Text);
+            var y = (rect.Min.y + rect.Max.y) * 0.5f + count * line * 0.5f - line;
+            for (var position = 0; TextWrap.Next(text, ref position, fits, out var start, out var length); y -= line)
+                font.Draw(stream, text.Slice(start, length), new float2(AlignedX(rect, align), y), style);
+        }
+
+        /// <summary>A whole number on one line, without creating a string.</summary>
+        public void Number(in Rect2D rect, long value, float height, TextAlign align = TextAlign.Center, uint? color = null)
+        {
+            RequireOpen();
+            var line = height * unit;
+            var y = (rect.Min.y + rect.Max.y - line) * 0.5f;
+            font.DrawNumber(stream, value, new float2(AlignedX(rect, align), y), Style(line, align, color ?? Colors.Text));
+        }
+
+        /// <summary>
+        /// A button. True when it was clicked: the pointer pressed and released on it, or Primary was pressed while it had
+        /// the keyboard focus. <paramref name="id"/> must be unique among the widgets and not zero.
+        /// </summary>
+        public bool Button(int id, in Rect2D rect, ReadOnlySpan<char> label, bool enabled = true)
+        {
+            var clicked = Interact(id, rect, enabled, out var color, out _);
+            Fill(rect, color);
+            Label(rect, label, (rect.Max.y - rect.Min.y) / unit * 0.5f);
+            return clicked;
+        }
+
+        /// <summary>A button that switches a value on and off. True when it changed.</summary>
+        public bool Toggle(int id, in Rect2D rect, ReadOnlySpan<char> label, ref bool value)
+        {
+            var clicked = Interact(id, rect, true, out var color, out _);
+            if (clicked) value = !value;
+            Fill(rect, color);
+            var side = (rect.Max.y - rect.Min.y) * 0.5f;
+            var mark = new Rect2D(rect.Min + side * 0.5f, rect.Min + side * 1.5f);
+            Fill(mark, value ? Colors.Accent : Colors.Panel);
+            var rest = new Rect2D(new float2(mark.Max.x, rect.Min.y), rect.Max);
+            Label(rest, label, side / unit);
+            return clicked;
+        }
+
+        /// <summary>
+        /// A value from 0 to 1 set by pressing and dragging, or with Left and Right while focused. True when it changed.
+        /// </summary>
+        public bool Slider(int id, in Rect2D rect, ref float value)
+        {
+            Interact(id, rect, true, out var color, out var focused);
+            var next = value;
+            if (active == id && input.IsHeld(InputButton.Pointer) || active == id && input.WasPressed(InputButton.Pointer))
+                next = math.saturate((pointer.x - rect.Min.x) / math.max(rect.Max.x - rect.Min.x, 1e-6f));
+            if (focused)
+            {
+                if (input.WasPressed(InputButton.Right)) next = math.saturate(next + SliderStep);
+                if (input.WasPressed(InputButton.Left)) next = math.saturate(next - SliderStep);
+            }
+
+            var changed = next != value;
+            value = next;
+            Fill(rect, color);
+            Fill(new Rect2D(rect.Min, new float2(math.lerp(rect.Min.x, rect.Max.x, math.saturate(value)), rect.Max.y)), Colors.Accent);
+            return changed;
+        }
+
+        /// <summary>A progress or health bar.</summary>
+        public void Bar(in Rect2D rect, float fraction, uint color)
+        {
+            RequireOpen();
+            Track(rect);
+            Fill(rect, Colors.Panel);
+            if (fraction > 0) Fill(new Rect2D(rect.Min, new float2(math.lerp(rect.Min.x, rect.Max.x, math.min(fraction, 1)), rect.Max.y)), color);
+        }
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            stream?.Dispose();
+            stream = null;
+        }
+
+        private bool Interact(int id, in Rect2D rect, bool enabled, out uint color, out bool focused)
+        {
+            RequireOpen();
+            if (id == 0) throw new ArgumentOutOfRangeException(nameof(id), "Zero means no widget.");
+            var inside = Track(rect);
+            focused = false;
+            if (!enabled)
+            {
+                color = Colors.Disabled;
+                return false;
+            }
+
+            focused = focusVisible && focusables == focus;
+            focusables++;
+            if (inside && input.WasPressed(InputButton.Pointer)) active = id;
+            var clicked = inside && active == id && input.WasReleased(InputButton.Pointer)
+                          || focused && input.WasPressed(InputButton.Primary);
+            color = active == id && inside && input.IsHeld(InputButton.Pointer) ? Colors.Pressed
+                : focused || inside && (active == 0 || active == id) ? Colors.Hover
+                : Colors.Button;
+            return clicked;
+        }
+
+        private bool Track(in Rect2D rect)
+        {
+            var inside = math.all(pointer >= rect.Min & pointer < rect.Max);
+            over |= inside;
+            return inside;
+        }
+
+        private void Fill(in Rect2D rect, uint color)
+        {
+            var size = rect.Max - rect.Min;
+            if (!math.all(size > 0)) return;
+            var scale = math.select(1, size / whiteInfo.Size, whiteInfo.Size != 0);
+            stream.Add(new Sprite2D { Sprite = white, Color = color, Scale = scale, Layer = short.MaxValue },
+                rect.Min + whiteInfo.Pivot * size);
+        }
+
+        private TextStyle Style(float lineHeight, TextAlign align, uint color) =>
+            TextStyle.Create(short.MaxValue, lineHeight / font.LineHeight, color, align);
+
+        private static float AlignedX(in Rect2D rect, TextAlign align) =>
+            align == TextAlign.Left ? rect.Min.x : align == TextAlign.Right ? rect.Max.x : (rect.Min.x + rect.Max.x) * 0.5f;
+
+        private void RequireOpen()
+        {
+            if (stream == null) throw new ObjectDisposedException(nameof(Ui));
+            if (!open) throw new InvalidOperationException("Widgets are drawn between Begin and End.");
+        }
+    }
+}

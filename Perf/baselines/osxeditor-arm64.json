@@ -77,6 +77,18 @@
             "medianMs": 0.0205,
             "p95Ms": 0.0239,
             "p99Ms": 0.0286
+        },
+        {
+            "name": "tween.update.100k",
+            "medianMs": 0.473,
+            "p95Ms": 0.5111,
+            "p99Ms": 0.5177
+        },
+        {
+            "name": "ui.frame.60buttons",
+            "medianMs": 0.0721,
+            "p95Ms": 0.0805,
+            "p99Ms": 0.0864
         }
     ]
 }
