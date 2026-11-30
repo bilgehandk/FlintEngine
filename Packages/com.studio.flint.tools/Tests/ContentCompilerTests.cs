@@ -167,5 +167,71 @@ namespace Flint.Tools.Tests
             File.WriteAllText(Path.Combine(source, file), "{ }");
             StringAssert.Contains(file, Assert.Throws<FlintAssetException>(Compile).Message);
         }
+
+        private const string ImportFolder = "Assets/FlintImportTest";
+
+        private UnityEditor.TextureImporter Import(string options = null)
+        {
+            if (options != null) File.WriteAllText(Path.Combine(source, "wide.atlas", "atlas.json"), options);
+            ContentCompiler.CompileFolder(source, ImportFolder, binaries);
+            ContentCompiler.ImportAtlasTextures(source, ImportFolder);
+            return (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(ImportFolder + "/wide.png");
+        }
+
+        [Test]
+        public void Compiler_Import_KeepsPixelArtSettings_AndTheFullSizeOfLargeAtlases()
+        {
+            Png("wide.atlas/strip.png", 2100, 4, 1);
+            try
+            {
+                var importer = Import();
+                var texture = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(ImportFolder + "/wide.png");
+                Assert.AreEqual(4096, texture.width, "an atlas above 2048 pixels must not be scaled down");
+                Assert.AreEqual(FilterMode.Point, importer.filterMode);
+                Assert.IsFalse(importer.mipmapEnabled);
+                Assert.AreEqual(UnityEditor.TextureImporterCompression.Uncompressed, importer.textureCompression);
+                Assert.IsFalse(importer.GetPlatformTextureSettings("Android").overridden);
+                Assert.IsFalse(importer.GetPlatformTextureSettings("iPhone").overridden);
+            }
+            finally
+            {
+                UnityEditor.AssetDatabase.DeleteAsset(ImportFolder);
+            }
+        }
+
+        [TestCase("astc4x4", UnityEditor.TextureImporterFormat.ASTC_4x4)]
+        [TestCase("astc6x6", UnityEditor.TextureImporterFormat.ASTC_6x6)]
+        [TestCase("astc8x8", UnityEditor.TextureImporterFormat.ASTC_8x8)]
+        public void Compiler_Import_CompressesForPhonesOnlyWhenAsked(string value, UnityEditor.TextureImporterFormat format)
+        {
+            Png("wide.atlas/a.png", 16, 16, 1);
+            try
+            {
+                var importer = Import("{ \"mobileCompression\": \"" + value + "\" }");
+                foreach (var platform in new[] { "Android", "iPhone" })
+                {
+                    var settings = importer.GetPlatformTextureSettings(platform);
+                    Assert.IsTrue(settings.overridden, platform);
+                    Assert.AreEqual(format, settings.format, platform);
+                }
+
+                Assert.AreEqual(UnityEditor.TextureImporterCompression.Uncompressed, importer.textureCompression, "desktop stays exact");
+                importer = Import("{ \"mobileCompression\": \"none\" }");
+                Assert.IsFalse(importer.GetPlatformTextureSettings("Android").overridden, "switching back removes the override");
+                Assert.IsFalse(importer.GetPlatformTextureSettings("iPhone").overridden);
+            }
+            finally
+            {
+                UnityEditor.AssetDatabase.DeleteAsset(ImportFolder);
+            }
+        }
+
+        [Test]
+        public void Compiler_UnknownCompression_IsAnError()
+        {
+            Png("wide.atlas/a.png", 4, 4, 1);
+            File.WriteAllText(Path.Combine(source, "wide.atlas", "atlas.json"), "{ \"mobileCompression\": \"zip\" }");
+            StringAssert.Contains("mobileCompression", Assert.Throws<FlintAssetException>(Compile).Message);
+        }
     }
 }

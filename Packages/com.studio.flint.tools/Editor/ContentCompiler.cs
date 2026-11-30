@@ -26,7 +26,19 @@ namespace Flint.Tools
             public int padding = 2;
             public int maxSize = 4096;
             public SpriteOptions[] sprites;
+            public string mobileCompression = "none";
         }
+
+        private static readonly Dictionary<string, TextureImporterFormat?> Compressions =
+            new Dictionary<string, TextureImporterFormat?>(StringComparer.Ordinal)
+            {
+                { "none", null },
+                { "astc4x4", TextureImporterFormat.ASTC_4x4 },
+                { "astc6x6", TextureImporterFormat.ASTC_6x6 },
+                { "astc8x8", TextureImporterFormat.ASTC_8x8 },
+            };
+
+        private static readonly string[] PhonePlatforms = { "Android", "iPhone" };
 
         [Serializable]
         private sealed class SpriteOptions
@@ -40,15 +52,31 @@ namespace Flint.Tools
         public static void CompileGame()
         {
             CompileFolder(GameSource, GameTextures, GameBinaries);
+            ImportAtlasTextures(GameSource, GameTextures);
+        }
+
+        /// <summary>
+        /// Imports the atlas textures that were compiled into <paramref name="textureFolder"/>, a folder inside the
+        /// project: point filtered, without mip maps, at their full size and uncompressed, except for the phone
+        /// platforms of atlases that ask for <c>mobileCompression</c>.
+        /// </summary>
+        public static void ImportAtlasTextures(string sourceFolder, string textureFolder)
+        {
             AssetDatabase.Refresh();
-            foreach (var path in Directory.GetFiles(GameTextures, "*.png")) ImportAtlasTexture(path.Replace('\\', '/'));
+            foreach (var folder in Sorted(Directory.GetDirectories(sourceFolder, "*.atlas")))
+            {
+                var options = ReadOptions(Path.Combine(folder, "atlas.json"));
+                var texture = textureFolder.TrimEnd('/') + "/" + Path.GetFileNameWithoutExtension(folder) + ".png";
+                ImportAtlasTexture(texture, Compressions[options.mobileCompression]);
+            }
         }
 
         /// <summary>
         /// Compiles a source folder. Textures go to <paramref name="textureFolder"/>, binaries to
         /// <paramref name="binaryFolder"/>. Files whose content would not change are left untouched.
         /// An atlas folder may contain <c>atlas.json</c> with <c>pixelsPerUnit</c> (default 16), <c>padding</c> (default 2),
-        /// <c>maxSize</c> (default 4096) and <c>sprites</c>, a list of <c>{ "name": "a", "pivot": [0.5, 0] }</c>.
+        /// <c>maxSize</c> (default 4096), <c>sprites</c>, a list of <c>{ "name": "a", "pivot": [0.5, 0] }</c>, and
+        /// <c>mobileCompression</c> (<c>none</c> by default, <c>astc4x4</c>, <c>astc6x6</c> or <c>astc8x8</c>).
         /// </summary>
         public static void CompileFolder(string sourceFolder, string textureFolder, string binaryFolder, ComponentSchema schema = null)
         {
@@ -161,6 +189,8 @@ namespace Flint.Tools
 
             if (!(options.pixelsPerUnit > 0)) throw new FlintAssetException($"{path}: pixelsPerUnit must be positive.");
             if (options.padding < 0 || options.maxSize < 1) throw new FlintAssetException($"{path}: padding or maxSize is invalid.");
+            if (options.mobileCompression == null || !Compressions.ContainsKey(options.mobileCompression))
+                throw new FlintAssetException($"{path}: mobileCompression must be one of {string.Join(", ", Compressions.Keys)}.");
             return options;
         }
 
@@ -202,7 +232,7 @@ namespace Flint.Tools
             File.WriteAllBytes(path, bytes);
         }
 
-        private static void ImportAtlasTexture(string path)
+        private static void ImportAtlasTexture(string path, TextureImporterFormat? phoneFormat)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Default;
@@ -212,6 +242,22 @@ namespace Flint.Tools
             importer.alphaIsTransparency = true;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            // The default limit of 2048 would silently scale larger atlases down.
+            importer.maxTextureSize = 16384;
+            foreach (var platform in PhonePlatforms)
+            {
+                if (phoneFormat == null)
+                {
+                    importer.ClearPlatformTextureSettings(platform);
+                    continue;
+                }
+
+                importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+                {
+                    name = platform, overridden = true, maxTextureSize = 16384, format = phoneFormat.Value,
+                });
+            }
+
             importer.SaveAndReimport();
         }
     }
