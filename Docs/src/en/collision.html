@@ -1,0 +1,39 @@
+<h1>Collision</h1>
+<p class="lead">Find overlapping boxes and circles, and move bodies through tile levels without tunnelling.</p>
+<h2 id="scope">What it does</h2>
+<p>Flint <em>detects</em> contacts and <em>moves bodies against tiles</em>. It is not a physics engine: there are no forces, masses, impulses, rotated shapes or polygons, and Unity's Physics2D is not used. The game decides what a contact means.</p>
+<h2 id="colliders">Colliders and layers</h2>
+<p><code>Collider2D</code> is a component: an axis aligned box or a circle at <code>Position2D</code> plus an offset. A pair is considered only when <strong>each body's mask accepts the other's layers</strong>. Shapes that merely touch do not count. A zeroed collider collides with nothing, as do non-positive or non-finite sizes and positions.</p>
+<!-- snippet:collision-setup -->
+<p>In content files the key is <code>flint.collider</code>; left out fields default to a box on layer 1 that accepts every layer, and <code>HalfSize</code> must be given.</p>
+<h2 id="contacts">Contacts</h2>
+<!-- snippet:collision-detect -->
+<p><code>Detect</code> replaces the list. Each overlapping pair appears once, as <code>A</code>, <code>B</code>, a unit <code>Normal</code> from A to B and a <code>Depth</code>: moving B by <code>Normal * Depth</code> separates them. The list is ordered by A's position in the collider store, and the same world gives the same order. There are no enter or exit events; remember last step's pairs if you need them. Jobs read the same data through <code>Contacts</code>.</p>
+<p>The list is valid until the next <code>Detect</code>. Destroy entities through a command buffer while reading it. Buffers grow when a step needs more room, never dropping contacts; <code>GrowthCount</code> tells you to preallocate more.</p>
+<h2 id="broadphase">The broadphase</h2>
+<!-- diagram:broadphase -->
+<ul>
+<li>The grid is rebuilt every call; nothing is updated incrementally and the world has no bounds.</li>
+<li>The cell is twice the average larger side of the bounding boxes, or the size given to the constructor.</li>
+<li>A body that would cover more than 16 cells stays out of the grid and is tested against every other body. A few giants are cheap; thousands of very different sizes are the weak case of a uniform grid.</li>
+<li>A pair sharing several cells is tested only in the cell that holds the lower left corner of the intersection of the two boxes, so no set of seen pairs is needed.</li>
+</ul>
+<!-- demo:broadphase -->
+<h2 id="narrowphase">Shape tests</h2>
+<!-- diagram:narrowphase -->
+<p><code>Overlap2D.Test</code> is the same test for your own queries. Burst and the editor's Mono round floating point differently in the last bits, so normals and depths are reproducible within one build, not bit for bit between Burst on and off.</p>
+<h2 id="tiles">Tile levels</h2>
+<p>A <code>Tilemap</code> is a grid of solid flags. Outside the grid is empty. <code>TileBody2D</code> entities are moved by <code>MoveAndSlideJob</code>; for anything else call <code>TilemapView.Move</code>.</p>
+<!-- snippet:tilemap -->
+<!-- diagram:tile-move -->
+<ul>
+<li>X moves first, then Y from the new X. A blocked axis stops at the tile face; the other keeps going, which is the slide.</li>
+<li>Every line of tiles between the start and the end is checked, so fast bodies do not pass through walls.</li>
+<li>Tiles a body already overlaps do not block it, so a badly placed body can walk out.</li>
+<li>The velocity is left alone; <code>Hits</code> says which sides were blocked.</li>
+<li>Edges within 0.0001 tile count as touching; the allowance grows with the coordinate. Keep levels within a few thousand tiles of the origin.</li>
+<li>Tile bodies and colliders are independent: give an entity both to stop at walls and report contacts.</li>
+</ul>
+<!-- demo:tile-move -->
+<h2 id="cost">Cost</h2>
+<p>5,000 moving bodies take 0.53 ms with about 0.4 contacts each and 1.09 ms in a crowd; 5,000 tile bodies take 0.21 ms (Apple M2 Pro, editor, one worker, Burst). Not measured on a phone. See <a href="performance.html">performance</a>.</p>

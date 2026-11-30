@@ -19,7 +19,7 @@ Unity is only the platform layer (window, input, audio, GPU, build). Simulation,
 
 📚 **Documentation:** https://bilgehandk.github.io/FlintEngine/ — flowcharts, interactive algorithm demonstrations, API reference.
 
-> **Status:** early development. ECS (M1), sprite rendering (M2), input, camera and time (M3) and the content pipeline (M4) work on desktop. Collision, animation and audio are still to come, and nothing has been measured on a phone.
+> **Status:** early development. ECS (M1), sprite rendering (M2), input, camera and time (M3), the content pipeline (M4) and collision (M5) work on desktop. Animation, text and audio are still to come, and nothing has been measured on a phone.
 
 ### What works today
 
@@ -63,7 +63,7 @@ Apple M2 Pro, Burst on, medians. Rows are measured in the editor unless noted; t
 ### Layout
 
 ```
-Packages/com.studio.flint.core    ECS, time, input state, camera math, content, render preparation
+Packages/com.studio.flint.core    ECS, time, input state, camera math, content, collision, render preparation
 Packages/com.studio.flint.host    Unity platform layer
 Packages/com.studio.flint.tools   Editor tools and build
 Assets/Game                       Playground (sample game in M8)
@@ -83,7 +83,7 @@ Unity yalnızca platform katmanıdır (pencere, input, ses, GPU, build). Simüla
 
 📚 **Dokümantasyon:** https://bilgehandk.github.io/FlintEngine/tr/ — akış şemaları, etkileşimli algoritma gösterimleri, API referansı.
 
-> **Durum:** erken geliştirme. ECS (M1), sprite çizimi (M2), input, kamera ve zaman (M3) ile içerik hattı (M4) masaüstünde çalışıyor. Çarpışma, animasyon ve ses henüz yok; telefonda hiçbir ölçüm yapılmadı.
+> **Durum:** erken geliştirme. ECS (M1), sprite çizimi (M2), input, kamera ve zaman (M3), içerik hattı (M4) ve çarpışma (M5) masaüstünde çalışıyor. Animasyon, metin ve ses henüz yok; telefonda hiçbir ölçüm yapılmadı.
 
 ### Bugün neler var
 

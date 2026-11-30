@@ -1,0 +1,39 @@
+<h1>Çarpışma</h1>
+<p class="lead">Üst üste binen kutu ve daireleri bulur; gövdeleri tile seviyelerinde duvardan geçirmeden hareket ettirir.</p>
+<h2 id="scope">Ne yapar?</h2>
+<p>Flint temasları <em>tespit eder</em> ve gövdeleri <em>tile'lara karşı hareket ettirir</em>. Fizik motoru değildir: kuvvet, kütle, itki, döndürülmüş şekil ve çokgen yoktur; Unity'nin Physics2D'si kullanılmaz. Temasın ne anlama geldiğine oyun karar verir.</p>
+<h2 id="colliders">Collider ve katmanlar</h2>
+<p><code>Collider2D</code> bir component'tir: <code>Position2D</code> artı ofsette, eksenlere hizalı bir kutu veya daire. Bir çift ancak <strong>her gövdenin maskesi diğerinin katmanlarını kabul ediyorsa</strong> değerlendirilir. Yalnızca değen şekiller sayılmaz. Sıfırlanmış bir collider hiçbir şeyle çarpışmaz; pozitif olmayan veya sonlu olmayan boyut ve konumlar da öyle.</p>
+<!-- snippet:collision-setup -->
+<p>İçerik dosyalarındaki anahtarı <code>flint.collider</code>'dır; verilmeyen alanlar 1. katmanda, her katmanı kabul eden bir kutu olur ve <code>HalfSize</code> verilmelidir.</p>
+<h2 id="contacts">Temaslar</h2>
+<!-- snippet:collision-detect -->
+<p><code>Detect</code> listeyi yeniler. Üst üste binen her çift bir kez görünür: <code>A</code>, <code>B</code>, A'dan B'ye birim <code>Normal</code> ve <code>Depth</code>; B'yi <code>Normal * Depth</code> kadar taşımak onları ayırır. Liste A'nın collider deposundaki sırasına göre dizilir ve aynı dünya aynı sırayı verir. Giriş/çıkış olayı yoktur; gerekiyorsa önceki adımın çiftlerini saklayın. Job'lar aynı veriyi <code>Contacts</code> ile okur.</p>
+<p>Liste bir sonraki <code>Detect</code>'e kadar geçerlidir. Okurken entity'leri command buffer ile silin. Bir adım daha fazla yer isterse tamponlar büyür, temas düşürülmez; <code>GrowthCount</code> daha fazla ön ayırma gerektiğini söyler.</p>
+<h2 id="broadphase">Broadphase</h2>
+<!-- diagram:broadphase -->
+<ul>
+<li>Izgara her çağrıda yeniden kurulur; artımlı güncelleme yoktur ve dünyanın sınırı yoktur.</li>
+<li>Hücre, sınır kutularının uzun kenar ortalamasının iki katıdır; ya da kurucuya verilen boyuttur.</li>
+<li>16'dan fazla hücre kaplayacak gövde ızgaraya girmez ve diğer her gövdeyle test edilir. Birkaç dev ucuzdur; boyutları çok farklı binlerce gövde tekdüze ızgaranın zayıf durumudur.</li>
+<li>Birkaç hücreyi paylaşan çift, yalnızca iki kutunun kesişiminin sol alt köşesini içeren hücrede test edilir; görülen çiftler için küme gerekmez.</li>
+</ul>
+<!-- demo:broadphase -->
+<h2 id="narrowphase">Şekil testleri</h2>
+<!-- diagram:narrowphase -->
+<p><code>Overlap2D.Test</code>, kendi sorgularınız için aynı testtir. Burst ile editörün Mono'su kayan noktayı son bitlerde farklı yuvarlar; normal ve derinlik aynı build içinde tekrarlanabilir, Burst açık ve kapalı arasında bit düzeyinde değil.</p>
+<h2 id="tiles">Tile seviyeleri</h2>
+<p><code>Tilemap</code> katı bayraklarından oluşan bir ızgaradır. Izgaranın dışı boştur. <code>TileBody2D</code> entity'lerini <code>MoveAndSlideJob</code> hareket ettirir; diğer her şey için <code>TilemapView.Move</code> çağrılır.</p>
+<!-- snippet:tilemap -->
+<!-- diagram:tile-move -->
+<ul>
+<li>Önce X, sonra yeni X'ten Y hareket eder. Engellenen eksen tile yüzünde durur; diğeri devam eder, kayma budur.</li>
+<li>Başlangıçla bitiş arasındaki her tile sırası denetlenir; hızlı gövdeler duvardan geçmez.</li>
+<li>Gövdenin zaten üstünde olduğu tile'lar onu engellemez; yanlış yerleştirilmiş gövde dışarı yürüyebilir.</li>
+<li>Hıza dokunulmaz; hangi tarafların engellendiğini <code>Hits</code> söyler.</li>
+<li>0,0001 tile içindeki kenarlar değiyor sayılır; pay koordinatla büyür. Seviyeleri merkezden birkaç bin tile içinde tutun.</li>
+<li>Tile gövdeleri ve collider'lar bağımsızdır: hem duvarda durması hem temas bildirmesi için entity'ye ikisini de verin.</li>
+</ul>
+<!-- demo:tile-move -->
+<h2 id="cost">Maliyet</h2>
+<p>5.000 hareketli gövde, gövde başına yaklaşık 0,4 temasla 0,53 ms, kalabalıkta 1,09 ms; 5.000 tile gövdesi 0,21 ms (Apple M2 Pro, editör, tek worker, Burst). Telefonda ölçülmedi. Bkz. <a href="performance.html">performans</a>.</p>

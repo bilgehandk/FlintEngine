@@ -77,6 +77,19 @@ center = (corner + ekran / 2) / scale</code></pre>
 <h2 id="touch">Birincil parmak</h2>
 <p>İzlenen tek parmak id'si ve diğer parmakların 64 bitlik kümesi, hızlı bir dokunuşu ikinci parmağın kalkmasından ayırır. <strong>Maliyet:</strong> O(dokunuş).</p>
 <!-- diagram:touch -->
+<h2 id="broadphase">Çarpışma broadphase'i</h2>
+<pre class="pseudo"><code>her gövde için: kapladığı her hücreye (hücre, gövde) kaydı    # 16 hücreden fazlaysa: büyük listesi
+kayıtları hash(hücre) ile sayma sıralaması                      # gövdeler artan sırada kalır
+gövde i için, her hücresinde, o hücrenin j &gt; i kayıtları:
+    hücre == max(ilkHücre[i], ilkHücre[j]) ise: test(i, j)      # paylaşılan hücrelerden yalnız biri geçer
+büyük gövdeler: öncekiler ve sonrakilerle birer kez test</code></pre>
+<p><strong>Maliyet:</strong> O(kayıt + aday çift + n × büyük). <strong>Kanıt:</strong> <code>Detect_MatchesBruteForce</code>, <code>Detect_MatchesBruteForce_WithGiantsAmongSmallBodies</code>.</p>
+<!-- diagram:broadphase -->
+<!-- demo:broadphase -->
+<h2 id="tile-move">Taşı ve kaydır</h2>
+<p>Her seferde bir eksen: eski ve yeni ön kenar arasındaki her tile sırası. <strong>Maliyet:</strong> O(geçilen sıra × kaplanan satır). <strong>Kanıt:</strong> <code>Move_MatchesSmallSteps_OnRandomMaps</code>.</p>
+<!-- diagram:tile-move -->
+<!-- demo:tile-move -->
 <h2 id="random">PCG32</h2>
 <pre class="pseudo"><code>state = old * 6364136223846793005 + increment
 x   = ((old >> 18) ^ old) >> 27

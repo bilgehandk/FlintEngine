@@ -181,7 +181,75 @@
     return result;
   }
 
+  // CollisionDetector's grid: bodies are {x, y, hx, hy, circle}; returns contacts and the pairs that were tested.
+  function overlapShapes(a, b) {
+    var dx = b.x - a.x, dy = b.y - a.y;
+    if (!a.circle && !b.circle) return a.hx + b.hx - Math.abs(dx) > 0 && a.hy + b.hy - Math.abs(dy) > 0;
+    if (a.circle && b.circle) return dx * dx + dy * dy < (a.hx + b.hx) * (a.hx + b.hx);
+    var box = a.circle ? b : a, round = a.circle ? a : b;
+    var ox = round.x - box.x, oy = round.y - box.y;
+    var px = ox - Math.max(-box.hx, Math.min(box.hx, ox)), py = oy - Math.max(-box.hy, Math.min(box.hy, oy));
+    return (px === 0 && py === 0) || px * px + py * py < round.hx * round.hx;
+  }
+  function broadphase(bodies, cellSize) {
+    function half(b) { return { x: b.hx, y: b.circle ? b.hx : b.hy }; }
+    if (!cellSize) {
+      var sum = 0;
+      bodies.forEach(function (b) { var h = half(b); sum += 2 * Math.max(h.x, h.y); });
+      cellSize = bodies.length ? 2 * sum / bodies.length : 1;
+    }
+    function cell(v) { return Math.floor(v / cellSize); }
+    var grid = {}, ranges = [], large = [], tested = [], contacts = [];
+    bodies.forEach(function (b, i) {
+      var h = half(b), r = { x0: cell(b.x - h.x), y0: cell(b.y - h.y), x1: cell(b.x + h.x), y1: cell(b.y + h.y) };
+      r.large = (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1) > 16;
+      ranges.push(r);
+      if (r.large) { large.push(i); return; }
+      for (var y = r.y0; y <= r.y1; y++)
+        for (var x = r.x0; x <= r.x1; x++) (grid[x + "," + y] = grid[x + "," + y] || []).push(i);
+    });
+    function test(i, j) {
+      tested.push([i, j]);
+      if (overlapShapes(bodies[i], bodies[j])) contacts.push([i, j]);
+    }
+    ranges.forEach(function (r, i) {
+      if (r.large) { for (var j = i + 1; j < bodies.length; j++) test(i, j); return; }
+      for (var y = r.y0; y <= r.y1; y++)
+        for (var x = r.x0; x <= r.x1; x++)
+          grid[x + "," + y].forEach(function (j) {
+            if (j > i && Math.max(r.x0, ranges[j].x0) === x && Math.max(r.y0, ranges[j].y0) === y) test(i, j);
+          });
+      large.forEach(function (j) { if (j > i) test(i, j); });
+    });
+    return { cellSize: cellSize, contacts: contacts, tested: tested, large: large };
+  }
+
+  // TilemapView.Move with the origin at zero and tiles of size one; solid(x, y) is false outside the map.
+  function tileMove(solid, width, height, center, half, delta) {
+    var position = [center[0], center[1]], size = [width, height], hits = [], slack = 1e-4;
+    for (var axis = 0; axis < 2; axis++) {
+      var d = delta[axis], other = 1 - axis;
+      if (d === 0 || !isFinite(d)) continue;
+      var first = Math.max(Math.floor(position[other] - half[other] + slack), 0);
+      var last = Math.min(Math.ceil(position[other] + half[other] - slack) - 1, size[other] - 1);
+      var forward = d > 0 ? 1 : -1, edge = position[axis] + forward * half[axis], reach = edge + d;
+      var from = forward > 0 ? Math.max(Math.ceil(edge - slack), 0) : Math.min(Math.floor(edge + slack) - 1, size[axis] - 1);
+      var to = forward > 0 ? Math.min(Math.ceil(reach - slack) - 1, size[axis] - 1) : Math.max(Math.floor(reach + slack), 0);
+      var blocked = false;
+      for (var line = from; !blocked && first <= last && (to - line) * forward >= 0; line += forward)
+        for (var across = first; across <= last && !blocked; across++)
+          if (solid(axis === 0 ? line : across, axis === 0 ? across : line)) {
+            position[axis] = (forward > 0 ? line : line + 1) - forward * half[axis];
+            hits.push(axis === 0 ? (forward > 0 ? "right" : "left") : (forward > 0 ? "up" : "down"));
+            blocked = true;
+          }
+      if (!blocked) position[axis] += d;
+    }
+    return { position: position, hits: hits };
+  }
+
   var core = {
+    broadphase: broadphase, overlapShapes: overlapShapes, tileMove: tileMove,
     pack: pack,
     sparseCreate: sparseCreate, sparseIndexOf: sparseIndexOf, sparseAdd: sparseAdd, sparseRemove: sparseRemove,
     timestepCreate: timestepCreate, timestepAdvance: timestepAdvance, timestepAlpha: timestepAlpha,

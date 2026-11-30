@@ -13,7 +13,7 @@
 <!-- demo:atlas-packer -->
 <p><code>SpriteLibrary</code>'ye eklenen her atlas bir <strong>sayfa</strong> olur. <em>n</em>. sayfa <em>n</em>. materyalle çizilir: <code>FlintHost.SpriteMaterial</code> ve <code>AdditionalPageMaterials</code>'a atayın. Sayfa değiştirmek bir draw call'dur, bkz. <a href="rendering.html#batches">batch'ler</a>.</p>
 <h2 id="components">İçerikteki component'ler</h2>
-<p>Dosyalar component'leri C# tip adıyla değil, <strong>sabit bir anahtar</strong> ve sürümle anar. Anahtarları tiplere <code>ComponentSchema</code> bağlar. <code>CreateStandard()</code> <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code> ve <code>flint.sprite</code>'ı bilir; kendinizinkini ekleyin:</p>
+<p>Dosyalar component'leri C# tip adıyla değil, <strong>sabit bir anahtar</strong> ve sürümle anar. Anahtarları tiplere <code>ComponentSchema</code> bağlar. <code>CreateStandard()</code> <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code> ve <code>flint.tile-body</code> (bkz. <a href="collision.html">çarpışma</a>)'ı bilir; kendinizinkini ekleyin:</p>
 <!-- snippet:content-component -->
 <h2 id="json">JSON sahne biçimi</h2>
 <!-- snippet:content-json -->

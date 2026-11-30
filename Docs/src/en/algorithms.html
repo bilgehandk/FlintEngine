@@ -77,6 +77,19 @@ center = (corner + screen / 2) / scale</code></pre>
 <h2 id="touch">Primary finger</h2>
 <p>One tracked finger id plus a 64-bit set of the other fingers distinguishes a quick tap from a second finger lifting. <strong>Cost:</strong> O(touches).</p>
 <!-- diagram:touch -->
+<h2 id="broadphase">Collision broadphase</h2>
+<pre class="pseudo"><code>for each body: entry (cell, body) for every covered cell     # more than 16 cells: large list
+counting sort of the entries by hash(cell)                    # bodies stay ascending
+for body i, for each of its cells, for entries j &gt; i of that cell:
+    if cell == max(firstCell[i], firstCell[j]): test(i, j)    # exactly one shared cell passes
+for large bodies: test against everything after / before them, once</code></pre>
+<p><strong>Cost:</strong> O(entries + candidate pairs + n × large). <strong>Proof:</strong> <code>Detect_MatchesBruteForce</code>, <code>Detect_MatchesBruteForce_WithGiantsAmongSmallBodies</code>.</p>
+<!-- diagram:broadphase -->
+<!-- demo:broadphase -->
+<h2 id="tile-move">Move and slide</h2>
+<p>One axis at a time, every line of tiles between the old and new leading edge. <strong>Cost:</strong> O(lines crossed × rows spanned). <strong>Proof:</strong> <code>Move_MatchesSmallSteps_OnRandomMaps</code>.</p>
+<!-- diagram:tile-move -->
+<!-- demo:tile-move -->
 <h2 id="random">PCG32</h2>
 <pre class="pseudo"><code>state = old * 6364136223846793005 + increment
 x   = ((old >> 18) ^ old) >> 27

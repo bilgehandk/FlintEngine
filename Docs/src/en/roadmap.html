@@ -6,15 +6,15 @@
 <tr><td id="m2">M2 Render v1</td><td>Quad mesh and instancing prototypes, SpriteRenderer baseline, 50k sprites</td><td><span class="ok">Done:</span> mesh drawing, PlayMode pixel test, player comparison (50k = 1.0 ms); URP comparison moved to M7</td></tr>
 <tr><td id="m3">M3 Input, camera, time</td><td>Latched input, keyboard/pad/mouse/touch, Camera2D, pixel-perfect, safe area, interpolation, pause, playground</td><td><span class="partial">Coded and tested on desktop;</span> real gamepads, touch and notches not tried on devices</td></tr>
 <tr><td id="m4">M4 Content pipeline</td><td>Atlas packer, JSON and binary scene format, prefabs, saving, migration, asynchronous loading, paged drawing</td><td><span class="partial">Coded and tested on desktop;</span> loading not tried on Android or the Web, no compressed textures</td></tr>
-<tr><td id="m5">M5</td><td>Collision: broadphase, AABB/circle, tilemap</td><td><span class="todo">Planned</span></td></tr>
+<tr><td id="m5">M5</td><td>Collision: broadphase, AABB/circle, tilemap</td><td><span class="partial">Coded and tested on desktop:</span> detection and tile movement, no enter or exit events; not measured on a phone</td></tr>
 <tr><td id="m6">M6</td><td>Animation, text, audio</td><td><span class="todo">Planned</span></td></tr>
 <tr><td id="m7">M7</td><td>Four platform builds, Web size, measurement on a mobile device</td><td><span class="todo">Planned</span> (Android AAB and iOS project exist as smoke builds)</td></tr>
 <tr><td id="m8">M8</td><td>Top-down arcade sample game</td><td><span class="todo">Planned</span></td></tr>
 <tr><td id="m9">M9</td><td>Complete documentation</td><td><span class="partial">Continuous:</span> every milestone adds its pages</td></tr>
 </tbody></table></div>
-<h2 id="next">Next: M5</h2>
+<h2 id="next">Next: M6</h2>
 <ol>
-<li>Broadphase: a uniform grid in Burst, with an O(n²) oracle.</li>
-<li>AABB and circle tests, layer masks, an unmanaged event buffer.</li>
-<li>Move and slide against tilemaps; 5k bodies under 2 ms.</li>
+<li>Sprite animation from atlas frames, without Animator.</li>
+<li>Bitmap text through the sprite path.</li>
+<li>A pooled audio layer in Host.</li>
 </ol>

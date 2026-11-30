@@ -114,4 +114,38 @@ test("atlas packer matches the C# cases and never overlaps", () => {
   }
 });
 
+test("broadphase finds every overlapping pair once", () => {
+  for (let run = 0; run < 200; run++) {
+    const bodies = Array.from({ length: 2 + random(60) }, () => ({
+      x: random(400) / 10 - 20, y: random(400) / 10 - 20,
+      hx: (1 + random(run % 10 === 0 ? 200 : 25)) / 10, hy: (1 + random(25)) / 10, circle: random(2) === 0,
+    }));
+    const expected = [];
+    bodies.forEach((a, i) => bodies.forEach((b, j) => { if (i < j && core.overlapShapes(a, b)) expected.push(i + "-" + j); }));
+    const result = core.broadphase(bodies, run % 3 === 0 ? 0.5 + random(10) : 0);
+    assert.deepStrictEqual(result.contacts.map((p) => p.join("-")).sort(), expected.sort());
+    assert.strictEqual(new Set(result.tested.map((p) => p.join("-"))).size, result.tested.length);
+  }
+  const touching = [{ x: 0, y: 0, hx: 1, hy: 1 }, { x: 2, y: 0, hx: 1, hy: 1 }];
+  assert.strictEqual(core.broadphase(touching, 0).contacts.length, 0);
+  assert.strictEqual(core.broadphase(touching, 0).cellSize, 4);
+});
+
+test("tile movement matches the C# cases", () => {
+  const walls = new Set(["5,2", "1,2", "3,4", "3,0"]);
+  const move = (set, c, h, d) => core.tileMove((x, y) => set.has(x + "," + y), 8, 6, c, [h, h], d);
+  const near = (result, x, y, hits) => {
+    assert.ok(Math.abs(result.position[0] - x) < 1e-4 && Math.abs(result.position[1] - y) < 1e-4, result.position.join());
+    assert.deepStrictEqual(result.hits, hits);
+  };
+  near(move(walls, [3.5, 2.5], 0.4, [5, 0]), 4.6, 2.5, ["right"]);
+  near(move(walls, [3.5, 2.5], 0.4, [-5, 0]), 2.4, 2.5, ["left"]);
+  near(move(walls, [3.5, 2.5], 0.4, [0, 5]), 3.5, 3.6, ["up"]);
+  near(move(walls, [3.5, 2.5], 0.4, [0, -5]), 3.5, 1.4, ["down"]);
+  near(move(new Set(["4,1"]), [0.5, 1.5], 0.25, [1e9, 0]), 3.75, 1.5, ["right"]);
+  const floor = new Set(Array.from({ length: 8 }, (_, x) => x + ",0"));
+  near(move(floor, [1.5, 1.5], 0.5, [3, 0]), 4.5, 1.5, []);
+  near(move(floor, [1.5, 1.5], 0.5, [0, -1]), 1.5, 1.5, ["down"]);
+});
+
 console.log("demos: " + passed + " passed" + (process.exitCode ? ", some failed" : ""));

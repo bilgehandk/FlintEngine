@@ -313,6 +313,103 @@
     reset(); draw();
   });
 
+  var SVG = "http://www.w3.org/2000/svg";
+  function drawing(parent, width, height, label) {
+    var svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+    svg.setAttribute("style", "max-height:340px;margin:0 auto");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", label);
+    parent.appendChild(svg);
+    return function (tag, attributes) {
+      var node = document.createElementNS(SVG, tag);
+      Object.keys(attributes).forEach(function (key) { node.setAttribute(key, attributes[key]); });
+      svg.appendChild(node);
+      return node;
+    };
+  }
+
+  register("broadphase", function (box) {
+    var bodies, cell = 0, WIDTH = 40, HEIGHT = 24;
+    var controls = el(box, "div", null, "controls");
+    button(controls, t("New bodies", "Yeni gövdeler"), function () { scatter(); draw(); }, true);
+    button(controls, t("Add a giant", "Dev ekle"), function () { bodies.push({ x: 20, y: 12, hx: 11, hy: 6, circle: false }); draw(); });
+    slider(controls, t("Cell size (0 = automatic)", "Hücre boyutu (0 = otomatik)"), 0, 12, 0.5, cell, function (v) { cell = v; draw(); });
+    var holder = el(box, "div");
+    var status = el(box, "p", null, "status");
+    status.setAttribute("aria-live", "polite");
+    function scatter() {
+      bodies = [];
+      for (var i = 0; i < 40; i++)
+        bodies.push({ x: 1 + Math.random() * (WIDTH - 2), y: 1 + Math.random() * (HEIGHT - 2),
+          hx: 0.4 + Math.random(), hy: 0.4 + Math.random(), circle: i % 2 === 0 });
+    }
+    function draw() {
+      var result = core.broadphase(bodies, cell);
+      var touching = {};
+      result.contacts.forEach(function (p) { touching[p[0]] = touching[p[1]] = true; });
+      holder.textContent = "";
+      var add = drawing(holder, WIDTH, HEIGHT, t("Bodies on the grid", "Izgaradaki gövdeler"));
+      add("rect", { x: 0, y: 0, width: WIDTH, height: HEIGHT, style: "fill:var(--bg)" });
+      for (var x = 0; x <= WIDTH; x += result.cellSize) add("line", { x1: x, x2: x, y1: 0, y2: HEIGHT, style: "stroke:var(--muted);stroke-width:.04" });
+      for (var y = 0; y <= HEIGHT; y += result.cellSize) add("line", { x1: 0, x2: WIDTH, y1: HEIGHT - y, y2: HEIGHT - y, style: "stroke:var(--muted);stroke-width:.04" });
+      bodies.forEach(function (b, i) {
+        var style = (touching[i] ? "fill:var(--accent-soft);stroke:var(--accent)" : "fill:none;stroke:var(--muted)")
+          + ";stroke-width:.12" + (result.large.indexOf(i) >= 0 ? ";stroke-dasharray:.5 .3;fill-opacity:.4" : "");
+        if (b.circle) add("circle", { cx: b.x, cy: HEIGHT - b.y, r: b.hx, style: style });
+        else add("rect", { x: b.x - b.hx, y: HEIGHT - b.y - b.hy, width: 2 * b.hx, height: 2 * b.hy, style: style });
+      });
+      var all = bodies.length * (bodies.length - 1) / 2;
+      status.textContent = bodies.length + t(" bodies: ", " gövde: ") + result.tested.length + t(" pairs tested instead of ", " çift test edildi, ızgarasız ")
+        + all + t("", " olurdu") + ", " + result.contacts.length + t(" contacts", " temas") + t(", cell ", ", hücre ") + result.cellSize.toFixed(1)
+        + (result.large.length ? t(", dashed: outside the grid", ", kesikli: ızgara dışında") : "") + ".";
+    }
+    scatter(); draw();
+  });
+
+  register("tile-move", function (box) {
+    var WIDTH = 16, HEIGHT = 9, tiles, position, half = [0.4, 0.4], reach = 1;
+    var controls = el(box, "div", null, "controls");
+    [["←", -1, 0], ["→", 1, 0], ["↑", 0, 1], ["↓", 0, -1], ["↗", 1, 1], ["↘", 1, -1]].forEach(function (m) {
+      button(controls, m[0], function () { step(m[1] * reach, m[2] * reach); });
+    });
+    slider(controls, t("Distance per move", "Hamle başına mesafe"), 0.25, 12, 0.25, reach, function (v) { reach = v; });
+    button(controls, t("Reset", "Sıfırla"), function () { reset(); draw([]); });
+    var holder = el(box, "div");
+    var status = el(box, "p", null, "status");
+    status.setAttribute("aria-live", "polite");
+    function reset() {
+      tiles = {};
+      for (var x = 0; x < WIDTH; x++) tiles[x + ",0"] = tiles[x + "," + (HEIGHT - 1)] = true;
+      for (var y = 0; y < HEIGHT; y++) tiles["0," + y] = tiles[(WIDTH - 1) + "," + y] = true;
+      ["5,1", "5,2", "5,3", "9,5", "10,5", "11,5", "12,2"].forEach(function (k) { tiles[k] = true; });
+      position = [2.5, 2.5];
+    }
+    function solid(x, y) { return !!tiles[x + "," + y]; }
+    function step(dx, dy) {
+      var result = core.tileMove(solid, WIDTH, HEIGHT, position, half, [dx, dy]);
+      position = result.position;
+      draw(result.hits);
+    }
+    function draw(hits) {
+      holder.textContent = "";
+      var add = drawing(holder, WIDTH, HEIGHT, t("A box in a tile level", "Tile seviyesinde bir kutu"));
+      for (var y = 0; y < HEIGHT; y++)
+        for (var x = 0; x < WIDTH; x++) (function (x, y) {
+          var tile = add("rect", { x: x + 0.02, y: HEIGHT - y - 0.98, width: 0.96, height: 0.96,
+            style: "cursor:pointer;fill:" + (solid(x, y) ? "var(--muted)" : "var(--bg)") });
+          tile.addEventListener("click", function () { tiles[x + "," + y] = !tiles[x + "," + y]; draw([]); });
+        })(x, y);
+      add("rect", { x: position[0] - half[0], y: HEIGHT - position[1] - half[1], width: 2 * half[0], height: 2 * half[1],
+        style: "fill:var(--accent)" });
+      var names = { left: t("left", "sol"), right: t("right", "sağ"), up: t("top", "üst"), down: t("bottom", "alt") };
+      status.textContent = "x = " + position[0].toFixed(2) + ", y = " + position[1].toFixed(2) + ". "
+        + (hits.length ? t("Blocked: ", "Engellenen taraf: ") + hits.map(function (h) { return names[h]; }).join(", ")
+          : t("Click a tile to change it.", "Değiştirmek için bir tile'a tıklayın."));
+    }
+    reset(); draw([]);
+  });
+
   document.querySelectorAll(".demo[data-demo]").forEach(function (box) {
     var build = demos[box.getAttribute("data-demo")];
     if (!build) return;

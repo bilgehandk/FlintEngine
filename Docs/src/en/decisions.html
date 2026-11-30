@@ -70,4 +70,16 @@
 <div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
 <tr><td>46</td><td>A gate that fails on unchanged code?</td><td>A regression is measured again in a fresh editor, three launches in all, and the fastest median meets the unchanged 10% limit. The speed of managed code is fixed per editor process, so repeating inside one process cannot help. Raising baselines or the limit would also have hidden slowdowns in the Burst benchmarks. Budgets and other failures are never repeated. Approved by the project owner.</td></tr>
 </tbody></table></div>
+<h2 id="round-9">Round 9: collision (M5)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>47</td><td>How much physics?</td><td>Detection and tile movement only. A solver, rotation and polygons are large, and the target games (arcade, top-down) decide the response themselves.</td></tr>
+<tr><td>48</td><td>Which broadphase?</td><td>A hashed uniform grid rebuilt every step with a counting sort: simple, no bounds, no incremental state to go stale, and 4× inside the budget. A tree would earn its complexity only with very mixed sizes.</td></tr>
+<tr><td>49</td><td>Cell size?</td><td>Twice the average body extent each step, or a fixed value. Bodies over 16 cells are tested against everything, so one floor-sized body cannot explode the grid.</td></tr>
+<tr><td>50</td><td>Duplicate pairs?</td><td>Test a pair only in the cell holding the lower left corner of the box intersection. No hash set, no sorting of results.</td></tr>
+<tr><td>51</td><td>Events?</td><td>A contact list per step. No enter/exit tracking: it needs state every game does not want; a game can compare with the previous step.</td></tr>
+<tr><td>52</td><td>Filtering and touching?</td><td>Both masks must accept, so either side can opt out. Touching is not a contact, as in culling.</td></tr>
+<tr><td>53</td><td>Tile movement?</td><td>Swept per axis, X then Y. No tunnelling, velocity untouched, outside empty, already overlapped tiles ignored.</td></tr>
+<tr><td>54</td><td>Reproducibility?</td><td>Same build, same contacts and order. Burst and Mono differ in the last float bits, which the tests state with a tolerance.</td></tr>
+<tr><td>55</td><td>Full buffers?</td><td>Grow and count; a dropped contact would be a silent gameplay bug.</td></tr>
+</tbody></table></div>
 

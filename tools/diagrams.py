@@ -339,6 +339,46 @@ DIAGRAMS = {
          E("budget", "base", YES), E("base", "third", NO), E("base", "pass", YES), E("third", "fail2", YES),
          E("third", "run", NO, route="right")]),
 
+    "broadphase": Diagram(
+        "Finding the candidate pairs",
+        "Aday çiftleri bulma",
+        [N("gather", 0, 0, "step", "Gather valid bodies,\npick the cell size", "Geçerli gövdeleri topla,\nhücre boyutunu seç"),
+         N("big", 0, 1, "dec", "more than\n16 cells?", "16 hücreden\nfazla mı?"),
+         N("large", 1, 1, "step", "Large list: tested\nagainst everything", "Büyük listesi: her\nşeyle test edilir"),
+         N("file", 0, 2, "step", "One entry per\ncovered cell", "Kaplanan her hücre\niçin bir kayıt"),
+         N("sort", 0, 3, "hot", "Counting sort by\nhashed cell", "Hash'lenmiş hücreye\ngöre sayma sıralaması"),
+         N("corner", 0, 4, "dec", "pair's reference\ncell?", "çiftin referans\nhücresi mi?"),
+         N("skip", 1, 4, "term", "Skip: tested\nelsewhere", "Atla: başka yerde\ntest edilir"),
+         N("test", 0, 5, "term", "Masks, then shape test", "Maske, sonra şekil testi")],
+        [E("gather", "big"), E("big", "large", YES), E("big", "file", NO), E("file", "sort"), E("sort", "corner"),
+         E("corner", "skip", NO), E("corner", "test", YES)]),
+
+    "narrowphase": Diagram(
+        "Shape test of one pair",
+        "Bir çiftin şekil testi",
+        [N("kind", 0, 0, "dec", "two boxes?", "iki kutu mu?"),
+         N("boxes", 1, 0, "step", "Overlap on both axes;\nnormal: the smaller", "İki eksende örtüşme;\nnormal: küçük olan"),
+         N("circles", 0, 1, "dec", "two circles?", "iki daire mi?"),
+         N("round", 1, 1, "step", "Center distance <\nsum of radii", "Merkez uzaklığı <\nyarıçap toplamı"),
+         N("closest", 0, 2, "step", "Closest point of the\nbox to the center", "Kutunun merkeze\nen yakın noktası"),
+         N("inside", 0, 3, "dec", "center inside\nthe box?", "merkez kutunun\niçinde mi?"),
+         N("exit", 1, 3, "term", "Out through the\nnearest side", "En yakın kenardan\ndışarı"),
+         N("dist", 0, 4, "term", "Distance < radius", "Uzaklık < yarıçap")],
+        [E("kind", "boxes", YES), E("kind", "circles", NO), E("circles", "round", YES), E("circles", "closest", NO),
+         E("closest", "inside"), E("inside", "exit", YES), E("inside", "dist", NO)]),
+
+    "tile-move": Diagram(
+        "Moving a body along one axis",
+        "Gövdeyi bir eksende taşıma",
+        [N("span", 0, 0, "step", "Rows the box spans\nacross the motion", "Kutunun harekete dik\nkapladığı sıralar"),
+         N("line", 0, 1, "step", "Next line of tiles\nahead of the edge", "Kenarın önündeki\nsıradaki tile dizisi"),
+         N("within", 0, 2, "dec", "within the\nmove?", "hareket\niçinde mi?"),
+         N("free", 1, 2, "term", "Take the whole move", "Hareketin tamamı"),
+         N("solid", 0, 3, "dec", "any tile\nsolid?", "katı tile\nvar mı?"),
+         N("stop", 0, 4, "term", "Stop at its face,\nreport the side", "Yüzünde dur,\ntarafı bildir")],
+        [E("span", "line"), E("line", "within"), E("within", "free", NO), E("within", "solid", YES),
+         E("solid", "stop", YES), E("solid", "line", NO, route="right")]),
+
     "tdd": Diagram(
         "The working loop for every change",
         "Her değişiklik için çalışma döngüsü",

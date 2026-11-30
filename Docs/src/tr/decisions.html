@@ -70,4 +70,16 @@
 <div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
 <tr><td>46</td><td>Değişmeyen kodda kalan bir kapı?</td><td>Gerileme yeni bir editörde yeniden ölçülür, toplam üç açılış; değişmeyen %10 sınırıyla en hızlı medyan karşılaştırılır. Yönetilen kodun hızı editör süreci boyunca sabit, bu yüzden aynı süreçte tekrar işe yaramaz. Baseline'ı veya sınırı yükseltmek Burst benchmark'larındaki yavaşlamaları da gizlerdi. Bütçe ve diğer hatalar hiç tekrarlanmaz. Proje sahibi onayladı.</td></tr>
 </tbody></table></div>
+<h2 id="round-9">Tur 9: çarpışma (M5)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>47</td><td>Ne kadar fizik?</td><td>Yalnızca tespit ve tile hareketi. Çözücü, dönme ve çokgen büyük iştir; hedef oyunlar (arcade, üstten bakış) tepkiye kendisi karar verir.</td></tr>
+<tr><td>48</td><td>Hangi broadphase?</td><td>Her adımda sayma sıralamasıyla yeniden kurulan hash'li tekdüze ızgara: basit, sınırsız, bayatlayacak artımlı durum yok ve bütçenin 4 kat içinde. Ağaç, karmaşıklığını ancak çok farklı boyutlarda hak eder.</td></tr>
+<tr><td>49</td><td>Hücre boyutu?</td><td>Her adımda ortalama gövde boyutunun iki katı ya da sabit değer. 16 hücreyi aşan gövde her şeyle test edilir; zemin boyunda bir gövde ızgarayı patlatamaz.</td></tr>
+<tr><td>50</td><td>Yinelenen çiftler?</td><td>Çift yalnızca kutu kesişiminin sol alt köşesini içeren hücrede test edilir. Hash kümesi ve sonuç sıralaması yok.</td></tr>
+<tr><td>51</td><td>Olaylar?</td><td>Adım başına temas listesi. Giriş/çıkış takibi yok: her oyunun istemediği bir durum gerektirir; oyun önceki adımla karşılaştırabilir.</td></tr>
+<tr><td>52</td><td>Filtre ve değme?</td><td>İki maske de kabul etmeli; böylece iki taraf da çekilebilir. Değme, culling'deki gibi temas değildir.</td></tr>
+<tr><td>53</td><td>Tile hareketi?</td><td>Eksen başına süpürme, önce X sonra Y. Tünelleme yok, hıza dokunulmaz, dışarısı boş, zaten üstünde olunan tile'lar yok sayılır.</td></tr>
+<tr><td>54</td><td>Tekrarlanabilirlik?</td><td>Aynı build, aynı temaslar ve sıra. Burst ile Mono son kayan nokta bitlerinde ayrışır; testler bunu toleransla belirtir.</td></tr>
+<tr><td>55</td><td>Dolan tamponlar?</td><td>Büyür ve sayılır; düşürülen temas sessiz bir oynanış hatası olurdu.</td></tr>
+</tbody></table></div>
 

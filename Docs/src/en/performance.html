@@ -7,7 +7,7 @@
 <tr><td>50k moving sprites, desktop main thread</td><td>&lt; 4 ms</td><td><span class="ok">met: 1.0 ms frame (macOS player, M2 Pro)</span></td></tr>
 <tr><td>10k sprites, mid-range Android</td><td>&lt; 8 ms</td><td><span class="todo">M7, needs a device</span></td></tr>
 <tr><td>Total draw calls</td><td>≤ 10</td><td><span class="ok">met: 1 per 16,383 quads (100k = 7)</span></td></tr>
-<tr><td>Collision of 5k dynamic bodies</td><td>&lt; 2 ms</td><td><span class="todo">M5</span></td></tr>
+<tr><td>Collision of 5k dynamic bodies</td><td>&lt; 2 ms</td><td><span class="partial">met in the editor: 0.53 ms, 1.09 ms crowded (M2 Pro); no phone measurement</span></td></tr>
 </tbody></table></div>
 <h2 id="measurements">Editor measurements</h2>
 <p>Apple M2 Pro, Unity 6000.3.7f1 <strong>editor</strong> (EditMode, Burst on, batch mode), milliseconds.</p>
@@ -19,6 +19,9 @@
 <tr><td><code>render.prepare.50k.ysort</code></td><td>0.82</td><td>0.86</td><td>0.88</td><td>4.0</td></tr>
 <tr><td><code>render.prepare.50k.interpolated</code> (Y sorted, M3)</td><td>0.977</td><td>1.155</td><td>1.262</td><td>4.0</td></tr>
 <tr><td><code>content.instantiate.10k</code> (10k × 3 components, then destroy, M4)</td><td>1.297</td><td>1.333</td><td>1.340</td><td>4.0</td></tr>
+<tr><td><code>collision.detect.5k</code> (integrate + detect, ~0.4 contacts per body, M5)</td><td>0.528</td><td>0.573</td><td>0.625</td><td>2.0</td></tr>
+<tr><td><code>collision.detect.5k.crowded</code> (~2 contacts per body, M5)</td><td>1.093</td><td>1.170</td><td>1.176</td><td>2.0</td></tr>
+<tr><td><code>collision.tiles.5k</code> (move and slide, M5)</td><td>0.205</td><td>0.244</td><td>0.261</td><td>1.0</td></tr>
 </tbody></table></div>
 <p>Current reference values are under <code>Perf/baselines/</code>. The hash and command buffer budgets were not in the first draft; they were set after the first measurements.</p>
 <div class="note">There are <strong>no measurements</strong> on a Windows reference desktop, Android, iOS or Web. Editor results do not count for players or phones.</div>
