@@ -71,6 +71,14 @@ namespace Flint.Tools
             }
         }
 
+        /// <summary>Compiles only the atlases of a source folder, for previews.</summary>
+        public static void CompileAtlases(string sourceFolder, string textureFolder, string binaryFolder)
+        {
+            if (!Directory.Exists(sourceFolder)) throw new DirectoryNotFoundException($"There is no folder {sourceFolder}.");
+            foreach (var folder in Sorted(Directory.GetDirectories(sourceFolder, "*.atlas")))
+                CompileAtlas(folder, textureFolder, binaryFolder);
+        }
+
         /// <summary>
         /// Compiles a source folder. Textures go to <paramref name="textureFolder"/>, binaries to
         /// <paramref name="binaryFolder"/>. Files whose content would not change are left untouched.
@@ -83,9 +91,7 @@ namespace Flint.Tools
             if (!Directory.Exists(sourceFolder)) throw new DirectoryNotFoundException($"There is no folder {sourceFolder}.");
             schema ??= ComponentSchema.CreateStandard();
 
-            foreach (var folder in Sorted(Directory.GetDirectories(sourceFolder, "*.atlas")))
-                CompileAtlas(folder, textureFolder, binaryFolder);
-
+            CompileAtlases(sourceFolder, textureFolder, binaryFolder);
             CompileFiles(sourceFolder, binaryFolder, "*.scene.json", json => SceneJson.Compile(json, schema));
             CompileFiles(sourceFolder, binaryFolder, "*.anim.json", AnimationJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.font.json", FontJson.Compile);

@@ -97,7 +97,7 @@ jobs:
           unityVersion: 6000.3.7f1
           testMode: all
           customParameters: -debugCodeOptimization --burst-disable-compilation
-          coverageOptions: generateAdditionalMetrics;generateHtmlReport;assemblyFilters:+Flint.Core,+Flint.Host,+Flint.Tools
+          coverageOptions: generateAdditionalMetrics;generateHtmlReport;assemblyFilters:+Flint.Core,+Flint.Host,+Flint.Tools,+Flint.Studio.Model,+Flint.Studio
       - run: python3 tools/coverage_gate.py "${{ steps.tests.outputs.coveragePath }}"
 
   build:

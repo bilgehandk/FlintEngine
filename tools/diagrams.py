@@ -414,6 +414,18 @@ DIAGRAMS = {
          N("steal", 0, 3, "term", "Take it over", "Devral")],
         [E("free", "use", YES), E("free", "victim", NO), E("victim", "more"), E("more", "drop", YES), E("more", "steal", NO)]),
 
+    "studio": Diagram(
+        "One change in the editor",
+        "Editörde bir değişiklik",
+        [N("input", 0, 0, "step", "Window: click, drag\nor field edit", "Pencere: tık, sürükle\nveya alan girişi"),
+         N("session", 0, 1, "step", "StudioSession picks\nthe entities", "StudioSession\nentity'leri seçer"),
+         N("edit", 0, 2, "step", "SceneEdit builds\nthe new scene text", "SceneEdit yeni\nsahne metnini kurar"),
+         N("ok", 0, 3, "dec", "does it\ncompile?", "derleniyor\nmu?"),
+         N("refuse", 1, 3, "term", "Keep the old one,\nshow why", "Eskisi kalır,\nneden gösterilir"),
+         N("commit", 0, 4, "hot", "New undo step,\nraise Changed", "Yeni geri alma adımı,\nChanged olayı"),
+         N("draw", 0, 5, "term", "Panels refresh, engine\nqueue draws", "Paneller yenilenir,\nmotor kuyruğu çizer")],
+        [E("input", "session"), E("session", "edit"), E("edit", "ok"), E("ok", "refuse", NO), E("ok", "commit", YES), E("commit", "draw")]),
+
     "tdd": Diagram(
         "The working loop for every change",
         "Her değişiklik için çalışma döngüsü",

@@ -1,0 +1,238 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Flint.Studio.Tests
+{
+    // The real window, driven like a user would. Needs a graphics device: tools/test.sh playmode runs it.
+    public sealed class StudioWindowTests
+    {
+        private const string Scene = "Temp/FlintStudioWindow.scene.json";
+        private const string Text = "{\n  \"format\": \"flint.scene\",\n  \"version\": 1,\n  \"entities\": [\n"
+            + "    {\"name\": \"left\", \"components\": {\"flint.position\": {\"Value\": [-4, 0]}, \"flint.sprite\": {\"Sprite\": \"stone\", \"Scale\": 16}}},\n"
+            + "    {\"name\": \"right\", \"components\": {\"flint.position\": {\"Value\": [4, 0]}, \"flint.sprite\": {\"Sprite\": \"stone\", \"Scale\": 16}, \"flint.collider\": {}}},\n"
+            + "    {\"name\": \"mark\", \"components\": {\"flint.position\": {\"Value\": [0, 4]}}}\n  ]\n}\n";
+
+        private StudioWindow window;
+
+        private IEnumerator Open()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("Needs a graphics device; tools/test.sh playmode runs it with one.");
+            File.WriteAllText(Scene, Text);
+            window = ScriptableObject.CreateInstance<StudioWindow>();
+            Set("scenePath", Scene);
+            window.position = new Rect(10, 10, 1200, 700);
+            window.Show();
+            for (var i = 0; i < 20 && (window.Session == null || float.IsNaN(View.contentRect.width) || View.contentRect.width < 2); i++) yield return null;
+            for (var i = 0; i < 5; i++) yield return null;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (window != null)
+            {
+                window.DiscardChanges();
+                while (window.Session != null && window.Session.Document.CanUndo) window.Session.Document.Undo();
+                window.Close();
+                window = null;
+            }
+
+            File.Delete(Scene);
+        }
+
+        private object Get(string field) => typeof(StudioWindow).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(window);
+        private void Set(string field, object value) => typeof(StudioWindow).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(window, value);
+        private SceneViewPanel View => (SceneViewPanel)Get("scene");
+        private string Status => ((Label)Get("status")).text;
+        private int Id(string name) => window.Session.Document.Entities.Single(e => e.Name == name).Id;
+        private void Run(string command) => window.CreateCommands().Single(c => c.Name == command).Run();
+
+        private Vector2 OnScreen(float2 world)
+        {
+            var local = View.Viewport.WorldToScreen(world);
+            return View.worldBound.position + new Vector2(local.x, local.y);
+        }
+
+        private void Mouse(EventType type, Vector2 at, int button = 0, EventModifiers modifiers = EventModifiers.None) =>
+            window.SendEvent(new Event { type = type, mousePosition = at, button = button, clickCount = 1, modifiers = modifiers });
+
+        private void Key(KeyCode key, EventModifiers modifiers = EventModifiers.None) =>
+            window.SendEvent(new Event { type = EventType.KeyDown, keyCode = key, modifiers = modifiers });
+
+        [UnityTest]
+        public IEnumerator Window_OpensTheSceneFramed_AndListsIt()
+        {
+            yield return Open();
+            Assert.AreEqual(3, window.Session.Document.Entities.Count);
+            Assert.IsTrue(math.all(View.Viewport.View.Min < new float2(-4.5f, -0.5f) & View.Viewport.View.Max > new float2(4.5f, 4)));
+            Assert.AreEqual(3, window.rootVisualElement.Q<HierarchyPanel>().Q<ListView>().itemsSource.Count);
+            StringAssert.Contains("3 entities", ((Label)Get("statistics")).text);
+            StringAssert.Contains("2 sprites in view", ((Label)Get("statistics")).text);
+        }
+
+        [UnityTest]
+        public IEnumerator Mouse_SelectsDragsAddsAndSelectsAreas()
+        {
+            yield return Open();
+            var session = window.Session;
+            Mouse(EventType.MouseDown, OnScreen(new float2(-4, 0)));
+            Mouse(EventType.MouseUp, OnScreen(new float2(-4, 0)));
+            CollectionAssert.AreEqual(new[] { Id("left") }, session.Selection);
+            Assert.IsFalse(session.Document.CanUndo, "a click changes nothing");
+
+            Mouse(EventType.MouseDown, OnScreen(new float2(-4, 0)));
+            Mouse(EventType.MouseDrag, OnScreen(new float2(-3, 1)));
+            Mouse(EventType.MouseDrag, OnScreen(new float2(-2, 2)));
+            Mouse(EventType.MouseUp, OnScreen(new float2(-2, 2)));
+            CollectionAssert.AreEqual(new[] { -2f, 2f }, session.Document.Get(Id("left"), "flint.position", "Value").AsVector(2));
+            Assert.AreEqual("Move", session.Document.UndoName);
+            session.Document.Undo();
+            Assert.IsFalse(session.Document.CanUndo);
+
+            Mouse(EventType.MouseDown, OnScreen(new float2(4, 0)), modifiers: EventModifiers.Shift);
+            Mouse(EventType.MouseUp, OnScreen(new float2(4, 0)), modifiers: EventModifiers.Shift);
+            Assert.AreEqual(2, session.Selection.Count);
+
+            // Both points are outside every sprite; the stones are four units wide.
+            Mouse(EventType.MouseDown, OnScreen(new float2(-6.4f, -3.5f)));
+            Mouse(EventType.MouseDrag, OnScreen(new float2(6.4f, 5)));
+            Mouse(EventType.MouseUp, OnScreen(new float2(6.4f, 5)));
+            Assert.AreEqual(3, session.Selection.Count, "the area covers everything");
+            Assert.IsFalse(session.Document.CanUndo, "selecting an area moves nothing");
+
+            Mouse(EventType.MouseDown, OnScreen(new float2(0, -2)));
+            Mouse(EventType.MouseUp, OnScreen(new float2(0, -2)));
+            Assert.IsEmpty(session.Selection, "clicking nothing clears");
+        }
+
+        [UnityTest]
+        public IEnumerator Mouse_PansAndZooms()
+        {
+            yield return Open();
+            var center = View.worldBound.center;
+            var before = View.Viewport.Center;
+            Mouse(EventType.MouseDown, center, 1);
+            Mouse(EventType.MouseDrag, center + new Vector2(80, 0), 1);
+            Mouse(EventType.MouseUp, center + new Vector2(80, 0), 1);
+            Assert.Less(View.Viewport.Center.x, before.x);
+            var height = View.Viewport.HalfHeight;
+            window.SendEvent(new Event { type = EventType.ScrollWheel, mousePosition = center, delta = new Vector2(0, -3) });
+            Assert.Less(View.Viewport.HalfHeight, height);
+        }
+
+        [UnityTest]
+        public IEnumerator Commands_EditTheScene_AndKeysRunThem()
+        {
+            yield return Open();
+            var session = window.Session;
+            Run("Add entity");
+            Assert.AreEqual(4, session.Document.Entities.Count);
+            Run("Duplicate");
+            Assert.AreEqual(5, session.Document.Entities.Count);
+            View.Focus();
+            Key(KeyCode.Delete);
+            Assert.AreEqual(4, session.Document.Entities.Count);
+            Run("Undo");
+            Run("Redo");
+            Assert.AreEqual(4, session.Document.Entities.Count);
+
+            session.Select(Id("left"));
+            View.Focus();
+            Key(KeyCode.RightArrow);
+            Assert.AreEqual(-3.5f, session.Document.Get(Id("left"), "flint.position", "Value").AsVector(2)[0]);
+            Key(KeyCode.LeftArrow);
+            Key(KeyCode.UpArrow);
+            Key(KeyCode.DownArrow);
+            Key(KeyCode.F);
+            Assert.AreEqual(-4, View.Viewport.Center.x, 0.01f);
+            Key(KeyCode.F, EventModifiers.Shift);
+            Assert.AreNotEqual(-4, View.Viewport.Center.x);
+            Run("Select all entities");
+            Assert.AreEqual(4, session.Selection.Count);
+            Run("Reload sprites");
+            yield return null;
+
+            Run("Save");
+            Assert.IsFalse(session.Document.IsDirty);
+            Assert.AreEqual(session.Document.ToJson(), File.ReadAllText(Scene));
+            Run("Reload scene from disk");
+            Assert.AreNotSame(session, window.Session);
+        }
+
+        [UnityTest]
+        public IEnumerator Inspector_EditsWriteTheDocument_AndRefusalsAreShown()
+        {
+            yield return Open();
+            var session = window.Session;
+            session.Select(Id("right"));
+            yield return null;
+            var inspector = window.rootVisualElement.Q<InspectorPanel>();
+            T Field<T>(string label) where T : VisualElement => inspector.Query<T>().ToList()
+                .First(f => f.Q<Label>(className: "unity-base-field__label")?.text == label);
+
+            Field<LongField>("Layer").value = 3;
+            Assert.AreEqual(3, session.Document.Get(Id("right"), "flint.sprite", "Layer").AsNumber());
+            Field<FloatField>("Rotation").value = 1.5f;
+            Field<DropdownField>("Sprite").value = "ember";
+            Field<DropdownField>("Shape").value = "Circle";
+            Field<ColorField>("Color").value = Color.red;
+            Field<MaskField>("Flags").value = 1;
+            Assert.AreEqual("ember", session.Document.Get(Id("right"), "flint.sprite", "Sprite").AsText());
+            Assert.AreEqual("Circle", session.Document.Get(Id("right"), "flint.collider", "Shape").AsText());
+            Assert.AreEqual(0xFF0000FFu, session.Document.Get(Id("right"), "flint.sprite", "Color").AsColor());
+            Assert.AreEqual("YSort", session.Document.Get(Id("right"), "flint.sprite", "Flags").AsText());
+            inspector.Query<FloatField>().ToList().First(f => f.tooltip == "x").value = 7;
+            Assert.AreEqual(7, session.Document.Get(Id("right"), "flint.position", "Value").AsVector(2)[0]);
+            Field<DropdownField>("Sprite").value = "(none)";
+            Assert.IsTrue(session.Document.Get(Id("right"), "flint.sprite", "Sprite").IsNull);
+            Assert.AreEqual(2, ((ListView)Get("problemList")).itemsSource.Count, "no sprite chosen, and the collider has no size");
+
+            var name = inspector.Q<TextField>();
+            name.value = "left";
+            StringAssert.Contains("already used", Status);
+            Assert.AreEqual("right", session.Document.Find(session.Selection[0]).Name);
+            name.value = "renamed";
+            Assert.AreEqual("renamed", session.Document.Find(session.Selection[0]).Name);
+        }
+
+        [UnityTest]
+        public IEnumerator HierarchySearch_AndPalette_Filter()
+        {
+            yield return Open();
+            var hierarchy = window.rootVisualElement.Q<HierarchyPanel>();
+            hierarchy.Q<ToolbarSearchField>().value = "collider";
+            Assert.AreEqual(1, hierarchy.Q<ListView>().itemsSource.Count);
+            hierarchy.Q<ToolbarSearchField>().value = string.Empty;
+            hierarchy.Q<ListView>().SetSelection(2);
+            CollectionAssert.AreEqual(new[] { Id("mark") }, window.Session.Selection);
+
+            var palette = window.rootVisualElement.Q<CommandPalette>();
+            palette.Open();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(palette.IsOpen);
+            var query = palette.Q<TextField>();
+            query.value = "dupl";
+            using (var down = KeyDownEvent.GetPooled('\0', KeyCode.DownArrow, EventModifiers.None)) { down.target = query; query.SendEvent(down); }
+            using (var enter = KeyDownEvent.GetPooled('\n', KeyCode.Return, EventModifiers.None)) { enter.target = query; query.SendEvent(enter); }
+            yield return null;
+            Assert.IsFalse(palette.IsOpen);
+            Assert.AreEqual(4, window.Session.Document.Entities.Count);
+            palette.Open();
+            yield return null;
+            using (var escape = KeyDownEvent.GetPooled('\0', KeyCode.Escape, EventModifiers.None)) { escape.target = query; query.SendEvent(escape); }
+            yield return null;
+            Assert.IsFalse(palette.IsOpen);
+        }
+    }
+}

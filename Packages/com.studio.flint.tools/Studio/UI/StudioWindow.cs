@@ -1,0 +1,372 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Flint.Core;
+using Flint.Tools;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEditor.ShortcutManagement;
+using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Flint.Studio
+{
+    /// <summary>
+    /// Flint Studio: hierarchy, scene view, inspector and problems for the scene files of the game
+    /// (menu <c>Flint → Studio</c>). It edits the JSON sources, so what you see is what version control sees.
+    /// </summary>
+    public sealed class StudioWindow : EditorWindow
+    {
+        private const string SourceFolder = "Assets/Game/Source";
+        private const string StylePath = "Packages/com.studio.flint.tools/Studio/UI/Studio.uss";
+        private static readonly (string label, float step)[] Snaps = { ("Snap off", 0), ("Snap 0.25", 0.25f), ("Snap 0.5", 0.5f), ("Snap 1", 1) };
+
+        // Survive script reloads and entering play mode, including unsaved work.
+        [SerializeField] private string scenePath;
+        [SerializeField] private string unsavedText;
+        [SerializeField] private Vector2 viewCenter;
+        [SerializeField] private float viewHalfHeight;
+
+        private StudioSession session;
+        private ScenePreview preview;
+        private HierarchyPanel hierarchy;
+        private SceneViewPanel scene;
+        private InspectorPanel inspector;
+        private CommandPalette palette;
+        private ListView problemList;
+        private DropdownField sceneChoice;
+        private ToolbarButton undo, redo, save;
+        private Label status, pointer, statistics;
+        private readonly List<SceneProblem> problems = new List<SceneProblem>();
+        private List<StudioCommand> commands;
+
+        /// <summary>The open session, or null.</summary>
+        public StudioSession Session => session;
+
+        /// <summary>Opens or focuses the window.</summary>
+        [MenuItem("Flint/Studio %#f")]
+        public static StudioWindow Open()
+        {
+            var window = GetWindow<StudioWindow>();
+            window.titleContent = new GUIContent("Flint Studio");
+            window.minSize = new Vector2(900, 500);
+            return window;
+        }
+
+        private void CreateGUI()
+        {
+            var root = rootVisualElement;
+            root.Clear();
+            root.AddToClassList("studio");
+            var style = AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath);
+            if (style != null) root.styleSheets.Add(style);
+            commands = CreateCommands();
+
+            root.Add(Toolbar());
+            hierarchy = new HierarchyPanel(() => Run("Add entity"), id =>
+            {
+                session.Select(id);
+                scene.Frame(true);
+            });
+            scene = new SceneViewPanel(() => preview, text => pointer.text = text);
+            scene.Redrawn += ShowStatistics;
+            inspector = new InspectorPanel(() => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0], Attempt);
+            var right = new TwoPaneSplitView(1, 320, TwoPaneSplitViewOrientation.Horizontal);
+            right.Add(scene);
+            right.Add(inspector);
+            var split = new TwoPaneSplitView(0, 220, TwoPaneSplitViewOrientation.Horizontal);
+            split.Add(hierarchy);
+            split.Add(right);
+            split.style.flexGrow = 1;
+            root.Add(split);
+
+            problemList = new ListView(problems, 18, () => new Label(), (element, i) =>
+            {
+                var label = (Label)element;
+                label.AddToClassList("row");
+                var entity = session.Document.Find(problems[i].EntityId);
+                label.text = $"⚠  {(string.IsNullOrEmpty(entity?.Name) ? "entity" : entity.Name)}: {problems[i].Message}";
+            });
+            problemList.AddToClassList("problems");
+            problemList.selectionChanged += _ =>
+            {
+                if (problemList.selectedIndex < 0 || problemList.selectedIndex >= problems.Count) return;
+                session.Select(problems[problemList.selectedIndex].EntityId);
+                scene.Frame(true);
+            };
+            root.Add(problemList);
+
+            var bar = new VisualElement();
+            bar.AddToClassList("status");
+            status = new Label();
+            var spacer = new VisualElement { style = { flexGrow = 1 } };
+            statistics = new Label();
+            pointer = new Label();
+            bar.Add(status);
+            bar.Add(spacer);
+            bar.Add(statistics);
+            bar.Add(pointer);
+            root.Add(bar);
+
+            palette = new CommandPalette(() => commands);
+            root.Add(palette);
+
+            LoadPreview();
+            var scenes = Scenes();
+            if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) scenePath = scenes.FirstOrDefault();
+            if (scenePath != null) Load(scenePath, unsavedText);
+            else Report("There is no .scene.json file in " + SourceFolder + ".");
+        }
+
+        private void OnDisable()
+        {
+            if (scene != null)
+            {
+                viewCenter = scene.Viewport.Center;
+                viewHalfHeight = scene.Viewport.HalfHeight;
+            }
+
+            preview?.Dispose();
+            preview = null;
+        }
+
+        /// <inheritdoc />
+        public override void SaveChanges()
+        {
+            Run("Save");
+            base.SaveChanges();
+        }
+
+        /// <inheritdoc />
+        public override void DiscardChanges()
+        {
+            unsavedText = null;
+            base.DiscardChanges();
+        }
+
+        private VisualElement Toolbar()
+        {
+            var bar = new VisualElement();
+            bar.AddToClassList("toolbar");
+            sceneChoice = new DropdownField { tooltip = "Scene file" };
+            sceneChoice.style.width = 180;
+            sceneChoice.RegisterValueChangedCallback(e => Switch(SourceFolder + "/" + e.newValue));
+            bar.Add(sceneChoice);
+            save = Button("Save", "⌘S", "Save");
+            undo = Button("↶ Undo", "⌘Z", "Undo");
+            redo = Button("↷ Redo", "⇧⌘Z", "Redo");
+            bar.Add(save);
+            bar.Add(undo);
+            bar.Add(redo);
+            bar.Add(Button("Frame", "F", "Frame selection"));
+            var snap = new DropdownField(Snaps.Select(s => s.label).ToList(), 2) { tooltip = "Grid snapping; hold ⌘ while dragging to switch it off" };
+            snap.RegisterValueChangedCallback(e => { scene.SnapStep = Snaps.First(s => s.label == e.newValue).step; scene.Redraw(); });
+            bar.Add(snap);
+            var grid = new ToolbarToggle { text = "Grid", value = true };
+            grid.RegisterValueChangedCallback(e => { scene.Grid = e.newValue; scene.Redraw(); });
+            bar.Add(grid);
+            var spacer = new VisualElement();
+            spacer.AddToClassList("spacer");
+            bar.Add(spacer);
+            bar.Add(new Button(() => palette.Open()) { text = "⌘K  Commands" });
+            var play = new Button(() => Run("Play")) { text = "▶  Play", tooltip = "Save, compile the content and enter play mode" };
+            play.AddToClassList("play");
+            bar.Add(play);
+            return bar;
+        }
+
+        private ToolbarButton Button(string text, string shortcut, string command) =>
+            new ToolbarButton(() => Run(command)) { text = text, tooltip = $"{command}  {shortcut}" };
+
+        internal List<StudioCommand> CreateCommands()
+        {
+            bool Open() => session != null;
+            bool Selected() => session != null && session.Selection.Count > 0;
+            return new List<StudioCommand>
+            {
+                new StudioCommand("Save", "⌘S", () => Attempt(() => { session.Save(); Report("Saved " + scenePath); }), Open),
+                new StudioCommand("Undo", "⌘Z", () => session.Document.Undo(), () => Open() && session.Document.CanUndo),
+                new StudioCommand("Redo", "⇧⌘Z", () => session.Document.Redo(), () => Open() && session.Document.CanRedo),
+                new StudioCommand("Add entity", "⇧⌘N", () => Attempt(() =>
+                {
+                    var at = SceneViewport.Snap(scene.Viewport.Center, scene.SnapStep);
+                    session.AddEntity(at.x, at.y);
+                }), Open),
+                new StudioCommand("Duplicate", "⌘D", () => Attempt(session.DuplicateSelection), Selected),
+                new StudioCommand("Delete", "⌫", () => Attempt(session.DeleteSelection), Selected),
+                new StudioCommand("Select all entities", "⌘A", () => session.SelectAll(), Open),
+                new StudioCommand("Frame selection", "F", () => scene.Frame(true), Open),
+                new StudioCommand("Frame whole scene", "⇧F", () => scene.Frame(false), Open),
+                new StudioCommand("Reload sprites", "", () => { LoadPreview(); Refresh(); }),
+                new StudioCommand("Reload scene from disk", "", () => Load(scenePath, null), () => Open() && !session.Document.IsDirty),
+                new StudioCommand("Play", "⌥⌘P", Play, Open),
+            };
+        }
+
+        private void Run(string name)
+        {
+            var command = commands?.FirstOrDefault(c => c.Name == name);
+            if (command != null && command.CanRun()) command.Run();
+        }
+
+        // Runs an edit and shows why it was refused instead of throwing into the console.
+        private void Attempt(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception) when (exception is FlintAssetException || exception is IOException)
+            {
+                Report(exception.Message, true);
+                inspector.Refresh();
+            }
+        }
+
+        private static List<string> Scenes() => Directory.Exists(SourceFolder)
+            ? Directory.GetFiles(SourceFolder, "*.scene.json").Select(p => p.Replace('\\', '/')).OrderBy(p => p, StringComparer.Ordinal).ToList()
+            : new List<string>();
+
+        private void LoadPreview()
+        {
+            preview?.Dispose();
+            preview = null;
+            try
+            {
+                preview = new ScenePreview(SourceFolder);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                Report("The sprites could not be loaded: " + exception.Message, true);
+            }
+        }
+
+        private void Switch(string path)
+        {
+            if (path == scenePath) return;
+            if (session != null && session.Document.IsDirty
+                && !EditorUtility.DisplayDialog("Flint Studio", $"Discard the unsaved changes of {Path.GetFileName(scenePath)}?", "Discard", "Cancel"))
+            {
+                sceneChoice.SetValueWithoutNotify(Path.GetFileName(scenePath));
+                return;
+            }
+
+            viewHalfHeight = 0;
+            Load(path, null);
+        }
+
+        private void Load(string path, string restore)
+        {
+            Attempt(() =>
+            {
+                var schema = ComponentSchema.CreateStandard();
+                var next = string.IsNullOrEmpty(restore)
+                    ? StudioSession.Open(path, schema)
+                    : new StudioSession(SceneDocument.Restore(restore, File.ReadAllText(path), schema), path);
+                scenePath = path;
+                session = next;
+                session.Changed += Refresh;
+                sceneChoice.choices = Scenes().Select(Path.GetFileName).ToList();
+                sceneChoice.SetValueWithoutNotify(Path.GetFileName(path));
+                hierarchy.Show(session);
+                inspector.Show(session);
+                scene.Viewport.Center = viewCenter;
+                scene.Viewport.HalfHeight = viewHalfHeight > 0 ? viewHalfHeight : 16;
+                scene.Show(session);
+                Report("Opened " + path);
+                Refresh();
+                if (viewHalfHeight <= 0) scene.schedule.Execute(() => scene.Frame(false));
+            });
+        }
+
+        private void Refresh()
+        {
+            if (session == null) return;
+            var document = session.Document;
+            unsavedText = document.IsDirty ? document.ToJson() : null;
+            hasUnsavedChanges = document.IsDirty;
+            saveChangesMessage = $"{Path.GetFileName(scenePath)} has unsaved changes.";
+            hierarchy.Refresh();
+            inspector.Refresh();
+            scene.Redraw();
+            save.SetEnabled(document.IsDirty);
+            undo.SetEnabled(document.CanUndo);
+            redo.SetEnabled(document.CanRedo);
+            undo.tooltip = document.CanUndo ? $"Undo {document.UndoName}  ⌘Z" : "Nothing to undo";
+            redo.tooltip = document.CanRedo ? $"Redo {document.RedoName}  ⇧⌘Z" : "Nothing to redo";
+            problems.Clear();
+            if (preview != null) problems.AddRange(document.Validate(name => preview.Info(name) != null));
+            problemList.RefreshItems();
+            problemList.style.display = problems.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            ShowStatistics();
+        }
+
+        private void ShowStatistics()
+        {
+            if (session == null || statistics == null) return;
+            statistics.text = $"{session.Document.Entities.Count} entities · {session.Selection.Count} selected · "
+                              + $"{preview?.QuadCount ?? 0} sprites in view · {preview?.DrawCalls ?? 0}/10 draw calls · "
+                              + (problems.Count == 0 ? "no problems" : $"{problems.Count} problem(s)");
+        }
+
+        private void Report(string message, bool error = false)
+        {
+            if (status == null) return;
+            status.text = message;
+            status.EnableInClassList("error", error);
+        }
+
+        // The scene is saved and compiled first, so play mode never loses or misses an edit.
+        private void Play()
+        {
+            Attempt(() =>
+            {
+                if (session.Document.IsDirty) session.Save();
+                ContentCompiler.CompileGame();
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+                EditorSceneManager.OpenScene(SceneBootstrap.MainScenePath);
+                EditorApplication.EnterPlaymode();
+            });
+        }
+
+        // Context shortcuts win over the editor's global ones while the window has focus.
+        [Shortcut("Flint Studio/Save", typeof(StudioWindow), KeyCode.S, ShortcutModifiers.Action)]
+        private static void SaveShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Save");
+        [Shortcut("Flint Studio/Undo", typeof(StudioWindow), KeyCode.Z, ShortcutModifiers.Action)]
+        private static void UndoShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Undo");
+        [Shortcut("Flint Studio/Redo", typeof(StudioWindow), KeyCode.Z, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
+        private static void RedoShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Redo");
+        [Shortcut("Flint Studio/Add Entity", typeof(StudioWindow), KeyCode.N, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
+        private static void AddShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Add entity");
+        [Shortcut("Flint Studio/Duplicate", typeof(StudioWindow), KeyCode.D, ShortcutModifiers.Action)]
+        private static void DuplicateShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Duplicate");
+        [Shortcut("Flint Studio/Delete", typeof(StudioWindow), KeyCode.Backspace, ShortcutModifiers.Action)]
+        private static void DeleteShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Delete");
+        [Shortcut("Flint Studio/Select All", typeof(StudioWindow), KeyCode.A, ShortcutModifiers.Action)]
+        private static void SelectAllShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Select all entities");
+        [Shortcut("Flint Studio/Command Palette", typeof(StudioWindow), KeyCode.K, ShortcutModifiers.Action)]
+        private static void PaletteShortcut(ShortcutArguments a) => ((StudioWindow)a.context).palette?.Open();
+        [Shortcut("Flint Studio/Play", typeof(StudioWindow), KeyCode.P, ShortcutModifiers.Action | ShortcutModifiers.Alt)]
+        private static void PlayShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Play");
+
+        private void OnKey(KeyDownEvent e)
+        {
+            // Typing into a field is not a command.
+            if (palette.IsOpen || e.target is TextElement) return;
+            var step = Mathf.Max(scene.SnapStep, 0.0625f);
+            if (e.keyCode == KeyCode.F) Run(e.shiftKey ? "Frame whole scene" : "Frame selection");
+            else if (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) Run("Delete");
+            else if (e.keyCode == KeyCode.LeftArrow && e.target == scene) Attempt(() => session.Nudge(-step, 0));
+            else if (e.keyCode == KeyCode.RightArrow && e.target == scene) Attempt(() => session.Nudge(step, 0));
+            else if (e.keyCode == KeyCode.UpArrow && e.target == scene) Attempt(() => session.Nudge(0, step));
+            else if (e.keyCode == KeyCode.DownArrow && e.target == scene) Attempt(() => session.Nudge(0, -step));
+            else return;
+            e.StopPropagation();
+        }
+
+        private void OnEnable() => rootVisualElement.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
+    }
+}

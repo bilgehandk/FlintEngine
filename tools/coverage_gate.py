@@ -7,7 +7,7 @@ import pathlib
 import sys
 import xml.etree.ElementTree as ET
 
-THRESHOLDS = {"Flint.Core": 90.0, "Flint.Host": 70.0, "Flint.Tools": 70.0}
+THRESHOLDS = {"Flint.Core": 90.0, "Flint.Host": 70.0, "Flint.Tools": 70.0, "Flint.Studio.Model": 90.0, "Flint.Studio": 70.0}
 
 reports = list(pathlib.Path(sys.argv[1]).rglob("Summary.xml"))
 if not reports:

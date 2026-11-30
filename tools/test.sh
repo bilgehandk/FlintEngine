@@ -54,14 +54,17 @@ run_perf_gated() {
 case "${1:-all}" in
   editmode) run_perf_gated ;;
   # PlayMode keeps the graphics device so that the pixel tests draw for real.
-  playmode) GRAPHICS=1 run playmode PlayMode ;;
+  # The editor preview draws with the GPU too.
+  playmode) GRAPHICS=1 run playmode PlayMode
+            GRAPHICS=1 run studio-render EditMode -testFilter Flint.Studio.Tests ;;
   noburst)  run noburst EditMode --burst-disable-compilation ;;
   coverage)
     # Both platforms write into one folder so that the report merges them (Host.Update only runs in PlayMode).
     rm -rf "$ROOT/Artifacts/coverage"
     for platform in EditMode PlayMode; do
-      GRAPHICS=$([ "$platform" = PlayMode ] && echo 1 || echo 0) run "coverage-$platform" "$platform" -enableCodeCoverage -coverageResultsPath "$ROOT/Artifacts/coverage" \
-        -coverageOptions "generateAdditionalMetrics;generateHtmlReport;assemblyFilters:+Flint.Core,+Flint.Host,+Flint.Tools" \
+      # Both with a graphics device: the editor window tests run in EditMode.
+      GRAPHICS=1 run "coverage-$platform" "$platform" -enableCodeCoverage -coverageResultsPath "$ROOT/Artifacts/coverage" \
+        -coverageOptions "generateAdditionalMetrics;generateHtmlReport;assemblyFilters:+Flint.Core,+Flint.Host,+Flint.Tools,+Flint.Studio.Model,+Flint.Studio" \
         -debugCodeOptimization --burst-disable-compilation
     done
     python3 tools/coverage_gate.py Artifacts/coverage || FAILED=1 ;;

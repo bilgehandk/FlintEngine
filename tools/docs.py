@@ -27,6 +27,7 @@ LANGUAGES = ["en", "tr"]
 
 NAV = [
     ("start", ["index", "getting-started"]),
+    ("editor", ["studio"]),
     ("engine", ["architecture", "ecs", "simulation", "input", "camera", "content", "rendering", "collision", "animation", "text", "audio", "new-system"]),
     ("algorithms", ["algorithms"]),
     ("quality", ["testing", "performance", "build-ci"]),
@@ -35,7 +36,7 @@ NAV = [
 
 TEXT = {
     "en": {
-        "name": "English", "start": "Start", "engine": "Engine", "algorithms": "Algorithms", "quality": "Quality",
+        "name": "English", "start": "Start", "engine": "Engine", "editor": "Editor", "studio": "Flint Studio", "algorithms": "Algorithms", "quality": "Quality",
         "project": "Project", "index": "Overview", "getting-started": "Setup and first steps",
         "architecture": "Architecture", "ecs": "ECS: entities and components", "simulation": "Time and determinism",
         "input": "Input", "camera": "Camera", "content": "Content and loading", "rendering": "Rendering", "collision": "Collision", "animation": "Animation", "text": "Text", "audio": "Audio", "new-system": "Adding a system",
@@ -50,7 +51,7 @@ TEXT = {
         "member": "Member", "summary": "Description", "inherited": "Inherited from the base declaration.",
     },
     "tr": {
-        "name": "Türkçe", "start": "Başlangıç", "engine": "Motor", "algorithms": "Algoritmalar", "quality": "Kalite",
+        "name": "Türkçe", "start": "Başlangıç", "engine": "Motor", "editor": "Editör", "studio": "Flint Studio", "algorithms": "Algoritmalar", "quality": "Kalite",
         "project": "Proje", "index": "Genel bakış", "getting-started": "Kurulum ve ilk adımlar",
         "architecture": "Mimari", "ecs": "ECS: entity ve component", "simulation": "Zaman ve determinizm",
         "input": "Input", "camera": "Kamera", "content": "İçerik ve yükleme", "rendering": "Render", "collision": "Çarpışma", "animation": "Animasyon", "text": "Metin", "audio": "Ses", "new-system": "Yeni sistem ekleme",
@@ -152,7 +153,7 @@ def api_page(lang):
     parts = [f"<h1>{text['api']}</h1>", f'<p class="lead">{text["api-lead"]}</p>']
     for package in PACKAGES:
         types = {}
-        for folder in ("Runtime", "Editor"):
+        for folder in ("Runtime", "Editor", "Studio/Model", "Studio/UI"):
             for path in sorted((ROOT / "Packages" / package / folder).rglob("*.cs")):
                 for owner, signature, summary, is_type in api_of(path):
                     entry = types.setdefault(owner, {"head": None, "members": []})
