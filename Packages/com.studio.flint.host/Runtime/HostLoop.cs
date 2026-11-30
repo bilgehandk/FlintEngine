@@ -10,6 +10,7 @@ namespace Flint.Host
         private static readonly ProfilerMarker InputMarker = new ProfilerMarker("Flint.Host.Input");
         private static readonly ProfilerMarker StepMarker = new ProfilerMarker("Flint.Host.FixedStep");
         private static readonly ProfilerMarker RenderMarker = new ProfilerMarker("Flint.Host.Render");
+        private static readonly ProfilerMarker AudioMarker = new ProfilerMarker("Flint.Host.Audio");
         private static readonly ProfilerMarker DrawMarker = new ProfilerMarker("Flint.Host.Draw");
 
         private readonly IFlintApp app;
@@ -20,25 +21,37 @@ namespace Flint.Host
         private InputLatch latch;
         private RawInput raw;
         private Camera2D camera;
+        private readonly SoundCatalog sounds;
+        private readonly IAudioOutput audioOutput;
+        private readonly VoicePool voices;
+        // Real time, which keeps running while the simulation is paused.
+        private double audioClock;
 
         /// <summary>
         /// Creates the world and the sprite queue and initializes the app.
-        /// <paramref name="drawer"/> may be null for headless runs and <paramref name="input"/> when there is no input;
-        /// the loop owns neither.
+        /// <paramref name="drawer"/> may be null for headless runs, <paramref name="input"/> when there is no input and
+        /// <paramref name="audio"/> when nothing should be heard; the loop owns none of them. An app that is an
+        /// <see cref="IAudioApp"/> gets <see cref="Audio"/> and <paramref name="sounds"/>, which share
+        /// <paramref name="voices"/> voices.
         /// </summary>
         public HostLoop(IFlintApp app, int entityCapacity, ISpriteDrawer drawer = null, int spriteCapacity = 1024,
-            IInputSource input = null)
+            IInputSource input = null, SoundCatalog sounds = null, IAudioOutput audio = null, int voices = 16)
         {
             this.app = app ?? throw new ArgumentNullException(nameof(app));
             if (spriteCapacity < 0) throw new ArgumentOutOfRangeException(nameof(spriteCapacity));
             this.drawer = drawer;
             this.input = input;
+            this.sounds = sounds ?? SoundCatalog.Empty;
+            audioOutput = audio;
+            this.voices = new VoicePool(voices);
+            Audio = new AudioQueue(64);
             World = new World(entityCapacity);
             Sprites = new SpriteRenderQueue(spriteCapacity);
             frame = new RenderFrame(Sprites) { Screen = ScreenInfo.FromPixels(1920, 1080) };
             camera = frame.Camera;
             try
             {
+                (app as IAudioApp)?.BindAudio(Audio, this.sounds);
                 app.Initialize(World);
             }
             catch
@@ -53,6 +66,9 @@ namespace Flint.Host
 
         /// <summary>The queue handed to <see cref="IFlintApp.Render"/> and drawn afterwards.</summary>
         public SpriteRenderQueue Sprites { get; }
+
+        /// <summary>Sounds waiting for the end of the current frame.</summary>
+        public AudioQueue Audio { get; }
 
         /// <summary>Output surface; set it before <see cref="Frame"/> whenever it may have changed.</summary>
         public ScreenInfo Screen
@@ -75,7 +91,7 @@ namespace Flint.Host
         public long Tick => time.Tick;
 
         /// <summary>
-        /// Runs one frame: polls input once, simulates the due fixed steps, renders and draws.
+        /// Runs one frame: polls input once, simulates the due fixed steps, renders, plays the queued sounds and draws.
         /// Returns the number of steps. Negative, NaN and infinite durations count as zero.
         /// </summary>
         public int Frame(double deltaTime)
@@ -113,12 +129,26 @@ namespace Flint.Host
             frame.Alpha = time.Alpha;
             using (RenderMarker.Auto()) app.Render(World, frame);
             camera = frame.ResolvedCamera;
+            using (AudioMarker.Auto()) PlaySounds(deltaTime);
             if (drawer != null)
             {
                 using (DrawMarker.Auto()) drawer.Draw(Sprites);
             }
 
             return steps;
+        }
+
+        private void PlaySounds(double deltaTime)
+        {
+            audioClock += deltaTime;
+            for (var i = 0; i < Audio.Count; i++)
+            {
+                var request = Audio[i];
+                var voice = voices.Acquire(request, audioClock, sounds.Length(request.Sound));
+                if (voice >= 0) audioOutput?.Play(voice, request.Sound, request.Volume, request.Pitch);
+            }
+
+            Audio.Clear();
         }
 
         /// <inheritdoc />

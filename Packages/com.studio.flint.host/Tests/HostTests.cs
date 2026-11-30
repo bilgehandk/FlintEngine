@@ -73,6 +73,42 @@ namespace Flint.Host.Tests
             Assert.IsNull(host.Loop, "Destroying the host must dispose the loop.");
         }
 
+        private sealed class BeepApp : IFlintApp, IAudioApp
+        {
+            private AudioQueue audio;
+            private SoundId beep;
+
+            public void BindAudio(AudioQueue queue, SoundCatalog sounds)
+            {
+                audio = queue;
+                beep = sounds.Find("beep");
+            }
+
+            public void Initialize(World world) { }
+            public void FixedStep(World world, in InputState input, float deltaTime) => audio.Play(beep, 0.5f);
+            public void Render(World world, RenderFrame frame) { }
+        }
+
+        [UnityTest]
+        public IEnumerator FlintHost_WithSounds_PlaysThemOnItsOwnSources()
+        {
+            var go = new GameObject("Host");
+            var host = go.AddComponent<FlintHost>();
+            var clip = AudioClip.Create("beep", 8000, 1, 8000, false);
+            host.Sounds = new[] { clip };
+            host.Run(new BeepApp());
+            for (var i = 0; i < 10; i++) yield return null;
+
+            var sources = go.GetComponents<AudioSource>();
+            Assert.Greater(sources.Length, 1, "one source per voice");
+            Assert.AreSame(clip, sources[0].clip);
+            Assert.AreEqual(0.5f, sources[0].volume);
+            Assert.AreEqual(0, go.transform.childCount, "sounds create no GameObjects");
+            UnityEngine.Object.Destroy(go);
+            UnityEngine.Object.Destroy(clip);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator FlintHost_WithSpriteMaterial_DrawsSortedSpritesToTheCamera()
         {

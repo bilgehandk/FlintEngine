@@ -17,6 +17,10 @@ namespace Flint.Host
         [SerializeField, Tooltip("Materials of atlas pages 1 and up.")]
         private Material[] additionalPageMaterials;
 
+        [SerializeField, Tooltip("Sounds the app can play, found by clip name.")]
+        private AudioClip[] sounds;
+        [SerializeField, Min(1), Tooltip("Most sounds playing at the same time.")]
+        private int voices = 16;
         [SerializeField, Tooltip("Camera that follows the app's Camera2D.")]
         private Camera viewCamera;
         [SerializeField, Tooltip("Application started automatically in Start. Leave empty to call Run from code.")]
@@ -24,6 +28,7 @@ namespace Flint.Host
 
         private SpriteMeshRenderer spriteRenderer;
         private IDisposable ownedApp;
+        private UnityAudioOutput audioOutput;
 
         /// <summary>The running loop, or null before <see cref="Run"/> and after destruction.</summary>
         public HostLoop Loop { get; private set; }
@@ -43,6 +48,15 @@ namespace Flint.Host
         {
             get => additionalPageMaterials;
             set => additionalPageMaterials = value;
+        }
+
+        /// <summary>
+        /// Sounds the app can play; each clip needs its own name. Changing them only takes effect before <see cref="Run"/>.
+        /// </summary>
+        public AudioClip[] Sounds
+        {
+            get => sounds;
+            set => sounds = value;
         }
 
         /// <summary>Camera that shows the app's <see cref="Camera2D"/>; may be null.</summary>
@@ -73,13 +87,17 @@ namespace Flint.Host
             try
             {
                 var source = InputSource ?? new UnityInputSource(new UnityInputBackend());
-                Loop = new HostLoop(app, entityCapacity, spriteRenderer, spriteCapacity, source);
+                if (sounds != null && sounds.Length > 0) audioOutput = new UnityAudioOutput(gameObject, sounds, voices);
+                Loop = new HostLoop(app, entityCapacity, spriteRenderer, spriteCapacity, source,
+                    audioOutput?.Catalog, audioOutput, voices);
                 Loop.Screen = ReadScreen();
             }
             catch
             {
                 spriteRenderer?.Dispose();
                 spriteRenderer = null;
+                audioOutput?.Dispose();
+                audioOutput = null;
                 throw;
             }
         }
@@ -107,6 +125,8 @@ namespace Flint.Host
             Loop = null;
             spriteRenderer?.Dispose();
             spriteRenderer = null;
+            audioOutput?.Dispose();
+            audioOutput = null;
             // After the loop: the app's resources outlive the world that refers to them.
             ownedApp?.Dispose();
             ownedApp = null;
