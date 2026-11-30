@@ -1,7 +1,7 @@
 <h1>Flint Studio (editör)</h1>
-<p class="lead">Unity editörünün içinde Flint için sahne editörü: hiyerarşi, sahne görünümü, inspector, sorun listesi ve komut paleti.</p>
-<div class="note"><strong>Ne olduğu ve olmadığı:</strong> Studio bağımsız bir uygulama değil, Unity editörünün bir penceresidir ve bu ilk sürümüdür. Sahne dosyalarını düzenler. Henüz asset tarayıcısı, tilemap boyama, animasyon editörü veya arayüz tasarımcısı yoktur; bkz. <a href="#genres">her türün hâlâ neye ihtiyacı var</a>.</div>
-<p><img src="{assets}studio.png" alt="Dört taş seçiliyken Flint Studio" style="max-width:100%;border-radius:8px"></p>
+<p class="lead">Unity editörünün içinde Flint için sahne editörü: hiyerarşi, sahne görünümü, inspector, asset paneli, tür şablonları ve oynatma.</p>
+<div class="note"><strong>Ne olduğu ve olmadığı:</strong> Studio bağımsız bir uygulama değil, Unity editörünün bir penceresidir ve henüz gençtir. Sahne dosyalarını düzenler ve resim içe aktarır. Henüz tilemap boyama, animasyon editörü veya arayüz tasarımcısı yoktur; bkz. <a href="#genres">her türün hâlâ neye ihtiyacı var</a>.</div>
+<p><img src="{assets}studio.png" alt="Üstten bakışlı RPG şablonu açıkken Flint Studio" style="max-width:100%;border-radius:8px"></p>
 <h2 id="open">Açmak</h2>
 <p><em>Flint → Studio</em>. <code>Assets/Game/Source</code> içindeki <code>*.scene.json</code> dosyalarını açar ve aynı klasörden derlenen atlaslarla, motorun kendi render kuyruğu ve sprite shader'ıyla çizer.</p>
 <h2 id="controls">Kontroller</h2>
@@ -13,8 +13,28 @@
 <tr><td>Geri al, yinele, kaydet</td><td><code>⌘Z</code>, <code>⇧⌘Z</code>, <code>⌘S</code></td></tr>
 <tr><td>Ekle, çoğalt, sil, tümünü seç</td><td><code>⇧⌘N</code>, <code>⌘D</code>, <code>⌫</code>, <code>⌘A</code></td></tr>
 <tr><td>Adıyla her komut</td><td><code>⌘K</code></td></tr>
-<tr><td>Oynat</td><td>Play düğmesi ya da <code>⌥⌘P</code>: kaydeder, içeriği derler, ana sahneyi açıp play moduna girer</td></tr>
+<tr><td>Sahneyi oynat</td><td>düğme ya da <code>⌥⌘P</code>: kaydeder, derler ve açık sahneyi dener</td></tr>
+<tr><td>Oyunu çalıştır</td><td>kaydeder, derler ve ana sahneyi oyunun kendi koduyla oynatır</td></tr>
+<tr><td>Sprite yerleştir</td><td>Assets'ten sahneye sürükleyin ya da çift tıklayın</td></tr>
 </tbody></table></div>
+<h2 id="assets">Asset'ler</h2>
+<p>Panel kaynak klasördeki sprite'ları, sahneleri, animasyon kliplerini ve fontları ada ve türe göre süzerek listeler. Sahneye çift tıklayınca açılır. <code>sprites</code> atlasına kopyalamak için masaüstünden PNG bırakın ya da <em>Import picture…</em> komutunu kullanın; başka bir sprite'ın adı reddedilir.</p>
+<h2 id="templates">Şablondan yeni sahne</h2>
+<div class="table"><table><thead><tr><th>Şablon</th><th>Yerleşim</th></tr></thead><tbody>
+<tr><td>Empty scene</td><td>boş</td></tr>
+<tr><td>Hyper casual lane</td><td>yan duvarlar, düşen paraların altında oyuncu</td></tr>
+<tr><td>Pixel platformer</td><td>zemin, basamaklar, paralar, yürüyen düşman</td></tr>
+<tr><td>Card table</td><td>bir el kart, karşı kartlar, işaretçi</td></tr>
+<tr><td>Top-down RPG room</td><td>duvarlar, Y sıralı karakterler</td></tr>
+<tr><td>Action arena</td><td>oyuncuya doğru süzülen düşmanlar</td></tr>
+</tbody></table></div>
+<p>İlk şablon, kodla çizilen küçük yer tutucu resimleri (<code>starter.atlas</code>) ekler. Şablonlar seviye yerleşimidir, <strong>oyun kuralı değildir</strong>: zıplama, kart mantığı veya dövüş içermez.</p>
+<h2 id="play">Sahneyi denemek</h2>
+<p><em>Play scene</em> açık sahneyi <code>ScenePlayApp</code> ile çalıştırır: hızlar hareket eder, ok tuşları veya WASD <code>player</code> adlı entity'yi yönetir, hızı olmayan collider'lar onu durdurur, kamera onu izler. Oyun kodu çalışmaz; bunun için <em>Run game</em>. Projenin kare ayarları sonrasında geri yüklenir.</p>
+<h2 id="components">Oyununuzun component'leri</h2>
+<p>Studio ve içerik derleyicisi bunları editör assembly'sindeki bir <code>IContentSchema</code>'dan öğrenir:</p>
+<!-- snippet:studio-schema -->
+<p><em>Run game</em> için oyunun aynı şemayı kendi yükleme koduna da vermesi gerekir.</p>
 <h2 id="ux">Neyi farklı yapıyor?</h2>
 <ul>
 <li><strong>Sahneler okunur kalır.</strong> Satır başına bir entity, yalnızca değiştirdiğiniz alanlar. Dokunulmamış dosyayı açıp kaydetmek hiçbir şeyi değiştirmez; sürüm kontrolü gerçek düzenlemeleri gösterir.</li>
@@ -31,7 +51,7 @@
 <p>Düzenleme modeli (<code>Flint.Studio.Model</code>) hiçbir Unity tipi kullanmaz (bunu bir test zorlar) ve davranışı barındırır: <code>SceneDocument</code> (metin, doğrulama, geri alma), <code>StudioSession</code> (seçim ve işlemler), <code>SceneViewport</code>, <code>ScenePicker</code> ve <code>DragSession</code>. Pencere (<code>Flint.Studio</code>) yalnızca sunar; başka bir arayüz aynı modeli kullanabilir.</p>
 <h2 id="genres">Her türün hâlâ neye ihtiyacı var?</h2>
 <div class="table"><table><thead><tr><th>Tür</th><th>Bugün kullanılabilen</th><th>Motorda eksik</th><th>Studio'da eksik</th></tr></thead><tbody>
-<tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses</td><td>arayüz bileşenleri, tween, parçacık, kaydırma hareketleri, müzik, ilerleme kaydı</td><td>ekran boyutu önizlemeleri, sahne listesi</td></tr>
+<tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses</td><td>arayüz bileşenleri, tween, parçacık, kaydırma hareketleri, müzik, ilerleme kaydı</td><td>ekran boyutu önizlemeleri</td></tr>
 <tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera</td><td>tilemap dosyaları, eğim ve tek yönlü tile, kamera takip araçları</td><td>tilemap boyama, animasyon editörü</td></tr>
 <tr><td>Kart oyunu</td><td>sprite, metin, dokunma</td><td>arayüz ve yerleşim, sürükle bırak, tween, metin kaydırma</td><td>arayüz tasarımcısı, prefab düzenleme</td></tr>
 <tr><td>RPG</td><td>Y sıralama, çarpışma, sahne kaydetme</td><td>tilemap, diyalog ve metin kaydırma, yol bulma, sahne geçişi, oyun kaydı</td><td>tilemap boyama, veri tabloları</td></tr>
@@ -39,10 +59,11 @@
 </tbody></table></div>
 <h2 id="limits">Bu sürümün sınırları</h2>
 <ul>
-<li>Yalnızca standart component'ler. Oyunun kendi component'lerini kullanan sahne henüz açılmaz.</li>
-<li>Döndürme/ölçek tutamacı, kopyala yapıştır, prefab, sprite sürükle bırak ve sahne görünümünde oynatma yok.</li>
-<li>Play ana sahneyi çalıştırır; o sahne açık olan hangisi olursa olsun oyun alanının arenasını yükler.</li>
-<li>Yalnızca macOS'ta kullanıldı. Klavye kısayolları bağlama olarak ve komut listesi üzerinden denetlendi, oturum içinde basılarak değil.</li>
+<li>Döndürme/ölçek tutamacı, kopyala yapıştır, prefab ve sahne görünümünde oynatma yok.</li>
+<li>Sürüklenen sprite sahneye gider; panelden asset yeniden adlandırılamaz, taşınamaz, silinemez; içe aktarma hep <code>sprites</code> atlasınadır.</li>
+<li><em>Play scene</em>'de oyun mantığı, animasyon ve ses yoktur; duvarlar yalnızca oyuncuyu durdurur.</li>
+<li>Studio dışından eklenen resim <em>Reload sprites</em> sonrası görünür.</li>
+<li>Yalnızca macOS'ta kullanıldı. Klavye kısayolları ve masaüstünden dosya bırakma elle denenmedi.</li>
 </ul>
 <h2 id="tests">Testler neyi kanıtlıyor?</h2>
 <p>Modelin her işlemi için davranış testi vardır; örnek sahnenin yükle-kaydet sonrası bayt bayt aynı kaldığı da buna dahildir. Pencere testleri gerçek pencereyi açar; tıklar, sürükler, inspector'a yazar ve paleti kullanır (<code>tools/test.sh playmode</code>, GPU gerekir).</p>

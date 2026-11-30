@@ -1,7 +1,7 @@
 <h1>Flint Studio (the editor)</h1>
-<p class="lead">A scene editor for Flint inside the Unity editor: hierarchy, scene view, inspector, problems and a command palette.</p>
-<div class="note"><strong>What it is and is not:</strong> Studio is a window of the Unity editor, not a standalone application, and this is its first version. It edits scene files. It has no asset browser, tilemap painter, animation editor or user interface designer yet; see <a href="#genres">what each genre still needs</a>.</div>
-<p><img src="{assets}studio.png" alt="Flint Studio with four stones selected" style="max-width:100%;border-radius:8px"></p>
+<p class="lead">A scene editor for Flint inside the Unity editor: hierarchy, scene view, inspector, assets, genre templates and play.</p>
+<div class="note"><strong>What it is and is not:</strong> Studio is a window of the Unity editor, not a standalone application, still young. It edits scene files and imports pictures. It has no tilemap painter, animation editor or user interface designer yet; see <a href="#genres">what each genre still needs</a>.</div>
+<p><img src="{assets}studio.png" alt="Flint Studio with the top-down RPG template open" style="max-width:100%;border-radius:8px"></p>
 <h2 id="open">Opening it</h2>
 <p><em>Flint → Studio</em>. It opens the <code>*.scene.json</code> files in <code>Assets/Game/Source</code> and draws them with the engine's own render queue and sprite shader, from atlases compiled out of the same folder.</p>
 <h2 id="controls">Controls</h2>
@@ -13,8 +13,28 @@
 <tr><td>Undo, redo, save</td><td><code>⌘Z</code>, <code>⇧⌘Z</code>, <code>⌘S</code></td></tr>
 <tr><td>Add, duplicate, delete, select all</td><td><code>⇧⌘N</code>, <code>⌘D</code>, <code>⌫</code>, <code>⌘A</code></td></tr>
 <tr><td>Every command by name</td><td><code>⌘K</code></td></tr>
-<tr><td>Play</td><td>the Play button or <code>⌥⌘P</code>: saves, compiles the content, opens the main scene and enters play mode</td></tr>
+<tr><td>Play scene</td><td>the button or <code>⌥⌘P</code>: saves, compiles and tries the open scene</td></tr>
+<tr><td>Run game</td><td>saves, compiles and plays the main scene with the game's own code</td></tr>
+<tr><td>Place a sprite</td><td>drag it from Assets into the scene, or double click it</td></tr>
 </tbody></table></div>
+<h2 id="assets">Assets</h2>
+<p>The panel lists the sprites, scenes, animation clips and fonts of the source folder, with a filter by name and kind. Double click a scene to open it. Drop PNG files from the desktop onto it, or use <em>Import picture…</em>, to copy them into the <code>sprites</code> atlas; a name another sprite already has is refused.</p>
+<h2 id="templates">New scenes from templates</h2>
+<div class="table"><table><thead><tr><th>Template</th><th>Layout</th></tr></thead><tbody>
+<tr><td>Empty scene</td><td>nothing</td></tr>
+<tr><td>Hyper casual lane</td><td>side walls, a player below falling coins</td></tr>
+<tr><td>Pixel platformer</td><td>ground, ledges, coins, a walking enemy</td></tr>
+<tr><td>Card table</td><td>a hand of cards, opposing cards, a pointer</td></tr>
+<tr><td>Top-down RPG room</td><td>walls, Y sorted characters</td></tr>
+<tr><td>Action arena</td><td>enemies drifting towards the player</td></tr>
+</tbody></table></div>
+<p>The first template adds small placeholder pictures drawn in code (<code>starter.atlas</code>). Templates are level layouts, <strong>not game rules</strong>: there is no jumping, card logic or combat in them.</p>
+<h2 id="play">Trying a scene</h2>
+<p><em>Play scene</em> runs the open scene with <code>ScenePlayApp</code>: velocities move, the arrows or WASD steer the entity called <code>player</code>, colliders without a velocity stop it, and the camera follows it. Game code does not run; use <em>Run game</em> for that. The project's frame settings are put back afterwards.</p>
+<h2 id="components">Your game's components</h2>
+<p>Studio and the content compiler learn them from an <code>IContentSchema</code> in an editor assembly:</p>
+<!-- snippet:studio-schema -->
+<p><em>Run game</em> still needs the game to give the same schema to its own loading code.</p>
 <h2 id="ux">What it does differently</h2>
 <ul>
 <li><strong>Scenes stay readable.</strong> One entity per line, only the fields you changed. Opening and saving an untouched file changes nothing, so version control shows real edits.</li>
@@ -31,7 +51,7 @@
 <p>The editing model (<code>Flint.Studio.Model</code>) uses no Unity types, which a test enforces, and holds the behaviour: <code>SceneDocument</code> (text, validation, undo), <code>StudioSession</code> (selection and operations), <code>SceneViewport</code>, <code>ScenePicker</code> and <code>DragSession</code>. The window (<code>Flint.Studio</code>) only presents it, so another front end could reuse the model.</p>
 <h2 id="genres">What each genre still needs</h2>
 <div class="table"><table><thead><tr><th>Genre</th><th>Usable today</th><th>Missing in the engine</th><th>Missing in Studio</th></tr></thead><tbody>
-<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>user interface widgets, tweening, particles, swipe gestures, music, saving progress</td><td>screen size previews, scene list</td></tr>
+<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>user interface widgets, tweening, particles, swipe gestures, music, saving progress</td><td>screen size previews</td></tr>
 <tr><td>Pixel platformer</td><td>tile movement, animation, pixel-perfect camera</td><td>tilemap files, slopes and one-way tiles, camera follow tools</td><td>tilemap painter, animation editor</td></tr>
 <tr><td>Card game</td><td>sprites, text, touch</td><td>user interface and layout, drag and drop, tweening, text wrapping</td><td>interface designer, prefab editing</td></tr>
 <tr><td>RPG</td><td>Y sorting, collision, saving scenes</td><td>tilemaps, dialogue and wrapping text, pathfinding, scene switching, save games</td><td>tilemap painter, data tables</td></tr>
@@ -39,10 +59,11 @@
 </tbody></table></div>
 <h2 id="limits">Limits of this version</h2>
 <ul>
-<li>Only the standard components. A scene that uses a game's own components does not open yet.</li>
-<li>No rotate or scale handles, copy and paste, prefabs, drag and drop of sprites, or play inside the scene view.</li>
-<li>Play runs the main scene, which loads the playground's arena whichever scene is open.</li>
-<li>Used on macOS only. Keyboard shortcuts were checked as bindings and through the command list, not by pressing them in a session.</li>
+<li>No rotate or scale handles, copy and paste, prefabs, or play inside the scene view.</li>
+<li>Dragged sprites go into the scene; assets cannot be renamed, moved or deleted from the panel, and imports always go to the <code>sprites</code> atlas.</li>
+<li><em>Play scene</em> has no game logic, animation or sound, and only the player is stopped by walls.</li>
+<li>A new picture appears after <em>Reload sprites</em> if it was added outside Studio.</li>
+<li>Used on macOS only. Keyboard shortcuts and dropping files from the desktop were not tried by hand.</li>
 </ul>
 <h2 id="tests">What the tests prove</h2>
 <p>The model has behaviour tests for every operation, including that the sample scene survives a load and save byte for byte. The window tests open the real window and click, drag, type into the inspector and use the palette (<code>tools/test.sh playmode</code>, needs a GPU).</p>

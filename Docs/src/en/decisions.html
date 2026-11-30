@@ -114,4 +114,12 @@
 <tr><td>77</td><td>UI Toolkit or IMGUI?</td><td>UI Toolkit for panels. The rule against per entity UI concerns the game, not this window.</td></tr>
 <tr><td>78</td><td>What comes next?</td><td>Asset browser and new scenes from genre templates, then tilemaps, then runtime UI widgets, in that order: each unlocks more genres.</td></tr>
 </tbody></table></div>
+<h2 id="round-13">Round 13: assets, templates and play (E2)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>79</td><td>How does Studio learn game components?</td><td>An IContentSchema in an editor assembly, found automatically and used by the compiler too, so there is one list. Providers in test assemblies are ignored.</td></tr>
+<tr><td>80</td><td>What is a template?</td><td>A scene layout with placeholder pictures, not game logic. Logic belongs to a sample or the user's game.</td></tr>
+<tr><td>81</td><td>How is a scene tried?</td><td>A generic app in an empty Unity scene. It works for any scene without game code; the main scene remains for the real game.</td></tr>
+<tr><td>82</td><td>Drag and drop?</td><td>Pointer events inside the window, which can be tested; the desktop drop is only for importing.</td></tr>
+<tr><td>83</td><td>Where do imports go?</td><td>One sprites atlas, refusing duplicate names. An atlas manager can come when there are enough atlases to need it.</td></tr>
+</tbody></table></div>
 

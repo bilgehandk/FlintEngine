@@ -32,7 +32,7 @@ Unity is only the platform layer (window, input, audio, GPU, build). Simulation,
 - Content pipeline: atlas packer, JSON scenes compiled to verified binaries, prefabs, saving, version migration, non-blocking loading
 - Collision: boxes and circles on a hashed grid, swept movement against tile levels
 - Sprite animation, bitmap text and pooled sound effects
-- **Flint Studio**: a scene editor inside Unity with hierarchy, scene view, inspector, undo, problem list and command palette ([guide](https://bilgehandk.github.io/FlintEngine/studio.html))
+- **Flint Studio**: a scene editor inside Unity with hierarchy, scene view, inspector, assets, genre templates, undo, command palette and scene play ([guide](https://bilgehandk.github.io/FlintEngine/studio.html))
 - A host with a single `MonoBehaviour`, command line builds, app icons
 - Behaviour, oracle, invariant, determinism, zero-allocation, pixel read-back and performance tests
 

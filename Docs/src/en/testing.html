@@ -17,17 +17,17 @@
 </tbody></table></div>
 <h2 id="latest">Latest local run</h2>
 <div class="table"><table><thead><tr><th>Run</th><th>Total</th><th>Passed</th><th>Failed</th><th>Skipped</th></tr></thead><tbody>
-<tr><td>EditMode, Burst on</td><td>778</td><td>771</td><td>0</td><td>7 (GPU)</td></tr>
-<tr><td>EditMode, Burst off</td><td>778</td><td>758</td><td>0</td><td>20 (performance gates)</td></tr>
-<tr><td>PlayMode, with GPU</td><td>10</td><td>10</td><td>0</td><td>0</td></tr>
-<tr><td>Studio window and preview, with GPU</td><td>70</td><td>70</td><td>0</td><td>0</td></tr>
+<tr><td>EditMode, Burst on</td><td>812</td><td>803</td><td>0</td><td>9 (GPU)</td></tr>
+<tr><td>EditMode, Burst off</td><td>812</td><td>790</td><td>0</td><td>22 (performance gates)</td></tr>
+<tr><td>PlayMode, with GPU</td><td>11</td><td>11</td><td>0</td><td>0</td></tr>
+<tr><td>Studio window and preview, with GPU</td><td>90</td><td>90</td><td>0</td><td>0</td></tr>
 </tbody></table></div>
 <p>Apple M2 Pro, Unity 6000.3.7f1. On a machine busy with other processes the <code>ecs.commandbuffer.10k</code> gate can fail; see <a href="performance.html#noise">noise</a>.</p>
 <h2 id="alloc">Measuring garbage: a trap</h2>
 <p><code>GC.GetAllocatedBytesForCurrentThread()</code> <strong>always returns 0</strong> on Unity's Mono runtime, even while allocating 1000 arrays of 1 KiB. Every zero-allocation test built on it passes vacuously. <code>AllocAssert</code> counts the samples of the <code>GC.Alloc</code> profiler recorder instead, and a positive control proves the counter works. The value is a number of allocations, not bytes; zero allocations means zero bytes.</p>
 <h2 id="coverage">Coverage</h2>
 <div class="table"><table><thead><tr><th>Assembly</th><th>Line threshold</th><th>Latest local value</th></tr></thead><tbody>
-<tr><td>Flint.Core</td><td>90%</td><td>99.2%</td></tr><tr><td>Flint.Host</td><td>70%</td><td>97.0%</td></tr><tr><td>Flint.Tools</td><td>70%</td><td>86.8%</td></tr><tr><td>Flint.Studio.Model</td><td>90%</td><td>99.1%</td></tr><tr><td>Flint.Studio</td><td>70%</td><td>90.1%</td></tr>
+<tr><td>Flint.Core</td><td>90%</td><td>99.2%</td></tr><tr><td>Flint.Host</td><td>70%</td><td>97.8%</td></tr><tr><td>Flint.Tools</td><td>70%</td><td>87.2%</td></tr><tr><td>Flint.Studio.Model</td><td>90%</td><td>99.2%</td></tr><tr><td>Flint.Studio</td><td>70%</td><td>85.7%</td></tr>
 </tbody></table></div>
 <div class="note"><strong>Open gap:</strong> the goal also asked for ≥ 80% branch coverage in Core. Unity's Code Coverage package does not measure branches, so this threshold <em>cannot be verified</em> today. It is not silently counted as met.</div>
 <h2 id="rules">Fixed rules</h2>
