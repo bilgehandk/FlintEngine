@@ -248,7 +248,44 @@
     return { position: position, hits: hits };
   }
 
+  // AnimateSpritesJob for one animation: frames are durations; returns the new time, the frame and the finished flag.
+  function animate(durations, loop, time, speed, delta) {
+    var length = durations.reduce(function (a, b) { return a + b; }, 0);
+    var next = time + delta * speed, finished = false;
+    if (!isFinite(next)) next = 0;
+    if (loop) {
+      if (next >= length || next < 0) {
+        next -= length * Math.floor(next / length);
+        if (!(next >= 0 && next < length)) next = 0;
+      }
+    } else {
+      next = Math.min(Math.max(next, 0), length);
+      finished = (speed > 0 && next >= length) || (speed < 0 && next <= 0);
+    }
+    var frame = 0, end = 0;
+    for (var i = 0; i < durations.length - 1; i++) { end += durations[i]; if (end <= next) frame = i + 1; }
+    return { time: next, frame: frame, finished: finished };
+  }
+
+  // VoicePool.Acquire: voices are {end, priority, order}.
+  function voicePool(count) {
+    var voices = [];
+    for (var i = 0; i < count; i++) voices.push({ end: -Infinity, priority: 0, order: 0 });
+    return { voices: voices, sequence: 0 };
+  }
+  function acquire(pool, priority, now, length) {
+    var chosen = -1, v = pool.voices;
+    for (var i = 0; i < v.length; i++) {
+      if (now >= v[i].end) { chosen = i; break; }
+      if (chosen < 0 || v[i].priority < v[chosen].priority || (v[i].priority === v[chosen].priority && v[i].order < v[chosen].order)) chosen = i;
+    }
+    if (now < v[chosen].end && v[chosen].priority > priority) return -1;
+    v[chosen] = { end: now + length, priority: priority, order: ++pool.sequence };
+    return chosen;
+  }
+
   var core = {
+    animate: animate, voicePool: voicePool, acquire: acquire,
     broadphase: broadphase, overlapShapes: overlapShapes, tileMove: tileMove,
     pack: pack,
     sparseCreate: sparseCreate, sparseIndexOf: sparseIndexOf, sparseAdd: sparseAdd, sparseRemove: sparseRemove,

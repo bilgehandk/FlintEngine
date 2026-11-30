@@ -410,6 +410,59 @@
     reset(); draw([]);
   });
 
+  register("animation", function (box) {
+    var durations = [0.1, 0.2, 0.1, 0.15], loop = true, speed = 1, state = { time: 0, frame: 0, finished: false };
+    var controls = el(box, "div", null, "controls");
+    button(controls, t("Step 50 ms", "50 ms ilerlet"), function () { step(); }, true);
+    var mode = button(controls, "", function () { loop = !loop; step(0); });
+    slider(controls, t("Speed", "Hız"), -2, 2, 0.25, speed, function (v) { speed = v; });
+    button(controls, t("Reset", "Sıfırla"), function () { state = { time: 0, frame: 0, finished: false }; draw(); });
+    var view = el(box, "div");
+    var status = el(box, "p", null, "status");
+    status.setAttribute("aria-live", "polite");
+    function step(delta) {
+      state = core.animate(durations, loop, state.time, speed, delta === 0 ? 0 : 0.05);
+      draw();
+    }
+    function draw() {
+      mode.textContent = loop ? t("Looping", "Döngülü") : t("Once", "Bir kez");
+      view.textContent = "";
+      cells(view, t("frame", "kare"), durations.map(function (_, i) { return i; }), function (i) { return i === state.frame; });
+      cells(view, "ms", durations.map(function (d) { return Math.round(d * 1000); }), function (i) { return i === state.frame; });
+      status.textContent = t("time = ", "zaman = ") + state.time.toFixed(3) + " s" + (state.finished ? ", Finished" : "");
+    }
+    draw();
+  });
+
+  register("voices", function (box) {
+    var pool, now, message;
+    var controls = el(box, "div", null, "controls");
+    [[0, t("Footstep (priority 0)", "Adım (öncelik 0)")], [1, t("Shot (priority 1)", "Atış (öncelik 1)")],
+      [5, t("Alarm (priority 5)", "Alarm (öncelik 5)")]].forEach(function (kind) {
+      button(controls, kind[1], function () {
+        var voice = core.acquire(pool, kind[0], now, 3);
+        message = voice < 0 ? t("Dropped: every voice plays something more important.", "Düşürüldü: bütün kanallar daha önemli bir şey çalıyor.")
+          : t("Voice ", "Kanal ") + voice;
+        draw();
+      });
+    });
+    button(controls, t("Wait 1 s", "1 sn bekle"), function () { now += 1; message = ""; draw(); }, true);
+    button(controls, t("Reset", "Sıfırla"), function () { reset(); draw(); });
+    var view = el(box, "div");
+    var status = el(box, "p", null, "status");
+    status.setAttribute("aria-live", "polite");
+    function reset() { pool = core.voicePool(3); now = 0; message = t("Each sound lasts 3 s.", "Her ses 3 sn sürer."); }
+    function draw() {
+      view.textContent = "";
+      var busy = function (i) { return pool.voices[i].end > now; };
+      cells(view, t("voice", "kanal"), pool.voices.map(function (_, i) { return i; }), busy);
+      cells(view, t("priority", "öncelik"), pool.voices.map(function (v) { return v.end > now ? v.priority : "·"; }), busy);
+      cells(view, t("seconds left", "kalan sn"), pool.voices.map(function (v) { return v.end > now ? v.end - now : "·"; }), busy);
+      status.textContent = message;
+    }
+    reset(); draw();
+  });
+
   document.querySelectorAll(".demo[data-demo]").forEach(function (box) {
     var build = demos[box.getAttribute("data-demo")];
     if (!build) return;

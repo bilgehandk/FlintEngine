@@ -1,0 +1,16 @@
+<h1>Ses</h1>
+<p class="lead">Oyun ses ister; host bunları sabit sayıda ses kanalında çalar.</p>
+<h2 id="model">İstekler ve kanallar</h2>
+<p>Core motorun sesine hiç dokunmaz. Simülasyon istekleri bir <code>AudioQueue</code>'ya yazar; çizimden sonra <code>HostLoop</code> her birine <code>VoicePool</code>'dan bir kanal verip <code>IAudioOutput</code>'a iletir. Unity'de bu <code>UnityAudioOutput</code>'tur: host'un game object'inde kanal başına bir 2D <code>AudioSource</code>; ses başına nesne yaratılmaz.</p>
+<!-- snippet:audio -->
+<p>Klipleri <code>FlintHost.Sounds</code>'a atayın ve kanal sayısını ayarlayın (16). Kliplerin adları farklı olmalıdır. İçe aktarma ayarları (biçim, yükleme türü) Unity'de kalır; sesler Flint'in içerik dosyalarının parçası değildir.</p>
+<h2 id="rules">Hangi ses kazanır?</h2>
+<!-- diagram:voices -->
+<ul>
+<li>Bir karede iki kez istenen aynı ses, yüksek olan ses düzeyi ve yüksek öncelikle bir kez çalar.</li>
+<li>Kuyruk kare başına 64 farklı ses tutar. Dolu kuyruk, en önemsiz isteğini yalnızca daha önemli olanla değiştirir.</li>
+<li>Bütün kanallar doluyken en önemsiz, sonra en eski kanal devralınır; yeni sesten daha önemliyse devralınmaz.</li>
+<li>Kanallar klip süresi bölü pitch kadar sonra, gerçek zamanla boşalır; simülasyonu duraklatmak sesleri duraklatmaz.</li>
+</ul>
+<!-- demo:voices -->
+<div class="note"><strong>Henüz yok:</strong> döngülü müzik, sesi durdurma veya kısarak bitirme, mixer grupları, konumlu ses ve sesleri duraklatma. Ses çıkışı testlerde ayarlarıyla denetlendi; cihazda veya tarayıcıda dinlenerek denenmedi.</div>

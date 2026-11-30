@@ -1,0 +1,20 @@
+<h1>Metin</h1>
+<p class="lead">Entity ve çöp üretmeden, sprite hattı üzerinden çizen bitmap font.</p>
+<h2 id="stream">Akış sprite'ları</h2>
+<p><code>SpriteStream</code> entity olmayan sprite'ları tutar: metin ve her karede yeniden kurulan diğer şeyler. <code>SpriteRenderQueue.Prepare</code>'e verildiğinde component sprite'larıyla birlikte elenir, sıralanır ve batch'lenir. Aynı katmanda Y sıralaması olmayan akış sprite'ları component sprite'larının üstünde, eklenme sırasıyla çizilir. Akış sprite'ları interpolasyona girmez.</p>
+<h2 id="drawing">Metin çizmek</h2>
+<!-- snippet:text -->
+<!-- diagram:text -->
+<ul>
+<li>Konum ilk satırın alt kenarıdır: <code>Align</code>'a göre sol ucu, ortası ya da sağ ucu. Satırlar aşağı iner.</li>
+<li>Konumlar dünya birimidir. Ekran metni için kamerayı ayarladıktan sonra <code>frame.SafeView</code>'dan yerleştirin.</li>
+<li>Eksik küçük harfler büyük harfin glifini, diğer eksik karakterler fontta varsa <code>?</code> işaretini kullanır; yoksa boşluk bırakır.</li>
+<li><code>Draw</code> bir <code>ReadOnlySpan&lt;char&gt;</code> alır; string sabitleri ve kendi tamponlarınız bedavadır. Her karede string kurmayın: <code>DrawNumber</code> kullanın.</li>
+<li>Fontlar sabit genişliklidir. Kerning, satır kaydırma, zengin metin, sağdan sola dizim ve distance field yoktur.</li>
+</ul>
+<h2 id="content">İçerikte fontlar</h2>
+<p>Glif tabakası atlastaki tek bir sprite'tır ve eşit hücrelere bölünür. <code>ad.font.json</code> onu adlandırır ve karakterleri üstten başlayarak satır satır listeler; <code>advance</code> ve <code>lineHeight</code> hücre kesridir. Komşular sızmasın diye her hücrenin içinde saydam bir sütun ve satır bırakın.</p>
+<pre><code>{ "format": "flint.font", "version": 1, "sheet": "hudsheet",
+  "characters": ["0123456789", "ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ.:-?"], "lineHeight": 1.25 }</code></pre>
+<h2 id="cost">Maliyet</h2>
+<p>Bir akışa 10.000 glif yazmak 0,06 ms sürer (Apple M2 Pro, editör, Burst). Bunları çizime hazırlamak diğer sprite'larla aynı maliyettedir, bkz. <a href="performance.html">performans</a>.</p>

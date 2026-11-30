@@ -1,0 +1,20 @@
+<h1>Text</h1>
+<p class="lead">A bitmap font that draws through the sprite path, without entities and without garbage.</p>
+<h2 id="stream">Streamed sprites</h2>
+<p>A <code>SpriteStream</code> holds sprites that are not entities: text, and anything else rebuilt every frame. Passed to <code>SpriteRenderQueue.Prepare</code>, they are culled, sorted and batched with the component sprites. Within one layer, streamed sprites without Y sorting draw above component sprites, in the order added. Streamed sprites are not interpolated.</p>
+<h2 id="drawing">Drawing text</h2>
+<!-- snippet:text -->
+<!-- diagram:text -->
+<ul>
+<li>The position is the lower edge of the first line: its left end, center or right end by <code>Align</code>. Lines go downwards.</li>
+<li>Positions are world units. For screen text, place it from <code>frame.SafeView</code> after setting the camera.</li>
+<li>Missing lower case letters use the upper case glyph, other missing characters <code>?</code> if the font has it; otherwise they leave a gap.</li>
+<li><code>Draw</code> takes a <code>ReadOnlySpan&lt;char&gt;</code>, so string literals and your own buffers cost nothing. Do not build strings per frame: use <code>DrawNumber</code>.</li>
+<li>Fonts are fixed width. There is no kerning, word wrapping, rich text, right to left layout or distance field rendering.</li>
+</ul>
+<h2 id="content">Fonts in content</h2>
+<p>The glyph sheet is one sprite in an atlas, divided into equal cells. <code>name.font.json</code> names it and lists the characters row by row from the top; <code>advance</code> and <code>lineHeight</code> are fractions of a cell. Leave a transparent column and row inside each cell so neighbours never bleed in.</p>
+<pre><code>{ "format": "flint.font", "version": 1, "sheet": "hudsheet",
+  "characters": ["0123456789", "ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ.:-?"], "lineHeight": 1.25 }</code></pre>
+<h2 id="cost">Cost</h2>
+<p>Writing 10,000 glyphs into a stream takes 0.06 ms (Apple M2 Pro, editor, Burst). Preparing them for drawing costs the same as other sprites, see <a href="performance.html">performance</a>.</p>

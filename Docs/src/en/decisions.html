@@ -82,4 +82,15 @@
 <tr><td>54</td><td>Reproducibility?</td><td>Same build, same contacts and order. Burst and Mono differ in the last float bits, which the tests state with a tolerance.</td></tr>
 <tr><td>55</td><td>Full buffers?</td><td>Grow and count; a dropped contact would be a silent gameplay bug.</td></tr>
 </tbody></table></div>
+<h2 id="round-10">Round 10: animation, text, audio (M6)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>56</td><td>What animates?</td><td>Sprite swapping from clips, in the fixed step, writing Sprite2D. No state machine: game code assigns clips.</td></tr>
+<tr><td>57</td><td>Finding the current frame?</td><td>Count through up to 16 frames, halve longer clips first. Measured 3.8 times faster than a binary search.</td></tr>
+<tr><td>58</td><td>Clips in scene files?</td><td>Not yet. A third reference kind needs a new scene version; until then the schema refuses clip handles so a raw one is never saved.</td></tr>
+<tr><td>59</td><td>How is text drawn?</td><td>Through a sprite stream merged into the queue: no glyph entities, one draw path, normal sorting.</td></tr>
+<tr><td>60</td><td>Which fonts?</td><td>Fixed width grids over one atlas sprite: no packer change, enough for arcade text. No TextMeshPro or system fonts.</td></tr>
+<tr><td>61</td><td>Who plays sounds?</td><td>The simulation records requests; the host plays them after rendering. Core stays engine free and testable.</td></tr>
+<tr><td>62</td><td>Too many sounds?</td><td>One per sound and frame, priority, then oldest voice. All fixed size, no allocation.</td></tr>
+<tr><td>63</td><td>Audio assets?</td><td>Unity AudioClips on the host: platform decoding and compression are the platform layer's job.</td></tr>
+</tbody></table></div>
 

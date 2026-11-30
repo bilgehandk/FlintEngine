@@ -1,0 +1,18 @@
+<h1>Animation</h1>
+<p class="lead">Sprite clips played by one Burst job, without Unity's Animator.</p>
+<h2 id="model">Clips and components</h2>
+<p>A <strong>clip</strong> is a list of sprites with durations, looping or playing once. An <code>AnimationTable</code> owns the clips; the <code>SpriteAnimation2D</code> component holds a clip handle, a time and a speed. <code>AnimateSpritesJob</code> advances the time in the fixed step and writes the frame's sprite into <code>Sprite2D</code>, so animation is part of the deterministic world.</p>
+<!-- snippet:animation -->
+<!-- diagram:animation -->
+<ul>
+<li>Speed 0 holds, negative speed plays backwards.</li>
+<li>A clip that plays once stays on its last frame and sets <code>Finished</code>; set <code>Time</code> to 0 to play it again. To change clips, assign a new component.</li>
+<li>An unknown clip is left alone. A time or speed that is not finite restarts the clip.</li>
+<li>There are no state machines, blending, events or tweening.</li>
+</ul>
+<!-- demo:animation -->
+<h2 id="content">Clips in content</h2>
+<p><code>name.anim.json</code> compiles to <code>name.anim.bytes</code>. A frame is a sprite name, lasting 1/<code>fps</code> seconds, or an object with its own <code>duration</code>. <code>AnimationLibrary.Add</code> resolves the sprite names and fails before adding anything when one is missing.</p>
+<div class="note"><strong>Limit:</strong> scene files cannot refer to clips yet, and a <code>ComponentSchema</code> refuses components that hold an <code>AnimationId</code>. Add <code>SpriteAnimation2D</code> from code after instantiating.</div>
+<h2 id="cost">Cost</h2>
+<p>100,000 animated sprites take 0.50 ms (Apple M2 Pro, editor, one worker, Burst). The first version took 1.9 ms: finding the frame with a binary search made every step wait for the previous load. Clips of up to 16 frames are now counted through, longer ones are halved down to that size first.</p>

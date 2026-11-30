@@ -148,4 +148,30 @@ test("tile movement matches the C# cases", () => {
   near(move(floor, [1.5, 1.5], 0.5, [0, -1]), 1.5, 1.5, ["down"]);
 });
 
+test("animation matches the C# cases", () => {
+  const d = [0.1, 0.2, 0.1];
+  const at = (loop, time, speed, delta) => core.animate(d, loop, time, speed, delta);
+  assert.strictEqual(at(true, 0, 1, 0.15).frame, 1);
+  const wrapped = at(true, 0.15, 1, 0.3);
+  assert.ok(Math.abs(wrapped.time - 0.05) < 1e-9 && wrapped.frame === 0);
+  const ended = at(false, 0.35, 1, 1);
+  assert.ok(ended.finished && ended.frame === 2);
+  assert.strictEqual(at(false, 0.4, -2, 0.1).frame, 1);
+  assert.ok(Math.abs(at(true, 0, -1, 0.1).time - 0.3) < 1e-9);
+  assert.strictEqual(at(true, 0.15, NaN, 0.1).time, 0);
+  assert.strictEqual(core.animate([0.25, 0.25], false, 0.25, 0, 0).frame, 1);
+});
+
+test("voice allocation matches the C# cases", () => {
+  const pool = core.voicePool(3);
+  assert.deepStrictEqual([core.acquire(pool, 5, 0, 10), core.acquire(pool, 1, 0.1, 10), core.acquire(pool, 1, 0.2, 10)], [0, 1, 2]);
+  assert.strictEqual(core.acquire(pool, 1, 0.3, 10), 1);
+  assert.strictEqual(core.acquire(pool, 1, 0.4, 10), 2);
+  assert.strictEqual(core.acquire(pool, 0, 0.5, 10), -1);
+  const two = core.voicePool(2);
+  core.acquire(two, 0, 0, 1);
+  core.acquire(two, 0, 0, 0.5);
+  assert.strictEqual(core.acquire(two, 0, 0.6, 0.1), 1);
+});
+
 console.log("demos: " + passed + " passed" + (process.exitCode ? ", some failed" : ""));

@@ -379,6 +379,41 @@ DIAGRAMS = {
         [E("span", "line"), E("line", "within"), E("within", "free", NO), E("within", "solid", YES),
          E("solid", "stop", YES), E("solid", "line", NO, route="right")]),
 
+    "animation": Diagram(
+        "One animation in one step",
+        "Bir animasyon, bir adım",
+        [N("advance", 0, 0, "step", "time += delta × speed", "zaman += delta × hız"),
+         N("loop", 0, 1, "dec", "looping\nclip?", "döngülü\nklip mi?"),
+         N("wrap", 1, 1, "step", "Wrap the time\ninto the clip", "Zamanı klibin\niçine sar"),
+         N("clamp", 0, 2, "step", "Clamp to the clip,\nset Finished", "Klibe sıkıştır,\nFinished yaz"),
+         N("find", 0, 3, "hot", "First frame ending\nafter the time", "Zamandan sonra biten\nilk kare"),
+         N("write", 0, 4, "term", "Write Sprite2D.Sprite", "Sprite2D.Sprite yaz")],
+        [E("advance", "loop"), E("loop", "wrap", YES), E("loop", "clamp", NO), E("clamp", "find"),
+         E("wrap", "find", route="vh"), E("find", "write")]),
+
+    "text": Diagram(
+        "From characters to quads",
+        "Karakterden quad'a",
+        [N("line", 0, 0, "step", "Measure the line,\nshift for alignment", "Satırı ölç,\nhizaya göre kaydır"),
+         N("glyph", 0, 1, "dec", "glyph or\nfallback?", "glif ya da\nyedek var mı?"),
+         N("gap", 1, 1, "step", "Leave a gap", "Boşluk bırak"),
+         N("add", 0, 2, "step", "Add a sprite\nto the stream", "Akışa sprite\nekle"),
+         N("pen", 0, 3, "step", "Advance the pen", "Kalemi ilerlet"),
+         N("queue", 0, 4, "term", "Cull, sort and batch\nwith all sprites", "Tüm sprite'larla ele,\nsırala, batch'le")],
+        [E("line", "glyph"), E("glyph", "gap", NO), E("glyph", "add", YES), E("add", "pen"),
+         E("gap", "pen", route="vh"), E("pen", "queue")]),
+
+    "voices": Diagram(
+        "Choosing a voice",
+        "Kanal seçimi",
+        [N("free", 0, 0, "dec", "a free\nvoice?", "boş kanal\nvar mı?"),
+         N("use", 1, 0, "term", "Use the first one", "İlkini kullan"),
+         N("victim", 0, 1, "step", "Least important,\nthen oldest voice", "En önemsiz, sonra\nen eski kanal"),
+         N("more", 0, 2, "dec", "more important\nthan the new one?", "yenisinden daha\nönemli mi?"),
+         N("drop", 1, 2, "term", "Drop the request", "İsteği düşür"),
+         N("steal", 0, 3, "term", "Take it over", "Devral")],
+        [E("free", "use", YES), E("free", "victim", NO), E("victim", "more"), E("more", "drop", YES), E("more", "steal", NO)]),
+
     "tdd": Diagram(
         "The working loop for every change",
         "Her değişiklik için çalışma döngüsü",

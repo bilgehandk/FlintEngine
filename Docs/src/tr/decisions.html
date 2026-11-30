@@ -82,4 +82,15 @@
 <tr><td>54</td><td>Tekrarlanabilirlik?</td><td>Aynı build, aynı temaslar ve sıra. Burst ile Mono son kayan nokta bitlerinde ayrışır; testler bunu toleransla belirtir.</td></tr>
 <tr><td>55</td><td>Dolan tamponlar?</td><td>Büyür ve sayılır; düşürülen temas sessiz bir oynanış hatası olurdu.</td></tr>
 </tbody></table></div>
+<h2 id="round-10">Tur 10: animasyon, metin, ses (M6)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>56</td><td>Ne canlanır?</td><td>Kliplerden sprite değiştirme, sabit adımda, Sprite2D'ye yazarak. Durum makinesi yok: klibi oyun kodu atar.</td></tr>
+<tr><td>57</td><td>Geçerli kare nasıl bulunur?</td><td>16 kareye kadar sayılır, uzun klip önce ikiye bölünür. Ölçümde ikili aramadan 3,8 kat hızlı.</td></tr>
+<tr><td>58</td><td>Sahne dosyasında klip?</td><td>Henüz yok. Üçüncü bir referans türü yeni sahne sürümü ister; o zamana kadar şema klip handle'ını reddeder, ham değer asla kaydedilmez.</td></tr>
+<tr><td>59</td><td>Metin nasıl çizilir?</td><td>Kuyruğa katılan bir sprite akışıyla: glif entity'si yok, tek çizim yolu, olağan sıralama.</td></tr>
+<tr><td>60</td><td>Hangi fontlar?</td><td>Tek atlas sprite'ı üzerinde sabit genişlikli ızgara: paketleyici değişmez, arcade metni için yeterli. TextMeshPro ve sistem fontu yok.</td></tr>
+<tr><td>61</td><td>Sesi kim çalar?</td><td>Simülasyon istek yazar; host çizimden sonra çalar. Core motorsuz ve test edilebilir kalır.</td></tr>
+<tr><td>62</td><td>Çok fazla ses?</td><td>Kare ve ses başına bir, öncelik, sonra en eski kanal. Hepsi sabit boyutlu, ayırma yok.</td></tr>
+<tr><td>63</td><td>Ses asset'leri?</td><td>Host üzerinde Unity AudioClip: platform çözme ve sıkıştırma platform katmanının işi.</td></tr>
+</tbody></table></div>
 

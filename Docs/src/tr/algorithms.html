@@ -90,6 +90,17 @@ büyük gövdeler: öncekiler ve sonrakilerle birer kez test</code></pre>
 <p>Her seferde bir eksen: eski ve yeni ön kenar arasındaki her tile sırası. <strong>Maliyet:</strong> O(geçilen sıra × kaplanan satır). <strong>Kanıt:</strong> <code>Move_MatchesSmallSteps_OnRandomMaps</code>.</p>
 <!-- diagram:tile-move -->
 <!-- demo:tile-move -->
+<h2 id="animation">Animasyon</h2>
+<p>Kısa klibin kareleri aranmak yerine sayılarak geçilir. <strong>Maliyet:</strong> O(kare), ≤ 16. <strong>Kanıt:</strong> <code>Sample_MatchesALinearSearch_ForManyFrames</code>.</p>
+<!-- diagram:animation -->
+<!-- demo:animation -->
+<h2 id="text">Metin dizimi</h2>
+<p>Karakterler tek bir Burst job'ında dizilir. <strong>Maliyet:</strong> O(karakter). <strong>Kanıt:</strong> <code>Draw_AlignsEveryLine</code>.</p>
+<!-- diagram:text -->
+<h2 id="voices">Kanal seçimi</h2>
+<p>Kanallar üzerinde bir tarama. <strong>Maliyet:</strong> O(kanal). <strong>Kanıt:</strong> <code>Voices_WhenAllBusy_StealTheLeastImportant_ThenTheOldest</code>.</p>
+<!-- diagram:voices -->
+<!-- demo:voices -->
 <h2 id="random">PCG32</h2>
 <pre class="pseudo"><code>state = old * 6364136223846793005 + increment
 x   = ((old >> 18) ^ old) >> 27

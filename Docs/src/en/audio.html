@@ -1,0 +1,16 @@
+<h1>Audio</h1>
+<p class="lead">The game asks for sounds; the host plays them on a fixed set of voices.</p>
+<h2 id="model">Requests and voices</h2>
+<p>Core never touches the engine's audio. The simulation records requests in an <code>AudioQueue</code>; after rendering, <code>HostLoop</code> gives each one a voice from a <code>VoicePool</code> and passes it to an <code>IAudioOutput</code>. In Unity that is <code>UnityAudioOutput</code>: one 2D <code>AudioSource</code> per voice on the host's game object, so no object is created per sound.</p>
+<!-- snippet:audio -->
+<p>Assign the clips to <code>FlintHost.Sounds</code> and set the number of voices (16). Clips need distinct names. Import settings (format, load type) stay with Unity; sounds are not part of Flint's content files.</p>
+<h2 id="rules">Which sound wins</h2>
+<!-- diagram:voices -->
+<ul>
+<li>The same sound asked for twice in a frame plays once, at the louder volume and the higher priority.</li>
+<li>The queue holds 64 different sounds per frame. A full queue replaces its least important request only with a more important one.</li>
+<li>With every voice busy, the least important and then oldest one is taken over, unless it is more important than the new sound.</li>
+<li>Voices free up after the clip's length divided by the pitch, in real time; pausing the simulation does not pause sounds.</li>
+</ul>
+<!-- demo:voices -->
+<div class="note"><strong>Not there yet:</strong> looping music, stopping or fading a sound, mixer groups, positional audio and a pause for sounds. Audio output has been checked by its settings in tests, not by listening on a device or in a browser.</div>

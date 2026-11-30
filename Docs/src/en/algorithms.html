@@ -90,6 +90,17 @@ for large bodies: test against everything after / before them, once</code></pre>
 <p>One axis at a time, every line of tiles between the old and new leading edge. <strong>Cost:</strong> O(lines crossed × rows spanned). <strong>Proof:</strong> <code>Move_MatchesSmallSteps_OnRandomMaps</code>.</p>
 <!-- diagram:tile-move -->
 <!-- demo:tile-move -->
+<h2 id="animation">Animation</h2>
+<p>Frames of a short clip are counted through rather than searched. <strong>Cost:</strong> O(frames), ≤ 16. <strong>Proof:</strong> <code>Sample_MatchesALinearSearch_ForManyFrames</code>.</p>
+<!-- diagram:animation -->
+<!-- demo:animation -->
+<h2 id="text">Text layout</h2>
+<p>Characters are laid out in one Burst job. <strong>Cost:</strong> O(characters). <strong>Proof:</strong> <code>Draw_AlignsEveryLine</code>.</p>
+<!-- diagram:text -->
+<h2 id="voices">Voice allocation</h2>
+<p>A scan over the voices. <strong>Cost:</strong> O(voices). <strong>Proof:</strong> <code>Voices_WhenAllBusy_StealTheLeastImportant_ThenTheOldest</code>.</p>
+<!-- diagram:voices -->
+<!-- demo:voices -->
 <h2 id="random">PCG32</h2>
 <pre class="pseudo"><code>state = old * 6364136223846793005 + increment
 x   = ((old >> 18) ^ old) >> 27
