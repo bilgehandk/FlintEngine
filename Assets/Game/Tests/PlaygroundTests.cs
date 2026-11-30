@@ -33,8 +33,8 @@ namespace Game.Tests
 
         private const string Content = "Assets/StreamingAssets/Flint/";
 
-        /// <summary>Entities of the arena: the player and the stones around it.</summary>
-        private const int ArenaEntities = 157;
+        /// <summary>Entities of the arena: the player, the stones around it and four pillars of four stones.</summary>
+        private const int ArenaEntities = 173;
 
         private static MemoryAssetProvider CommittedContent() => new MemoryAssetProvider()
             .Add(PlaygroundApp.AtlasFile, File.ReadAllBytes(Content + PlaygroundApp.AtlasFile))
@@ -99,6 +99,40 @@ namespace Game.Tests
             Run(600);
             Assert.GreaterOrEqual(PlayerPosition.x, -PlaygroundApp.ArenaHalfSize.x);
             Assert.LessOrEqual(PlayerPosition.y, PlaygroundApp.ArenaHalfSize.y);
+        }
+
+        [Test]
+        public void Playground_Pillar_BlocksThePlayer_WhichSlidesAlongIt()
+        {
+            // Up to the height of the upper right pillar, which covers x 11..13 and y 5..7, then into it.
+            input.Next.Held = Bit(InputButton.Up);
+            Run(40);
+            var height = PlayerPosition.y;
+            input.Next.Held = Bit(InputButton.Right);
+            Run(180);
+            var half = loop.World.Store<TileBody2D>().Get(app.Player).HalfSize;
+            Assert.AreEqual(11 - half.x, PlayerPosition.x, 1e-3f);
+            Assert.AreEqual(height, PlayerPosition.y, 1e-4f);
+
+            // Diagonally into its face the player keeps climbing and gets past the corner.
+            input.Next.Held = Bit(InputButton.Right) | Bit(InputButton.Up);
+            Run(120);
+            Assert.Greater(PlayerPosition.x, 13);
+        }
+
+        [Test]
+        public void Playground_SparksTouchingThePlayer_LightUp()
+        {
+            Tap(InputButton.Primary);
+            Run(1);
+            var sprites = loop.World.Store<Sprite2D>();
+            var velocities = loop.World.Store<Velocity2D>();
+            var lit = 0;
+            for (var i = 0; i < velocities.Count; i++)
+                if (sprites.Get(velocities.EntityAt(i)).Color == PlaygroundApp.TouchTint) lit++;
+            // The whole burst starts inside the player; a few of the other sparks may be touching it as well.
+            Assert.That(lit, Is.InRange(PlaygroundApp.BurstSize, PlaygroundApp.BurstSize + 40));
+            Assert.AreNotEqual(PlaygroundApp.TouchTint, sprites.Get(app.Player).Color);
         }
 
         [Test]

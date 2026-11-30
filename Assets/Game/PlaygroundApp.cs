@@ -7,9 +7,9 @@ using Unity.Mathematics;
 namespace Game
 {
     /// <summary>
-    /// Shows the content pipeline, input, the fixed timestep, interpolation and the camera together: an atlas and a scene
-    /// are loaded, then the logo is steered with the movement keys or by holding the pointer, the primary button or a click
-    /// bursts sparks and Start pauses.
+    /// Shows the content pipeline, input, the fixed timestep, interpolation, the camera and collision together: an atlas
+    /// and a scene are loaded, then the logo is steered with the movement keys or by holding the pointer, the primary button
+    /// or a click bursts sparks and Start pauses. Stone pillars block the logo, and sparks it touches light up.
     /// </summary>
     public sealed class PlaygroundApp : IFlintApp, IDisposable
     {
@@ -24,6 +24,11 @@ namespace Game
         public const string SceneFile = "arena.scene.bytes";
         /// <summary>Half size of the arena in world units.</summary>
         public static readonly float2 ArenaHalfSize = new float2(24, 14);
+        /// <summary>Color of the sparks the player has touched.</summary>
+        public const uint TouchTint = 0xFF60FF60;
+        private const float SparkRadius = 0.2f;
+        private const uint PlayerLayer = 1;
+        private const uint SparkLayer = 2;
 
         private static readonly uint[] Tints = { 0xFFFFFFFF, 0xFF9FD0FF, 0xFFB0B0FF, 0xC0FFFFFF };
 
@@ -36,6 +41,10 @@ namespace Game
         private ComponentStore<PreviousPosition2D> previous;
         private ComponentStore<Velocity2D> velocities;
         private ComponentStore<Sprite2D> sprites;
+        private ComponentStore<Collider2D> colliders;
+        private ComponentStore<TileBody2D> tileBodies;
+        private CollisionDetector collisions;
+        private Tilemap walls;
         private CommandBuffer commands;
         private FlintRandom random;
 
@@ -53,6 +62,9 @@ namespace Game
             previous = world.Register<PreviousPosition2D>(capacity);
             velocities = world.Register<Velocity2D>(capacity);
             sprites = world.Register<Sprite2D>(capacity);
+            colliders = world.Register<Collider2D>(capacity);
+            tileBodies = world.Register<TileBody2D>(1);
+            collisions = new CollisionDetector(capacity, capacity);
             commands = world.CreateCommandBuffer(16 * 1024);
             random = new FlintRandom(2026);
             atlasRequest = assets.Load(AtlasFile);
@@ -82,6 +94,7 @@ namespace Game
             if (input.WasPressed(InputButton.Primary)) count = Burst(positions.Get(Player).Value, count);
             if (input.WasPressed(InputButton.Pointer)) Burst(math.clamp(input.PointerWorld, -ArenaHalfSize, ArenaHalfSize), count);
             world.Playback(ref commands);
+            LightTouchedSparks();
         }
 
         public void Render(World world, RenderFrame frame)
@@ -99,6 +112,10 @@ namespace Game
             atlasRequest?.Dispose();
             sceneRequest?.Dispose();
             commands.Dispose();
+            collisions?.Dispose();
+            collisions = null;
+            walls?.Dispose();
+            walls = null;
             library?.Dispose();
             library = null;
         }
@@ -115,11 +132,39 @@ namespace Game
             var scene = SceneAsset.Load(sceneRequest.GetBytes());
             using (var arena = scene.Bind(world, ComponentSchema.CreateStandard(), library))
                 Player = arena.Instantiate()[scene.IndexOf("player")];
+            walls = BuildWalls(library.Find("stone"));
 
             for (var i = 0; i < InitialSparks; i++)
                 Spawn(new float2(random.NextFloat(-ArenaHalfSize.x, ArenaHalfSize.x), random.NextFloat(-ArenaHalfSize.y, ArenaHalfSize.y)));
             world.Playback(ref commands);
             Ready = true;
+        }
+
+        // The stones inside the arena are solid tiles. The ring around it needs none: positions are clamped to the arena.
+        private Tilemap BuildWalls(SpriteId stone)
+        {
+            var size = (int2)(2 * ArenaHalfSize);
+            var map = new Tilemap(size.x, size.y, -ArenaHalfSize, 1);
+            for (var i = 0; i < sprites.Count; i++)
+            {
+                var entity = sprites.EntityAt(i);
+                if (sprites.Get(entity).Sprite.Value != stone.Value) continue;
+                var cell = map.CellAt(positions.Get(entity).Value);
+                if (math.all(cell >= 0 & cell < size)) map.SetSolid(cell, true);
+            }
+
+            return map;
+        }
+
+        // The masks only allow contacts between the player and a spark.
+        private void LightTouchedSparks()
+        {
+            collisions.Detect(colliders.View(), positions.View());
+            for (var i = 0; i < collisions.Count; i++)
+            {
+                var contact = collisions[i];
+                sprites.Get(contact.A == Player ? contact.B : contact.A).Color = TouchTint;
+            }
         }
 
         // The movement keys win; otherwise a held pointer pulls the player towards it.
@@ -135,7 +180,9 @@ namespace Game
                 offset = distance > reach ? towards * (reach / distance) : towards;
             }
 
-            position = math.clamp(position + offset, -ArenaHalfSize, ArenaHalfSize);
+            var moved = position;
+            walls.View().Move(ref moved, tileBodies.Get(Player).HalfSize, offset);
+            position = math.clamp(moved, -ArenaHalfSize, ArenaHalfSize);
         }
 
         // Records up to one burst of sparks and returns the spark count after playback.
@@ -153,6 +200,7 @@ namespace Game
             var spark = commands.CreateEntity();
             commands.Set(spark, positions.Id, new Position2D { Value = position });
             commands.Set(spark, previous.Id, new PreviousPosition2D { Value = position });
+            commands.Set(spark, colliders.Id, Collider2D.Circle(SparkRadius, SparkLayer, PlayerLayer));
             commands.Set(spark, velocities.Id, new Velocity2D { Value = new float2(math.cos(angle), math.sin(angle)) * speed });
             commands.Set(spark, sprites.Id, new Sprite2D
             {
