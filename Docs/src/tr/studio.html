@@ -1,6 +1,6 @@
 <h1>Flint Studio (editör)</h1>
 <p class="lead">Unity editörünün içinde Flint için sahne editörü: hiyerarşi, sahne görünümü, inspector, asset paneli, tür şablonları ve oynatma.</p>
-<div class="note"><strong>Ne olduğu ve olmadığı:</strong> Studio bağımsız bir uygulama değil, Unity editörünün bir penceresidir ve henüz gençtir. Sahne dosyalarını düzenler ve resim içe aktarır. Henüz tilemap boyama, animasyon editörü veya arayüz tasarımcısı yoktur; bkz. <a href="#genres">her türün hâlâ neye ihtiyacı var</a>.</div>
+<div class="note"><strong>Ne olduğu ve olmadığı:</strong> Studio bağımsız bir uygulama değil, Unity editörünün bir penceresidir ve henüz gençtir. Sahne dosyalarını düzenler ve resim içe aktarır. Tilemap boyar; henüz animasyon editörü veya arayüz tasarımcısı yoktur; bkz. <a href="#genres">her türün hâlâ neye ihtiyacı var</a>.</div>
 <p><img src="{assets}studio.png" alt="Üstten bakışlı RPG şablonu açıkken Flint Studio" style="max-width:100%;border-radius:8px"></p>
 <h2 id="open">Açmak</h2>
 <p><em>Flint → Studio</em>. <code>Assets/Game/Source</code> içindeki <code>*.scene.json</code> dosyalarını açar ve aynı klasörden derlenen atlaslarla, motorun kendi render kuyruğu ve sprite shader'ıyla çizer.</p>
@@ -35,6 +35,16 @@
 <p>Studio ve içerik derleyicisi bunları editör assembly'sindeki bir <code>IContentSchema</code>'dan öğrenir:</p>
 <!-- snippet:studio-schema -->
 <p><em>Run game</em> için oyunun aynı şemayı kendi yükleme koduna da vermesi gerekir.</p>
+<h2 id="tiles">Tile boyama</h2>
+<p><img src="{assets}tilemap.png" alt="Tile zemini ve basamaklarıyla pixel platform şablonu" style="max-width:100%;border-radius:8px"></p>
+<div class="table"><table><thead><tr><th>Araç</th><th>Tuş</th><th>Ne yapar?</th></tr></thead><tbody>
+<tr><td>Select</td><td><code>V</code></td><td>entity'ler, yukarıdaki gibi</td></tr>
+<tr><td>Paint</td><td><code>B</code></td><td>sürükleyerek boşluksuz boya; ⇧ siler</td></tr>
+<tr><td>Erase</td><td><code>E</code></td><td>sürükleyerek sil</td></tr>
+<tr><td>Rectangle</td><td><code>R</code></td><td>sürüklenen dikdörtgeni doldur; ⇧ siler</td></tr>
+<tr><td>Fill</td><td><code>G</code></td><td>işaretçinin altındaki bağlı alanı değiştir</td></tr>
+</tbody></table></div>
+<p>Görünümün üstündeki palet tile türlerini tutar. <em>+ Tile</em> ile ya da Assets'te bir sprite'a çift tıklayarak ekleyin ve hangilerinin katı olduğunu işaretleyin; boyarken katı tile'lar çerçevelenir. Harita için boyut seçilmez: boyadıkça büyür, sildikçe küçülür. Bir fırça darbesi tek geri alma adımıdır; geri al, sahne ve tile değişikliklerini yaptığınız sırayla dolaşır. Kaydetmek sahnenin yanına <code>ad.tilemap.json</code> yazar.</p>
 <h2 id="ux">Neyi farklı yapıyor?</h2>
 <ul>
 <li><strong>Sahneler okunur kalır.</strong> Satır başına bir entity, yalnızca değiştirdiğiniz alanlar. Dokunulmamış dosyayı açıp kaydetmek hiçbir şeyi değiştirmez; sürüm kontrolü gerçek düzenlemeleri gösterir.</li>
@@ -52,14 +62,15 @@
 <h2 id="genres">Her türün hâlâ neye ihtiyacı var?</h2>
 <div class="table"><table><thead><tr><th>Tür</th><th>Bugün kullanılabilen</th><th>Motorda eksik</th><th>Studio'da eksik</th></tr></thead><tbody>
 <tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses</td><td>arayüz bileşenleri, tween, parçacık, kaydırma hareketleri, müzik, ilerleme kaydı</td><td>ekran boyutu önizlemeleri</td></tr>
-<tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera</td><td>tilemap dosyaları, eğim ve tek yönlü tile, kamera takip araçları</td><td>tilemap boyama, animasyon editörü</td></tr>
+<tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera</td><td>eğim ve tek yönlü tile, zıplama, kamera takip araçları</td><td>animasyon editörü</td></tr>
 <tr><td>Kart oyunu</td><td>sprite, metin, dokunma</td><td>arayüz ve yerleşim, sürükle bırak, tween, metin kaydırma</td><td>arayüz tasarımcısı, prefab düzenleme</td></tr>
-<tr><td>RPG</td><td>Y sıralama, çarpışma, sahne kaydetme</td><td>tilemap, diyalog ve metin kaydırma, yol bulma, sahne geçişi, oyun kaydı</td><td>tilemap boyama, veri tabloları</td></tr>
+<tr><td>RPG</td><td>Y sıralama, çarpışma, sahne kaydetme</td><td>birden çok tile katmanı, diyalog ve metin kaydırma, yol bulma, sahne geçişi, oyun kaydı</td><td>veri tabloları</td></tr>
 <tr><td>Aksiyon</td><td>binlerce gövdede çarpışma, animasyon, havuzlu ses</td><td>parçacık, kamera sarsıntısı, temas başladı/bitti, gamepad denemesi</td><td>animasyon editörü, collider tutamaçları</td></tr>
 </tbody></table></div>
 <h2 id="limits">Bu sürümün sınırları</h2>
 <ul>
 <li>Döndürme/ölçek tutamacı, kopyala yapıştır, prefab ve sahne görünümünde oynatma yok.</li>
+<li>Sahne başına tek tile katmanı; birden çok tile'ı damgalama, otomatik döşeme ve paletten tür silme yok.</li>
 <li>Sürüklenen sprite sahneye gider; panelden asset yeniden adlandırılamaz, taşınamaz, silinemez; içe aktarma hep <code>sprites</code> atlasınadır.</li>
 <li><em>Play scene</em>'de oyun mantığı, animasyon ve ses yoktur; duvarlar yalnızca oyuncuyu durdurur.</li>
 <li>Studio dışından eklenen resim <em>Reload sprites</em> sonrası görünür.</li>

@@ -35,5 +35,13 @@
 <li>Tile bodies and colliders are independent: give an entity both to stop at walls and report contacts.</li>
 </ul>
 <!-- demo:tile-move -->
+<h2 id="files">Tilemap files</h2>
+<p><code>name.tilemap.json</code> compiles to <code>name.tilemap.bytes</code>. Rows are listed from the top, one string per row: <code>.</code> is empty and <code>0-9a-zA-Z</code> choose one of up to 62 kinds. Each kind names a sprite, which is stretched to fill its tile, and says whether it is solid.</p>
+<pre><code>{ "format": "flint.tilemap", "version": 1, "tileSize": 1, "origin": [-1.5, -0.5], "layer": -100,
+  "tiles": [ { "sprite": "wall", "solid": true } ],
+  "rows": [ "0.0",
+            "000" ] }</code></pre>
+<!-- snippet:tile-level -->
+<p><code>TileLevel.Draw</code> adds only the cells in view, one atlas page after the other, so a map costs one draw call per atlas it uses. 8,160 visible tiles of a 512 × 512 map take 0.02 ms (Apple M2 Pro, editor, Burst). A scene has one tilemap, the file of the same name; there are no extra layers, animated tiles, auto tiling, slopes or one-way tiles.</p>
 <h2 id="cost">Cost</h2>
 <p>5,000 moving bodies take 0.53 ms with about 0.4 contacts each and 1.09 ms in a crowd; 5,000 tile bodies take 0.21 ms (Apple M2 Pro, editor, one worker, Burst). Not measured on a phone. See <a href="performance.html">performance</a>.</p>

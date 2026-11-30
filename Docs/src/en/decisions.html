@@ -122,4 +122,13 @@
 <tr><td>82</td><td>Drag and drop?</td><td>Pointer events inside the window, which can be tested; the desktop drop is only for importing.</td></tr>
 <tr><td>83</td><td>Where do imports go?</td><td>One sprites atlas, refusing duplicate names. An atlas manager can come when there are enough atlases to need it.</td></tr>
 </tbody></table></div>
+<h2 id="round-14">Round 14: tilemaps (E3)</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>84</td><td>File format?</td><td>Rows of characters, one per line: a level is readable and a change shows as changed rows. 62 kinds are enough for a first version.</td></tr>
+<tr><td>85</td><td>How does a scene name its map?</td><td>By file name. A reference type would need a new scene version for no present benefit.</td></tr>
+<tr><td>86</td><td>Map size?</td><td>Never asked: an endless grid while painting, cropped to what is painted.</td></tr>
+<tr><td>87</td><td>Tiles as entities?</td><td>No. A byte per cell, visible cells streamed each frame, solid cells in the existing tilemap collision.</td></tr>
+<tr><td>88</td><td>Draw order?</td><td>By atlas page, as tiles do not overlap: one draw call per atlas.</td></tr>
+<tr><td>89</td><td>One undo history or two?</td><td>One, over scene and tiles, in the order of the work.</td></tr>
+</tbody></table></div>
 

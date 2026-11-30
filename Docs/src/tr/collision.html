@@ -35,5 +35,13 @@
 <li>Tile gövdeleri ve collider'lar bağımsızdır: hem duvarda durması hem temas bildirmesi için entity'ye ikisini de verin.</li>
 </ul>
 <!-- demo:tile-move -->
+<h2 id="files">Tilemap dosyaları</h2>
+<p><code>ad.tilemap.json</code>, <code>ad.tilemap.bytes</code> dosyasına derlenir. Satırlar üstten başlayarak, her satır bir string olarak listelenir: <code>.</code> boştur, <code>0-9a-zA-Z</code> en fazla 62 türden birini seçer. Her tür, tile'ı dolduracak şekilde gerilen bir sprite adlandırır ve katı olup olmadığını söyler.</p>
+<pre><code>{ "format": "flint.tilemap", "version": 1, "tileSize": 1, "origin": [-1.5, -0.5], "layer": -100,
+  "tiles": [ { "sprite": "wall", "solid": true } ],
+  "rows": [ "0.0",
+            "000" ] }</code></pre>
+<!-- snippet:tile-level -->
+<p><code>TileLevel.Draw</code> yalnızca görünen hücreleri, atlas sayfaları art arda gelecek şekilde ekler; bir harita kullandığı atlas başına bir draw call eder. 512 × 512'lik haritanın görünen 8.160 tile'ı 0,02 ms sürer (Apple M2 Pro, editör, Burst). Bir sahnenin aynı adlı tek tilemap'i vardır; ek katman, animasyonlu tile, otomatik döşeme, eğim ve tek yönlü tile yoktur.</p>
 <h2 id="cost">Maliyet</h2>
 <p>5.000 hareketli gövde, gövde başına yaklaşık 0,4 temasla 0,53 ms, kalabalıkta 1,09 ms; 5.000 tile gövdesi 0,21 ms (Apple M2 Pro, editör, tek worker, Burst). Telefonda ölçülmedi. Bkz. <a href="performance.html">performans</a>.</p>

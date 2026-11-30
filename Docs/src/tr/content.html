@@ -7,6 +7,7 @@
 <tr><td><code>ad.scene.json</code></td><td><code>ad.scene.bytes</code></td><td><code>SceneAsset</code> → <code>SceneTemplate</code></td></tr>
 <tr><td><code>name.anim.json</code></td><td><code>name.anim.bytes</code></td><td><code>AnimationAsset</code> → <code>AnimationLibrary</code> (<a href="animation.html">animasyon</a>)</td></tr>
 <tr><td><code>name.font.json</code></td><td><code>name.font.bytes</code></td><td><code>FontAsset</code> → <code>BitmapFont</code> (<a href="text.html">metin</a>)</td></tr>
+<tr><td><code>name.tilemap.json</code></td><td><code>name.tilemap.bytes</code></td><td><code>TileMapAsset</code> → <code>TileLevel</code> (<a href="collision.html#files">tilemap</a>)</td></tr>
 </tbody></table></div>
 <p>İşi <code>ContentCompiler.CompileFolder</code> yapar; <em>Flint → Compile Game Content</em>, <code>Assets/Game/Source</code>'u <code>Assets/Game/Generated</code> ve <code>Assets/StreamingAssets/Flint</code> içine derler. Çıktılar commit edilir; eskidiklerinde <code>Playground_CommittedContent_MatchesItsSources</code> testi düşer. Değişmeyecek dosyalar yeniden yazılmaz.</p>
 <h2 id="atlas">Atlaslar</h2>
@@ -52,7 +53,7 @@
 <div class="table"><table><thead><tr><th>Konum</th><th>Bayt</th><th>Alan</th></tr></thead><tbody>
 <tr><td>0</td><td>4</td><td>sihirli değer <code>FLNT</code></td></tr>
 <tr><td>4</td><td>2</td><td>kapsayıcı sürümü, 1</td></tr>
-<tr><td>6</td><td>2</td><td>tür: 1 sahne, 2 atlas, 3 anim, 4 font</td></tr>
+<tr><td>6</td><td>2</td><td>tür: 1 sahne, 2 atlas, 3 anim, 4 font, 5 tilemap</td></tr>
 <tr><td>8</td><td>4</td><td>veri uzunluğu</td></tr>
 <tr><td>12</td><td>4</td><td>ayrılmış, sıfır</td></tr>
 <tr><td>16</td><td>8</td><td>verinin xxHash3-64'ü</td></tr>
@@ -66,6 +67,8 @@ component = key name, version i32, size i32, count i32,
 atlas  = width i32, height i32, count i32,
          { name, uv f32[4], size f32[2], pivot f32[2] }[count]
 anim   = count i32, { name, loop i32, frames i32, { sprite name, duration f32 }[] }[count]
+map    = tileSize f32, origin f32[2], layer i32, kinds i32, { name, solid i32 }[],
+         width i32, height i32, cells u8[width * height]   // 0 empty, bottom row first
 font   = sheet name, advance f32, lineHeight f32, rows i32, name[rows]
 name   = length u16, UTF-8 baytları</code></pre>
 <p>Veride entity alanı <code>(index, -1)</code> ya da sıfır, sprite alanı dosyadaki sprite adlarına 1 tabanlı index tutar. Aynı içerik her zaman aynı baytları üretir; golden dosya testleri buna dayanır.</p>

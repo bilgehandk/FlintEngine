@@ -1,6 +1,6 @@
 <h1>Flint Studio (the editor)</h1>
 <p class="lead">A scene editor for Flint inside the Unity editor: hierarchy, scene view, inspector, assets, genre templates and play.</p>
-<div class="note"><strong>What it is and is not:</strong> Studio is a window of the Unity editor, not a standalone application, still young. It edits scene files and imports pictures. It has no tilemap painter, animation editor or user interface designer yet; see <a href="#genres">what each genre still needs</a>.</div>
+<div class="note"><strong>What it is and is not:</strong> Studio is a window of the Unity editor, not a standalone application, still young. It edits scene files and imports pictures. It paints tilemaps; it has no animation editor or user interface designer yet; see <a href="#genres">what each genre still needs</a>.</div>
 <p><img src="{assets}studio.png" alt="Flint Studio with the top-down RPG template open" style="max-width:100%;border-radius:8px"></p>
 <h2 id="open">Opening it</h2>
 <p><em>Flint → Studio</em>. It opens the <code>*.scene.json</code> files in <code>Assets/Game/Source</code> and draws them with the engine's own render queue and sprite shader, from atlases compiled out of the same folder.</p>
@@ -35,6 +35,16 @@
 <p>Studio and the content compiler learn them from an <code>IContentSchema</code> in an editor assembly:</p>
 <!-- snippet:studio-schema -->
 <p><em>Run game</em> still needs the game to give the same schema to its own loading code.</p>
+<h2 id="tiles">Painting tiles</h2>
+<p><img src="{assets}tilemap.png" alt="The pixel platformer template with its tile ground and ledges" style="max-width:100%;border-radius:8px"></p>
+<div class="table"><table><thead><tr><th>Tool</th><th>Key</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Select</td><td><code>V</code></td><td>entities, as above</td></tr>
+<tr><td>Paint</td><td><code>B</code></td><td>drag to paint without gaps; ⇧ erases</td></tr>
+<tr><td>Erase</td><td><code>E</code></td><td>drag to erase</td></tr>
+<tr><td>Rectangle</td><td><code>R</code></td><td>fill the dragged rectangle; ⇧ erases it</td></tr>
+<tr><td>Fill</td><td><code>G</code></td><td>replace the connected area under the pointer</td></tr>
+</tbody></table></div>
+<p>The palette above the view holds the kinds of tile. Add one with <em>+ Tile</em> or by double clicking a sprite in Assets, and mark which kinds are solid; solid tiles are outlined while painting. The map has no size to choose: it grows with what you paint and shrinks again. A stroke is one undo step, and undo walks through scene and tile changes in the order you made them. Saving writes <code>name.tilemap.json</code> next to the scene.</p>
 <h2 id="ux">What it does differently</h2>
 <ul>
 <li><strong>Scenes stay readable.</strong> One entity per line, only the fields you changed. Opening and saving an untouched file changes nothing, so version control shows real edits.</li>
@@ -52,14 +62,15 @@
 <h2 id="genres">What each genre still needs</h2>
 <div class="table"><table><thead><tr><th>Genre</th><th>Usable today</th><th>Missing in the engine</th><th>Missing in Studio</th></tr></thead><tbody>
 <tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>user interface widgets, tweening, particles, swipe gestures, music, saving progress</td><td>screen size previews</td></tr>
-<tr><td>Pixel platformer</td><td>tile movement, animation, pixel-perfect camera</td><td>tilemap files, slopes and one-way tiles, camera follow tools</td><td>tilemap painter, animation editor</td></tr>
+<tr><td>Pixel platformer</td><td>tile movement, animation, pixel-perfect camera</td><td>slopes and one-way tiles, jumping, camera follow tools</td><td>animation editor</td></tr>
 <tr><td>Card game</td><td>sprites, text, touch</td><td>user interface and layout, drag and drop, tweening, text wrapping</td><td>interface designer, prefab editing</td></tr>
-<tr><td>RPG</td><td>Y sorting, collision, saving scenes</td><td>tilemaps, dialogue and wrapping text, pathfinding, scene switching, save games</td><td>tilemap painter, data tables</td></tr>
+<tr><td>RPG</td><td>Y sorting, collision, saving scenes</td><td>several tile layers, dialogue and wrapping text, pathfinding, scene switching, save games</td><td>data tables</td></tr>
 <tr><td>Action</td><td>collision at thousands of bodies, animation, pooled sound</td><td>particles, camera shake, trigger enter and exit, gamepad testing</td><td>animation editor, collider handles</td></tr>
 </tbody></table></div>
 <h2 id="limits">Limits of this version</h2>
 <ul>
 <li>No rotate or scale handles, copy and paste, prefabs, or play inside the scene view.</li>
+<li>One tile layer per scene; no stamping several tiles at once, auto tiling or removing a kind from the palette.</li>
 <li>Dragged sprites go into the scene; assets cannot be renamed, moved or deleted from the panel, and imports always go to the <code>sprites</code> atlas.</li>
 <li><em>Play scene</em> has no game logic, animation or sound, and only the player is stopped by walls.</li>
 <li>A new picture appears after <em>Reload sprites</em> if it was added outside Studio.</li>
