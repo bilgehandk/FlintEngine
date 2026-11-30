@@ -60,6 +60,38 @@ namespace Flint.Tools.Tests
             }
         }
 
+        [Test]
+        public void BuildProfile_IOSSimulator_TargetsTheArm64Simulator_AndTheDeviceProfileSwitchesBack()
+        {
+            var named = NamedBuildTarget.iOS;
+            var backend = PlayerSettings.GetScriptingBackend(named);
+            var stripping = PlayerSettings.GetManagedStrippingLevel(named);
+            var generation = PlayerSettings.GetIl2CppCodeGeneration(named);
+            var sdk = PlayerSettings.iOS.sdkVersion;
+            var architecture = PlayerSettings.iOS.simulatorSdkArchitecture;
+            try
+            {
+                var simulator = BuildProfile.IOSSimulator();
+                Assert.AreEqual(BuildTarget.iOS, simulator.Target);
+                Assert.AreEqual("Builds/iOSSimulator", simulator.DefaultOutput);
+                Assert.AreEqual(ManagedStrippingLevel.High, simulator.Stripping, "the simulator tests what ships");
+                simulator.Apply();
+                Assert.AreEqual(iOSSdkVersion.SimulatorSDK, PlayerSettings.iOS.sdkVersion);
+                Assert.AreEqual(AppleMobileArchitectureSimulator.ARM64, PlayerSettings.iOS.simulatorSdkArchitecture);
+                Assert.AreEqual(ScriptingImplementation.IL2CPP, PlayerSettings.GetScriptingBackend(named));
+                BuildProfile.For(BuildTarget.iOS).Apply();
+                Assert.AreEqual(iOSSdkVersion.DeviceSDK, PlayerSettings.iOS.sdkVersion);
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingBackend(named, backend);
+                PlayerSettings.SetManagedStrippingLevel(named, stripping);
+                PlayerSettings.SetIl2CppCodeGeneration(named, generation);
+                PlayerSettings.iOS.sdkVersion = sdk;
+                PlayerSettings.iOS.simulatorSdkArchitecture = architecture;
+            }
+        }
+
         [TestCase(new[] { "Unity", "-flintOutput", "out/x" }, "out/x")]
         [TestCase(new[] { "Unity", "-batchmode" }, "fallback")]
         public void BuildScript_ReadOutput_ParsesArgument(string[] args, string expected)

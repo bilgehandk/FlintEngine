@@ -47,6 +47,14 @@ namespace Flint.Tools
             }
         }
 
+        /// <summary>Whether this builds for the iOS Simulator instead of devices.</summary>
+        public bool Simulator { get; private set; }
+
+        /// <summary>The iOS profile aimed at the Apple silicon simulator, which needs no signing.</summary>
+        public static BuildProfile IOSSimulator() =>
+            new BuildProfile(BuildTarget.iOS, NamedBuildTarget.iOS, "Builds/iOSSimulator", Il2CppCodeGeneration.OptimizeSpeed)
+                { Simulator = true };
+
         /// <summary>Writes the profile into the project settings.</summary>
         public void Apply()
         {
@@ -55,7 +63,12 @@ namespace Flint.Tools
             PlayerSettings.SetIl2CppCodeGeneration(NamedTarget, CodeGeneration);
             EditorUserBuildSettings.development = false;
 
-            if (Target == BuildTarget.Android)
+            if (Target == BuildTarget.iOS)
+            {
+                PlayerSettings.iOS.sdkVersion = Simulator ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
+                if (Simulator) PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
+            }
+            else if (Target == BuildTarget.Android)
             {
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
                 EditorUserBuildSettings.buildAppBundle = true;

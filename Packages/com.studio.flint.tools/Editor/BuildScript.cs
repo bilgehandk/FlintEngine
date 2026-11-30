@@ -24,6 +24,19 @@ namespace Flint.Tools
         public static void BuildAndroid() => Execute(BuildTarget.Android);
         /// <summary>Generates the iOS Xcode project.</summary>
         public static void BuildIOS() => Execute(BuildTarget.iOS);
+        /// <summary>Generates the Xcode project for the iOS Simulator and puts the device settings back.</summary>
+        public static void BuildIOSSimulator()
+        {
+            var sdk = PlayerSettings.iOS.sdkVersion;
+            var architecture = PlayerSettings.iOS.simulatorSdkArchitecture;
+            Execute(BuildProfile.IOSSimulator(), () =>
+            {
+                PlayerSettings.iOS.sdkVersion = sdk;
+                PlayerSettings.iOS.simulatorSdkArchitecture = architecture;
+                AssetDatabase.SaveAssets();
+            });
+        }
+
         /// <summary>Builds the Web player.</summary>
         public static void BuildWeb() => Execute(BuildTarget.WebGL);
 
@@ -35,8 +48,12 @@ namespace Flint.Tools
             return arguments[at + 1];
         }
 
-        internal static int Run(BuildTarget target, string[] scenes, string output, Func<BuildPlayerOptions, bool> build, Func<BuildTarget, bool> isSupported)
+        internal static int Run(BuildTarget target, string[] scenes, string output, Func<BuildPlayerOptions, bool> build, Func<BuildTarget, bool> isSupported) =>
+            Run(BuildProfile.For(target), scenes, output, build, isSupported);
+
+        private static int Run(BuildProfile profile, string[] scenes, string output, Func<BuildPlayerOptions, bool> build, Func<BuildTarget, bool> isSupported)
         {
+            var target = profile.Target;
             if (!isSupported(target))
             {
                 Debug.LogWarning($"Flint build: the Unity module for {target} is not installed.");
@@ -51,7 +68,7 @@ namespace Flint.Tools
 
             try
             {
-                BuildProfile.For(target).Apply();
+                profile.Apply();
                 var options = new BuildPlayerOptions
                 {
                     scenes = scenes,
@@ -69,14 +86,18 @@ namespace Flint.Tools
             }
         }
 
-        private static void Execute(BuildTarget target)
+        private static void Execute(BuildTarget target) => Execute(BuildProfile.For(target), null);
+
+        // Exiting ends the process, so whatever has to be restored runs before.
+        private static void Execute(BuildProfile profile, Action restore)
         {
+            var target = profile.Target;
             int code;
             try
             {
                 var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
-                var output = ReadOutput(Environment.GetCommandLineArgs(), BuildProfile.For(target).DefaultOutput);
-                code = Run(target, scenes, output,
+                var output = ReadOutput(Environment.GetCommandLineArgs(), profile.DefaultOutput);
+                code = Run(profile, scenes, output,
                     options => BuildPipeline.BuildPlayer(options).summary.result == BuildResult.Succeeded,
                     t => BuildPipeline.IsBuildTargetSupported(BuildPipeline.GetBuildTargetGroup(t), t));
             }
@@ -86,6 +107,7 @@ namespace Flint.Tools
                 code = 1;
             }
 
+            restore?.Invoke();
             Debug.Log($"Flint build {target} finished with exit code {code}.");
             EditorApplication.Exit(code);
         }

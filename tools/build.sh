@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds one platform and smoke-checks the output.
-#   tools/build.sh <android|ios|macos|windows|web>
+#   tools/build.sh <android|ios|ios-simulator|macos|windows|web>
+# android also fails when the bundle grew by more than 10 % (tools/measure.py).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 VERSION=$(awk '/m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)
@@ -8,10 +9,11 @@ UNITY="${UNITY_EDITOR:-/Applications/Unity/Hub/Editor/$VERSION/Unity.app/Content
 case "${1:-}" in
   android) METHOD=BuildAndroid; OUTPUT=Builds/Android/Flint.aab ;;
   ios)     METHOD=BuildIOS;     OUTPUT=Builds/iOS/Unity-iPhone.xcodeproj/project.pbxproj ;;
+  ios-simulator) METHOD=BuildIOSSimulator; OUTPUT=Builds/iOSSimulator/Unity-iPhone.xcodeproj/project.pbxproj ;;
   macos)   METHOD=BuildMacOS;   OUTPUT=Builds/macOS/Flint.app ;;
   windows) METHOD=BuildWindows; OUTPUT=Builds/Windows/Flint.exe ;;
   web)     METHOD=BuildWeb;     OUTPUT=Builds/Web/index.html ;;
-  *) echo "usage: $0 <android|ios|macos|windows|web>"; exit 64 ;;
+  *) echo "usage: $0 <android|ios|ios-simulator|macos|windows|web>"; exit 64 ;;
 esac
 mkdir -p Artifacts/build
 rm -rf "$OUTPUT"
@@ -30,3 +32,6 @@ fi
 SIZE_PATH="Builds/$(echo "$OUTPUT" | cut -d/ -f2)"
 [ "$1" = android ] && SIZE_PATH="$OUTPUT"
 echo "build $1: size=$(du -sk "$SIZE_PATH" | cut -f1) KiB ($SIZE_PATH)"
+if [ "$1" = android ]; then
+  python3 tools/measure.py size android "$OUTPUT"
+fi

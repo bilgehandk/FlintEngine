@@ -109,6 +109,43 @@ namespace Flint.Host.Tests
             yield return null;
         }
 
+        // Start-up time is measured from outside by waiting for this line (tools/measure.py).
+        [UnityTest]
+        public IEnumerator FlintHost_FirstFrameWithSprites_IsLoggedOnce()
+        {
+            var logged = 0;
+            void Count(string message, string stack, LogType type)
+            {
+                if (System.Text.RegularExpressions.Regex.IsMatch(message, @"^FLINT_FIRST_SPRITES t=\d+\.\d{3} frame=\d+$")) logged++;
+            }
+
+            Application.logMessageReceived += Count;
+            var empty = new GameObject("Empty").AddComponent<FlintHost>();
+            var go = new GameObject("Host");
+            using var app = new SpriteApp((float2.zero, Red, 0));
+            try
+            {
+                empty.Run(new CountingApp());
+                yield return null;
+                yield return null;
+                Assert.AreEqual(0, logged, "nothing to see yet");
+                go.AddComponent<Camera>();
+                go.GetComponent<Camera>().enabled = false;
+                var host = go.AddComponent<FlintHost>();
+                host.Run(app);
+                for (var i = 0; i < 5; i++) yield return null;
+                Assert.AreEqual(1, logged);
+            }
+            finally
+            {
+                Application.logMessageReceived -= Count;
+                UnityEngine.Object.Destroy(empty.gameObject);
+                UnityEngine.Object.Destroy(go);
+            }
+
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator FlintHost_WithSpriteMaterial_DrawsSortedSpritesToTheCamera()
         {

@@ -29,6 +29,7 @@ namespace Flint.Host
         private SpriteMeshRenderer spriteRenderer;
         private IDisposable ownedApp;
         private UnityAudioOutput audioOutput;
+        private bool startupLogged;
 
         /// <summary>The running loop, or null before <see cref="Run"/> and after destruction.</summary>
         public HostLoop Loop { get; private set; }
@@ -116,6 +117,7 @@ namespace Flint.Host
             if (Loop == null) return;
             Loop.Screen = ReadScreen();
             Loop.Frame(Time.unscaledDeltaTime);
+            if (!startupLogged && Loop.Sprites.QuadCount > 0) LogStartup();
             if (viewCamera != null) CameraDriver.Apply(viewCamera, Loop.Camera);
         }
 
@@ -130,6 +132,14 @@ namespace Flint.Host
             // After the loop: the app's resources outlive the world that refers to them.
             ownedApp?.Dispose();
             ownedApp = null;
+        }
+
+        // Once per run: the moment the player has something to see. tools/measure.py waits for this line.
+        private void LogStartup()
+        {
+            startupLogged = true;
+            var seconds = Time.realtimeSinceStartupAsDouble.ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
+            Debug.Log($"FLINT_FIRST_SPRITES t={seconds} frame={Time.frameCount}");
         }
 
         private Material[] PageMaterials()
