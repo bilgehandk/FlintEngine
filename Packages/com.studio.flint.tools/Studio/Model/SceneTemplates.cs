@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Flint.Core;
+using Unity.Mathematics;
 
 namespace Flint.Studio
 {
@@ -67,35 +68,61 @@ namespace Flint.Studio
             return document.ToJson();
         }
 
-        /// <summary>Writes a new scene file called after the template, numbered when the name is taken.</summary>
+        /// <summary>The tilemap text of a template, or null when it has no tiles.</summary>
+        public static string BuildTiles(string id)
+        {
+            var map = TilemapDocument.Empty();
+            Action<int> layout = id switch
+            {
+                "hyper-casual" => wall =>
+                {
+                    map.Rectangle(new int2(-4, -7), new int2(-4, 7), wall);
+                    map.Rectangle(new int2(4, -7), new int2(4, 7), wall);
+                },
+                "platformer" => wall =>
+                {
+                    map.Rectangle(new int2(-9, -3), new int2(9, -3), wall);
+                    map.Rectangle(new int2(-3, 0), new int2(0, 0), wall);
+                    map.Rectangle(new int2(3, 2), new int2(6, 2), wall);
+                },
+                "rpg" => wall =>
+                {
+                    map.Rectangle(new int2(-8, -5), new int2(8, 5), wall);
+                    map.Rectangle(new int2(-7, -4), new int2(7, 4), -1);
+                },
+                _ => null,
+            };
+            if (layout == null) return null;
+            layout(map.AddKind(Wall, true));
+            return map.ToJson();
+        }
+
+        /// <summary>
+        /// Writes a new scene file, and its tilemap when the template has one, under the template's name, numbered when
+        /// either file exists.
+        /// </summary>
         public static string Create(string sourceFolder, string id, ComponentSchema schema)
         {
             var text = Build(id, schema);
+            var tiles = BuildTiles(id);
             Directory.CreateDirectory(sourceFolder);
             var path = Path.Combine(sourceFolder, id + ".scene.json");
-            for (var number = 2; File.Exists(path); number++) path = Path.Combine(sourceFolder, $"{id}-{number}.scene.json");
+            for (var number = 2; File.Exists(path) || File.Exists(StudioSession.TilesPathOf(path)); number++)
+                path = Path.Combine(sourceFolder, $"{id}-{number}.scene.json");
             File.WriteAllText(path, text);
+            if (tiles != null) File.WriteAllText(StudioSession.TilesPathOf(path), tiles);
             return path;
         }
 
         private static void HyperCasual(SceneEdit edit)
         {
             Place(edit, Player, 0, -5, "player", layer: 1);
-            for (var y = -7; y <= 7; y += 1)
-            {
-                Place(edit, Wall, -4, y);
-                Place(edit, Wall, 4, y);
-            }
-
             for (var i = 0; i < 4; i++) Place(edit, Coin, i % 2 == 0 ? -1.5f : 1.5f, 1 + 2 * i, velocity: -1.5f);
         }
 
         private static void Platformer(SceneEdit edit)
         {
             Place(edit, Player, -6, -2, "player", layer: 1);
-            for (var x = -9; x <= 9; x++) Place(edit, Wall, x, -3);
-            for (var x = -3; x <= 0; x++) Place(edit, Wall, x, 0);
-            for (var x = 3; x <= 6; x++) Place(edit, Wall, x, 2);
             Place(edit, Coin, -1.5f, 1.5f);
             Place(edit, Coin, 4.5f, 3.5f);
             Place(edit, Enemy, 6, -2, velocityX: -1);
@@ -111,18 +138,6 @@ namespace Flint.Studio
         private static void Rpg(SceneEdit edit)
         {
             Place(edit, Player, -3, 0, "player", ySort: true);
-            for (var x = -8; x <= 8; x++)
-            {
-                Place(edit, Wall, x, -5);
-                Place(edit, Wall, x, 5);
-            }
-
-            for (var y = -4; y <= 4; y++)
-            {
-                Place(edit, Wall, -8, y);
-                Place(edit, Wall, 8, y);
-            }
-
             Place(edit, Enemy, 3, 1, ySort: true);
             Place(edit, Enemy, 4, -2, ySort: true);
             Place(edit, Coin, 6, 3, ySort: true);

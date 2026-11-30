@@ -85,7 +85,7 @@ namespace Flint.Studio
             pictures.TryGetValue(name, out var found) ? found : ((Texture, Rect)?)null;
 
         /// <summary>Draws what the viewport sees into a texture of the given pixel size, reused between calls.</summary>
-        public RenderTexture Render(SceneDocument document, SceneViewport viewport, int width, int height)
+        public RenderTexture Render(SceneDocument document, SceneViewport viewport, int width, int height, TilemapDocument tiles = null)
         {
             width = Mathf.Clamp(width, 1, 8192);
             height = Mathf.Clamp(height, 1, 8192);
@@ -105,6 +105,7 @@ namespace Flint.Studio
             }
 
             var view = viewport.View;
+            if (tiles != null) AddTiles(tiles, view);
             queue.Prepare(sprites, positions, library.Table, view, stream);
             Upload();
 
@@ -134,6 +135,24 @@ namespace Flint.Studio
             stream.Dispose();
             world.Dispose();
             library.Dispose();
+        }
+
+        // Only the cells in view, placed exactly as the game's tile level places them.
+        private void AddTiles(TilemapDocument tiles, in Rect2D view)
+        {
+            var first = math.max(tiles.CellAt(view.Min), tiles.Min);
+            var last = math.min(tiles.CellAt(view.Max), tiles.Min + tiles.Size - 1);
+            // One atlas page after the other, as the game draws them.
+            for (var page = 0; page < pages.Count; page++)
+            for (var y = first.y; y <= last.y; y++)
+            for (var x = first.x; x <= last.x; x++)
+            {
+                var kind = tiles.KindAt(new int2(x, y));
+                if (kind < 0 || !library.TryFind(tiles.Kinds[kind].Sprite, out var id) || library.Table.Info(id).Page != page) continue;
+                TileLevel.Fill(library.Table.Info(id), tiles.TileSize, out var scale, out var offset);
+                stream.Add(new Sprite2D { Sprite = id, Color = uint.MaxValue, Scale = scale, Layer = tiles.Layer },
+                    tiles.CellMin(new int2(x, y)) + offset);
+            }
         }
 
         // One sub mesh per batch. The editor can afford managed arrays and 32-bit indices.

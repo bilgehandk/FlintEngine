@@ -13,34 +13,15 @@ namespace Flint.Studio
     {
         private readonly ComponentSchema schema;
         private readonly Dictionary<string, ComponentDescription> descriptions = new Dictionary<string, ComponentDescription>(StringComparer.Ordinal);
-        private readonly Stack<Step> undo = new Stack<Step>();
-        private readonly Stack<Step> redo = new Stack<Step>();
-        private IReadOnlyList<SceneEntity> entities = new SceneEntity[0];
-        private string text;
-        private string saved;
-        private Step? gesture;
+        private History<IReadOnlyList<SceneEntity>> history;
         private int nextId = 1;
-
-        private readonly struct Step
-        {
-            public readonly string Name;
-            public readonly IReadOnlyList<SceneEntity> Entities;
-            public readonly string Text;
-
-            public Step(string name, IReadOnlyList<SceneEntity> entities, string text)
-            {
-                Name = name;
-                Entities = entities;
-                Text = text;
-            }
-        }
 
         private SceneDocument(ComponentSchema schema)
         {
             this.schema = schema ?? throw new ArgumentNullException(nameof(schema));
             Components = ComponentDescription.Of(schema);
             foreach (var component in Components) descriptions.Add(component.Key, component);
-            text = saved = Write(entities);
+            Reset(new SceneEntity[0]);
         }
 
         /// <summary>A new scene without entities.</summary>
@@ -71,8 +52,7 @@ namespace Flint.Studio
                 loaded.Add(new SceneEntity(document.TakeId(), item.Member("name")?.Text ?? string.Empty, components));
             }
 
-            document.entities = loaded;
-            document.text = document.saved = Write(loaded);
+            document.Reset(loaded);
             return document;
         }
 
@@ -80,7 +60,7 @@ namespace Flint.Studio
         public static SceneDocument Restore(string current, string saved, ComponentSchema schema)
         {
             var document = Parse(current, schema);
-            document.saved = saved;
+            document.history.SetSaved(saved);
             return document;
         }
 
@@ -90,22 +70,23 @@ namespace Flint.Studio
         /// <summary>The component types this scene may use.</summary>
         public IReadOnlyList<ComponentDescription> Components { get; }
         /// <summary>The entities in file order.</summary>
-        public IReadOnlyList<SceneEntity> Entities => entities;
+        public IReadOnlyList<SceneEntity> Entities => history.State;
         /// <summary>Whether <see cref="Undo"/> would do something.</summary>
-        public bool CanUndo => undo.Count > 0;
+        public bool CanUndo => history.Depth > 0;
         /// <summary>Whether <see cref="Redo"/> would do something.</summary>
-        public bool CanRedo => redo.Count > 0;
+        public bool CanRedo => history.CanRedo;
         /// <summary>Name of the change <see cref="Undo"/> would revert, or null.</summary>
-        public string UndoName => undo.Count > 0 ? undo.Peek().Name : null;
+        public string UndoName => history.UndoName;
         /// <summary>Name of the change <see cref="Redo"/> would apply again, or null.</summary>
-        public string RedoName => redo.Count > 0 ? redo.Peek().Name : null;
+        public string RedoName => history.RedoName;
         /// <summary>Whether the text differs from what was loaded or last marked as saved.</summary>
-        public bool IsDirty => text != saved;
+        public bool IsDirty => history.IsDirty;
+        internal int UndoDepth => history.Depth;
 
         /// <summary>The entity with this id, or null.</summary>
         public SceneEntity Find(int id)
         {
-            foreach (var entity in entities)
+            foreach (var entity in Entities)
                 if (entity.Id == id) return entity;
             return null;
         }
@@ -136,46 +117,32 @@ namespace Flint.Studio
         public bool Change(string name, Action<SceneEdit> edit)
         {
             if (edit == null) throw new ArgumentNullException(nameof(edit));
-            var working = new SceneEdit(this, entities);
+            var working = new SceneEdit(this, Entities);
             edit(working);
             var changed = Write(working.Entities);
-            if (changed == text) return false;
+            if (changed == history.Text) return false;
             SceneJson.Compile(changed, schema);
-
-            if (gesture == null)
-            {
-                undo.Push(new Step(name, entities, text));
-                redo.Clear();
-            }
-
-            entities = working.Entities;
-            text = changed;
-            Changed?.Invoke();
+            history.Apply(name, working.Entities, changed);
             return true;
         }
 
         /// <summary>Makes every change until the result is disposed a single undo step, for drags and sliders.</summary>
-        public IDisposable Gesture(string name)
-        {
-            if (gesture != null) throw new InvalidOperationException("A gesture is already in progress.");
-            gesture = new Step(name, entities, text);
-            return new GestureEnd(this);
-        }
+        public IDisposable Gesture(string name) => history.Gesture(name);
 
         /// <summary>Reverts the latest change.</summary>
-        public void Undo() => Travel(undo, redo);
+        public void Undo() => history.Undo();
 
         /// <summary>Applies the latest reverted change again.</summary>
-        public void Redo() => Travel(redo, undo);
+        public void Redo() => history.Redo();
 
         /// <summary>Remembers the current text as saved.</summary>
-        public void MarkSaved() => saved = text;
+        public void MarkSaved() => history.MarkSaved();
 
         /// <summary>The scene file text.</summary>
-        public string ToJson() => text;
+        public string ToJson() => history.Text;
 
         /// <summary>The binary scene.</summary>
-        public byte[] Compile() => SceneJson.Compile(text, schema);
+        public byte[] Compile() => SceneJson.Compile(history.Text, schema);
 
         /// <summary>
         /// Finds what compiles but will probably surprise: missing sprites, things that cannot be seen or touched.
@@ -184,7 +151,7 @@ namespace Flint.Studio
         public IReadOnlyList<SceneProblem> Validate(Func<string, bool> spriteExists)
         {
             var problems = new List<SceneProblem>();
-            foreach (var entity in entities)
+            foreach (var entity in Entities)
             {
                 var positioned = entity.Component("flint.position") != null;
                 void Report(string message) => problems.Add(new SceneProblem(entity.Id, message));
@@ -211,27 +178,8 @@ namespace Flint.Studio
 
         internal int TakeId() => nextId++;
 
-        private void Travel(Stack<Step> from, Stack<Step> to)
-        {
-            if (gesture != null) throw new InvalidOperationException("Finish the gesture first.");
-            if (from.Count == 0) return;
-            var step = from.Pop();
-            to.Push(new Step(step.Name, entities, text));
-            entities = step.Entities;
-            text = step.Text;
-            Changed?.Invoke();
-        }
-
-        private void EndGesture()
-        {
-            if (gesture == null) return;
-            var start = gesture.Value;
-            gesture = null;
-            if (start.Text == text) return;
-            undo.Push(start);
-            redo.Clear();
-            Changed?.Invoke();
-        }
+        private void Reset(IReadOnlyList<SceneEntity> entities) =>
+            history = new History<IReadOnlyList<SceneEntity>>(entities, Write(entities), () => Changed?.Invoke());
 
         // One entity per line, so that version control shows exactly which entities changed.
         private static string Write(IReadOnlyList<SceneEntity> entities)
@@ -266,19 +214,6 @@ namespace Flint.Studio
             }
 
             return to.Append(entities.Count == 0 ? "]\n}\n" : "\n  ]\n}\n").ToString();
-        }
-
-        private sealed class GestureEnd : IDisposable
-        {
-            private SceneDocument document;
-
-            public GestureEnd(SceneDocument document) => this.document = document;
-
-            public void Dispose()
-            {
-                document?.EndGesture();
-                document = null;
-            }
         }
     }
 }

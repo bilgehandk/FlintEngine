@@ -42,11 +42,12 @@ namespace Flint.Studio.Tests
             Put("Source/broken.anim.json", "{");
             Put("Source/ui.font.json", "{}");
             Put("Source/notes.txt", "x");
+            Put("Source/level.tilemap.json", "{}");
 
             var all = AssetCatalog.Scan(source);
             CollectionAssert.AreEqual(new[]
             {
-                "Sprite ant", "Sprite zed", "Scene level", "Animation broken", "Animation idle", "Animation run", "Font ui",
+                "Sprite ant", "Sprite zed", "Scene level", "Animation broken", "Animation idle", "Animation run", "Font ui", "Tilemap level",
             }, all.Select(a => $"{a.Kind} {a.Name}").ToArray());
             Assert.AreEqual("a", all[0].Atlas);
             StringAssert.EndsWith("ant.png", all[0].Path);

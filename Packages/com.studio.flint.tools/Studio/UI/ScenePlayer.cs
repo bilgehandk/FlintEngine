@@ -22,6 +22,7 @@ namespace Flint.Studio
         private const string ReturnKey = "Flint.Studio.ReturnScene";
         private const string SourceFolder = "Assets/Game/Source";
         private const string TextureFolder = "Assets/Game/Generated";
+        private const string SceneSuffix = ".scene.bytes";
 
         /// <summary>A running (or runnable) player; disposing removes everything it created.</summary>
         public sealed class Player : IDisposable
@@ -99,7 +100,11 @@ namespace Flint.Studio
             host.ViewCamera = camera;
             host.SpriteMaterial = materials[0];
             host.AdditionalPageMaterials = materials.Skip(1).ToArray();
-            var app = new ScenePlayApp(content, ContentSchemas.Create(), sceneFile, atlases.Select(n => n + ".atlas.bytes").ToArray());
+            // A scene's tilemap is the file of the same name.
+            var stem = sceneFile.EndsWith(SceneSuffix, StringComparison.Ordinal) ? sceneFile.Substring(0, sceneFile.Length - SceneSuffix.Length) : sceneFile;
+            var tilemap = File.Exists(Path.Combine(sourceFolder, stem + ".tilemap.json")) ? stem + ".tilemap.bytes" : null;
+            var app = new ScenePlayApp(content, ContentSchemas.Create(), sceneFile, atlases.Select(n => n + ".atlas.bytes").ToArray(),
+                tilemapFile: tilemap);
             var player = new Player(host, app, new[] { hostObject, cameraObject, listener }, materials);
             try
             {

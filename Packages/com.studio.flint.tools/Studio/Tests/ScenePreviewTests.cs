@@ -27,6 +27,13 @@ namespace Flint.Studio.Tests
             Assert.AreEqual(1, preview.QuadCount);
             Assert.AreEqual(1, preview.DrawCalls);
 
+            var map = TilemapDocument.Empty();
+            map.Paint(new[] { map.CellAt(new float2(-2, 1)), map.CellAt(new float2(40, 0)) }, map.AddKind("stone", true));
+            map.AddKind("nothing", false);
+            preview.Render(document, viewport, 256, 256, map);
+            Assert.AreEqual(2, preview.QuadCount, "the sprite and the one tile in view");
+            picture = preview.Render(document, viewport, 256, 256);
+
             var previous = RenderTexture.active;
             var read = new Texture2D(256, 256, TextureFormat.RGBA32, false);
             try

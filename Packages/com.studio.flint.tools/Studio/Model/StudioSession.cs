@@ -17,17 +17,80 @@ namespace Flint.Studio
 
         private readonly List<int> selection = new List<int>();
 
-        /// <summary>Works on a document, saved to <paramref name="path"/> when given.</summary>
-        public StudioSession(SceneDocument document, string path = null)
+        // Which document each step of the shared history belongs to: true for the tiles.
+        private readonly Stack<bool> done = new Stack<bool>();
+        private readonly Stack<bool> undone = new Stack<bool>();
+        private int sceneDepth;
+        private int tileDepth;
+        private bool travelling;
+
+        /// <summary>
+        /// Works on a scene, saved to <paramref name="path"/> when given, and on its tilemap (empty when not given).
+        /// </summary>
+        public StudioSession(SceneDocument document, string path = null, TilemapDocument tiles = null)
         {
             Document = document ?? throw new ArgumentNullException(nameof(document));
             Path = path;
+            Tiles = tiles ?? TilemapDocument.Empty();
+            sceneDepth = document.UndoDepth;
+            tileDepth = Tiles.UndoDepth;
             document.Changed += OnDocumentChanged;
+            Tiles.Changed += OnTilesChanged;
         }
 
-        /// <summary>Opens a scene file.</summary>
-        public static StudioSession Open(string path, ComponentSchema schema) =>
-            new StudioSession(SceneDocument.Parse(File.ReadAllText(path), schema), path);
+        /// <summary>Opens a scene file and the tilemap of the same name, if there is one.</summary>
+        public static StudioSession Open(string path, ComponentSchema schema)
+        {
+            var tiles = TilesPathOf(path);
+            return new StudioSession(SceneDocument.Parse(File.ReadAllText(path), schema), path,
+                File.Exists(tiles) ? TilemapDocument.Parse(File.ReadAllText(tiles)) : null);
+        }
+
+        /// <summary>The tilemap file that belongs to a scene file.</summary>
+        public static string TilesPathOf(string scenePath)
+        {
+            const string suffix = ".scene.json";
+            var stem = scenePath.EndsWith(suffix, StringComparison.Ordinal) ? scenePath.Substring(0, scenePath.Length - suffix.Length) : scenePath;
+            return stem + ".tilemap.json";
+        }
+
+        /// <summary>What <see cref="SceneDocument.Validate"/> finds, and tiles whose sprite is missing (entity id -1).</summary>
+        public IReadOnlyList<SceneProblem> Problems(Func<string, bool> spriteExists)
+        {
+            var problems = new List<SceneProblem>(Document.Validate(spriteExists));
+            foreach (var kind in Tiles.Kinds)
+                if (!spriteExists(kind.Sprite)) problems.Add(new SceneProblem(-1, $"A tile uses the missing sprite '{kind.Sprite}'."));
+            return problems;
+        }
+
+        /// <summary>The tilemap painted behind the scene.</summary>
+        public TilemapDocument Tiles { get; }
+        /// <summary>The tilemap file, or null.</summary>
+        public string TilesPath => Path == null ? null : TilesPathOf(Path);
+        /// <summary>Whether the scene or the tilemap has unsaved changes.</summary>
+        public bool IsDirty => Document.IsDirty || Tiles.IsDirty;
+        /// <summary>Whether <see cref="Undo"/> would do something.</summary>
+        public bool CanUndo => done.Count > 0;
+        /// <summary>Whether <see cref="Redo"/> would do something.</summary>
+        public bool CanRedo => undone.Count > 0;
+        /// <summary>Name of the latest change of either document, or null.</summary>
+        public string UndoName => done.Count == 0 ? null : done.Peek() ? Tiles.UndoName : Document.UndoName;
+        /// <summary>Name of the change to redo, or null.</summary>
+        public string RedoName => undone.Count == 0 ? null : undone.Peek() ? Tiles.RedoName : Document.RedoName;
+
+        /// <summary>Reverts the latest change, whether it was made to the scene or to the tiles.</summary>
+        public void Undo() => Travel(done, undone, tiles =>
+        {
+            if (tiles) Tiles.Undo();
+            else Document.Undo();
+        });
+
+        /// <summary>Applies the latest reverted change again.</summary>
+        public void Redo() => Travel(undone, done, tiles =>
+        {
+            if (tiles) Tiles.Redo();
+            else Document.Redo();
+        });
 
         /// <summary>Raised when the document or the selection changed.</summary>
         public event Action Changed;
@@ -39,16 +102,26 @@ namespace Flint.Studio
         /// <summary>Selected entity ids in the order they were selected.</summary>
         public IReadOnlyList<int> Selection => selection;
 
-        /// <summary>Writes the file; a failure leaves the old file in place.</summary>
+        /// <summary>
+        /// Writes the scene file and, when there are tiles or already was a file, the tilemap. A failure leaves the old
+        /// files in place.
+        /// </summary>
         public void Save()
         {
             if (Path == null) throw new InvalidOperationException("The scene has no file.");
-            var temporary = Path + ".tmp";
-            File.WriteAllText(temporary, Document.ToJson());
-            if (File.Exists(Path)) File.Replace(temporary, Path, null);
-            else File.Move(temporary, Path);
+            Write(Path, Document.ToJson());
             Document.MarkSaved();
+            if (!Tiles.IsEmpty || File.Exists(TilesPath)) Write(TilesPath, Tiles.ToJson());
+            Tiles.MarkSaved();
             Changed?.Invoke();
+        }
+
+        private static void Write(string path, string text)
+        {
+            var temporary = path + ".tmp";
+            File.WriteAllText(temporary, text);
+            if (File.Exists(path)) File.Replace(temporary, path, null);
+            else File.Move(temporary, path);
         }
 
         /// <summary>Replaces the selection.</summary>
@@ -180,7 +253,44 @@ namespace Flint.Studio
 
         private void OnDocumentChanged()
         {
+            Record(Document.UndoDepth, ref sceneDepth, false);
             selection.RemoveAll(id => Document.Find(id) == null);
+            Changed?.Invoke();
+        }
+
+        private void OnTilesChanged()
+        {
+            Record(Tiles.UndoDepth, ref tileDepth, true);
+            Changed?.Invoke();
+        }
+
+        // A deeper history of one document means it gained a step of its own.
+        private void Record(int depth, ref int known, bool tiles)
+        {
+            if (!travelling && depth > known)
+            {
+                done.Push(tiles);
+                undone.Clear();
+            }
+
+            known = depth;
+        }
+
+        private void Travel(Stack<bool> from, Stack<bool> to, Action<bool> move)
+        {
+            if (from.Count == 0) return;
+            var tiles = from.Peek();
+            travelling = true;
+            try
+            {
+                move(tiles);
+            }
+            finally
+            {
+                travelling = false;
+            }
+
+            to.Push(from.Pop());
             Changed?.Invoke();
         }
 

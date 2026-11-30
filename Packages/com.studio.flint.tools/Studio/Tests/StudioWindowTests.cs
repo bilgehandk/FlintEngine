@@ -42,12 +42,13 @@ namespace Flint.Studio.Tests
             if (window != null)
             {
                 window.DiscardChanges();
-                while (window.Session != null && window.Session.Document.CanUndo) window.Session.Document.Undo();
+                while (window.Session != null && window.Session.CanUndo) window.Session.Undo();
                 window.Close();
                 window = null;
             }
 
             File.Delete(Scene);
+            File.Delete(StudioSession.TilesPathOf(Scene));
         }
 
         private object Get(string field) => typeof(StudioWindow).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(window);
@@ -246,6 +247,87 @@ namespace Flint.Studio.Tests
             var names = window.CreateCommands().Select(c => c.Name).ToList();
             foreach (var template in SceneTemplates.All) CollectionAssert.Contains(names, "New scene: " + template.Title);
             CollectionAssert.IsSubsetOf(new[] { "Play", "Run game", "Import picture…" }, names);
+        }
+
+        [UnityTest]
+        public IEnumerator Tiles_ArePaintedErasedFilledAndUndone_WithTheMouse()
+        {
+            yield return Open();
+            var session = window.Session;
+            var tiles = session.Tiles;
+            Run("Tool: Paint");
+            Mouse(EventType.MouseDown, OnScreen(new float2(0, -2)));
+            Mouse(EventType.MouseUp, OnScreen(new float2(0, -2)));
+            Assert.IsTrue(tiles.IsEmpty, "nothing to paint with yet");
+            StringAssert.Contains("palette", Status);
+
+            window.AddTile("stone");
+            yield return null;
+            yield return null;
+            void Drag(float2 from, float2 to, EventModifiers modifiers = EventModifiers.None)
+            {
+                Mouse(EventType.MouseDown, OnScreen(from), modifiers: modifiers);
+                Mouse(EventType.MouseDrag, OnScreen(to), modifiers: modifiers);
+                Mouse(EventType.MouseUp, OnScreen(to), modifiers: modifiers);
+            }
+
+            int Kind(float x, float y) => tiles.KindAt(tiles.CellAt(new float2(x, y)));
+
+            Drag(new float2(-2, -2), new float2(2, -2));
+            for (var x = -2; x <= 2; x++) Assert.AreEqual(0, Kind(x, -2), $"the stroke has no gap at {x}");
+            Assert.AreEqual(3, session.Document.Entities.Count, "painting does not touch entities");
+            StringAssert.Contains("5 tiles", ((Label)Get("statistics")).text);
+            Run("Undo");
+            Assert.AreEqual(-1, Kind(0, -2), "one stroke, one step");
+            Run("Redo");
+
+            Run("Tool: Erase");
+            Drag(new float2(0, -2), new float2(0, -2));
+            Assert.AreEqual(-1, Kind(0, -2));
+
+            Run("Tool: Rectangle");
+            Drag(new float2(-2, 1), new float2(2, 3));
+            Assert.AreEqual(0, Kind(0, 2));
+            Drag(new float2(-1, 2), new float2(1, 2), EventModifiers.Shift);
+            Assert.AreEqual(-1, Kind(0, 2), "shift erases");
+
+            Run("Tool: Fill");
+            Drag(new float2(0, 2), new float2(0, 2));
+            Assert.AreEqual(0, Kind(1, 2));
+
+            var palette = window.rootVisualElement.Q<TilePalette>();
+            Assert.AreEqual(DisplayStyle.Flex, palette.resolvedStyle.display);
+            var solid = palette.Q<Toggle>();
+            Assert.IsTrue(solid.value, "new tiles are solid");
+            solid.value = false;
+            Assert.IsFalse(tiles.Kinds[0].Solid);
+
+            Run("Save");
+            Assert.AreEqual(tiles.ToJson(), File.ReadAllText(session.TilesPath));
+            Assert.IsFalse(session.IsDirty);
+
+            window.rootVisualElement.Q<SceneViewPanel>().Focus();
+            Key(KeyCode.V);
+            Assert.AreEqual(SceneTool.Select, View.Tool);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, palette.resolvedStyle.display);
+            Key(KeyCode.B);
+            Assert.AreEqual(SceneTool.Paint, View.Tool);
+            Key(KeyCode.E);
+            Key(KeyCode.R);
+            Key(KeyCode.G);
+            Assert.AreEqual(SceneTool.Fill, View.Tool);
+
+            var assets = window.rootVisualElement.Q<AssetsPanel>();
+            assets.Q<ToolbarSearchField>().value = "ember1";
+            yield return null;
+            yield return null;
+            var tile = assets.Q<VisualElement>(className: "asset-tile").worldBound.center;
+            window.SendEvent(new Event { type = EventType.MouseDown, mousePosition = tile, button = 0, clickCount = 2 });
+            window.SendEvent(new Event { type = EventType.MouseUp, mousePosition = tile, button = 0, clickCount = 2 });
+            Assert.AreEqual("ember1", tiles.Kinds[View.Brush].Sprite, "with a tile tool a double click adds to the palette");
+            Assert.AreEqual(3, session.Document.Entities.Count);
+            File.Delete(session.TilesPath);
         }
 
         [UnityTest]

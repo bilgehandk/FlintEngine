@@ -26,6 +26,7 @@ namespace Flint.Studio
         // Survive script reloads and entering play mode, including unsaved work.
         [SerializeField] private string scenePath;
         [SerializeField] private string unsavedText;
+        [SerializeField] private string unsavedTiles;
         [SerializeField] private Vector2 viewCenter;
         [SerializeField] private float viewHalfHeight;
 
@@ -37,6 +38,10 @@ namespace Flint.Studio
         private CommandPalette palette;
         private ListView problemList;
         private AssetsPanel assets;
+        private TilePalette tilePalette;
+        private readonly Dictionary<SceneTool, ToolbarToggle> toolButtons = new Dictionary<SceneTool, ToolbarToggle>();
+        private static readonly (SceneTool tool, string key)[] Tools =
+            { (SceneTool.Select, "V"), (SceneTool.Paint, "B"), (SceneTool.Erase, "E"), (SceneTool.Rectangle, "R"), (SceneTool.Fill, "G") };
         private DropdownField sceneChoice;
         private ToolbarButton undo, redo, save;
         private Label status, pointer, statistics;
@@ -73,9 +78,22 @@ namespace Flint.Studio
             });
             scene = new SceneViewPanel(() => preview, text => pointer.text = text);
             scene.Redrawn += ShowStatistics;
+            scene.Refused += message => Report(message, true);
+            tilePalette = new TilePalette(name => preview?.Picture(name), () => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0]);
+            tilePalette.Chosen += kind =>
+            {
+                scene.Brush = kind;
+                ShowPalette();
+            };
+            tilePalette.Solidity += (kind, solid) => Attempt(() => session.Tiles.SetSolid(kind, solid));
+            tilePalette.Added += AddTile;
+            var column = new VisualElement();
+            column.AddToClassList("scene-column");
+            column.Add(tilePalette);
+            column.Add(scene);
             inspector = new InspectorPanel(() => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0], Attempt);
             var right = new TwoPaneSplitView(1, 320, TwoPaneSplitViewOrientation.Horizontal);
-            right.Add(scene);
+            right.Add(column);
             right.Add(inspector);
             var split = new TwoPaneSplitView(0, 220, TwoPaneSplitViewOrientation.Horizontal);
             split.Add(hierarchy);
@@ -88,7 +106,8 @@ namespace Flint.Studio
                 var label = (Label)element;
                 label.AddToClassList("row");
                 var entity = session.Document.Find(problems[i].EntityId);
-                label.text = $"⚠  {(string.IsNullOrEmpty(entity?.Name) ? "entity" : entity.Name)}: {problems[i].Message}";
+                var about = problems[i].EntityId < 0 ? "tilemap" : string.IsNullOrEmpty(entity?.Name) ? "entity" : entity.Name;
+                label.text = $"⚠  {about}: {problems[i].Message}";
             });
             problemList.AddToClassList("problems");
             problemList.selectionChanged += _ =>
@@ -106,7 +125,8 @@ namespace Flint.Studio
             };
             assets.Chosen += entry =>
             {
-                if (entry.Kind == AssetKind.Sprite) PlaceSprite(entry.Name, scene.Viewport.Center);
+                if (entry.Kind == AssetKind.Sprite && scene.Tool != SceneTool.Select) AddTile(entry.Name);
+                else if (entry.Kind == AssetKind.Sprite) PlaceSprite(entry.Name, scene.Viewport.Center);
                 else if (entry.Kind == AssetKind.Scene) Switch(entry.Path.Replace('\\', '/'));
             };
             assets.Import += Import;
@@ -135,7 +155,7 @@ namespace Flint.Studio
             ShowAssets();
             var scenes = Scenes();
             if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) scenePath = scenes.FirstOrDefault();
-            if (scenePath != null) Load(scenePath, unsavedText);
+            if (scenePath != null) Load(scenePath, unsavedText, unsavedTiles);
             else Report("There is no .scene.json file in " + SourceFolder + ".");
         }
 
@@ -162,8 +182,31 @@ namespace Flint.Studio
         public override void DiscardChanges()
         {
             unsavedText = null;
+            unsavedTiles = null;
             base.DiscardChanges();
         }
+
+        /// <summary>Puts a sprite into the tile palette, solid, and paints with it.</summary>
+        public void AddTile(string sprite)
+        {
+            if (session == null) return;
+            Attempt(() =>
+            {
+                scene.Brush = session.Tiles.AddKind(sprite, true);
+                if (scene.Tool == SceneTool.Select) UseTool(SceneTool.Paint);
+                else ShowPalette();
+            });
+        }
+
+        private void UseTool(SceneTool tool)
+        {
+            scene.Tool = tool;
+            foreach (var pair in toolButtons) pair.Value.SetValueWithoutNotify(pair.Key == tool);
+            ShowPalette();
+            scene.Redraw();
+        }
+
+        private void ShowPalette() => tilePalette.Show(session?.Tiles, scene.Brush, scene.Tool != SceneTool.Select);
 
         private void PlaceSprite(string sprite, Unity.Mathematics.float2 world)
         {
@@ -211,7 +254,7 @@ namespace Flint.Studio
             });
         }
 
-        private bool MayLeaveScene() => session == null || !session.Document.IsDirty
+        private bool MayLeaveScene() => session == null || !session.IsDirty
             || EditorUtility.DisplayDialog("Flint Studio", $"Discard the unsaved changes of {Path.GetFileName(scenePath)}?", "Discard", "Cancel");
 
         private VisualElement Toolbar()
@@ -241,6 +284,16 @@ namespace Flint.Studio
             bar.Add(save);
             bar.Add(undo);
             bar.Add(redo);
+            toolButtons.Clear();
+            foreach (var (tool, key) in Tools)
+            {
+                var button = new ToolbarToggle { text = tool.ToString(), tooltip = $"{tool}  {key}", value = tool == SceneTool.Select };
+                button.AddToClassList("tool");
+                var chosen = tool;
+                button.RegisterValueChangedCallback(_ => UseTool(chosen));
+                toolButtons[tool] = button;
+                bar.Add(button);
+            }
             bar.Add(Button("Frame", "F", "Frame selection"));
             var snap = new DropdownField(Snaps.Select(s => s.label).ToList(), 2) { tooltip = "Grid snapping; hold ⌘ while dragging to switch it off" };
             snap.RegisterValueChangedCallback(e => { scene.SnapStep = Snaps.First(s => s.label == e.newValue).step; scene.Redraw(); });
@@ -269,8 +322,8 @@ namespace Flint.Studio
             var list = new List<StudioCommand>
             {
                 new StudioCommand("Save", "⌘S", () => Attempt(() => { session.Save(); Report("Saved " + scenePath); }), Open),
-                new StudioCommand("Undo", "⌘Z", () => session.Document.Undo(), () => Open() && session.Document.CanUndo),
-                new StudioCommand("Redo", "⇧⌘Z", () => session.Document.Redo(), () => Open() && session.Document.CanRedo),
+                new StudioCommand("Undo", "⌘Z", () => session.Undo(), () => Open() && session.CanUndo),
+                new StudioCommand("Redo", "⇧⌘Z", () => session.Redo(), () => Open() && session.CanRedo),
                 new StudioCommand("Add entity", "⇧⌘N", () => Attempt(() =>
                 {
                     var at = SceneViewport.Snap(scene.Viewport.Center, scene.SnapStep);
@@ -287,10 +340,16 @@ namespace Flint.Studio
                     var file = EditorUtility.OpenFilePanel("Import a picture", string.Empty, "png");
                     if (!string.IsNullOrEmpty(file)) Import(new[] { file });
                 }),
-                new StudioCommand("Reload scene from disk", "", () => Load(scenePath, null), () => Open() && !session.Document.IsDirty),
+                new StudioCommand("Reload scene from disk", "", () => Load(scenePath, null), () => Open() && !session.IsDirty),
                 new StudioCommand("Play", "⌥⌘P", PlayScene, Open),
                 new StudioCommand("Run game", "", RunGame, Open),
             };
+            foreach (var (tool, key) in Tools)
+            {
+                var chosen = tool;
+                list.Add(new StudioCommand("Tool: " + tool, key, () => UseTool(chosen), Open));
+            }
+
             foreach (var template in SceneTemplates.All)
             {
                 var id = template.Id;
@@ -352,19 +411,28 @@ namespace Flint.Studio
             Load(path, null);
         }
 
-        private void Load(string path, string restore)
+        private void Load(string path, string restore, string restoreTiles = null)
         {
             Attempt(() =>
             {
                 var schema = ContentSchemas.Create();
-                var next = string.IsNullOrEmpty(restore)
-                    ? StudioSession.Open(path, schema)
-                    : new StudioSession(SceneDocument.Restore(restore, File.ReadAllText(path), schema), path);
+                var next = StudioSession.Open(path, schema);
+                if (!string.IsNullOrEmpty(restore) || !string.IsNullOrEmpty(restoreTiles))
+                {
+                    // Unsaved work of before a script reload, against what the files hold now.
+                    var document = string.IsNullOrEmpty(restore) ? next.Document
+                        : SceneDocument.Restore(restore, File.ReadAllText(path), schema);
+                    var tiles = string.IsNullOrEmpty(restoreTiles) ? next.Tiles
+                        : TilemapDocument.Restore(restoreTiles,
+                            File.Exists(next.TilesPath) ? File.ReadAllText(next.TilesPath) : TilemapDocument.Empty().ToJson());
+                    next = new StudioSession(document, path, tiles);
+                }
                 scenePath = path;
                 session = next;
                 session.Changed += Refresh;
                 sceneChoice.choices = Scenes().Select(Path.GetFileName).ToList();
                 sceneChoice.SetValueWithoutNotify(Path.GetFileName(path));
+                scene.Brush = 0;
                 hierarchy.Show(session);
                 inspector.Show(session);
                 scene.Viewport.Center = viewCenter;
@@ -381,18 +449,20 @@ namespace Flint.Studio
             if (session == null) return;
             var document = session.Document;
             unsavedText = document.IsDirty ? document.ToJson() : null;
-            hasUnsavedChanges = document.IsDirty;
+            unsavedTiles = session.Tiles.IsDirty ? session.Tiles.ToJson() : null;
+            hasUnsavedChanges = session.IsDirty;
+            ShowPalette();
             saveChangesMessage = $"{Path.GetFileName(scenePath)} has unsaved changes.";
             hierarchy.Refresh();
             inspector.Refresh();
             scene.Redraw();
-            save.SetEnabled(document.IsDirty);
-            undo.SetEnabled(document.CanUndo);
-            redo.SetEnabled(document.CanRedo);
-            undo.tooltip = document.CanUndo ? $"Undo {document.UndoName}  ⌘Z" : "Nothing to undo";
-            redo.tooltip = document.CanRedo ? $"Redo {document.RedoName}  ⇧⌘Z" : "Nothing to redo";
+            save.SetEnabled(session.IsDirty);
+            undo.SetEnabled(session.CanUndo);
+            redo.SetEnabled(session.CanRedo);
+            undo.tooltip = session.CanUndo ? $"Undo {session.UndoName}  ⌘Z" : "Nothing to undo";
+            redo.tooltip = session.CanRedo ? $"Redo {session.RedoName}  ⇧⌘Z" : "Nothing to redo";
             problems.Clear();
-            if (preview != null) problems.AddRange(document.Validate(name => preview.Info(name) != null));
+            if (preview != null) problems.AddRange(session.Problems(name => preview.Info(name) != null));
             problemList.RefreshItems();
             problemList.style.display = problems.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             ShowStatistics();
@@ -401,7 +471,11 @@ namespace Flint.Studio
         private void ShowStatistics()
         {
             if (session == null || statistics == null) return;
-            statistics.text = $"{session.Document.Entities.Count} entities · {session.Selection.Count} selected · "
+            var tiles = 0;
+            for (var y = 0; y < session.Tiles.Size.y; y++)
+            for (var x = 0; x < session.Tiles.Size.x; x++)
+                if (session.Tiles.KindAt(session.Tiles.Min + new Unity.Mathematics.int2(x, y)) >= 0) tiles++;
+            statistics.text = $"{session.Document.Entities.Count} entities · {tiles} tiles · {session.Selection.Count} selected · "
                               + $"{preview?.QuadCount ?? 0} sprites in view · {preview?.DrawCalls ?? 0}/10 draw calls · "
                               + (problems.Count == 0 ? "no problems" : $"{problems.Count} problem(s)");
         }
@@ -418,7 +492,7 @@ namespace Flint.Studio
         {
             Attempt(() =>
             {
-                if (session.Document.IsDirty) session.Save();
+                if (session.IsDirty) session.Save();
                 ContentCompiler.CompileGame();
                 ScenePlayer.Play(Path.GetFileNameWithoutExtension(scenePath) + ".bytes");
             });
@@ -428,7 +502,7 @@ namespace Flint.Studio
         {
             Attempt(() =>
             {
-                if (session.Document.IsDirty) session.Save();
+                if (session.IsDirty) session.Save();
                 ContentCompiler.CompileGame();
                 if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
                 EditorSceneManager.OpenScene(SceneBootstrap.MainScenePath);
@@ -463,6 +537,7 @@ namespace Flint.Studio
             var step = Mathf.Max(scene.SnapStep, 0.0625f);
             if (e.keyCode == KeyCode.F) Run(e.shiftKey ? "Frame whole scene" : "Frame selection");
             else if (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) Run("Delete");
+            else if (!e.actionKey && Tools.Any(t => t.key == e.keyCode.ToString())) UseTool(Tools.First(t => t.key == e.keyCode.ToString()).tool);
             else if (e.keyCode == KeyCode.LeftArrow && e.target == scene) Attempt(() => session.Nudge(-step, 0));
             else if (e.keyCode == KeyCode.RightArrow && e.target == scene) Attempt(() => session.Nudge(step, 0));
             else if (e.keyCode == KeyCode.UpArrow && e.target == scene) Attempt(() => session.Nudge(0, step));

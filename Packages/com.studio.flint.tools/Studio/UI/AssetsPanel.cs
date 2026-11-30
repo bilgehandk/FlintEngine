@@ -32,7 +32,7 @@ namespace Flint.Studio
             var header = new VisualElement();
             header.AddToClassList("panel-header");
             header.Add(new Label("Assets"));
-            kind = new DropdownField(new[] { "All", "Sprite", "Scene", "Animation", "Font" }.ToList(), 0);
+            kind = new DropdownField(new[] { "All", "Sprite", "Scene", "Animation", "Font", "Tilemap" }.ToList(), 0);
             kind.RegisterValueChangedCallback(_ => Draw());
             header.Add(kind);
             search.RegisterValueChangedCallback(_ => Draw());
@@ -88,7 +88,7 @@ namespace Flint.Studio
             }
             else
             {
-                var icon = new Label(entry.Problem != null ? "⚠" : entry.Kind == AssetKind.Scene ? "▦" : entry.Kind == AssetKind.Animation ? "▶" : entry.Kind == AssetKind.Font ? "Aa" : "?");
+                var icon = new Label(entry.Problem != null ? "⚠" : entry.Kind == AssetKind.Scene ? "▦" : entry.Kind == AssetKind.Animation ? "▶" : entry.Kind == AssetKind.Font ? "Aa" : "▤");
                 icon.AddToClassList("asset-picture");
                 tile.Add(icon);
             }

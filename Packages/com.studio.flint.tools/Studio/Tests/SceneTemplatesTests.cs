@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Flint.Core;
 using NUnit.Framework;
+using Unity.Mathematics;
 
 namespace Flint.Studio.Tests
 {
@@ -29,6 +30,41 @@ namespace Flint.Studio.Tests
             Assert.AreEqual(SceneTemplates.Build(id, schema), document.ToJson());
         }
 
+        [TestCase("hyper-casual", true)]
+        [TestCase("platformer", true)]
+        [TestCase("rpg", true)]
+        [TestCase("empty", false)]
+        [TestCase("cards", false)]
+        [TestCase("action", false)]
+        public void BuildTiles_GivesWallsToTheTemplatesThatNeedThem(string id, bool hasTiles)
+        {
+            var text = SceneTemplates.BuildTiles(id);
+            Assert.AreEqual(hasTiles, text != null);
+            if (!hasTiles) return;
+            var document = TilemapDocument.Parse(text);
+            Assert.AreEqual(text, document.ToJson());
+            Assert.IsTrue(document.Kinds.All(k => SceneTemplates.StarterSprites.Contains(k.Sprite)));
+            Assert.IsTrue(document.Kinds.Any(k => k.Solid));
+        }
+
+        // Regression: tiles were centered one unit off, so the platformer's player stood inside the ground.
+        [TestCase("hyper-casual", 4f, 0f)]
+        [TestCase("platformer", 0f, -3f)]
+        [TestCase("rpg", -8f, 0f)]
+        public void Templates_PutTilesWhereEntitiesExpectThem(string id, float wallX, float wallY)
+        {
+            var tiles = TilemapDocument.Parse(SceneTemplates.BuildTiles(id));
+            Assert.AreEqual(0, tiles.KindAt(tiles.CellAt(new float2(wallX, wallY))));
+            Assert.AreEqual(new float2(wallX - 0.5f, wallY - 0.5f), tiles.CellMin(tiles.CellAt(new float2(wallX, wallY))), "centered on whole numbers");
+            var schema = ComponentSchema.CreateStandard();
+            var scene = SceneDocument.Parse(SceneTemplates.Build(id, schema), schema);
+            foreach (var entity in scene.Entities)
+            {
+                var at = scene.Get(entity.Id, "flint.position", "Value").AsVector(2);
+                Assert.AreEqual(-1, tiles.KindAt(tiles.CellAt(new float2(at[0], at[1]))), $"{entity.Name} at {at[0]}, {at[1]} is inside a tile");
+            }
+        }
+
         [Test]
         public void Build_UnknownTemplate_Throws()
         {
@@ -47,6 +83,10 @@ namespace Flint.Studio.Tests
                 Assert.AreEqual("rpg.scene.json", Path.GetFileName(first));
                 Assert.AreEqual("rpg-2.scene.json", Path.GetFileName(second));
                 Assert.AreEqual(SceneTemplates.Build("rpg", schema), File.ReadAllText(first));
+                Assert.AreEqual(SceneTemplates.BuildTiles("rpg"), File.ReadAllText(Path.Combine(folder, "rpg-2.tilemap.json")));
+                File.Delete(first);
+                Assert.AreEqual("rpg-3.scene.json", Path.GetFileName(SceneTemplates.Create(folder, "rpg", schema)),
+                    "a tilemap left behind keeps its name taken");
             }
             finally
             {

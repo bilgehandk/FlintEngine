@@ -37,3 +37,10 @@
 .palette-row > .spacer { flex-grow: 1; }
 .palette-row.active { background-color: rgb(214, 90, 36); color: white; }
 .palette-row.disabled { opacity: 0.4; }
+.tile-palette { flex-direction: row; flex-shrink: 0; align-items: center; padding: 4px 8px; border-bottom-width: 1px; border-bottom-color: rgba(0,0,0,0.35); }
+.tile-entry { align-items: center; margin-right: 8px; padding: 2px; border-width: 2px; border-color: rgba(0,0,0,0); border-radius: 6px; }
+.tile-entry.active { border-color: rgb(214, 90, 36); }
+.tile-button { width: 40px; height: 40px; padding: 2px; }
+.tile-button > Image { flex-grow: 1; }
+.scene-column { flex-grow: 1; }
+.toolbar .tool { margin-right: 0; }

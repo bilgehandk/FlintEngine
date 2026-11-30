@@ -7,6 +7,16 @@ using UnityEngine.UIElements;
 
 namespace Flint.Studio
 {
+    /// <summary>What the left mouse button does in the scene view.</summary>
+    internal enum SceneTool
+    {
+        Select,
+        Paint,
+        Erase,
+        Rectangle,
+        Fill,
+    }
+
     /// <summary>
     /// The scene view. Wheel zooms at the pointer, right or middle drag pans, click selects (Shift or ⌘ adds), dragging a
     /// selected entity moves the selection, dragging empty space selects an area.
@@ -26,8 +36,12 @@ namespace Flint.Studio
         private float2 pressed;
         private float2 current;
         private Mode mode;
+        private IDisposable stroke;
+        private int2 lastCell;
+        private int2 hoverCell;
+        private bool erasing;
 
-        private enum Mode { Idle, Pan, Pressed, Move, Area }
+        private enum Mode { Idle, Pan, Pressed, Move, Area, Stroke, Box }
 
         public SceneViewPanel(Func<ScenePreview> preview, Action<string> hover)
         {
@@ -59,6 +73,11 @@ namespace Flint.Studio
         public SceneViewport Viewport { get; } = new SceneViewport();
         public float SnapStep { get; set; } = 0.5f;
         public bool Grid { get; set; } = true;
+        public SceneTool Tool { get; set; }
+        /// <summary>The tile kind painted by the tile tools.</summary>
+        public int Brush { get; set; }
+        /// <summary>A hint or a refusal for the status bar.</summary>
+        public event Action<string> Refused;
 
         public void Show(StudioSession value)
         {
@@ -79,6 +98,15 @@ namespace Flint.Studio
                 any = true;
             }
 
+            var tiles = session.Tiles;
+            if (ids.Count != session.Selection.Count && tiles.Size.x > 0)
+            {
+                // The whole scene includes the tiles.
+                var painted = new Core.Rect2D(tiles.CellMin(tiles.Min), tiles.CellMin(tiles.Min + tiles.Size));
+                area = any ? new Core.Rect2D(math.min(area.Min, painted.Min), math.max(area.Max, painted.Max)) : painted;
+                any = true;
+            }
+
             if (any)
             {
                 // A single small sprite still shows its surroundings.
@@ -95,7 +123,8 @@ namespace Flint.Studio
             if (session == null || preview() == null || !(size.x > 1 && size.y > 1)) return;
             Viewport.Size = size;
             var scale = EditorGUIUtility.pixelsPerPoint;
-            image.image = preview().Render(session.Document, Viewport, Mathf.RoundToInt(size.x * scale), Mathf.RoundToInt(size.y * scale));
+            image.image = preview().Render(session.Document, Viewport, Mathf.RoundToInt(size.x * scale), Mathf.RoundToInt(size.y * scale),
+                session.Tiles);
             image.MarkDirtyRepaint();
             overlay.MarkDirtyRepaint();
             Redrawn?.Invoke();
@@ -113,6 +142,12 @@ namespace Flint.Studio
             if (e.button != 0 || e.altKey)
             {
                 mode = Mode.Pan;
+                return;
+            }
+
+            if (Tool != SceneTool.Select)
+            {
+                BeginTiles(Viewport.ScreenToWorld(pressed), e.shiftKey);
                 return;
             }
 
@@ -139,6 +174,13 @@ namespace Flint.Studio
             float2 at = (Vector2)e.localPosition;
             var world = Viewport.ScreenToWorld(at);
             hover($"x {world.x:0.00}   y {world.y:0.00}");
+            if (Tool != SceneTool.Select && session != null)
+            {
+                var cell = session.Tiles.CellAt(world);
+                if (math.any(cell != hoverCell)) overlay.MarkDirtyRepaint();
+                hoverCell = cell;
+            }
+
             if (mode == Mode.Idle) return;
             if (mode == Mode.Pan)
             {
@@ -149,6 +191,14 @@ namespace Flint.Studio
             }
 
             current = at;
+            if (mode == Mode.Stroke)
+            {
+                var cell = session.Tiles.CellAt(world);
+                if (math.any(cell != lastCell)) Attempt(() => session.Tiles.Paint(TilemapDocument.Line(lastCell, cell), erasing ? -1 : Brush));
+                lastCell = cell;
+                return;
+            }
+
             if (mode == Mode.Pressed && math.distance(at, pressed) > DragStart)
             {
                 // The entity under the pointer leads, so it is the one that snaps.
@@ -163,8 +213,52 @@ namespace Flint.Studio
             overlay.MarkDirtyRepaint();
         }
 
+        private void BeginTiles(float2 world, bool shift)
+        {
+            var tiles = session.Tiles;
+            erasing = Tool == SceneTool.Erase || shift;
+            if (!erasing && (uint)Brush >= (uint)tiles.Kinds.Count)
+            {
+                Refused?.Invoke("Add a tile to the palette first: + Tile, or double click a sprite in Assets.");
+                return;
+            }
+
+            lastCell = tiles.CellAt(world);
+            if (Tool == SceneTool.Fill) Attempt(() => tiles.Flood(lastCell, erasing ? -1 : Brush));
+            else if (Tool == SceneTool.Rectangle)
+            {
+                hoverCell = lastCell;
+                mode = Mode.Box;
+            }
+            else
+            {
+                // The whole stroke is one undo step.
+                stroke = tiles.Gesture(erasing ? "Erase" : "Paint");
+                mode = Mode.Stroke;
+                Attempt(() => tiles.Paint(new[] { lastCell }, erasing ? -1 : Brush));
+            }
+        }
+
+        private void Attempt(Action edit)
+        {
+            try
+            {
+                edit();
+            }
+            catch (Core.FlintAssetException exception)
+            {
+                Refused?.Invoke(exception.Message);
+            }
+        }
+
         private void Up(PointerUpEvent e)
         {
+            if (mode == Mode.Box)
+            {
+                var end = session.Tiles.CellAt(Viewport.ScreenToWorld((Vector2)e.localPosition));
+                Attempt(() => session.Tiles.Rectangle(lastCell, end, erasing ? -1 : Brush));
+            }
+
             if (mode == Mode.Area && math.distance(current, pressed) > DragStart)
             {
                 var a = Viewport.ScreenToWorld(pressed);
@@ -181,6 +275,8 @@ namespace Flint.Studio
         {
             drag?.Dispose();
             drag = null;
+            stroke?.Dispose();
+            stroke = null;
             mode = Mode.Idle;
             overlay.MarkDirtyRepaint();
         }
@@ -222,6 +318,30 @@ namespace Flint.Studio
                 if (selected) Box(painter, Viewport.WorldToScreen(bounds.Min), Viewport.WorldToScreen(bounds.Max));
             }
 
+            if (Tool != SceneTool.Select)
+            {
+                var tiles = session.Tiles;
+                // Solid tiles are outlined while painting, unless there are too many to read.
+                var first = math.max(tiles.CellAt(view.Min), tiles.Min);
+                var last = math.min(tiles.CellAt(view.Max), tiles.Min + tiles.Size - 1);
+                var count = last - first + 1;
+                if (math.all(count > 0) && count.x * count.y <= 4000)
+                {
+                    painter.strokeColor = new Color(1, 0.35f, 0.3f, 0.7f);
+                    painter.lineWidth = 1;
+                    for (var y = first.y; y <= last.y; y++)
+                    for (var x = first.x; x <= last.x; x++)
+                    {
+                        var kind = tiles.KindAt(new int2(x, y));
+                        if (kind >= 0 && tiles.Kinds[kind].Solid) CellBox(painter, tiles, new int2(x, y), new int2(x, y));
+                    }
+                }
+
+                painter.strokeColor = new Color(1, 0.8f, 0.3f);
+                painter.lineWidth = 2;
+                CellBox(painter, tiles, mode == Mode.Box ? lastCell : hoverCell, hoverCell);
+            }
+
             if (mode == Mode.Area)
             {
                 painter.strokeColor = new Color(1, 1, 1, 0.8f);
@@ -229,6 +349,9 @@ namespace Flint.Studio
                 Box(painter, pressed, current);
             }
         }
+
+        private void CellBox(Painter2D painter, TilemapDocument tiles, int2 a, int2 b) =>
+            Box(painter, Viewport.WorldToScreen(tiles.CellMin(math.min(a, b))), Viewport.WorldToScreen(tiles.CellMin(math.max(a, b) + 1)));
 
         private void Line(Painter2D painter, float2 a, float2 b, float alpha)
         {
