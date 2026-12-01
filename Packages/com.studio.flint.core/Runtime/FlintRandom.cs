@@ -41,6 +41,19 @@ namespace Flint.Core
             return unchecked(min + (int)(value % range));
         }
 
+        /// <summary>Puts the items in a random order (Fisher-Yates): every order is equally likely. Allocates nothing.</summary>
+        public void Shuffle<T>(Span<T> items)
+        {
+            for (var i = items.Length - 1; i > 0; i--)
+            {
+                var other = NextInt(0, i + 1);
+                (items[i], items[other]) = (items[other], items[i]);
+            }
+        }
+
+        /// <summary>Puts the items of an array in a random order; see <see cref="Shuffle{T}(Span{T})"/>.</summary>
+        public void Shuffle<T>(T[] items) => Shuffle(new Span<T>(items ?? throw new ArgumentNullException(nameof(items))));
+
         /// <summary>Float in [0, 1).</summary>
         public float NextFloat() => (NextUInt() >> 8) * (1f / 16777216f);
 

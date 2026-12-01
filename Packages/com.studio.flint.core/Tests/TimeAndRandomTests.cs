@@ -4,6 +4,54 @@ using NUnit.Framework;
 
 namespace Flint.Core.Tests
 {
+    public sealed class ShuffleTests
+    {
+        [Test]
+        public void Shuffle_KeepsEveryItem_AndIsRepeatableForASeed()
+        {
+            var cards = new int[52];
+            for (var i = 0; i < cards.Length; i++) cards[i] = i;
+            var first = (int[])cards.Clone();
+            new FlintRandom(7).Shuffle(first);
+            var again = (int[])cards.Clone();
+            new FlintRandom(7).Shuffle(again);
+            CollectionAssert.AreEqual(first, again);
+            CollectionAssert.AreEquivalent(cards, first);
+            CollectionAssert.AreNotEqual(cards, first);
+            var other = (int[])cards.Clone();
+            new FlintRandom(8).Shuffle(other);
+            CollectionAssert.AreNotEqual(first, other);
+        }
+
+        [Test]
+        public void Shuffle_IsFair_EachItemLandsEverywhereAlmostEquallyOften()
+        {
+            var random = new FlintRandom(3);
+            var seen = new int[4, 4];
+            var items = new int[4];
+            for (var round = 0; round < 40000; round++)
+            {
+                for (var i = 0; i < 4; i++) items[i] = i;
+                random.Shuffle(items);
+                for (var place = 0; place < 4; place++) seen[items[place], place]++;
+            }
+
+            foreach (var count in seen) Assert.That(count, Is.InRange(9500, 10500));
+        }
+
+        [Test]
+        public void Shuffle_OfNothingOrOne_DoesNothing_AndAllocatesNothing()
+        {
+            var random = new FlintRandom(1);
+            random.Shuffle(new int[0]);
+            var one = new[] { 5 };
+            random.Shuffle(one);
+            Assert.AreEqual(5, one[0]);
+            var cards = new int[52];
+            AllocAssert.Zero(() => random.Shuffle(cards));
+        }
+    }
+
     public sealed class FixedTimestepTests
     {
         [Test]
