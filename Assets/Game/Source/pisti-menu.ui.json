@@ -1,0 +1,8 @@
+{"format": "flint.ui", "version": 1, "elements": [
+  {"name": "title", "kind": "label", "anchor": "top", "size": [70, 16], "offset": [0, -16], "text": "PISTI", "textHeight": 14, "color": "#FFD65A"},
+  {"name": "hint", "kind": "label", "anchor": "top", "size": [90, 6], "offset": [0, -30], "text": "DRAG A CARD TO THE TABLE", "textHeight": 3.5, "color": "#C8DCCB"},
+  {"name": "play", "kind": "button", "anchor": "center", "size": [44, 11], "offset": [0, -2], "text": "PLAY"},
+  {"name": "sound", "kind": "toggle", "anchor": "center", "size": [44, 9], "offset": [0, -16], "text": "SOUND", "value": 1},
+  {"name": "wins-label", "kind": "label", "anchor": "center", "size": [30, 6], "offset": [-8, -30], "text": "WINS", "textHeight": 5},
+  {"name": "wins", "kind": "number", "anchor": "center", "size": [14, 6], "offset": [14, -30], "textHeight": 5}
+]}

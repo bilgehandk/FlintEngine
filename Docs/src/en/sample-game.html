@@ -39,6 +39,15 @@
 <figure class="phone"><img src="{assets}game-phone.gif" alt="In motion" loading="lazy"><figcaption>In motion</figcaption></figure>
 </div>
 <p>These pictures are drawn by the engine itself with <code>tools/screenshots.sh</code>; the editor layouts use its placeholder art.</p>
+<h2 id="pisti">Second sample: Pisti</h2>
+<p>A card game against the computer, made to try the engine on a board and card genre. The deck is shuffled on the table, four cards are dealt to the pile, four to each hand, and you play a card by <strong>dragging it to the table</strong>, <strong>flicking it up</strong>, <strong>tapping it</strong>, or with the left and right keys and Space. A card of the same rank as the top card, or any Jack, takes the pile; taking a single card with its twin is a <em>pisti</em>. The cards are entities moved by tweens, the rules (<code>PistiGame</code>) know nothing about the screen, and the computer opponent (<code>PistiOpponent</code>) is a small function over the rules. All 52 cards are Blender renders (<code>tools/pisti_cards.py</code>).</p>
+<div class="shots">
+<figure><img src="{assets}pisti-menu.png" alt="Pisti menu" loading="lazy"><figcaption>Menu</figcaption></figure>
+<figure><img src="{assets}pisti-shuffle.png" alt="The deck being shuffled" loading="lazy"><figcaption>The shuffle</figcaption></figure>
+<figure><img src="{assets}pisti-play.png" alt="Your hand, the pile and the deck" loading="lazy"><figcaption>Your turn</figcaption></figure>
+<figure><img src="{assets}pisti-over.png" alt="Scores at the end of a game" loading="lazy"><figcaption>The end</figcaption></figure>
+</div>
+<p><strong>Opening it.</strong> In Unity choose <em>Flint → Play Pisti</em>: it opens <code>Assets/Game/Scenes/Pisti.unity</code> and starts Play Mode. For a program you open with a double click, run <code>tools/pisti.sh open</code> (or <em>Flint → Build Pisti App (macOS)</em>), which writes <code>Builds/Pisti/Pisti.app</code>. Tested on the engine only: not played on a phone yet.</p>
 <h2 id="save">Saving</h2>
 <p><code>ISaveStore</code> reads and writes whole numbers by key. The game receives one: <code>PlayerPrefsSaveStore</code> in the player, <code>MemorySaveStore</code> in tests. It is written only when something happens.</p>
 <h2 id="verified">What was checked</h2>

@@ -39,6 +39,15 @@
 <figure class="phone"><img src="{assets}game-phone.gif" alt="Hareket halinde" loading="lazy"><figcaption>Hareket halinde</figcaption></figure>
 </div>
 <p>Bu görüntüleri <code>tools/screenshots.sh</code> ile motorun kendisi çizer; editör düzenleri editörün yer tutucu çizimlerini kullanır.</p>
+<h2 id="pisti">İkinci örnek: Pişti</h2>
+<p>Bilgisayara karşı oynanan bir kart oyunu; motoru masa ve kart türünde denemek için yapıldı. Deste masada karıştırılır, ortaya dört, her ele dörder kart dağıtılır; kartı <strong>masaya sürükleyerek</strong>, <strong>yukarı fırlatarak</strong>, <strong>dokunarak</strong> ya da sol/sağ tuşları ve Space ile oynarsın. Üstteki kartla aynı değerde bir kart ya da herhangi bir Vale yığını alır; tek kartı eşiyle almak <em>pişti</em>dir. Kartlar tween'lerle hareket eden entity'lerdir, kurallar (<code>PistiGame</code>) ekranı bilmez, rakip (<code>PistiOpponent</code>) kuralların üzerinde küçük bir fonksiyondur. 52 kartın hepsi Blender çizimidir (<code>tools/pisti_cards.py</code>).</p>
+<div class="shots">
+<figure><img src="{assets}pisti-menu.png" alt="Pişti menüsü" loading="lazy"><figcaption>Menü</figcaption></figure>
+<figure><img src="{assets}pisti-shuffle.png" alt="Karıştırılan deste" loading="lazy"><figcaption>Karıştırma</figcaption></figure>
+<figure><img src="{assets}pisti-play.png" alt="Elin, yığın ve deste" loading="lazy"><figcaption>Sıra sende</figcaption></figure>
+<figure><img src="{assets}pisti-over.png" alt="Oyun sonu skorları" loading="lazy"><figcaption>Oyun sonu</figcaption></figure>
+</div>
+<p><strong>Açmak için.</strong> Unity'de <em>Flint → Play Pisti</em> seç: <code>Assets/Game/Scenes/Pisti.unity</code> açılır ve Play Mode başlar. Çift tıklayınca açılan bir program için <code>tools/pisti.sh open</code> (ya da <em>Flint → Build Pisti App (macOS)</em>) çalıştır; <code>Builds/Pisti/Pisti.app</code> oluşur. Yalnızca motor üzerinde denendi: telefonda henüz oynanmadı.</p>
 <h2 id="save">Kayıt</h2>
 <p><code>ISaveStore</code> anahtarla tam sayı okur ve yazar. Oyuna dışarıdan verilir: player'da <code>PlayerPrefsSaveStore</code>, testlerde <code>MemorySaveStore</code>. Yalnızca bir şey olduğunda yazılır.</p>
 <h2 id="verified">Neler kontrol edildi</h2>

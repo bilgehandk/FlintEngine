@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Flint.Core;
+using Flint.Host;
+using Game.Pisti;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using CommandBuffer = UnityEngine.Rendering.CommandBuffer;
+
+namespace Game.Editor
+{
+    /// <summary>
+    /// Takes the pictures of the Pisti sample for the documentation: the menu, the shuffle, a hand being played and the end
+    /// of a game, all drawn by the engine's render queue. Needs a graphics device; run it with <c>tools/pisti.sh shots</c>.
+    /// </summary>
+    public static class PistiCapture
+    {
+        private const string Content = "Assets/StreamingAssets/Flint";
+        private static readonly Color Felt = new Color32(18, 84, 52, 255);
+
+        /// <summary>Batch mode entry: writes into the folder named by FLINT_CAPTURE, or Artifacts/capture.</summary>
+        public static void Run()
+        {
+            var folder = Environment.GetEnvironmentVariable("FLINT_CAPTURE");
+            Capture(string.IsNullOrEmpty(folder) ? "Artifacts/capture" : folder);
+        }
+
+        /// <summary>Writes pisti-menu, pisti-shuffle, pisti-play and pisti-over as PNG files.</summary>
+        public static void Capture(string folder)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                throw new InvalidOperationException("Taking pictures needs a graphics device: leave out -nographics.");
+            Directory.CreateDirectory(folder);
+            using var session = new Session(540, 960);
+            session.Save(folder, "pisti-menu");
+            session.Click(new float2(0.5f, 0.5f));
+            session.WaitFor(PistiPhase.Shuffling);
+            session.Run(25);
+            session.Save(folder, "pisti-shuffle");
+            session.WaitFor(PistiPhase.YourTurn);
+            session.Run(20);
+            session.Save(folder, "pisti-play");
+            session.PlayOut();
+            session.Run(90);
+            session.Save(folder, "pisti-over");
+        }
+
+        private sealed unsafe class Session : IInputSource, IDisposable
+        {
+            private readonly PistiApp app;
+            private readonly HostLoop loop;
+            private readonly Material material;
+            private readonly Mesh mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
+            private readonly CommandBuffer commands = new CommandBuffer();
+            private readonly RenderTexture target;
+            private RawInput next = new RawInput { Pointer = 0.5f };
+
+            public Session(int width, int height)
+            {
+                var assets = new MemoryAssetProvider();
+                foreach (var path in Directory.GetFiles(Content, "pisti*.bytes"))
+                    assets.Add(Path.GetFileName(path), File.ReadAllBytes(path));
+                material = AssetDatabase.LoadAssetAtPath<Material>(PistiSetup.MaterialPath)
+                           ?? throw new FileNotFoundException($"There is no material at {PistiSetup.MaterialPath}.");
+                app = new PistiApp(assets, new MemorySaveStore());
+                loop = new HostLoop(app, 128, spriteCapacity: 1024, input: this) { Screen = ScreenInfo.FromPixels(width, height) };
+                target = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32);
+                target.Create();
+                Run(3);
+            }
+
+            public void Poll(ref RawInput input)
+            {
+                input = next;
+                next.Pressed = next.Released = 0;
+            }
+
+            public void Run(int frames)
+            {
+                for (var i = 0; i < frames; i++) loop.Frame(1.0 / 60);
+            }
+
+            public void Click(float2 screen)
+            {
+                next.Pointer = screen;
+                next.Held = next.Pressed = RawInput.Bit(InputButton.Pointer);
+                Run(1);
+                next.Held = 0;
+                next.Released = RawInput.Bit(InputButton.Pointer);
+                Run(1);
+            }
+
+            public void WaitFor(PistiPhase phase)
+            {
+                for (var i = 0; i < 2000 && app.Phase != phase; i++) Run(1);
+            }
+
+            public void PlayOut()
+            {
+                for (var i = 0; i < 20000 && app.Phase != PistiPhase.Over; i++)
+                {
+                    if (app.Phase == PistiPhase.YourTurn) next.Pressed = RawInput.Bit(InputButton.Primary);
+                    Run(1);
+                }
+            }
+
+            public void Save(string folder, string name)
+            {
+                Draw();
+                var previous = RenderTexture.active;
+                RenderTexture.active = target;
+                var picture = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false);
+                picture.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                picture.Apply();
+                RenderTexture.active = previous;
+                File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(picture);
+            }
+
+            public void Dispose()
+            {
+                loop.Dispose();
+                app.Dispose();
+                commands.Release();
+                target.Release();
+                UnityEngine.Object.DestroyImmediate(target);
+                UnityEngine.Object.DestroyImmediate(mesh);
+            }
+
+            private void Draw()
+            {
+                var queue = loop.Sprites;
+                var quads = queue.QuadCount;
+                var vertices = new Vector3[quads * 4];
+                var colors = new Color32[quads * 4];
+                var uvs = new Vector2[quads * 4];
+                for (var i = 0; i < vertices.Length; i++)
+                {
+                    var vertex = queue.Vertices[i];
+                    vertices[i] = new Vector3(vertex.Position.x, vertex.Position.y, 0);
+                    var c = vertex.Color;
+                    colors[i] = new Color32((byte)c, (byte)(c >> 8), (byte)(c >> 16), (byte)(c >> 24));
+                    uvs[i] = new Vector2(vertex.Uv.x, vertex.Uv.y);
+                }
+
+                var indices = new List<int>(quads * 6);
+                for (var quad = 0; quad < quads; quad++)
+                {
+                    var first = quad * 4;
+                    indices.Add(first);
+                    indices.Add(first + 1);
+                    indices.Add(first + 2);
+                    indices.Add(first + 2);
+                    indices.Add(first + 3);
+                    indices.Add(first);
+                }
+
+                mesh.Clear();
+                mesh.vertices = vertices;
+                mesh.colors32 = colors;
+                mesh.uv = uvs;
+                mesh.SetTriangles(indices, 0);
+                var view = queue.View;
+                commands.Clear();
+                commands.SetRenderTarget(target);
+                commands.ClearRenderTarget(true, true, Felt);
+                commands.SetViewProjectionMatrices(Matrix4x4.identity,
+                    Matrix4x4.Ortho(view.Min.x, view.Max.x, view.Min.y, view.Max.y, -1, 1));
+                commands.DrawMesh(mesh, Matrix4x4.identity, material);
+                Graphics.ExecuteCommandBuffer(commands);
+            }
+        }
+    }
+}
