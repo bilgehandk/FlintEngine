@@ -1,5 +1,5 @@
 {"format": "flint.effects", "version": 1, "effects": [
-  {"name": "pickup", "sprite": "pixel", "burst": 14, "lifetime": [0.25, 0.5], "speed": [2, 5], "drag": 4, "size": [0.22, 0], "colorStart": "#FFD65AFF", "colorEnd": "#FF8C2D00"},
-  {"name": "hit", "sprite": "pixel", "burst": 24, "lifetime": [0.3, 0.6], "speed": [3, 8], "drag": 3, "size": [0.3, 0], "colorStart": "#FF6040FF", "colorEnd": "#D6462800"},
+  {"name": "pickup", "sprite": "pixel", "burst": 20, "lifetime": [0.3, 0.6], "speed": [2, 6], "drag": 4, "size": [0.35, 0.1], "colorStart": "#FFD65AFF", "colorEnd": "#FF8C2D00"},
+  {"name": "hit", "sprite": "pixel", "burst": 24, "lifetime": [0.3, 0.6], "speed": [3, 8], "drag": 3, "size": [0.45, 0.1], "colorStart": "#FF6040FF", "colorEnd": "#D6462800"},
   {"name": "dash", "sprite": "pixel", "burst": 8, "lifetime": [0.15, 0.35], "speed": [0.5, 2], "drag": 5, "size": [0.25, 0.05], "colorStart": "#C8C0D0C0", "colorEnd": "#C8C0D000", "layer": 1}
 ]}
