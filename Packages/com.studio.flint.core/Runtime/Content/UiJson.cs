@@ -35,9 +35,9 @@ namespace Flint.Core
                     Offset = item.Member("offset") == null ? float2.zero : Pair(item, "offset"),
                     Text = item.Member("text") == null ? string.Empty : JsonDocument.Require(item, "text", JsonKind.String).Text,
                     TextHeight = JsonDocument.Positive(item, "textHeight", UiElement.DefaultTextHeight),
-                    Value = item.Member("value") == null ? 0 : Number(JsonDocument.Require(item, "value", JsonKind.Number), "value"),
+                    Value = item.Member("value") == null ? 0 : JsonDocument.Number(JsonDocument.Require(item, "value", JsonKind.Number), "value"),
                 };
-                if (item.Member("color") != null) element.Color = Color(JsonDocument.Require(item, "color", JsonKind.String));
+                if (item.Member("color") != null) element.Color = JsonDocument.Color(JsonDocument.Require(item, "color", JsonKind.String));
                 elements.Add(element);
             }
 
@@ -68,27 +68,7 @@ namespace Flint.Core
         {
             var value = JsonDocument.Require(item, key, JsonKind.Array);
             if (value.Items.Count != 2) throw new FlintAssetException($"Line {value.Line}: \"{key}\" needs two numbers.");
-            return new float2(Number(value.Items[0], key), Number(value.Items[1], key));
-        }
-
-        private static float Number(JsonValue value, string key)
-        {
-            if (value.Kind != JsonKind.Number
-                || !float.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
-                || float.IsInfinity(number))
-                throw new FlintAssetException($"Line {value.Line}: \"{key}\" must be a number.");
-            return number;
-        }
-
-        // Packs "#RRGGBB[AA]" with red in the lowest byte, the layout of vertex colors.
-        private static uint Color(JsonValue value)
-        {
-            var text = value.Text;
-            if ((text.Length != 7 && text.Length != 9) || text[0] != '#'
-                || !uint.TryParse(text.Substring(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var rgba))
-                throw new FlintAssetException($"Line {value.Line}: '{text}' is not a #RRGGBB or #RRGGBBAA color.");
-            if (text.Length == 7) rgba = (rgba << 8) | 0xFF;
-            return (rgba >> 24) | ((rgba >> 8) & 0xFF00) | ((rgba << 8) & 0xFF0000) | (rgba << 24);
+            return new float2(JsonDocument.Number(value.Items[0], key), JsonDocument.Number(value.Items[1], key));
         }
     }
 }

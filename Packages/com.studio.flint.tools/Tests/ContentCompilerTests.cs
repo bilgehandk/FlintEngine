@@ -160,6 +160,16 @@ namespace Flint.Tools.Tests
         }
 
         [Test]
+        public void CompileFolder_CompilesEffects()
+        {
+            Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, "hits.fx.json"),
+                "{ \"format\": \"flint.effects\", \"version\": 1, \"effects\": [ { \"name\": \"a\", \"sprite\": \"b\" } ] }");
+            Compile();
+            Assert.AreEqual(1, EffectAsset.Load(File.ReadAllBytes(Path.Combine(binaries, "hits.fx.bytes"))).Effects.Count);
+        }
+
+        [Test]
         public void CompileFolder_CompilesInterfaceLayouts()
         {
             Directory.CreateDirectory(source);

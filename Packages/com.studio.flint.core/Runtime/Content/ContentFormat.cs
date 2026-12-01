@@ -19,6 +19,7 @@ namespace Flint.Core
         public const ushort FontKind = 4;
         public const ushort TileMapKind = 5;
         public const ushort UiKind = 6;
+        public const ushort EffectKind = 7;
         private const uint Magic = 0x544E4C46; // "FLNT"
 
         public static byte[] Pack(ushort kind, Action<ContentWriter> write)

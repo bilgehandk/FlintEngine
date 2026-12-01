@@ -49,6 +49,12 @@
             "p99Ms": 0.1578
         },
         {
+            "name": "particles.frame.100k",
+            "medianMs": 0.4218,
+            "p95Ms": 0.4575,
+            "p99Ms": 0.4819
+        },
+        {
             "name": "render.prepare.50k",
             "medianMs": 0.5557,
             "p95Ms": 0.5872,

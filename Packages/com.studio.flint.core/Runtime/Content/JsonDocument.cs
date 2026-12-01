@@ -34,6 +34,27 @@ namespace Flint.Core
                 : throw new FlintAssetException($"Line {value.Line}: \"{key}\" must be a JSON {kind.ToString().ToLowerInvariant()}.");
         }
 
+        /// <summary>A finite number.</summary>
+        public static float Number(JsonValue value, string key)
+        {
+            if (value.Kind != JsonKind.Number
+                || !float.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+                || float.IsInfinity(number))
+                throw new FlintAssetException($"Line {value.Line}: \"{key}\" must be a number.");
+            return number;
+        }
+
+        /// <summary>A "#RRGGBB[AA]" string packed with red in the lowest byte, the layout of vertex colors.</summary>
+        public static uint Color(JsonValue value)
+        {
+            var text = value.Text;
+            if ((text.Length != 7 && text.Length != 9) || text[0] != '#'
+                || !uint.TryParse(text.Substring(1), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var rgba))
+                throw new FlintAssetException($"Line {value.Line}: '{text}' is not a #RRGGBB or #RRGGBBAA color.");
+            if (text.Length == 7) rgba = (rgba << 8) | 0xFF;
+            return (rgba >> 24) | ((rgba >> 8) & 0xFF00) | ((rgba << 8) & 0xFF0000) | (rgba << 24);
+        }
+
         /// <summary>A positive number, or <paramref name="fallback"/> when the key is absent.</summary>
         public static float Positive(JsonValue parent, string key, float fallback)
         {
