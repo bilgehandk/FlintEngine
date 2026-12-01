@@ -9,6 +9,11 @@
 <tr><td>Menus</td><td>Up, Down, Space; Return starts</td><td>Tap the button</td></tr>
 </tbody></table></div>
 <p>A coin is worth 10. Every fifth coin brings another slime, up to 24. Three touches end the game. The best score and the sound switch are saved.</p>
+<div class="shots">
+<figure><img src="{assets}game-menu.png" alt="Menu: best score, play, sound switch" loading="lazy"><figcaption>Menu: best score, play, sound switch</figcaption></figure>
+<figure><img src="{assets}game-play.png" alt="Playing: coins, slimes, score and lives" loading="lazy"><figcaption>Playing: coins, slimes, score and lives</figcaption></figure>
+<figure><img src="{assets}game-over.png" alt="Game over: play again or go back" loading="lazy"><figcaption>Game over: play again or go back</figcaption></figure>
+</div>
 <h2 id="parts">What uses what</h2>
 <div class="table"><table><thead><tr><th>File</th><th>Role</th><th>Engine parts</th></tr></thead><tbody>
 <tr><td><code>Source/arcade.atlas</code></td><td>pixel art, drawn by <code>tools/arcade_art.py</code></td><td><a href="content.html">atlas packer</a>, one draw call</td></tr>
@@ -28,6 +33,12 @@
 <!-- snippet:ember-interface-input -->
 <h2 id="screens">Wide and tall screens</h2>
 <p>A screen wider than tall shows the 20 × 12 arena. A taller one plays in the same arena mirrored across its diagonal (<code>arcade-tall.tilemap.json</code>, 12 × 20): on an upright phone it takes more than half of the height instead of about a quarter. Turning the phone swaps the x and y of every position and velocity, so the running game goes on, also from a pause. The camera leaves room for the notch, the home indicator and the two lines of text.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}game-phone-menu.png" alt="Menu on a phone" loading="lazy"><figcaption>Menu on a phone</figcaption></figure>
+<figure class="phone"><img src="{assets}game-phone-play.png" alt="The tall arena" loading="lazy"><figcaption>The tall arena</figcaption></figure>
+<figure class="phone"><img src="{assets}game-phone.gif" alt="In motion" loading="lazy"><figcaption>In motion</figcaption></figure>
+</div>
+<p>These pictures are drawn by the engine itself with <code>tools/screenshots.sh</code>; the editor layouts use its placeholder art.</p>
 <h2 id="save">Saving</h2>
 <p><code>ISaveStore</code> reads and writes whole numbers by key. The game receives one: <code>PlayerPrefsSaveStore</code> in the player, <code>MemorySaveStore</code> in tests. It is written only when something happens.</p>
 <h2 id="verified">What was checked</h2>

@@ -4,9 +4,14 @@
   "references": [
     "Game",
     "Flint.Host",
-    "Flint.Tools"
+    "Flint.Tools",
+    "Flint.Core",
+    "Flint.Studio",
+    "Flint.Studio.Model",
+    "Unity.Mathematics"
   ],
   "includePlatforms": [
     "Editor"
-  ]
+  ],
+  "allowUnsafeCode": true
 }

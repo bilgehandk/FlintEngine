@@ -9,6 +9,11 @@
 <tr><td>Menüler</td><td>Yukarı, aşağı, Space; Return başlatır</td><td>Düğmeye dokun</td></tr>
 </tbody></table></div>
 <p>Altın 10 puandır. Her beşinci altın yeni bir slime getirir, en çok 24. Üç temas oyunu bitirir. En iyi skor ve ses anahtarı kaydedilir.</p>
+<div class="shots">
+<figure><img src="{assets}game-menu.png" alt="Menü: en iyi skor, oyna, ses anahtarı" loading="lazy"><figcaption>Menü: en iyi skor, oyna, ses anahtarı</figcaption></figure>
+<figure><img src="{assets}game-play.png" alt="Oyun: altınlar, slime'lar, skor ve can" loading="lazy"><figcaption>Oyun: altınlar, slime'lar, skor ve can</figcaption></figure>
+<figure><img src="{assets}game-over.png" alt="Oyun sonu: yeniden oyna ya da dön" loading="lazy"><figcaption>Oyun sonu: yeniden oyna ya da dön</figcaption></figure>
+</div>
 <h2 id="parts">Ne neyi kullanıyor</h2>
 <div class="table"><table><thead><tr><th>Dosya</th><th>Görevi</th><th>Motor parçaları</th></tr></thead><tbody>
 <tr><td><code>Source/arcade.atlas</code></td><td>pixel art, <code>tools/arcade_art.py</code> çizer</td><td><a href="content.html">atlas paketleyici</a>, tek draw call</td></tr>
@@ -28,6 +33,12 @@
 <!-- snippet:ember-interface-input -->
 <h2 id="screens">Yatay ve dikey ekran</h2>
 <p>Enine geniş ekranda 20 × 12 arena görünür. Dik ekranda aynı arenanın köşegene göre aynalanmışı oynanır (<code>arcade-tall.tilemap.json</code>, 12 × 20): dik tutulan telefonda yüksekliğin yaklaşık dörtte biri yerine yarısından fazlasını kaplar. Telefonu çevirmek her konum ve hızın x ile y değerini yer değiştirir; böylece süren oyun, duraklatılmışken de, devam eder. Kamera çentik, ana ekran çubuğu ve iki satır yazı için yer bırakır.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}game-phone-menu.png" alt="Telefonda menü" loading="lazy"><figcaption>Telefonda menü</figcaption></figure>
+<figure class="phone"><img src="{assets}game-phone-play.png" alt="Dikey arena" loading="lazy"><figcaption>Dikey arena</figcaption></figure>
+<figure class="phone"><img src="{assets}game-phone.gif" alt="Hareket halinde" loading="lazy"><figcaption>Hareket halinde</figcaption></figure>
+</div>
+<p>Bu görüntüleri <code>tools/screenshots.sh</code> ile motorun kendisi çizer; editör düzenleri editörün yer tutucu çizimlerini kullanır.</p>
 <h2 id="save">Kayıt</h2>
 <p><code>ISaveStore</code> anahtarla tam sayı okur ve yazar. Oyuna dışarıdan verilir: player'da <code>PlayerPrefsSaveStore</code>, testlerde <code>MemorySaveStore</code>. Yalnızca bir şey olduğunda yazılır.</p>
 <h2 id="verified">Neler kontrol edildi</h2>

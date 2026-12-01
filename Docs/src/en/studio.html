@@ -28,6 +28,14 @@
 <tr><td>Top-down RPG room</td><td>walls, Y sorted characters</td></tr>
 <tr><td>Action arena</td><td>enemies drifting towards the player</td></tr>
 </tbody></table></div>
+<div class="shots">
+<figure class="phone"><img src="{assets}template-hyper-casual.png" alt="Hyper casual lane" loading="lazy"><figcaption>Hyper casual lane</figcaption></figure>
+<figure><img src="{assets}template-platformer.png" alt="Pixel platformer" loading="lazy"><figcaption>Pixel platformer</figcaption></figure>
+<figure><img src="{assets}template-cards.png" alt="Card table" loading="lazy"><figcaption>Card table</figcaption></figure>
+<figure><img src="{assets}template-rpg.png" alt="Top-down RPG room" loading="lazy"><figcaption>Top-down RPG room</figcaption></figure>
+<figure><img src="{assets}template-action.png" alt="Action arena" loading="lazy"><figcaption>Action arena</figcaption></figure>
+</div>
+<p>These pictures are drawn by the engine itself with <code>tools/screenshots.sh</code>; the editor layouts use its placeholder art.</p>
 <p>The first template adds small placeholder pictures drawn in code (<code>starter.atlas</code>). Templates are level layouts, <strong>not game rules</strong>: there is no jumping, card logic or combat in them.</p>
 <h2 id="play">Trying a scene</h2>
 <p><em>Play scene</em> runs the open scene with <code>ScenePlayApp</code>: velocities move, the arrows or WASD steer the entity called <code>player</code>, colliders without a velocity stop it, and the camera follows it. Game code does not run; use <em>Run game</em> for that. The project's frame settings are put back afterwards.</p>

@@ -104,3 +104,10 @@ pre.pseudo { line-height: 1.55; font-size: 13.5px; }
   nav.open { display: block; }
 }
 @media print { header, nav, aside, .pager, .copy { display: none; } .shell { display: block; } }
+
+/* Screenshots: pixel art stays sharp; columns fold on narrow screens. */
+.shots { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin: 18px 0; }
+.shots figure { margin: 0; flex: 1 1 260px; }
+.shots figure.phone { flex: 0 1 220px; }
+.shots img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid rgba(128, 128, 128, .35); }
+.shots figcaption { font-size: .85em; opacity: .75; margin-top: 6px; }

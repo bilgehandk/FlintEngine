@@ -29,6 +29,14 @@
 <tr><td>Action arena</td><td>oyuncuya doğru süzülen düşmanlar</td></tr>
 </tbody></table></div>
 <p>İlk şablon, kodla çizilen küçük yer tutucu resimleri (<code>starter.atlas</code>) ekler. Şablonlar seviye yerleşimidir, <strong>oyun kuralı değildir</strong>: zıplama, kart mantığı veya dövüş içermez.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}template-hyper-casual.png" alt="Hyper casual şerit" loading="lazy"><figcaption>Hyper casual şerit</figcaption></figure>
+<figure><img src="{assets}template-platformer.png" alt="Piksel platform" loading="lazy"><figcaption>Piksel platform</figcaption></figure>
+<figure><img src="{assets}template-cards.png" alt="Kart masası" loading="lazy"><figcaption>Kart masası</figcaption></figure>
+<figure><img src="{assets}template-rpg.png" alt="Tepeden bakışlı RPG odası" loading="lazy"><figcaption>Tepeden bakışlı RPG odası</figcaption></figure>
+<figure><img src="{assets}template-action.png" alt="Aksiyon arenası" loading="lazy"><figcaption>Aksiyon arenası</figcaption></figure>
+</div>
+<p>Bu görüntüleri <code>tools/screenshots.sh</code> ile motorun kendisi çizer; editör düzenleri editörün yer tutucu çizimlerini kullanır.</p>
 <h2 id="play">Sahneyi denemek</h2>
 <p><em>Play scene</em> açık sahneyi <code>ScenePlayApp</code> ile çalıştırır: hızlar hareket eder, ok tuşları veya WASD <code>player</code> adlı entity'yi yönetir, hızı olmayan collider'lar onu durdurur, kamera onu izler. Oyun kodu çalışmaz; bunun için <em>Run game</em>. Projenin kare ayarları sonrasında geri yüklenir.</p>
 <h2 id="components">Oyununuzun component'leri</h2>
