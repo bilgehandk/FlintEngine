@@ -24,6 +24,7 @@ namespace Flint.Host
         private readonly SoundCatalog sounds;
         private readonly IAudioOutput audioOutput;
         private readonly VoicePool voices;
+        private readonly IMusicOutput musicOutput;
         // Real time, which keeps running while the simulation is paused.
         private double audioClock;
 
@@ -32,7 +33,8 @@ namespace Flint.Host
         /// <paramref name="drawer"/> may be null for headless runs, <paramref name="input"/> when there is no input and
         /// <paramref name="audio"/> when nothing should be heard; the loop owns none of them. An app that is an
         /// <see cref="IAudioApp"/> gets <see cref="Audio"/> and <paramref name="sounds"/>, which share
-        /// <paramref name="voices"/> voices.
+        /// <paramref name="voices"/> voices; an <see cref="IMusicApp"/> gets <see cref="Music"/>, heard when
+        /// <paramref name="audio"/> is an <see cref="IMusicOutput"/> too.
         /// </summary>
         public HostLoop(IFlintApp app, int entityCapacity, ISpriteDrawer drawer = null, int spriteCapacity = 1024,
             IInputSource input = null, SoundCatalog sounds = null, IAudioOutput audio = null, int voices = 16)
@@ -49,9 +51,12 @@ namespace Flint.Host
             Sprites = new SpriteRenderQueue(spriteCapacity);
             frame = new RenderFrame(Sprites) { Screen = ScreenInfo.FromPixels(1920, 1080) };
             camera = frame.Camera;
+            musicOutput = audio as IMusicOutput;
+            Music = new MusicPlayer();
             try
             {
                 (app as IAudioApp)?.BindAudio(Audio, this.sounds);
+                (app as IMusicApp)?.BindMusic(Music, this.sounds);
                 app.Initialize(World);
             }
             catch
@@ -69,6 +74,9 @@ namespace Flint.Host
 
         /// <summary>Sounds waiting for the end of the current frame.</summary>
         public AudioQueue Audio { get; }
+
+        /// <summary>The music asked for, faded in real time after every render.</summary>
+        public MusicPlayer Music { get; }
 
         /// <summary>Output surface; set it before <see cref="Frame"/> whenever it may have changed.</summary>
         public ScreenInfo Screen
@@ -149,6 +157,9 @@ namespace Flint.Host
             }
 
             Audio.Clear();
+            Music.Update((float)deltaTime);
+            if (musicOutput == null) return;
+            for (var deck = 0; deck < MusicPlayer.Decks; deck++) musicOutput.Music(deck, Music.Deck(deck));
         }
 
         /// <inheritdoc />
