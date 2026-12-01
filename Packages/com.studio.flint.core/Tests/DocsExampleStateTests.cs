@@ -1,4 +1,6 @@
 using NUnit.Framework;
+using Unity.Jobs;
+using Unity.Mathematics;
 
 namespace Flint.Core.Tests
 {
@@ -49,6 +51,81 @@ namespace Flint.Core.Tests
             ChangeStates();
             Assert.AreEqual((int)State.Playing, states.Current);
             Assert.AreEqual(1, levelsStarted);
+        }
+
+        [Test]
+        public void Docs_ContactExample_ReportsATouchOnce()
+        {
+            using var world = new World(4);
+            var positions = world.Register<Position2D>(4);
+            var colliders = world.Register<Collider2D>(4);
+            var hero = world.CreateEntity();
+            positions.Add(hero, default);
+            colliders.Add(hero, Collider2D.Box(0.5f));
+            var coin = world.CreateEntity();
+            positions.Add(coin, default);
+            colliders.Add(coin, Collider2D.Box(0.5f));
+            using var detector = new CollisionDetector(4, 8);
+            var picked = 0;
+
+            // snippet:contact-events
+            using var contacts = new ContactTracker(8);
+
+            // Every fixed step: detect, then ask what changed.
+            for (var step = 0; step < 3; step++)
+            {
+                detector.Detect(colliders.View(), positions.View());
+                contacts.Update(detector.Contacts);
+                for (var i = 0; i < contacts.BeganCount; i++)
+                {
+                    var pair = contacts.Began(i);
+                    if (pair.A == hero || pair.B == hero) picked++; // once, not once per step
+                }
+            }
+
+            var stillTouching = contacts.Touching(hero, coin);
+            // endsnippet
+
+            Assert.AreEqual(1, picked);
+            Assert.IsTrue(stillTouching);
+        }
+
+        [Test]
+        public void Docs_SequenceExample_HopsAndLands()
+        {
+            using var world = new World(1);
+            var positions = world.Register<Position2D>(1);
+            var sprites = world.Register<Sprite2D>(1);
+            var tweens = world.Register<Tween2D>(1);
+            var playing = world.Register<TweenSequence2D>(1);
+            var card = world.CreateEntity();
+            positions.Add(card, default);
+            sprites.Add(card, default);
+            const float deltaTime = 0.1f;
+
+            // snippet:tween-sequence
+            // Once: a card flies up, rests, then pops.
+            using var sequences = new TweenSequences();
+            var deal = sequences.Add(new[]
+            {
+                Tween2D.Move(0, new float2(0, 3), 0.3f, Ease.QuadOut),
+                Tween2D.Wait(0.2f),
+                Tween2D.Scale(1.3f, 1, 0.2f, Ease.QuadOut),
+            });
+            // The entity needs a Tween2D for the steps to run in.
+            tweens.Add(card, default);
+            playing.Add(card, TweenSequence2D.Play(deal));
+
+            // In every FixedStep, the sequence first.
+            for (var step = 0; step < 10; step++)
+            {
+                new TweenSequenceJob { Playing = playing.View(), Tweens = tweens.View(), Sequences = sequences.View() }.Run();
+                new TweenJob { Tweens = tweens.View(), Positions = positions.View(), Sprites = sprites.View(), DeltaTime = deltaTime }.Run();
+            }
+            // endsnippet
+
+            Assert.AreEqual(3, positions.Get(card).Value.y, 1e-4f);
+            Assert.AreEqual(1, sprites.Get(card).Scale.x, 1e-4f);
         }
 
         [Test]

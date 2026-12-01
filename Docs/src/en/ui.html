@@ -31,6 +31,8 @@
 <h2 id="tween">Tweens</h2>
 <p><code>Tween2D</code> moves a position or a sprite's scale from one value to another with an easing curve, once, looping or back and forth. <code>TweenJob</code> advances all of them in the fixed step; in content the key is <code>flint.tween</code>.</p>
 <!-- demo:easing -->
+<p><strong>Sequences.</strong> <code>TweenSequences</code> holds lists of tweens that play one after the other, with <code>Tween2D.Wait</code> for pauses, once or looping. An entity with <code>TweenSequence2D</code> and a <code>Tween2D</code> plays one; <code>Finished</code> says when it is done.</p>
+<!-- snippet:tween-sequence -->
 <h2 id="gestures">Gestures</h2>
 <!-- snippet:tween-gesture -->
 <div class="table"><table><thead><tr><th>Gesture</th><th>Rule (distances in screen heights)</th></tr></thead><tbody>

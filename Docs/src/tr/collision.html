@@ -11,7 +11,7 @@
 <p>İçerik dosyalarındaki anahtarı <code>flint.collider</code>'dır; verilmeyen alanlar 1. katmanda, her katmanı kabul eden bir kutu olur ve <code>HalfSize</code> verilmelidir.</p>
 <h2 id="contacts">Temaslar</h2>
 <!-- snippet:collision-detect -->
-<p><code>Detect</code> listeyi yeniler. Üst üste binen her çift bir kez görünür: <code>A</code>, <code>B</code>, A'dan B'ye birim <code>Normal</code> ve <code>Depth</code>; B'yi <code>Normal * Depth</code> kadar taşımak onları ayırır. Liste A'nın collider deposundaki sırasına göre dizilir ve aynı dünya aynı sırayı verir. Giriş/çıkış olayı yoktur; gerekiyorsa önceki adımın çiftlerini saklayın. Job'lar aynı veriyi <code>Contacts</code> ile okur.</p>
+<p><code>Detect</code> listeyi yeniler. Üst üste binen her çift bir kez görünür: <code>A</code>, <code>B</code>, A'dan B'ye birim <code>Normal</code> ve <code>Depth</code>; B'yi <code>Normal * Depth</code> kadar taşımak onları ayırır. Liste A'nın collider deposundaki sırasına göre dizilir ve aynı dünya aynı sırayı verir. Hangi çiftlerin değmeye başladığını ya da değmesinin bittiğini <a href="#events">ContactTracker</a> söyler. Job'lar aynı veriyi <code>Contacts</code> ile okur.</p>
 <p>Liste bir sonraki <code>Detect</code>'e kadar geçerlidir. Okurken entity'leri command buffer ile silin. Bir adım daha fazla yer isterse tamponlar büyür, temas düşürülmez; <code>GrowthCount</code> daha fazla ön ayırma gerektiğini söyler.</p>
 <h2 id="broadphase">Broadphase</h2>
 <!-- diagram:broadphase -->
@@ -25,6 +25,9 @@
 <h2 id="narrowphase">Şekil testleri</h2>
 <!-- diagram:narrowphase -->
 <p><code>Overlap2D.Test</code>, kendi sorgularınız için aynı testtir. Burst ile editörün Mono'su kayan noktayı son bitlerde farklı yuvarlar; normal ve derinlik aynı build içinde tekrarlanabilir, Burst açık ve kapalı arasında bit düzeyinde değil.</p>
+<h2 id="events">Başladı ve bitti</h2>
+<p>Temas listesi şu an neyin değdiğini söyler. <code>ContactTracker</code> onu önceki adımla karşılaştırır; değmeye başlayan ve değmesi biten (entity silindiği için de) çiftleri bildirir. Çiftler entity sırasına göredir, store'ların sırası önemli değildir. Sahne değişince <code>Clear</code> çağırın.</p>
+<!-- snippet:contact-events -->
 <h2 id="tiles">Tile seviyeleri</h2>
 <p><code>Tilemap</code> katı bayraklarından oluşan bir ızgaradır. Izgaranın dışı boştur. <code>TileBody2D</code> entity'lerini <code>MoveAndSlideJob</code> hareket ettirir; diğer her şey için <code>TilemapView.Move</code> çağrılır.</p>
 <!-- snippet:tilemap -->

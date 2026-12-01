@@ -25,6 +25,12 @@
             "p99Ms": 0.261
         },
         {
+            "name": "contacts.track.5k",
+            "medianMs": 0.1961,
+            "p95Ms": 0.2045,
+            "p99Ms": 0.2145
+        },
+        {
             "name": "content.instantiate.10k",
             "medianMs": 1.2966,
             "p95Ms": 1.333,
@@ -73,6 +79,12 @@
             "p99Ms": 0.9018
         },
         {
+            "name": "scene.change.10k",
+            "medianMs": 1.3873,
+            "p95Ms": 1.4777,
+            "p99Ms": 1.5229
+        },
+        {
             "name": "text.draw.10k",
             "medianMs": 0.0555,
             "p95Ms": 0.0675,
@@ -83,6 +95,12 @@
             "medianMs": 0.0205,
             "p95Ms": 0.0239,
             "p99Ms": 0.0286
+        },
+        {
+            "name": "tween.sequence.100k",
+            "medianMs": 0.1725,
+            "p95Ms": 0.1905,
+            "p99Ms": 0.2015
         },
         {
             "name": "tween.update.100k",

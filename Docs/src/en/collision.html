@@ -11,7 +11,7 @@
 <p>In content files the key is <code>flint.collider</code>; left out fields default to a box on layer 1 that accepts every layer, and <code>HalfSize</code> must be given.</p>
 <h2 id="contacts">Contacts</h2>
 <!-- snippet:collision-detect -->
-<p><code>Detect</code> replaces the list. Each overlapping pair appears once, as <code>A</code>, <code>B</code>, a unit <code>Normal</code> from A to B and a <code>Depth</code>: moving B by <code>Normal * Depth</code> separates them. The list is ordered by A's position in the collider store, and the same world gives the same order. There are no enter or exit events; remember last step's pairs if you need them. Jobs read the same data through <code>Contacts</code>.</p>
+<p><code>Detect</code> replaces the list. Each overlapping pair appears once, as <code>A</code>, <code>B</code>, a unit <code>Normal</code> from A to B and a <code>Depth</code>: moving B by <code>Normal * Depth</code> separates them. The list is ordered by A's position in the collider store, and the same world gives the same order. Which pairs began or stopped touching is told by <a href="#events">ContactTracker</a>. Jobs read the same data through <code>Contacts</code>.</p>
 <p>The list is valid until the next <code>Detect</code>. Destroy entities through a command buffer while reading it. Buffers grow when a step needs more room, never dropping contacts; <code>GrowthCount</code> tells you to preallocate more.</p>
 <h2 id="broadphase">The broadphase</h2>
 <!-- diagram:broadphase -->
@@ -25,6 +25,9 @@
 <h2 id="narrowphase">Shape tests</h2>
 <!-- diagram:narrowphase -->
 <p><code>Overlap2D.Test</code> is the same test for your own queries. Burst and the editor's Mono round floating point differently in the last bits, so normals and depths are reproducible within one build, not bit for bit between Burst on and off.</p>
+<h2 id="events">Began and ended</h2>
+<p>A contact list says what touches now. <code>ContactTracker</code> compares it with the step before and reports the pairs that began to touch and those that stopped, also because an entity was destroyed. Pairs are ordered by entity slot, so the order of the stores does not matter. Call <code>Clear</code> after a scene change.</p>
+<!-- snippet:contact-events -->
 <h2 id="tiles">Tile levels</h2>
 <p>A <code>Tilemap</code> is a grid of solid flags. Outside the grid is empty. <code>TileBody2D</code> entities are moved by <code>MoveAndSlideJob</code>; for anything else call <code>TilemapView.Move</code>.</p>
 <!-- snippet:tilemap -->

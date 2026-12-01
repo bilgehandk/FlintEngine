@@ -6,7 +6,7 @@
 <tr><td id="m2">M2 Render v1</td><td>Quad mesh ve instancing prototipleri, SpriteRenderer taban çizgisi, 50k sprite</td><td><span class="ok">Bitti:</span> dinamik mesh ile çizim, PlayMode piksel testi, player karşılaştırması (50k = 1,0 ms); URP kıyası M7'ye ertelendi</td></tr>
 <tr><td id="m3">M3 Input, kamera, zaman</td><td>Latch'li input, klavye/gamepad/fare/dokunma, Camera2D, pixel-perfect, güvenli alan, interpolasyon, duraklatma, oyun alanı</td><td><span class="partial">Kodlandı ve masaüstünde test edildi;</span> gerçek gamepad, dokunma ve çentik cihazda denenmedi</td></tr>
 <tr><td id="m4">M4 İçerik hattı</td><td>Atlas packer, JSON ve binary sahne biçimi, prefab, kaydetme, migrasyon, asenkron yükleme, sayfalı çizim</td><td><span class="partial">Kodlandı ve masaüstünde test edildi;</span> yükleme Android ve Web'de denenmedi, sıkıştırılmış doku yok</td></tr>
-<tr><td id="m5">M5</td><td>Çarpışma: broadphase, AABB/daire, tilemap</td><td><span class="partial">Kodlandı ve masaüstünde test edildi:</span> tespit ve tile hareketi; giriş/çıkış olayı yok; telefonda ölçülmedi</td></tr>
+<tr><td id="m5">M5</td><td>Çarpışma: broadphase, AABB/daire, tilemap</td><td><span class="partial">Kodlandı ve masaüstünde test edildi:</span> tespit ve tile hareketi; başladı/bitti olayları G2 ile geldi; telefonda ölçülmedi</td></tr>
 <tr><td id="m6">M6</td><td>Animasyon, metin, ses</td><td><span class="partial">Kodlandı ve masaüstünde test edildi:</span> klipler, bitmap metin, havuzlu ses efektleri (müzik E10 ile geldi), ses cihazda dinlenmedi</td></tr>
 <tr><td id="m7">M7</td><td>Dört platform build, Web boyutu, mobil cihaz ölçümü</td><td><span class="partial">Kısmen:</span> Android paketi ve iOS uygulaması ölçülüp boyut kapısına bağlandı, iOS simülatöründe çalışıyor; telefon ölçümü, Web ve Windows build'i yok</td></tr>
 <tr><td id="e1">E1–E3</td><td>Flint Studio</td><td><span class="partial">Çalışıyor:</span> sahne düzenleme, asset, şablon, sahne oynatma, tilemap boyama; arayüz ve animasyon araçları yok</td></tr>
@@ -20,7 +20,7 @@
 <p>Bir tür ancak oynanabilir örnek oyunu, Studio şablonu ve görselli sayfası olunca desteklenmiş sayılır. Flint yalnızca 2D olduğu için birinci şahıs nişancı yok; nişancılık 2D'de karşılanır.</p>
 <div class="table"><table><thead><tr><th>Faz</th><th>İçerik</th><th>Durum</th></tr></thead><tbody>
 <tr><td>G1</td><td>oyun durumu yığını ve sahne geçişi</td><td><span class="ok">Yapıldı:</span> <a href="states.html">durumlar ve sahneler</a></td></tr>
-<tr><td>G2</td><td>sıralı tween, temas başladı/bitti olayları</td><td>planlandı</td></tr>
+<tr><td>G2</td><td>sıralı tween, temas başladı/bitti olayları</td><td><span class="ok">Yapıldı:</span> <a href="collision.html#events">olaylar</a>, <a href="ui.html#tween">sıralar</a></td></tr>
 <tr><td>G3</td><td>kamera takibi, sınırlar ve sarsıntı</td><td>planlandı</td></tr>
 <tr><td>G4</td><td>kaydırılabilir liste, nine-slice, yapılı kayıt, titreşim ve servis arayüzleri</td><td>planlandı</td></tr>
 <tr><td>G5</td><td>hyper casual örnek: tek parmakla şerit kaçışı</td><td>planlandı</td></tr>

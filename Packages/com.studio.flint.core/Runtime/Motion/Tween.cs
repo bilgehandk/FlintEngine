@@ -12,6 +12,8 @@ namespace Flint.Core
         Position,
         /// <summary><see cref="Sprite2D.Scale"/>.</summary>
         Scale,
+        /// <summary>Nothing: time passes, as in a pause of a sequence.</summary>
+        None,
     }
 
     /// <summary>What happens at the end.</summary>
@@ -50,6 +52,9 @@ namespace Flint.Core
         /// <summary>A tween of the position.</summary>
         public static Tween2D Move(float2 from, float2 to, float duration, Ease ease = Ease.Linear) =>
             new Tween2D { From = from, To = to, Duration = duration, Ease = ease, Target = TweenTarget.Position };
+
+        /// <summary>A pause that changes nothing, for sequences.</summary>
+        public static Tween2D Wait(float duration) => new Tween2D { Duration = duration, Target = TweenTarget.None };
 
         /// <summary>A tween of the sprite scale.</summary>
         public static Tween2D Scale(float2 from, float2 to, float duration, Ease ease = Ease.Linear) =>
@@ -112,7 +117,7 @@ namespace Flint.Core
                     var at = Positions.IndexOf(entity);
                     if (at >= 0) Positions.Data[at].Value = value;
                 }
-                else
+                else if (tween.Target == TweenTarget.Scale)
                 {
                     var at = Sprites.IndexOf(entity);
                     if (at >= 0) Sprites.Data[at].Scale = value;
