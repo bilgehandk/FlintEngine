@@ -25,19 +25,19 @@
 <!-- snippet:app -->
 <p><code>PointerWorld</code> is the pointer mapped through the camera of the <em>last rendered</em> frame, which is the picture the player was looking at when they clicked.</p>
 <h2 id="bindings">Bindings</h2>
-<div class="table"><table><thead><tr><th>Button</th><th>Keys</th><th>Pad button</th></tr></thead><tbody>
-<tr><td>Up, Down, Left, Right</td><td>Arrows, WASD</td><td>stick through the Horizontal and Vertical axes</td></tr>
-<tr><td>Primary</td><td>Space, J</td><td>0</td></tr>
-<tr><td>Secondary</td><td>K</td><td>1</td></tr>
-<tr><td>Tertiary</td><td>L</td><td>2</td></tr>
-<tr><td>Quaternary</td><td>I</td><td>3</td></tr>
-<tr><td>Start</td><td>Return</td><td>7</td></tr>
-<tr><td>Back</td><td>Escape (Android back)</td><td>6</td></tr>
-<tr><td>Pointer</td><td>—</td><td>left mouse button or the primary finger</td></tr>
+<div class="table"><table><thead><tr><th>Button</th><th>Keys</th><th>Windows and others</th><th>Android</th><th>iOS, tvOS</th></tr></thead><tbody>
+<tr><td>Up, Down, Left, Right</td><td>Arrows, WASD</td><td>stick (axes)</td><td>stick (axes)</td><td>stick (axes), d-pad 4–7</td></tr>
+<tr><td>Primary</td><td>Space, J</td><td>0</td><td>0</td><td>14 (A)</td></tr>
+<tr><td>Secondary</td><td>K</td><td>1</td><td>1</td><td>13 (B)</td></tr>
+<tr><td>Tertiary</td><td>L</td><td>2</td><td>2</td><td>15 (X)</td></tr>
+<tr><td>Quaternary</td><td>I</td><td>3</td><td>3</td><td>12 (Y)</td></tr>
+<tr><td>Start</td><td>Return</td><td>7</td><td>10</td><td>0 (Pause)</td></tr>
+<tr><td>Back</td><td>Escape (Android back)</td><td>6</td><td>11</td><td>—</td></tr>
+<tr><td>Pointer</td><td>—</td><td colspan="3">left mouse button or the primary finger</td></tr>
 </tbody></table></div>
 <!-- snippet:bindings -->
 <p>Assign the source to <code>FlintHost.InputSource</code> before <code>Run</code>.</p>
-<div class="note"><strong>Limits:</strong> pad button numbers differ between controllers and platforms with the built-in Input Manager, and have not been checked on real pads. There is no multi-touch beyond the primary pointer, no rebinding UI and no local multiplayer. The camera viewport must cover the screen for the pointer to line up.</div>
+<div class="note"><strong>Limits:</strong> pad button numbers differ between controllers and platforms with the built-in Input Manager. The iOS column follows <a href="https://docs.unity3d.com/2023.2/Documentation/Manual/ios-handle-game-controller-input.html">Unity's controller table</a> and Android's Start and Select follow <a href="https://archive.docs.nvidia.com/gameworks/content/technologies/mobile/game_controller_unity_api_specifics.htm">NVIDIA's table</a>; <strong>none has been checked on a real pad</strong>, and macOS and Web pads may differ again. There is no multi-touch beyond the primary pointer, no rebinding UI and no local multiplayer. The camera viewport must cover the screen for the pointer to line up.</div>
 <h2 id="touch">Touch</h2>
 <p>The first finger drives the pointer until it lifts, even when the platform reorders the touch list. A finger that was already resting on the screen never takes over; the next new finger does.</p>
 <!-- diagram:touch -->

@@ -41,23 +41,66 @@ namespace Flint.Host
             this.bindings = bindings != null ? (KeyBinding[])bindings.Clone() : DefaultBindings();
         }
 
+        /// <summary><see cref="DefaultBindings(RuntimePlatform)"/> for the running platform.</summary>
+        public static KeyBinding[] DefaultBindings() => DefaultBindings(Application.platform);
+
         /// <summary>
-        /// Arrows and WASD move; Space, J or pad button 0 is primary; K or pad 1 secondary; L or pad 2 tertiary;
-        /// I or pad 3 quaternary; Return or pad 7 start; Escape (Android back) or pad 6 back.
+        /// Arrows and WASD move; Space or J is primary, K secondary, L tertiary, I quaternary, Return start and Escape
+        /// (Android back) back. Pad buttons depend on the platform. The four face buttons are 14, 13, 15 and 12 on iOS and
+        /// tvOS and 0 to 3 elsewhere; start is 0 on iOS and tvOS, 10 on Android and 7 elsewhere; back is 11 on Android,
+        /// 6 elsewhere and absent on iOS and tvOS, whose d-pad (4 to 7) moves. macOS and Web pads may number their buttons
+        /// differently again.
         /// </summary>
-        public static KeyBinding[] DefaultBindings() => new[]
+        public static KeyBinding[] DefaultBindings(RuntimePlatform platform)
+        {
+            var apple = platform == RuntimePlatform.IPhonePlayer || platform == RuntimePlatform.tvOS;
+            var pad = apple ? ApplePad : platform == RuntimePlatform.Android ? AndroidPad : DesktopPad;
+            var result = new KeyBinding[Keyboard.Length + pad.Length];
+            Keyboard.CopyTo(result, 0);
+            pad.CopyTo(result, Keyboard.Length);
+            return result;
+        }
+
+        private static readonly KeyBinding[] Keyboard =
         {
             new KeyBinding(KeyCode.UpArrow, InputButton.Up), new KeyBinding(KeyCode.W, InputButton.Up),
             new KeyBinding(KeyCode.DownArrow, InputButton.Down), new KeyBinding(KeyCode.S, InputButton.Down),
             new KeyBinding(KeyCode.LeftArrow, InputButton.Left), new KeyBinding(KeyCode.A, InputButton.Left),
             new KeyBinding(KeyCode.RightArrow, InputButton.Right), new KeyBinding(KeyCode.D, InputButton.Right),
             new KeyBinding(KeyCode.Space, InputButton.Primary), new KeyBinding(KeyCode.J, InputButton.Primary),
+            new KeyBinding(KeyCode.K, InputButton.Secondary), new KeyBinding(KeyCode.L, InputButton.Tertiary),
+            new KeyBinding(KeyCode.I, InputButton.Quaternary), new KeyBinding(KeyCode.Return, InputButton.Start),
+            new KeyBinding(KeyCode.Escape, InputButton.Back),
+        };
+
+        private static readonly KeyBinding[] DesktopPad =
+        {
             new KeyBinding(KeyCode.JoystickButton0, InputButton.Primary),
-            new KeyBinding(KeyCode.K, InputButton.Secondary), new KeyBinding(KeyCode.JoystickButton1, InputButton.Secondary),
-            new KeyBinding(KeyCode.L, InputButton.Tertiary), new KeyBinding(KeyCode.JoystickButton2, InputButton.Tertiary),
-            new KeyBinding(KeyCode.I, InputButton.Quaternary), new KeyBinding(KeyCode.JoystickButton3, InputButton.Quaternary),
-            new KeyBinding(KeyCode.Return, InputButton.Start), new KeyBinding(KeyCode.JoystickButton7, InputButton.Start),
-            new KeyBinding(KeyCode.Escape, InputButton.Back), new KeyBinding(KeyCode.JoystickButton6, InputButton.Back),
+            new KeyBinding(KeyCode.JoystickButton1, InputButton.Secondary),
+            new KeyBinding(KeyCode.JoystickButton2, InputButton.Tertiary),
+            new KeyBinding(KeyCode.JoystickButton3, InputButton.Quaternary),
+            new KeyBinding(KeyCode.JoystickButton7, InputButton.Start), new KeyBinding(KeyCode.JoystickButton6, InputButton.Back),
+        };
+
+        private static readonly KeyBinding[] AndroidPad =
+        {
+            new KeyBinding(KeyCode.JoystickButton0, InputButton.Primary),
+            new KeyBinding(KeyCode.JoystickButton1, InputButton.Secondary),
+            new KeyBinding(KeyCode.JoystickButton2, InputButton.Tertiary),
+            new KeyBinding(KeyCode.JoystickButton3, InputButton.Quaternary),
+            new KeyBinding(KeyCode.JoystickButton10, InputButton.Start),
+            new KeyBinding(KeyCode.JoystickButton11, InputButton.Back),
+        };
+
+        private static readonly KeyBinding[] ApplePad =
+        {
+            new KeyBinding(KeyCode.JoystickButton14, InputButton.Primary),
+            new KeyBinding(KeyCode.JoystickButton13, InputButton.Secondary),
+            new KeyBinding(KeyCode.JoystickButton15, InputButton.Tertiary),
+            new KeyBinding(KeyCode.JoystickButton12, InputButton.Quaternary),
+            new KeyBinding(KeyCode.JoystickButton0, InputButton.Start),
+            new KeyBinding(KeyCode.JoystickButton4, InputButton.Up), new KeyBinding(KeyCode.JoystickButton5, InputButton.Right),
+            new KeyBinding(KeyCode.JoystickButton6, InputButton.Down), new KeyBinding(KeyCode.JoystickButton7, InputButton.Left),
         };
 
         /// <inheritdoc />

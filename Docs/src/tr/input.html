@@ -25,19 +25,19 @@
 <!-- snippet:app -->
 <p><code>PointerWorld</code>, işaretçinin <em>son çizilen</em> karenin kamerasından geçirilmiş hâlidir; yani oyuncunun tıklarken baktığı görüntü.</p>
 <h2 id="bindings">Tuş bağlamaları</h2>
-<div class="table"><table><thead><tr><th>Tuş</th><th>Klavye</th><th>Pad düğmesi</th></tr></thead><tbody>
-<tr><td>Up, Down, Left, Right</td><td>Oklar, WASD</td><td>Horizontal ve Vertical eksenleriyle çubuk</td></tr>
-<tr><td>Primary</td><td>Space, J</td><td>0</td></tr>
-<tr><td>Secondary</td><td>K</td><td>1</td></tr>
-<tr><td>Tertiary</td><td>L</td><td>2</td></tr>
-<tr><td>Quaternary</td><td>I</td><td>3</td></tr>
-<tr><td>Start</td><td>Return</td><td>7</td></tr>
-<tr><td>Back</td><td>Escape (Android geri)</td><td>6</td></tr>
-<tr><td>Pointer</td><td>—</td><td>sol fare tuşu veya birincil parmak</td></tr>
+<div class="table"><table><thead><tr><th>Buton</th><th>Tuşlar</th><th>Windows ve diğerleri</th><th>Android</th><th>iOS, tvOS</th></tr></thead><tbody>
+<tr><td>Up, Down, Left, Right</td><td>Ok tuşları, WASD</td><td>çubuk (eksenler)</td><td>çubuk (eksenler)</td><td>çubuk (eksenler), d-pad 4–7</td></tr>
+<tr><td>Primary</td><td>Space, J</td><td>0</td><td>0</td><td>14 (A)</td></tr>
+<tr><td>Secondary</td><td>K</td><td>1</td><td>1</td><td>13 (B)</td></tr>
+<tr><td>Tertiary</td><td>L</td><td>2</td><td>2</td><td>15 (X)</td></tr>
+<tr><td>Quaternary</td><td>I</td><td>3</td><td>3</td><td>12 (Y)</td></tr>
+<tr><td>Start</td><td>Return</td><td>7</td><td>10</td><td>0 (Pause)</td></tr>
+<tr><td>Back</td><td>Escape (Android geri)</td><td>6</td><td>11</td><td>—</td></tr>
+<tr><td>Pointer</td><td>—</td><td colspan="3">sol fare tuşu veya birincil parmak</td></tr>
 </tbody></table></div>
 <!-- snippet:bindings -->
 <p>Kaynağı <code>Run</code>'dan önce <code>FlintHost.InputSource</code>'a atayın.</p>
-<div class="note"><strong>Sınırlar:</strong> yerleşik Input Manager'da pad düğme numaraları kola ve platforma göre değişir ve gerçek kollarda denenmedi. Birincil işaretçi dışında çoklu dokunma, tuş atama arayüzü ve yerel çok oyunculu yok. İşaretçinin hizalı olması için kamera viewport'u ekranı kaplamalı.</div>
+<div class="note"><strong>Sınırlar:</strong> yerleşik Input Manager'da pad düğme numaraları kola ve platforma göre değişir. iOS sütunu <a href="https://docs.unity3d.com/2023.2/Documentation/Manual/ios-handle-game-controller-input.html">Unity'nin kol tablosuna</a>, Android'in Start ve Select değerleri <a href="https://archive.docs.nvidia.com/gameworks/content/technologies/mobile/game_controller_unity_api_specifics.htm">NVIDIA'nın tablosuna</a> dayanır; <strong>hiçbiri gerçek bir kolda denenmedi</strong> ve macOS ile Web kolları yine farklı olabilir. Birincil işaretçi dışında çoklu dokunma, tuş atama arayüzü ve yerel çok oyunculu yok. İşaretçinin hizalı olması için kamera viewport'u ekranı kaplamalı.</div>
 <h2 id="touch">Dokunma</h2>
 <p>Platform dokunuş listesini yeniden sıralasa bile işaretçiyi, kalkana kadar ilk parmak yönetir. Ekranda zaten duran bir parmak devralmaz; sıradaki yeni parmak devralır.</p>
 <!-- diagram:touch -->
