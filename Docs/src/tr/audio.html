@@ -1,5 +1,5 @@
 <h1>Ses</h1>
-<p class="lead">Oyun ses ister; host bunları sabit sayıda ses kanalında çalar.</p>
+<p class="lead">Oyun ses ve müzik ister; host çalar.</p>
 <h2 id="model">İstekler ve kanallar</h2>
 <p>Core motorun sesine hiç dokunmaz. Simülasyon istekleri bir <code>AudioQueue</code>'ya yazar; çizimden sonra <code>HostLoop</code> her birine <code>VoicePool</code>'dan bir kanal verip <code>IAudioOutput</code>'a iletir. Unity'de bu <code>UnityAudioOutput</code>'tur: host'un game object'inde kanal başına bir 2D <code>AudioSource</code>; ses başına nesne yaratılmaz.</p>
 <!-- snippet:audio -->
@@ -13,4 +13,8 @@
 <li>Kanallar klip süresi bölü pitch kadar sonra, gerçek zamanla boşalır; simülasyonu duraklatmak sesleri duraklatmaz.</li>
 </ul>
 <!-- demo:voices -->
-<div class="note"><strong>Henüz yok:</strong> döngülü müzik, sesi durdurma veya kısarak bitirme, mixer grupları, konumlu ses ve sesleri duraklatma. Ses çıkışı testlerde ayarlarıyla denetlendi; cihazda veya tarayıcıda dinlenerek denenmedi.</div>
+<h2 id="music">Müzik</h2>
+<p><code>MusicPlayer</code> iki deck üzerinde tek bir güncel döngülü parça tutar. <code>Play</code> onu yumuşakça açar, öncekini kapatır; güncel parçayı yeniden istemek yalnızca sesini değiştirir; geçiş sırasında geri dönmek eski parçayı kaldığı yerden alır. <code>Volume</code> bütün müziği ölçekler; sessize alınan müzik çalmayı sürdürür. Geçişler gerçek zamanla, simülasyon duraklatılmışken de ilerler.</p>
+<!-- snippet:music -->
+<p>Parçalar <code>FlintHost.Sounds</code> içindeki sıradan kliplerdir. <code>UnityAudioOutput</code> ilk kez müzik çalınırken iki döngülü ses kaynağı ekler. Uzun parçalarda Unity içe aktarma ayarlarından <em>Streaming</em> yükleme türünü seçin. Döngü, dosyası kadar pürüzsüzdür.</p>
+<div class="note"><strong>Henüz yok:</strong> ses efektini durdurma veya kısarak bitirme, mixer grupları, konumlu ses ve sesleri duraklatma. Ses çıkışı testlerde ayarlarıyla denetlendi; cihazda veya tarayıcıda dinlenerek denenmedi.</div>

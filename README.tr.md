@@ -76,10 +76,10 @@ new IntegrateVelocityJob
 | Oyun nesneleri | Entity ve component, command buffer, deterministik sabit zaman adımı, tekrar oynatma |
 | Çizim | Ayıklama ve sıralama için tek Burst job, pixel-perfect kamera, bitmap metin |
 | Girdi | Klavye, fare, dokunma, gamepad (gerçek bir kolda henüz denenmedi), dokunma hareketleri |
-| Oyun hissi | Sprite animasyonu, tween, havuzlu ses efektleri, menü ve skor ekranı |
+| Oyun hissi | Sprite animasyonu, tween, Burst parçacıkları, ses efekti ve müzik, menü ve skor ekranı |
 | Dünya | Kutu ve daire çarpışması, tile seviyeleri |
 | İçerik | Atlas paketleyici, binary'ye derlenen JSON sahneler, prefab, kaydetme |
-| Editör | **Flint Studio**: sahne ve tile, şablonlar, cihaz ekranı önizlemesi, atlas ve performans sekmeleri, UI tasarımcısı, animasyon editörü |
+| Editör | **Flint Studio**: sahne ve tile, şablonlar, cihaz ekranı önizlemesi, atlas ve performans sekmeleri, UI tasarımcısı, animasyon ve efekt editörleri |
 | Paketleme | Boyut denetimli komut satırı build'i |
 
 ## Editör: Flint Studio
@@ -118,6 +118,7 @@ Apple M2 Pro, Burst açık, medyan değerler; aksi yazmıyorsa Unity editöründ
 | 50.000 sprite'ı çizime hazırlamak | 0,82 ms | 4 ms |
 | 5.000 hareketli cismin çarpışması | 0,53 ms | 2 ms |
 | 100.000 sprite'ı canlandırmak | 0,50 ms | 1 ms |
+| 100.000 parçacığı hareket ettirip sprite yapmak | 0,42 ms | 2 ms |
 | 50.000 hareketli sprite, tam kare (macOS player) | 1,0 ms | 4 ms |
 | Aynı sahne Unity SpriteRenderer ile | 35 ms | — |
 

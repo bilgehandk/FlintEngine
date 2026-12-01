@@ -47,6 +47,9 @@
 <tr><td>Denemek</td><td><em>Play</em> (<code>Space</code>), 0,1 ile 4 arası hız; gösterilen kare motorun göstereceği karedir</td></tr>
 </tbody></table></div>
 <p>İçerik derleyicisinin reddedeceği değişiklik yapılmaz. Alttaki satır eksik sprite'ları ve başka bir dosyanın da kullandığı klip adlarını yazar; oyun ikisini birlikte yükleyemez. Dosyalar satır başına bir klip olarak yazılır, diff neyin değiştiğini gösterir.</p>
+<h2 id="effects">Efekt editörü</h2>
+<p><img src="{assets}studio-effects.png" alt="Konfeti hazır ayarıyla efekt editörü" loading="lazy" style="max-width:100%;border-radius:8px"></p>
+<p><em>Flint → Effect Editor</em> (Studio'daki <em>Effects</em> düğmesi de açar) <code>*.fx.json</code> dosyalarını düzenler. Bir hazır ayardan başlayın (toplama kıvılcımı, patlama, toz, duman, konfeti, yağmur), sağdaki değerleri değiştirip izleyin: önizleme motorun kendi parçacık havuzunu ve sprite çizimini kullanır; patlamayı tekrarlar ya da hızına göre akıtır. <em>Burst</em> bir kez yayar, <code>Space</code> duraklatır, <em>View</em> yakınlaştırır. Derleyicinin reddedeceği değer alınmaz. Bkz. <a href="particles.html">parçacıklar</a>.</p>
 <h2 id="assets">Asset'ler</h2>
 <p>Panel kaynak klasördeki sprite'ları, sahneleri, animasyon kliplerini ve fontları ada ve türe göre süzerek listeler. Sahneye çift tıklayınca açılır. <code>sprites</code> atlasına kopyalamak için masaüstünden PNG bırakın ya da <em>Import picture…</em> komutunu kullanın; başka bir sprite'ın adı reddedilir.</p>
 <h2 id="templates">Şablondan yeni sahne</h2>
@@ -99,11 +102,11 @@
 <p>Düzenleme modeli (<code>Flint.Studio.Model</code>) hiçbir Unity tipi kullanmaz (bunu bir test zorlar) ve davranışı barındırır: <code>SceneDocument</code> (metin, doğrulama, geri alma), <code>StudioSession</code> (seçim ve işlemler), <code>SceneViewport</code>, <code>ScenePicker</code> ve <code>DragSession</code>. Pencere (<code>Flint.Studio</code>) yalnızca sunar; başka bir arayüz aynı modeli kullanabilir.</p>
 <h2 id="genres">Her türün hâlâ neye ihtiyacı var?</h2>
 <div class="table"><table><thead><tr><th>Tür</th><th>Bugün kullanılabilen</th><th>Motorda eksik</th><th>Studio'da eksik</th></tr></thead><tbody>
-<tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses</td><td>parçacık, müzik, ilerleme kaydı</td><td>—</td></tr>
+<tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses</td><td>—</td><td>—</td></tr>
 <tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera</td><td>eğim ve tek yönlü tile, zıplama, kamera takip araçları</td><td>—</td></tr>
 <tr><td>Kart oyunu</td><td>sprite, metin, dokunma</td><td>kart sürükleme (hareket tanıma var, parçalar yok), kaydırılabilir liste</td><td>prefab düzenleme</td></tr>
 <tr><td>RPG</td><td>Y sıralama, çarpışma, sahne kaydetme</td><td>birden çok tile katmanı, diyalog kutuları, yol bulma, sahne geçişi, oyun kaydı</td><td>veri tabloları</td></tr>
-<tr><td>Aksiyon</td><td>binlerce gövdede çarpışma, animasyon, havuzlu ses</td><td>parçacık, kamera sarsıntısı, temas başladı/bitti, gamepad denemesi</td><td>collider tutamaçları</td></tr>
+<tr><td>Aksiyon</td><td>binlerce gövdede çarpışma, animasyon, havuzlu ses</td><td>kamera sarsıntısı, temas başladı/bitti, gamepad denemesi</td><td>collider tutamaçları</td></tr>
 </tbody></table></div>
 <h2 id="limits">Bu sürümün sınırları</h2>
 <ul>

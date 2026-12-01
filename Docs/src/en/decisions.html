@@ -179,3 +179,11 @@
 <tr><td>118</td><td>Timeline: equal cells or by time?</td><td>By duration, with a smallest width, so timing is visible.</td></tr>
 <tr><td>119</td><td>Two editors now share file handling. Copy it?</td><td>No: one document window base holds files, undo, unsaved work and shortcuts.</td></tr>
 </tbody></table></div>
+<h2 id="round-21">Round 21: particles and music</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>120</td><td>ParticleSystem is not allowed. Entities or a pool?</td><td>A pool outside the ECS: no structural changes per spark, three Burst jobs, drawn through the sprite stream.</td></tr>
+<tr><td>121</td><td>Simulate particles in the fixed step?</td><td>No. They are visual, so they run with the frame time and stay out of the state hash.</td></tr>
+<tr><td>122</td><td>Full pool?</td><td>Drop the new ones and count them; killing old ones would make effects flicker.</td></tr>
+<tr><td>123</td><td>How does music differ from sound effects?</td><td>One current track on two decks with fades; the game asks for the state it wants every frame.</td></tr>
+<tr><td>124</td><td>Where does the sample theme come from?</td><td>A script that writes it, so there is no third party file and it can be changed.</td></tr>
+</tbody></table></div>

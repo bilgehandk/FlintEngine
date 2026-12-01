@@ -47,6 +47,9 @@
 <tr><td>Try it</td><td><em>Play</em> (<code>Space</code>) with a speed from 0.1 to 4; the frame shown is the one the engine would show</td></tr>
 </tbody></table></div>
 <p>A change that the content compiler would refuse is not made. The line at the bottom names missing sprites and clip names that another file also uses, which a game cannot load together. Files are written one clip per line, so a diff shows what changed.</p>
+<h2 id="effects">Effect editor</h2>
+<p><img src="{assets}studio-effects.png" alt="The effect editor with the confetti preset" loading="lazy" style="max-width:100%;border-radius:8px"></p>
+<p><em>Flint → Effect Editor</em> (also the <em>Effects</em> button in Studio) edits <code>*.fx.json</code> files. Start from a preset (pickup sparkle, explosion, dust, smoke, confetti, rain), change the values on the right and watch: the preview runs the engine's own particle pool and sprite renderer, repeating bursts or flowing at the rate. <em>Burst</em> emits once, <code>Space</code> pauses, <em>View</em> zooms. A value the compiler would refuse is not taken. See <a href="particles.html">particles</a>.</p>
 <h2 id="assets">Assets</h2>
 <p>The panel lists the sprites, scenes, animation clips and fonts of the source folder, with a filter by name and kind. Double click a scene to open it. Drop PNG files from the desktop onto it, or use <em>Import picture…</em>, to copy them into the <code>sprites</code> atlas; a name another sprite already has is refused.</p>
 <h2 id="templates">New scenes from templates</h2>
@@ -99,11 +102,11 @@
 <p>The editing model (<code>Flint.Studio.Model</code>) uses no Unity types, which a test enforces, and holds the behaviour: <code>SceneDocument</code> (text, validation, undo), <code>StudioSession</code> (selection and operations), <code>SceneViewport</code>, <code>ScenePicker</code> and <code>DragSession</code>. The window (<code>Flint.Studio</code>) only presents it, so another front end could reuse the model.</p>
 <h2 id="genres">What each genre still needs</h2>
 <div class="table"><table><thead><tr><th>Genre</th><th>Usable today</th><th>Missing in the engine</th><th>Missing in Studio</th></tr></thead><tbody>
-<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>particles, music, saving progress</td><td>—</td></tr>
+<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>—</td><td>—</td></tr>
 <tr><td>Pixel platformer</td><td>tile movement, animation, pixel-perfect camera</td><td>slopes and one-way tiles, jumping, camera follow tools</td><td>—</td></tr>
 <tr><td>Card game</td><td>sprites, text, touch</td><td>dragging cards (the gestures exist, the pieces do not), scrolling lists</td><td>prefab editing</td></tr>
 <tr><td>RPG</td><td>Y sorting, collision, saving scenes</td><td>several tile layers, dialogue boxes, pathfinding, scene switching, save games</td><td>data tables</td></tr>
-<tr><td>Action</td><td>collision at thousands of bodies, animation, pooled sound</td><td>particles, camera shake, trigger enter and exit, gamepad testing</td><td>collider handles</td></tr>
+<tr><td>Action</td><td>collision at thousands of bodies, animation, pooled sound</td><td>camera shake, trigger enter and exit, gamepad testing</td><td>collider handles</td></tr>
 </tbody></table></div>
 <h2 id="limits">Limits of this version</h2>
 <ul>

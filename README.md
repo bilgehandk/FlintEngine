@@ -76,10 +76,10 @@ new IntegrateVelocityJob
 | Game objects | Entities and components, command buffer, deterministic fixed time step, replay |
 | Drawing | One Burst job for culling and sorting, pixel-perfect camera, bitmap text |
 | Input | Keyboard, mouse, touch, gamepad (not yet tried on a real pad), gestures |
-| Game feel | Sprite animation, tweens, pooled sound effects, menus and HUD |
+| Game feel | Sprite animation, tweens, Burst particles, sound effects and music, menus and HUD |
 | World | Box and circle collision, tile levels |
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
-| Editor | **Flint Studio**: scenes and tiles, templates, device screen previews, atlas and performance tabs, UI designer, animation editor |
+| Editor | **Flint Studio**: scenes and tiles, templates, device screen previews, atlas and performance tabs, UI designer, animation and effect editors |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor
@@ -118,6 +118,7 @@ Medians on an Apple M2 Pro with Burst on, measured in the Unity editor unless no
 | Prepare 50,000 sprites for drawing | 0.82 ms | 4 ms |
 | Collision of 5,000 moving bodies | 0.53 ms | 2 ms |
 | Animate 100,000 sprites | 0.50 ms | 1 ms |
+| Move 100,000 particles and make sprites of them | 0.42 ms | 2 ms |
 | 50,000 moving sprites, whole frame (macOS player) | 1.0 ms | 4 ms |
 | The same scene with Unity's SpriteRenderer | 35 ms | — |
 

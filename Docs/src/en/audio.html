@@ -1,5 +1,5 @@
 <h1>Audio</h1>
-<p class="lead">The game asks for sounds; the host plays them on a fixed set of voices.</p>
+<p class="lead">The game asks for sounds and music; the host plays them.</p>
 <h2 id="model">Requests and voices</h2>
 <p>Core never touches the engine's audio. The simulation records requests in an <code>AudioQueue</code>; after rendering, <code>HostLoop</code> gives each one a voice from a <code>VoicePool</code> and passes it to an <code>IAudioOutput</code>. In Unity that is <code>UnityAudioOutput</code>: one 2D <code>AudioSource</code> per voice on the host's game object, so no object is created per sound.</p>
 <!-- snippet:audio -->
@@ -13,4 +13,8 @@
 <li>Voices free up after the clip's length divided by the pitch, in real time; pausing the simulation does not pause sounds.</li>
 </ul>
 <!-- demo:voices -->
-<div class="note"><strong>Not there yet:</strong> looping music, stopping or fading a sound, mixer groups, positional audio and a pause for sounds. Audio output has been checked by its settings in tests, not by listening on a device or in a browser.</div>
+<h2 id="music">Music</h2>
+<p>A <code>MusicPlayer</code> holds one current looping track on two decks. <code>Play</code> fades it in and the previous one out; asking again for the current track only changes its volume; going back during a crossfade picks the old track up where it is. <code>Volume</code> scales all music, and muted music keeps playing. Fades run in real time, also while the simulation is paused.</p>
+<!-- snippet:music -->
+<p>The tracks are ordinary clips in <code>FlintHost.Sounds</code>. <code>UnityAudioOutput</code> adds two looping audio sources the first time music is played. For long tracks choose the <em>Streaming</em> load type in Unity's import settings. A loop is only as seamless as its file.</p>
+<div class="note"><strong>Not there yet:</strong> stopping or fading a sound effect, mixer groups, positional audio and a pause for sounds. Audio output has been checked by its settings in tests, not by listening on a device or in a browser.</div>

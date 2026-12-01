@@ -1,0 +1,25 @@
+<h1>Parçacıklar</h1>
+<p class="lead">Kıvılcım, duman, toz ve yağmur: entity olmadan binlerce kısa ömürlü sprite.</p>
+<h2 id="pool">Havuz</h2>
+<p><code>ParticlePool</code> sabit sayıda parçacık tutar. Parçacıklar entity değildir, yapısal değişiklik maliyeti yoktur: Burst job'ları onları yaratır, hareket ettirir ve akış sprite'ına çevirir; bellek ayrılmaz. Dolu havuz yeni parçacığı atar ve <code>Dropped</code> içinde sayar.</p>
+<!-- snippet:particles -->
+<div class="note"><strong>Yalnızca göz için.</strong> Parçacıkları her yenileme hızında akıcı olsunlar diye <code>Render</code> içinde kare süresiyle çalıştırın ve oyun kuralı bağlamayın. Dünyanın durum özetine ve tekrar oynatmaya dahil değildirler.</div>
+<h2 id="file">Efekt dosyaları</h2>
+<p><code>ad.fx.json</code> efektleri listeler; içerik derleyicisi <code>ad.fx.bytes</code> yazar. Yalnızca <code>name</code> ve <code>sprite</code> zorunludur. <a href="studio.html#effects">Efekt editörü</a> bu dosyaları canlı önizleme ve hazır ayarlarla yazar.</p>
+<div class="table"><table><thead><tr><th>Ayar</th><th>Anlamı</th><th>Varsayılan</th></tr></thead><tbody>
+<tr><td><code>burst</code></td><td>tek <code>Burst</code> çağrısındaki parçacık</td><td>10</td></tr>
+<tr><td><code>rate</code></td><td><code>Flow</code> ile saniyedeki parçacık</td><td>0</td></tr>
+<tr><td><code>lifetime</code></td><td>saniye; tek sayı ya da [en az, en çok]</td><td>[0.5, 1]</td></tr>
+<tr><td><code>speed</code></td><td>saniyede birim; sayı ya da aralık</td><td>[1, 3]</td></tr>
+<tr><td><code>angle</code></td><td>derece cinsinden yön; sayı ya da aralık</td><td>[0, 360]</td></tr>
+<tr><td><code>gravity</code></td><td>[x, y] ivme</td><td>[0, 0]</td></tr>
+<tr><td><code>drag</code></td><td>ne kadar hızlı yavaşladıkları</td><td>0</td></tr>
+<tr><td><code>size</code></td><td>[doğumda ölçek, ölümde ölçek]</td><td>[1, 0]</td></tr>
+<tr><td><code>spin</code></td><td>saniyede derece; sayı ya da aralık</td><td>0</td></tr>
+<tr><td><code>colorStart</code>, <code>colorEnd</code></td><td>ömür boyunca karışır</td><td>beyazdan saydama</td></tr>
+<tr><td><code>layer</code></td><td>sıralama katmanı</td><td>10</td></tr>
+<tr><td><code>radius</code></td><td>bu uzaklık içinde doğar</td><td>0</td></tr>
+</tbody></table></div>
+<h2 id="cost">Maliyet</h2>
+<p>100.000 parçacığı güncelleyip sprite'a çevirmek 0,42 ms sürer (Apple M2 Pro, editör, Burst). Bu sprite'ları hazırlayıp çizmek <a href="performance.html">her sprite kadar</a> maliyetlidir ve telefon saniyede çok daha az piksel doldurur: büyük saydam parçacıkları az tutun. Telefonda ölçülmedi.</p>
+<p>Henüz yok: çarpışma, iz (trail), ikiden fazla noktalı renk eğrisi, yayıcısını izleyen parçacık.</p>

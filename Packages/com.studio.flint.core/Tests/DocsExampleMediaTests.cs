@@ -39,6 +39,59 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void Docs_ParticleExample_BurstsAndDraws()
+        {
+            using var sprites = new SpriteLibrary();
+            sprites.Add("pixel", new SpriteInfo { Size = 1 });
+            var file = EffectJson.Compile(@"{ ""format"": ""flint.effects"", ""version"": 1, ""effects"": [
+                { ""name"": ""pickup"", ""sprite"": ""pixel"", ""burst"": 20 },
+                { ""name"": ""smoke"", ""sprite"": ""pixel"", ""rate"": 20 } ] }");
+            using var stream = new SpriteStream(256);
+            var coin = float2.zero;
+            const float deltaTime = 0.25f;
+
+            // snippet:particles
+            // Once, when the content has arrived.
+            using var particles = new ParticlePool(256);
+            particles.Add(EffectAsset.Load(file), sprites);
+            var pickup = particles.Find("pickup");
+            var smoke = particles.Find("smoke");
+            var pending = 0f; // one per continuous emitter
+
+            // When something happens.
+            particles.Burst(pickup, coin);
+
+            // In every Render, with the frame time; draw them with the other streamed sprites.
+            particles.Flow(smoke, new float2(2, 0), deltaTime, ref pending);
+            particles.Update(deltaTime);
+            particles.Draw(stream);
+            // endsnippet
+
+            Assert.AreEqual(particles.Count, stream.Count);
+            Assert.Greater(stream.Count, 20);
+        }
+
+        [Test]
+        public void Docs_MusicExample_FadesTheThemeIn()
+        {
+            var sounds = new SoundCatalog(new[] { "theme" }, new[] { 8f });
+            var music = new MusicPlayer();
+            var paused = false;
+
+            // snippet:music
+            // An app that is IMusicApp receives the player and looks the track up once.
+            var theme = sounds.Find("theme");
+
+            // Ask every frame for what should be heard: the host fades towards it.
+            music.Play(theme, fadeSeconds: 1, volume: paused ? 0.15f : 0.35f);
+            // music.Stop(0.3f) fades everything out.
+            // endsnippet
+
+            music.Update(1);
+            Assert.AreEqual(0.35f, music.Deck(0).Volume, 1e-5f);
+        }
+
+        [Test]
         public void Docs_TextExample_DrawsLabelAndNumber()
         {
             using var sprites = new SpriteLibrary();
