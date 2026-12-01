@@ -446,6 +446,31 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator Performance_JudgesTheChosenScreen_AndFollowsEdits()
+        {
+            yield return Open();
+            Run("Show performance");
+            var panel = window.rootVisualElement.Q<PerfPanel>();
+            Assert.AreEqual(DisplayStyle.Flex, panel.style.display.value);
+            string Title() => panel.Q<Label>("perf-title").text;
+            string Value(int row) => panel.Query<Label>(className: "perf-value").ToList()[row].text;
+            Assert.AreEqual(5, panel.Query<VisualElement>(className: "perf-row").ToList().Count);
+            StringAssert.Contains("Desktop 1080p", Title());
+            StringAssert.Contains("Desktop budgets", Title());
+            StringAssert.StartsWith("2 /", Value(0));
+            StringAssert.StartsWith("1 /", Value(4));
+
+            window.Session.AddEntity(0, 0, "stone");
+            StringAssert.StartsWith("3 /", Value(0));
+
+            window.rootVisualElement.Q<DropdownField>("screen").value = "iPhone 16e";
+            StringAssert.Contains("iPhone 16e", Title());
+            StringAssert.Contains("Phone budgets", Title());
+            panel.Q<DropdownField>("perf-target").value = "Desktop budgets";
+            StringAssert.Contains("Desktop budgets", Title());
+        }
+
+        [UnityTest]
         public IEnumerator Hierarchy_ShowsThePictureOfEachEntity()
         {
             yield return Open();

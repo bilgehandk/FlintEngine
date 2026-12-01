@@ -44,6 +44,7 @@ namespace Flint.Studio
         private AssetsPanel assets;
         private TabPanel tabs;
         private AtlasPanel atlas;
+        private PerfPanel performance;
         private TilePalette tilePalette;
         private readonly Dictionary<SceneTool, ToolbarToggle> toolButtons = new Dictionary<SceneTool, ToolbarToggle>();
         private static readonly (SceneTool tool, string key)[] Tools =
@@ -115,6 +116,10 @@ namespace Flint.Studio
             tabs = new TabPanel();
             tabs.Add("Inspector", inspector);
             tabs.Add("Atlas", atlas);
+            performance = new PerfPanel(() => (session, preview, scene.Screen, scene.ScreenView));
+            tabs.Add("Performance", performance);
+            // Measuring costs time, so it happens only while the panel is on show.
+            tabs.Shown += _ => MeasureIfShown();
             right.Add(tabs);
             var split = new TwoPaneSplitView(0, 220, TwoPaneSplitViewOrientation.Horizontal);
             split.Add(hierarchy);
@@ -366,6 +371,7 @@ namespace Flint.Studio
                 height.SetEnabled(screen != null);
                 scene.ShowScreen(screen, screenLandscape, screenHeight);
                 ShowStatistics();
+                MeasureIfShown();
             }
 
             picker.RegisterValueChangedCallback(e =>
@@ -403,6 +409,11 @@ namespace Flint.Studio
             return bar;
         }
 
+        private void MeasureIfShown()
+        {
+            if (performance != null && tabs.Current == performance) performance.Refresh();
+        }
+
         private ToolbarButton Button(string text, string shortcut, string command) =>
             new ToolbarButton(() => Run(command)) { text = text, tooltip = $"{command}  {shortcut}" };
 
@@ -433,6 +444,7 @@ namespace Flint.Studio
                 }, () => Open() && scene.ScreenView.HasValue),
                 new StudioCommand("Reload sprites", "", Reload),
                 new StudioCommand("Show inspector", "", () => tabs.Show(inspector)),
+                new StudioCommand("Show performance", "", () => tabs.Show(performance)),
                 new StudioCommand("Show atlas", "", () =>
                 {
                     tabs.Show(atlas);
@@ -570,6 +582,7 @@ namespace Flint.Studio
             if (preview != null) problems.AddRange(session.Problems(name => preview.Info(name) != null));
             problemList.RefreshItems();
             problemList.style.display = problems.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            MeasureIfShown();
             ShowStatistics();
         }
 

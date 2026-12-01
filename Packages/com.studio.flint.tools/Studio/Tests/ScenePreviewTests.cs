@@ -8,6 +8,29 @@ namespace Flint.Studio.Tests
 {
     public sealed class ScenePreviewTests
     {
+        [Test]
+        public void Measure_CountsWhatAViewWouldDraw_WithoutTouchingTheEditorsCounts()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("Needs a graphics device; tools/test.sh playmode runs it with one.");
+
+            using var preview = new ScenePreview("Assets/Game/Source");
+            var document = SceneDocument.Parse(@"{ ""format"": ""flint.scene"", ""version"": 1, ""entities"": [
+                { ""components"": { ""flint.position"": { ""Value"": [0, 0] }, ""flint.sprite"": { ""Sprite"": ""stone"", ""Scale"": 4 }, ""flint.collider"": {} } },
+                { ""components"": { ""flint.position"": { ""Value"": [100, 0] }, ""flint.sprite"": { ""Sprite"": ""stone"" } } } ] }",
+                ComponentSchema.CreateStandard());
+            var size = preview.Info("stone").Value.Size * 4;
+            var load = preview.Measure(document, new Rect2D(-8, 8), null, false);
+            Assert.AreEqual(1, load.Sprites);
+            Assert.AreEqual(1, load.DrawCalls);
+            Assert.AreEqual(size.x * size.y / 256, load.Overdraw, 1e-4);
+            Assert.AreEqual(1, load.Colliders);
+            long bytes = 0;
+            foreach (var name in preview.AtlasNames) bytes += AtlasReport.Bytes(preview.Atlas(name).Value.report.Size, "none");
+            Assert.AreEqual(bytes, load.TextureBytes);
+            Assert.AreEqual(0, preview.QuadCount, "nothing was rendered for the editor yet");
+        }
+
         // A sprite right of and above the center: reading pixels shows whether the picture is mirrored or flipped.
         [Test]
         public void Render_DrawsSpritesWhereTheViewportSaysTheyAre()

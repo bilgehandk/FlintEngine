@@ -33,7 +33,8 @@ namespace Flint.Studio
         private readonly UnityEngine.Rendering.CommandBuffer commands = new UnityEngine.Rendering.CommandBuffer { name = "Flint Studio" };
         private RenderTexture target;
         private readonly List<string> atlasNames = new List<string>();
-        private readonly Dictionary<string, (Texture2D texture, AtlasReport report)> atlases = new Dictionary<string, (Texture2D, AtlasReport)>();
+        private readonly Dictionary<string, (Texture2D texture, AtlasReport report, string phoneFormat)> atlases =
+            new Dictionary<string, (Texture2D, AtlasReport, string)>();
 
         /// <summary>Compiles the atlases of <paramref name="sourceFolder"/> into <paramref name="cacheFolder"/> and loads them.</summary>
         public ScenePreview(string sourceFolder, string cacheFolder = "Library/FlintStudio")
@@ -56,7 +57,7 @@ namespace Flint.Studio
                     pages.Add(new Material(shader) { mainTexture = texture, hideFlags = HideFlags.HideAndDontSave });
                     library.AddAtlas(atlas);
                     atlasNames.Add(name);
-                    atlases[name] = (texture, AtlasReport.From(atlas));
+                    atlases[name] = (texture, AtlasReport.From(atlas), AtlasSettings.Load(folder).MobileCompression);
                     foreach (var sprite in atlas.Sprites)
                     {
                         names.Add(sprite.Name);
@@ -77,16 +78,16 @@ namespace Flint.Studio
         /// <summary>Names of every sprite the project's atlases hold.</summary>
         public IReadOnlyList<string> SpriteNames => names;
         /// <summary>Sprites drawn by the latest render.</summary>
-        public int QuadCount => queue.QuadCount;
+        public int QuadCount { get; private set; }
         /// <summary>Draw calls of the latest render.</summary>
-        public int DrawCalls => queue.BatchCount;
+        public int DrawCalls { get; private set; }
 
         /// <summary>Names of the atlas pages, in drawing order.</summary>
         public IReadOnlyList<string> AtlasNames => atlasNames;
 
         /// <summary>The texture and report of an atlas page, or null.</summary>
         public (Texture2D texture, AtlasReport report)? Atlas(string name) =>
-            name != null && atlases.TryGetValue(name, out var found) ? found : ((Texture2D, AtlasReport)?)null;
+            name != null && atlases.TryGetValue(name, out var found) ? (found.texture, found.report) : ((Texture2D, AtlasReport)?)null;
 
         /// <summary>Size and pivot of a sprite, or null when there is none of that name.</summary>
         public SpriteInfo? Info(string name) =>
@@ -108,17 +109,10 @@ namespace Flint.Studio
                 target.Create();
             }
 
-            stream.Clear();
-            foreach (var entity in document.Entities)
-            {
-                if (!ScenePicker.TryReadSprite(document, entity.Id, out var name, out var sprite, out var position)) continue;
-                if (!library.TryFind(name, out sprite.Sprite)) continue;
-                stream.Add(sprite, position);
-            }
-
             var view = viewport.View;
-            if (tiles != null) AddTiles(tiles, view);
-            queue.Prepare(sprites, positions, library.Table, view, stream);
+            Prepare(document, view, tiles);
+            QuadCount = queue.QuadCount;
+            DrawCalls = queue.BatchCount;
             Upload();
 
             commands.Clear();
@@ -130,6 +124,52 @@ namespace Flint.Studio
                 commands.DrawMesh(mesh, Matrix4x4.identity, pages[queue.Batch(i).Page], i, 0);
             Graphics.ExecuteCommandBuffer(commands);
             return target;
+        }
+
+        /// <summary>
+        /// What <paramref name="view"/> of the scene would cost, without drawing it. Texture memory is that of every page
+        /// of the source folder, in its phone format when <paramref name="phone"/> is set.
+        /// </summary>
+        public SceneLoad Measure(SceneDocument document, in Rect2D view, TilemapDocument tiles, bool phone)
+        {
+            Prepare(document, view, tiles);
+            var quads = new Rect2D[queue.QuadCount];
+            for (var i = 0; i < quads.Length; i++)
+            {
+                var min = new float2(float.MaxValue);
+                var max = new float2(float.MinValue);
+                for (var corner = 0; corner < 4; corner++)
+                {
+                    var at = queue.Vertices[i * 4 + corner].Position.xy;
+                    min = math.min(min, at);
+                    max = math.max(max, at);
+                }
+
+                quads[i] = new Rect2D(min, max);
+            }
+
+            var load = new SceneLoad
+            {
+                Sprites = quads.Length, DrawCalls = queue.BatchCount, Overdraw = PerfReport.Overdraw(quads, view),
+                Colliders = document.Entities.Count(e => e.Component("flint.collider") != null),
+            };
+            foreach (var name in atlasNames)
+                load.TextureBytes += AtlasReport.Bytes(atlases[name].report.Size, phone ? atlases[name].phoneFormat : "none");
+            return load;
+        }
+
+        private void Prepare(SceneDocument document, in Rect2D view, TilemapDocument tiles)
+        {
+            stream.Clear();
+            foreach (var entity in document.Entities)
+            {
+                if (!ScenePicker.TryReadSprite(document, entity.Id, out var name, out var sprite, out var position)) continue;
+                if (!library.TryFind(name, out sprite.Sprite)) continue;
+                stream.Add(sprite, position);
+            }
+
+            if (tiles != null) AddTiles(tiles, view);
+            queue.Prepare(sprites, positions, library.Table, view, stream);
         }
 
         /// <inheritdoc />

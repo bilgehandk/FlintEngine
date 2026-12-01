@@ -71,3 +71,10 @@
 .report { white-space: normal; margin: 4px 0; }
 .advice { white-space: normal; margin-bottom: 8px; color: rgb(255, 190, 90); }
 .primary { background-color: rgb(214, 90, 36); color: white; -unity-font-style: bold; margin-top: 8px; }
+.perf-row { margin-bottom: 6px; padding: 5px 8px; border-radius: 4px; border-left-width: 4px; background-color: rgba(0,0,0,0.18); }
+.perf-top { flex-direction: row; justify-content: space-between; }
+.perf-value { -unity-font-style: bold; }
+.perf-advice { white-space: normal; margin-top: 3px; font-size: 11px; opacity: 0.85; }
+.perf-fine { border-left-color: rgb(90, 200, 120); }
+.perf-close { border-left-color: rgb(240, 190, 70); }
+.perf-over { border-left-color: rgb(235, 85, 70); }
