@@ -26,7 +26,7 @@ namespace Game.Arcade
     /// The world only changes in <see cref="FixedStep"/>. The interface runs in <see cref="Render"/> so that it also works
     /// while the game is paused; what it asks of the world waits for the next step.
     /// </remarks>
-    public sealed class ArcadeApp : IFlintApp, IAudioApp, IDisposable
+    public sealed class ArcadeApp : IFlintApp, IAudioApp, IMusicApp, IDisposable
     {
         public const string AtlasFile = "arcade.atlas.bytes";
         public const string SceneFile = "arcade.scene.bytes";
@@ -35,6 +35,7 @@ namespace Game.Arcade
         public const string TilemapFile = "arcade.tilemap.bytes";
         /// <summary>The arena of <see cref="TilemapFile"/> with its axes swapped.</summary>
         public const string TallTilemapFile = "arcade-tall.tilemap.bytes";
+        public const string EffectFile = "arcade.fx.bytes";
         public const string BestKey = "ember-run.best";
         public const string SoundKey = "ember-run.sound";
         public const float WalkSpeed = 6;
@@ -58,6 +59,9 @@ namespace Game.Arcade
         private const uint Faded = 0x50FFFFFF;
         private const uint Shade = 0xD0140E10;
         private const ulong InterfaceKeys = ~0UL;
+        private const int ParticleCapacity = 256;
+        private const float MusicVolume = 0.35f;
+        private const float PausedMusicVolume = 0.15f;
 
         private enum Command
         {
@@ -74,6 +78,13 @@ namespace Game.Arcade
         private AssetRequest fontRequest;
         private AssetRequest tilemapRequest;
         private AssetRequest tallTilemapRequest;
+        private AssetRequest effectRequest;
+        private ParticlePool particles;
+        private EffectId pickupEffect;
+        private EffectId hitEffect;
+        private EffectId dashEffect;
+        private MusicPlayer music;
+        private SoundId theme;
         private ComponentSchema schema;
         private SpriteLibrary library;
         private AnimationLibrary clips;
@@ -131,6 +142,7 @@ namespace Game.Arcade
         public int SlimeCount => velocities?.Count ?? 0;
         public int Best { get; private set; }
         public bool SoundOn { get; private set; } = true;
+        public int Particles => particles?.Count ?? 0;
 
         /// <summary>Whether a wall tile covers this point.</summary>
         public bool IsWall(float2 point) => level.Collision.IsSolid(level.Collision.CellAt(point));
@@ -141,6 +153,12 @@ namespace Game.Arcade
             // A host without these clips simply stays silent.
             sounds.TryFind("burst", out hitSound);
             sounds.TryFind("pickup", out coinSound);
+        }
+
+        public void BindMusic(MusicPlayer player, SoundCatalog sounds)
+        {
+            music = player;
+            sounds.TryFind("theme", out theme);
         }
 
         public void Initialize(World world)
@@ -164,6 +182,7 @@ namespace Game.Arcade
             fontRequest = assets.Load(FontFile);
             tilemapRequest = assets.Load(TilemapFile);
             tallTilemapRequest = assets.Load(TallTilemapFile);
+            effectRequest = assets.Load(EffectFile);
         }
 
         public void FixedStep(World world, in InputState input, float deltaTime)
@@ -171,7 +190,7 @@ namespace Game.Arcade
             if (Phase == ArcadePhase.Loading)
             {
                 if (atlasRequest.IsDone && sceneRequest.IsDone && animationRequest.IsDone && fontRequest.IsDone
-                    && tilemapRequest.IsDone && tallTilemapRequest.IsDone) Build(world);
+                    && tilemapRequest.IsDone && tallTilemapRequest.IsDone && effectRequest.IsDone) Build(world);
                 return;
             }
 
@@ -242,6 +261,11 @@ namespace Game.Arcade
                     break;
             }
 
+            // Particles are only for the eyes, so they move with the frame, and stand still during a pause.
+            if (Phase != ArcadePhase.Paused) particles.Update(frame.DeltaTime);
+            particles.Draw(ui.Stream);
+            ChooseMusic();
+
             ui.End();
             // A change made by a button used its own press; only changes made by a step need protecting against.
             shown = Phase;
@@ -258,6 +282,9 @@ namespace Game.Arcade
             fontRequest?.Dispose();
             tilemapRequest?.Dispose();
             tallTilemapRequest?.Dispose();
+            effectRequest?.Dispose();
+            particles?.Dispose();
+            particles = null;
             template?.Dispose();
             template = null;
             ui?.Dispose();
@@ -278,7 +305,7 @@ namespace Game.Arcade
         private void Build(World world)
         {
             foreach (var request in new[]
-                         { sceneRequest, atlasRequest, animationRequest, fontRequest, tilemapRequest, tallTilemapRequest })
+                         { sceneRequest, atlasRequest, animationRequest, fontRequest, tilemapRequest, tallTilemapRequest, effectRequest })
                 if (!request.Succeeded) throw new InvalidOperationException($"The game could not be loaded: {request.Error}");
 
             library = new SpriteLibrary();
@@ -290,7 +317,13 @@ namespace Game.Arcade
             coinClip = clips.Find("coin");
             slimeSprite = library.Find("slime");
             font = BitmapFont.Create(FontAsset.Load(fontRequest.GetBytes()), library, "arcade");
-            ui = new Ui(font, library, "pixel", 512);
+            // The stream also carries the walls and the particles.
+            ui = new Ui(font, library, "pixel", 1024);
+            particles = new ParticlePool(ParticleCapacity);
+            particles.Add(EffectAsset.Load(effectRequest.GetBytes()), library);
+            pickupEffect = particles.Find("pickup");
+            hitEffect = particles.Find("hit");
+            dashEffect = particles.Find("dash");
             wideLevel = TileLevel.Create(TileMapAsset.Load(tilemapRequest.GetBytes()), library);
             tallLevel = TileLevel.Create(TileMapAsset.Load(tallTilemapRequest.GetBytes()), library);
             tall = TallScreen;
@@ -322,6 +355,7 @@ namespace Game.Arcade
             pulse.Mode = TweenMode.PingPong;
             tweens.Add(Coin, pulse);
 
+            particles.Clear();
             rules = ArcadeRules.New();
             gestures = default;
             steering = touchOnInterface = false;
@@ -343,6 +377,7 @@ namespace Game.Arcade
             }
 
             facing = facing.yx;
+            particles.Clear();
             // The finger now points somewhere else in the arena; it has to go down again.
             steering = false;
         }
@@ -412,6 +447,7 @@ namespace Game.Arcade
                 var pop = Tween2D.Scale(1.4f, 1, ArcadeRules.DashSeconds, Ease.QuadOut);
                 if (tweens.Has(Player)) tweens.Set(Player, pop);
                 else tweens.Add(Player, pop);
+                particles.Burst(dashEffect, positions.Get(Player).Value);
             }
 
             var offset = rules.Dashing ? facing * (DashSpeed * deltaTime) : move * (WalkSpeed * deltaTime);
@@ -431,6 +467,7 @@ namespace Game.Arcade
                 {
                     slimeDue |= rules.CollectCoin();
                     Play(coinSound, 0.6f);
+                    particles.Burst(pickupEffect, positions.Get(other).Value);
                     var place = FreePlace(CoinDistance);
                     positions.Get(Coin).Value = place;
                     previous.Get(Coin).Value = place;
@@ -438,6 +475,7 @@ namespace Game.Arcade
                 else if (rules.Hit())
                 {
                     Play(hitSound, 0.8f);
+                    particles.Burst(hitEffect, positions.Get(Player).Value);
                 }
             }
 
@@ -557,6 +595,14 @@ namespace Game.Arcade
             var line = ui.Place(corner, new float2(28, 5), offset);
             ui.Label(line, name, 4.5f, TextAlign.Left);
             ui.Number(new Rect2D(new float2(math.lerp(line.Min.x, line.Max.x, 0.65f), line.Min.y), line.Max), value, 4.5f, TextAlign.Left);
+        }
+
+        // The theme runs from the menu on; the player only fades it.
+        private void ChooseMusic()
+        {
+            if (music == null) return;
+            if (SoundOn) music.Play(theme, 1, Phase == ArcadePhase.Paused ? PausedMusicVolume : MusicVolume);
+            else music.Stop(0.3f);
         }
 
         private void Play(SoundId sound, float volume)

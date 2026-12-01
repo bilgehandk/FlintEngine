@@ -15,7 +15,8 @@ namespace Game.Editor
         public const string AssetPath = "Assets/Game/Arcade.asset";
         public const string MaterialPath = "Assets/Game/Materials/Arcade.mat";
         public const string TexturePath = "Assets/Game/Generated/arcade.png";
-        private static readonly string[] SoundPaths = { "Assets/Game/Audio/burst.wav", "Assets/Game/Audio/pickup.wav" };
+        private static readonly string[] SoundPaths =
+            { "Assets/Game/Audio/burst.wav", "Assets/Game/Audio/pickup.wav", "Assets/Game/Audio/theme.wav" };
 
         private static readonly Color Background = new Color32(14, 12, 20, 255);
 

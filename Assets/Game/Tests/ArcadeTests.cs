@@ -41,7 +41,7 @@ namespace Game.Tests
         private static readonly string[] ContentFiles =
         {
             ArcadeApp.AtlasFile, ArcadeApp.SceneFile, ArcadeApp.AnimationFile, ArcadeApp.FontFile, ArcadeApp.TilemapFile,
-            ArcadeApp.TallTilemapFile,
+            ArcadeApp.TallTilemapFile, ArcadeApp.EffectFile,
         };
 
         private static readonly SoundCatalog Sounds = new SoundCatalog(new[] { "burst", "pickup" }, new[] { 0.25f, 0.12f });
@@ -683,7 +683,7 @@ namespace Game.Tests
             Assert.IsNotNull(host.ViewCamera);
             Assert.AreEqual(ArcadeSetup.MaterialPath, AssetDatabase.GetAssetPath(host.SpriteMaterial));
             Assert.AreEqual(ArcadeSetup.TexturePath, AssetDatabase.GetAssetPath(host.SpriteMaterial.mainTexture));
-            CollectionAssert.AreEquivalent(new[] { "burst", "pickup" }, host.Sounds.Select(clip => clip.name));
+            CollectionAssert.AreEquivalent(new[] { "burst", "pickup", "theme" }, host.Sounds.Select(clip => clip.name));
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
     }

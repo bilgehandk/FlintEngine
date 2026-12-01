@@ -7,7 +7,8 @@ namespace Game.Tests
     /// <summary>What can be checked about the sounds without hearing them.</summary>
     public sealed class SoundFileTests
     {
-        private static readonly string[] Files = { "Assets/Game/Audio/burst.wav", "Assets/Game/Audio/pickup.wav" };
+        private static readonly string[] Files =
+            { "Assets/Game/Audio/burst.wav", "Assets/Game/Audio/pickup.wav", "Assets/Game/Audio/theme.wav" };
 
         // The samples of a mono 16 bit PCM file, from -1 to 1.
         private static float[] Samples(string path)

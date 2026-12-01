@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &134565148
+--- !u!1 &1331471692
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,30 +127,46 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 134565150}
-  - component: {fileID: 134565149}
+  - component: {fileID: 1331471694}
+  - component: {fileID: 1331471693}
   m_Layer: 0
-  m_Name: AudioListener
+  m_Name: Host
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &134565149
-AudioListener:
+--- !u!114 &1331471693
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 134565148}
+  m_GameObject: {fileID: 1331471692}
   m_Enabled: 1
---- !u!4 &134565150
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f96c4e8852f754eee8292b90415f6e17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Flint.Host::Flint.Host.FlintHost
+  targetFrameRate: 60
+  entityCapacity: 256
+  spriteCapacity: 1024
+  spriteMaterial: {fileID: 2100000, guid: 0c33fb8dd1c114445811bb87194bf300, type: 2}
+  additionalPageMaterials: []
+  sounds:
+  - {fileID: 8300000, guid: 4028585e75b354aa2957856bb8a8ddb1, type: 3}
+  - {fileID: 8300000, guid: bc2df9ab2095c49879a3223e147f8205, type: 3}
+  - {fileID: 8300000, guid: c12b6cdb19c9f44a0a1b531bfbda5ccd, type: 3}
+  voices: 16
+  viewCamera: {fileID: 1718159574}
+  appAsset: {fileID: 11400000, guid: f8d3ef9506159448fb0d3eafca4f9cdd, type: 2}
+--- !u!4 &1331471694
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 134565148}
+  m_GameObject: {fileID: 1331471692}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -159,7 +175,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &866577401
+--- !u!1 &1718159573
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -167,8 +183,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 866577403}
-  - component: {fileID: 866577402}
+  - component: {fileID: 1718159575}
+  - component: {fileID: 1718159574}
   m_Layer: 0
   m_Name: Camera
   m_TagString: Untagged
@@ -176,13 +192,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!20 &866577402
+--- !u!20 &1718159574
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 866577401}
+  m_GameObject: {fileID: 1718159573}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -227,13 +243,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &866577403
+--- !u!4 &1718159575
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 866577401}
+  m_GameObject: {fileID: 1718159573}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -10}
@@ -242,7 +258,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &881252878
+--- !u!1 &2075736473
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -250,45 +266,30 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 881252880}
-  - component: {fileID: 881252879}
+  - component: {fileID: 2075736475}
+  - component: {fileID: 2075736474}
   m_Layer: 0
-  m_Name: Host
+  m_Name: AudioListener
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &881252879
-MonoBehaviour:
+--- !u!81 &2075736474
+AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 881252878}
+  m_GameObject: {fileID: 2075736473}
   m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f96c4e8852f754eee8292b90415f6e17, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Flint.Host::Flint.Host.FlintHost
-  targetFrameRate: 60
-  entityCapacity: 256
-  spriteCapacity: 1024
-  spriteMaterial: {fileID: 2100000, guid: 0c33fb8dd1c114445811bb87194bf300, type: 2}
-  additionalPageMaterials: []
-  sounds:
-  - {fileID: 8300000, guid: 4028585e75b354aa2957856bb8a8ddb1, type: 3}
-  - {fileID: 8300000, guid: bc2df9ab2095c49879a3223e147f8205, type: 3}
-  voices: 16
-  viewCamera: {fileID: 866577402}
-  appAsset: {fileID: 11400000, guid: f8d3ef9506159448fb0d3eafca4f9cdd, type: 2}
---- !u!4 &881252880
+--- !u!4 &2075736475
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 881252878}
+  m_GameObject: {fileID: 2075736473}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -301,6 +302,6 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 881252880}
-  - {fileID: 866577403}
-  - {fileID: 134565150}
+  - {fileID: 1331471694}
+  - {fileID: 1718159575}
+  - {fileID: 2075736475}
