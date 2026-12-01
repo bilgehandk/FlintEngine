@@ -96,6 +96,7 @@ namespace Flint.Tools
             CompileFiles(sourceFolder, binaryFolder, "*.anim.json", AnimationJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.font.json", FontJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.tilemap.json", TileMapJson.Compile);
+            CompileFiles(sourceFolder, binaryFolder, "*.ui.json", UiJson.Compile);
         }
 
         // name.kind.json becomes name.kind.bytes; errors name the source file.

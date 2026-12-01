@@ -150,9 +150,18 @@ namespace Flint.Core
         public Rect2D Place(UiAnchor anchor, float2 size, float2 offset = default)
         {
             RequireOpen();
+            return Place(anchor, size, offset, safe, unit);
+        }
+
+        /// <summary>
+        /// The same placement outside a frame, for tools: <paramref name="unit"/> is the world length of one hundredth of
+        /// the view height.
+        /// </summary>
+        public static Rect2D Place(UiAnchor anchor, float2 size, float2 offset, in Rect2D safeArea, float unit)
+        {
             var at = new float2((int)anchor % 3 * 0.5f, 1 - (int)anchor / 3 * 0.5f);
             var world = size * unit;
-            var min = math.lerp(safe.Min, safe.Max - world, at) + offset * unit;
+            var min = math.lerp(safeArea.Min, safeArea.Max - world, at) + offset * unit;
             return new Rect2D(min, min + world);
         }
 

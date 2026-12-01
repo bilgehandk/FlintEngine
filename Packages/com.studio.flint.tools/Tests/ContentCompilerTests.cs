@@ -160,6 +160,16 @@ namespace Flint.Tools.Tests
         }
 
         [Test]
+        public void CompileFolder_CompilesInterfaceLayouts()
+        {
+            Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, "hud.ui.json"),
+                "{ \"format\": \"flint.ui\", \"version\": 1, \"elements\": [ { \"name\": \"a\", \"kind\": \"panel\", \"size\": [1, 1] } ] }");
+            Compile();
+            Assert.AreEqual(1, UiLayout.Load(File.ReadAllBytes(Path.Combine(binaries, "hud.ui.bytes"))).Count);
+        }
+
+        [Test]
         public void Compiler_Tilemaps_BecomeBinaries()
         {
             File.WriteAllText(Path.Combine(source, "level.tilemap.json"),
