@@ -22,6 +22,8 @@ namespace Flint.Studio
         Tilemap,
         /// <summary>An interface layout.</summary>
         Interface,
+        /// <summary>A particle effect.</summary>
+        Effect,
     }
 
     /// <summary>One thing the asset panel shows.</summary>
@@ -74,6 +76,19 @@ namespace Flint.Studio
                 entries.Add(new AssetEntry(AssetKind.Interface, Stem(file, ".ui.json"), file));
             foreach (var file in Directory.GetFiles(sourceFolder, "*.font.json"))
                 entries.Add(new AssetEntry(AssetKind.Font, Stem(file, ".font.json"), file));
+            foreach (var file in Directory.GetFiles(sourceFolder, "*.fx.json"))
+            {
+                try
+                {
+                    foreach (var effect in EffectJson.Parse(File.ReadAllText(file)).Effects)
+                        entries.Add(new AssetEntry(AssetKind.Effect, effect.Name, file));
+                }
+                catch (FlintAssetException exception)
+                {
+                    entries.Add(new AssetEntry(AssetKind.Effect, Stem(file, ".fx.json"), file, problem: exception.Message));
+                }
+            }
+
             foreach (var file in Directory.GetFiles(sourceFolder, "*.anim.json"))
             {
                 try

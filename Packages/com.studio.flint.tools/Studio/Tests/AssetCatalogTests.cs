@@ -57,6 +57,18 @@ namespace Flint.Studio.Tests
         }
 
         [Test]
+        public void Scan_ListsInterfacesAndEffects_AndBrokenEffectFiles()
+        {
+            Put("Source/hud.ui.json", "{}");
+            Put("Source/hits.fx.json", "{ \"format\": \"flint.effects\", \"version\": 1, \"effects\": [ { \"name\": \"spark\", \"sprite\": \"a\" } ] }");
+            Put("Source/bad.fx.json", "{");
+            var all = AssetCatalog.Scan(source);
+            CollectionAssert.AreEqual(new[] { "Interface hud", "Effect bad", "Effect spark" },
+                all.Select(a => $"{a.Kind} {a.Name}").ToArray());
+            Assert.IsNotNull(all[1].Problem);
+        }
+
+        [Test]
         public void Filter_MatchesNameAndKind()
         {
             Put("Source/a.atlas/hero_walk.png");

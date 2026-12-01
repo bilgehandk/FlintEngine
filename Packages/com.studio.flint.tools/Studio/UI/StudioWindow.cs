@@ -155,6 +155,7 @@ namespace Flint.Studio
                 else if (entry.Kind == AssetKind.Sprite) PlaceSprite(entry.Name, scene.Viewport.Center);
                 else if (entry.Kind == AssetKind.Scene) Switch(entry.Path.Replace('\\', '/'));
                 else if (entry.Kind == AssetKind.Animation) AnimationEditorWindow.OpenFile(entry.Path.Replace('\\', '/'), entry.Name);
+                else if (entry.Kind == AssetKind.Effect) EffectEditorWindow.OpenFile(entry.Path.Replace('\\', '/'), entry.Name);
                 else if (entry.Kind == AssetKind.Interface) UiDesignerWindow.OpenFile(entry.Path.Replace('\\', '/'));
             };
             assets.Import += Import;
@@ -317,6 +318,7 @@ namespace Flint.Studio
             bar.Add(spacer);
             bar.Add(new Button(() => palette.Open()) { text = "⌘K  Commands" });
             bar.Add(new Button(() => Run("Open animation editor")) { text = "Animation", tooltip = "Edit sprite animations" });
+            bar.Add(new Button(() => Run("Open effect editor")) { text = "Effects", tooltip = "Edit particle effects" });
             bar.Add(new Button(() => Run("Open UI designer")) { text = "UI designer", tooltip = "Design menus and HUDs" });
             bar.Add(new Button(() => Run("Run game")) { text = "Run game", tooltip = "Save, compile and play the main scene with the game's own code" });
             var play = new Button(() => Run("Play")) { text = "▶  Play scene", tooltip = "Save, compile and try this scene: arrows steer the entity called player  ⌥⌘P" };
@@ -448,6 +450,7 @@ namespace Flint.Studio
                 }, () => Open() && scene.ScreenView.HasValue),
                 new StudioCommand("Open UI designer", "", () => UiDesignerWindow.Open()),
                 new StudioCommand("Open animation editor", "", () => AnimationEditorWindow.Open()),
+                new StudioCommand("Open effect editor", "", () => EffectEditorWindow.Open()),
                 new StudioCommand("Reload sprites", "", Reload),
                 new StudioCommand("Show inspector", "", () => tabs.Show(inspector)),
                 new StudioCommand("Show performance", "", () => tabs.Show(performance)),

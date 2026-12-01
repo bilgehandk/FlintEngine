@@ -97,8 +97,28 @@ namespace Flint.Studio
         public (Texture texture, Rect uv)? Picture(string name) =>
             pictures.TryGetValue(name, out var found) ? found : ((Texture, Rect)?)null;
 
+        /// <summary>The loaded sprites, for tools that draw with the engine's own types.</summary>
+        internal SpriteLibrary Library => library;
+
         /// <summary>Draws what the viewport sees into a texture of the given pixel size, reused between calls.</summary>
         public RenderTexture Render(SceneDocument document, SceneViewport viewport, int width, int height, TilemapDocument tiles = null)
+        {
+            var view = viewport.View;
+            Prepare(document, view, tiles);
+            QuadCount = queue.QuadCount;
+            DrawCalls = queue.BatchCount;
+            return Draw(view, width, height);
+        }
+
+        /// <summary>Draws a stream of sprites, such as particles, as the game would.</summary>
+        public RenderTexture Render(SpriteStream sprites, in Rect2D view, int width, int height)
+        {
+            if (sprites == null) throw new ArgumentNullException(nameof(sprites));
+            queue.Prepare(this.sprites, positions, library.Table, view, sprites);
+            return Draw(view, width, height);
+        }
+
+        private RenderTexture Draw(in Rect2D view, int width, int height)
         {
             width = Mathf.Clamp(width, 1, 8192);
             height = Mathf.Clamp(height, 1, 8192);
@@ -109,10 +129,6 @@ namespace Flint.Studio
                 target.Create();
             }
 
-            var view = viewport.View;
-            Prepare(document, view, tiles);
-            QuadCount = queue.QuadCount;
-            DrawCalls = queue.BatchCount;
             Upload();
 
             commands.Clear();
