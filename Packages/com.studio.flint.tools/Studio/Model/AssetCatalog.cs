@@ -20,6 +20,8 @@ namespace Flint.Studio
         Font,
         /// <summary>The tiles of a scene.</summary>
         Tilemap,
+        /// <summary>An interface layout.</summary>
+        Interface,
     }
 
     /// <summary>One thing the asset panel shows.</summary>
@@ -68,6 +70,8 @@ namespace Flint.Studio
                 entries.Add(new AssetEntry(AssetKind.Scene, Stem(file, ".scene.json"), file));
             foreach (var file in Directory.GetFiles(sourceFolder, "*.tilemap.json"))
                 entries.Add(new AssetEntry(AssetKind.Tilemap, Stem(file, ".tilemap.json"), file));
+            foreach (var file in Directory.GetFiles(sourceFolder, "*.ui.json"))
+                entries.Add(new AssetEntry(AssetKind.Interface, Stem(file, ".ui.json"), file));
             foreach (var file in Directory.GetFiles(sourceFolder, "*.font.json"))
                 entries.Add(new AssetEntry(AssetKind.Font, Stem(file, ".font.json"), file));
             foreach (var file in Directory.GetFiles(sourceFolder, "*.anim.json"))

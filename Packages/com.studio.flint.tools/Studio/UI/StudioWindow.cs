@@ -154,6 +154,7 @@ namespace Flint.Studio
                 if (entry.Kind == AssetKind.Sprite && scene.Tool != SceneTool.Select) AddTile(entry.Name);
                 else if (entry.Kind == AssetKind.Sprite) PlaceSprite(entry.Name, scene.Viewport.Center);
                 else if (entry.Kind == AssetKind.Scene) Switch(entry.Path.Replace('\\', '/'));
+                else if (entry.Kind == AssetKind.Interface) UiDesignerWindow.OpenFile(entry.Path.Replace('\\', '/'));
             };
             assets.Import += Import;
             var bottom = new VisualElement();
@@ -314,6 +315,7 @@ namespace Flint.Studio
             spacer.AddToClassList("spacer");
             bar.Add(spacer);
             bar.Add(new Button(() => palette.Open()) { text = "⌘K  Commands" });
+            bar.Add(new Button(() => Run("Open UI designer")) { text = "UI designer", tooltip = "Design menus and HUDs" });
             bar.Add(new Button(() => Run("Run game")) { text = "Run game", tooltip = "Save, compile and play the main scene with the game's own code" });
             var play = new Button(() => Run("Play")) { text = "▶  Play scene", tooltip = "Save, compile and try this scene: arrows steer the entity called player  ⌥⌘P" };
             play.AddToClassList("play");
@@ -442,6 +444,7 @@ namespace Flint.Studio
                     if (view.HasValue) scene.Viewport.Frame(view.Value, 1.15f);
                     scene.Redraw();
                 }, () => Open() && scene.ScreenView.HasValue),
+                new StudioCommand("Open UI designer", "", () => UiDesignerWindow.Open()),
                 new StudioCommand("Reload sprites", "", Reload),
                 new StudioCommand("Show inspector", "", () => tabs.Show(inspector)),
                 new StudioCommand("Show performance", "", () => tabs.Show(performance)),

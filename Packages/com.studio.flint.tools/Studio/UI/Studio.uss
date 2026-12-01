@@ -78,3 +78,14 @@
 .perf-fine { border-left-color: rgb(90, 200, 120); }
 .perf-close { border-left-color: rgb(240, 190, 70); }
 .perf-over { border-left-color: rgb(235, 85, 70); }
+.ui-elements { width: 200px; flex-shrink: 0; border-right-width: 1px; border-right-color: rgba(0,0,0,0.35); }
+.ui-add { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; padding: 4px; }
+.ui-add > Button { width: 92px; margin: 2px; }
+.ui-properties { width: 300px; flex-shrink: 0; padding: 6px; border-left-width: 1px; border-left-color: rgba(0,0,0,0.35); }
+.ui-screen { position: absolute; background-color: rgb(46, 52, 70); border-width: 2px; border-color: rgba(255,255,255,0.8); }
+.ui-safe { position: absolute; border-width: 1px; border-color: rgba(100, 255, 140, 0.85); }
+.ui-element { position: absolute; overflow: hidden; border-width: 1px; border-color: rgba(255,255,255,0.15); }
+.ui-element.selected { border-width: 2px; border-color: rgb(255, 140, 50); }
+.ui-caption { flex-grow: 1; margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-center; -unity-font-style: bold; }
+.ui-warnings { flex-grow: 0; flex-shrink: 0; height: 48px; padding: 4px 8px; border-top-width: 1px; border-top-color: rgba(0,0,0,0.35); }
+.ui-mark { position: absolute; }
