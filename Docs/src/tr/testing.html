@@ -22,7 +22,7 @@
 <tr><td>PlayMode, GPU'lu</td><td>14</td><td>14</td><td>0</td><td>0</td></tr>
 <tr><td>Studio penceresi ve önizleme, GPU'lu</td><td>114</td><td>114</td><td>0</td><td>0</td></tr>
 </tbody></table></div>
-<p>Apple M2 Pro, Unity 6000.3.7f1. Makine başka süreçlerle yüklüyken <code>ecs.commandbuffer.10k</code> kapısı kırmızı olabiliyor; ayrıntı <a href="performance.html#noise">gürültü</a> bölümünde.</p>
+<p>Apple M2 Pro, Unity 6000.3.7f1. Yönetilen kodu ölçen testler yüklü veya şanssız bir editör açılışında kırmızı olabiliyor; ayrıntı <a href="performance.html#noise">gürültü</a> bölümünde.</p>
 <h2 id="alloc">GC ölçümü: bir tuzak</h2>
 <p><code>GC.GetAllocatedBytesForCurrentThread()</code> Unity'nin Mono çalışma zamanında <strong>her zaman 0 döner</strong>: 1000 adet 1 KiB'lık dizi ayrılırken bile. Bu API ile yazılan her sıfır-alloc testi boş yere geçer. <code>AllocAssert</code> bunun yerine <code>GC.Alloc</code> profiler kaydedicisinin örnek sayısını kullanır ve bir pozitif kontrol testi sayacın çalıştığını kanıtlar. Ölçülen değer bayt değil ayırma sayısıdır; 0 ayırma 0 bayt demektir.</p>
 <h2 id="coverage">Kapsam</h2>

@@ -22,7 +22,7 @@
 <tr><td>PlayMode, with GPU</td><td>14</td><td>14</td><td>0</td><td>0</td></tr>
 <tr><td>Studio window and preview, with GPU</td><td>114</td><td>114</td><td>0</td><td>0</td></tr>
 </tbody></table></div>
-<p>Apple M2 Pro, Unity 6000.3.7f1. On a machine busy with other processes the <code>ecs.commandbuffer.10k</code> gate can fail; see <a href="performance.html#noise">noise</a>.</p>
+<p>Apple M2 Pro, Unity 6000.3.7f1. Benchmarks of managed code can fail on a busy or unlucky editor launch; see <a href="performance.html#noise">noise</a>.</p>
 <h2 id="alloc">Measuring garbage: a trap</h2>
 <p><code>GC.GetAllocatedBytesForCurrentThread()</code> <strong>always returns 0</strong> on Unity's Mono runtime, even while allocating 1000 arrays of 1 KiB. Every zero-allocation test built on it passes vacuously. <code>AllocAssert</code> counts the samples of the <code>GC.Alloc</code> profiler recorder instead, and a positive control proves the counter works. The value is a number of allocations, not bytes; zero allocations means zero bytes.</p>
 <h2 id="coverage">Coverage</h2>

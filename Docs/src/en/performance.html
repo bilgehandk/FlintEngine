@@ -14,7 +14,7 @@
 <div class="table"><table><thead><tr><th>Benchmark</th><th>Median</th><th>p95</th><th>p99</th><th>Budget</th></tr></thead><tbody>
 <tr><td><code>ecs.integrate.100k</code></td><td>0.141</td><td>0.152</td><td>0.158</td><td>0.5</td></tr>
 <tr><td><code>ecs.hash.100k</code></td><td>0.093</td><td>0.154</td><td>0.154</td><td>2.0</td></tr>
-<tr><td><code>ecs.commandbuffer.10k</code> (10k create + 10k destroy)</td><td>1.54</td><td>1.56</td><td>1.57</td><td>4.0</td></tr>
+<tr><td><code>ecs.commandbuffer.10k</code> (10k create + 10k destroy)</td><td>0.781</td><td>0.799</td><td>0.811</td><td>4.0</td></tr>
 <tr><td><code>render.prepare.50k</code> (all visible)</td><td>0.55</td><td>0.59</td><td>0.60</td><td>4.0</td></tr>
 <tr><td><code>render.prepare.50k.ysort</code></td><td>0.82</td><td>0.86</td><td>0.88</td><td>4.0</td></tr>
 <tr><td><code>render.prepare.50k.interpolated</code> (Y sorted, M3)</td><td>0.977</td><td>1.155</td><td>1.262</td><td>4.0</td></tr>
@@ -66,6 +66,12 @@
 <p>While committing M4 the same happened to <code>content.instantiate.10k</code> (1.45–1.55 ms against 1.30). Compiling the project in a separate step first did <em>not</em> prevent it: the following test run was still slow and the one after it passed. The cause is unknown. Both affected benchmarks spend their time in managed code that Burst does not compile; the Burst benchmarks stayed within their limits. In three consecutive runs of the identical final M4 code they passed once and failed twice (content 1.31 / 1.52 / 1.52 ms, command buffer 1.56 / 1.85 / 1.84 ms) while other heavy processes were running. A single launch of these two gates is therefore <strong>not reliable</strong> on this machine.</p>
 <p>The five runs were then repeated after closing the heaviest background process, with CPU use sampled every five seconds. Two of the five still failed (content 1.28 / 1.27 / 1.23 / <strong>1.47</strong> / 1.42 ms, command buffer 1.50 / 1.48 / 1.46 / <strong>1.86</strong> / <strong>1.79</strong> ms). Background load does not explain it. The mode belongs to the editor process: the fastest of 100 command buffer samples in a slow launch (1.77 ms) was slower than the slowest in a fast one (1.61 ms), while the Burst benchmarks did not move. The cause inside the process is still unknown, and the gate now works around it by launching again. A 0.45 ms busy wait added on purpose to the content benchmark failed all three launches (1.72 / 1.70 / 1.71 ms).</p>
 <p>Diagnosis on 2026-11-30: running the whole suite eight times with a probe, the slow launches (2 of 8) were slow only in <code>World.Playback</code> (creating 0.80–0.95 ms instead of 0.56, destroying 0.49–0.54 instead of 0.36). Recording commands, plain arithmetic, interface calls in a loop and memory copies took the same time, and ten launches running the benchmark alone were all fast. The hypothesis that interface calls from the world to its stores were the cause did not survive: with virtual calls instead, two of six full runs were still slow, and the change was reverted. The cause remains unknown; moving playback into Burst is the next candidate.</p>
+<p><strong>Playback moved into Burst</strong> (2026-12-01). The whole suite in ten fresh editors, before and after, same machine, same day:</p>
+<div class="table"><table><thead><tr><th>Median per launch (ms)</th><th>Before</th><th>After</th></tr></thead><tbody>
+<tr><td><code>ecs.commandbuffer.10k</code></td><td>1.44–1.53, one launch 2.18</td><td>0.74–0.80</td></tr>
+<tr><td><code>content.instantiate.10k</code></td><td>1.23–1.32, one launch 1.44</td><td>1.06–1.20</td></tr>
+</tbody></table></div>
+<p>Before, one launch in ten failed both gates; after, none of the ten did. The command buffer no longer spends its time in managed code, and its baseline was tightened from 1.543 to 0.781 ms. Instantiation got faster too (destroying no longer goes through interface calls) but is still managed code, so its baseline stays and the three-launch rule remains. Ten launches cannot prove that a slow launch will never show up again.</p>
 <h2 id="baseline">Updating baselines</h2>
 <p>Only as a deliberate decision, with the reason in the commit message:</p>
 <pre><code>FLINT_UPDATE_BASELINE=1 tools/test.sh editmode</code></pre>

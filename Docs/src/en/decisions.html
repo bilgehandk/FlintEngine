@@ -149,4 +149,9 @@
 <tr><td>100</td><td>Saving?</td><td>A two method store handed to the game; the PlayerPrefs adapter is in Host. Strings and files wait for a game that needs them.</td></tr>
 <tr><td>101</td><td>The build grew past the gate. Raise the baseline?</td><td>No. Find the cause: a module in the manifest. Removing it restored the size.</td></tr>
 </tbody></table></div>
-
+<h2 id="round-17">Round 17: playback in Burst</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>102</td><td>The command buffer gate fails on some launches. Widen the limit?</td><td>No. The slow launches were slow in managed playback only, so playback became a Burst job.</td></tr>
+<tr><td>103</td><td>How does Burst reach a typed store?</td><td>Each store keeps its arrays in an untyped native block; the typed class and the job both work through it.</td></tr>
+<tr><td>104</td><td>Errors inside the job?</td><td>The job stops at the bad command and reports it; the world throws after it. Same behaviour as before.</td></tr>
+</tbody></table></div>

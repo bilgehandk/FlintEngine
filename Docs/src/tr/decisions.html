@@ -149,4 +149,9 @@
 <tr><td>100</td><td>Kayıt?</td><td>Oyuna verilen iki metotlu depo; PlayerPrefs adaptörü Host'ta. Metin ve dosya, ihtiyaç duyan oyunu bekler.</td></tr>
 <tr><td>101</td><td>Build kapıyı aştı. Baseline yükseltilsin mi?</td><td>Hayır. Neden bulunur: manifest'teki bir modül. Kaldırınca boyut geri geldi.</td></tr>
 </tbody></table></div>
-
+<h2 id="round-17">Tur 17: playback Burst'te</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>102</td><td>Command buffer kapısı bazı açılışlarda kırmızı. Sınır gevşetilsin mi?</td><td>Hayır. Yavaş açılışlar yalnızca yönetilen playback'te yavaştı; playback Burst job oldu.</td></tr>
+<tr><td>103</td><td>Burst tipli store'a nasıl erişir?</td><td>Her store dizilerini tipsiz bir native blokta tutar; tipli sınıf da job da onun üzerinden çalışır.</td></tr>
+<tr><td>104</td><td>Job içindeki hata?</td><td>Job hatalı komutta durup bildirir; hatayı sonrasında world fırlatır. Davranış öncekiyle aynı.</td></tr>
+</tbody></table></div>

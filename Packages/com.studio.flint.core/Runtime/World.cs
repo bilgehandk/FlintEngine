@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.Jobs;
 using Unity.Profiling;
 
 namespace Flint.Core
@@ -19,6 +20,8 @@ namespace Flint.Core
         private readonly int entityCapacity;
         private EntityRegistry registry;
         private UnsafeList<Entity> placeholders;
+        // The StoreData pointer of every store, in registration order, for code that cannot see the typed stores.
+        private UnsafeList<IntPtr> storeData;
         private int nextBufferId;
         private bool disposed;
 
@@ -27,6 +30,7 @@ namespace Flint.Core
         {
             registry = new EntityRegistry(entityCapacity, Allocator.Persistent);
             placeholders = new UnsafeList<Entity>(64, Allocator.Persistent);
+            storeData = new UnsafeList<IntPtr>(16, Allocator.Persistent);
             this.entityCapacity = entityCapacity;
         }
 
@@ -55,6 +59,7 @@ namespace Flint.Core
 
             var store = new ComponentStore<T>(this, stores.Count, capacity, entityCapacity);
             stores.Add(store);
+            storeData.Add((IntPtr)store.Data);
             return store;
         }
 
@@ -72,9 +77,9 @@ namespace Flint.Core
         /// <summary>Destroys an entity and its components. Returns false when it is not alive.</summary>
         public bool DestroyEntity(Entity entity)
         {
-            if (!IsAlive(entity)) return false;
-            for (var i = 0; i < stores.Count; i++) stores[i].Remove(entity);
-            return registry.Destroy(entity);
+            if (disposed) return false;
+            fixed (EntityRegistry* target = &registry)
+                return StructuralChanges.Destroy(target, (StoreData**)storeData.Ptr, storeData.Length, entity);
         }
 
         /// <summary>Whether the handle refers to a live entity.</summary>
@@ -100,15 +105,33 @@ namespace Flint.Core
 
             using (PlaybackMarker.Auto())
             {
+                PlaybackOutcome outcome = default;
                 try
                 {
-                    return Apply(state);
+                    fixed (EntityRegistry* target = &registry)
+                    fixed (UnsafeList<Entity>* created = &placeholders)
+                    {
+                        new PlaybackJob
+                        {
+                            Commands = state,
+                            Registry = target,
+                            Stores = (StoreData**)storeData.Ptr,
+                            StoreCount = storeData.Length,
+                            Placeholders = created,
+                            Outcome = &outcome,
+                        }.Run();
+                    }
                 }
                 finally
                 {
                     commands.Clear();
                     placeholders.Clear();
                 }
+
+                PlaybackRanInBurst = outcome.Managed == 0;
+                if (outcome.Failed != 0)
+                    throw new InvalidOperationException($"Command refers to component id {outcome.BadType}, which this world does not have.");
+                return new PlaybackResult(outcome.Applied, outcome.Ignored);
             }
         }
 
@@ -134,69 +157,12 @@ namespace Flint.Core
             for (var i = 0; i < stores.Count; i++) stores[i].Dispose();
             stores.Clear();
             placeholders.Dispose();
+            storeData.Dispose();
             registry.Dispose();
         }
 
-        private PlaybackResult Apply(CommandBuffer.Data* state)
-        {
-            int applied = 0, ignored = 0;
-            var cursor = state->Bytes.Ptr;
-            var end = cursor + state->Bytes.Length;
-            while (cursor < end)
-            {
-                CommandBuffer.Header header;
-                UnsafeUtility.MemCpy(&header, cursor, sizeof(CommandBuffer.Header));
-                var payload = cursor + sizeof(CommandBuffer.Header);
-                cursor = payload + header.Size;
-
-                if (header.Op == CommandBuffer.Op.Create)
-                {
-                    placeholders.Add(registry.Create());
-                    applied++;
-                    continue;
-                }
-
-                var target = Resolve(header.Target, state->Stamp);
-                if (header.Op == CommandBuffer.Op.Destroy)
-                {
-                    if (DestroyEntity(target)) applied++;
-                    else ignored++;
-                    continue;
-                }
-
-                if ((uint)header.Type >= (uint)stores.Count || (header.Op == CommandBuffer.Op.Set && stores[header.Type].ElementSize != header.Size))
-                    throw new InvalidOperationException($"Command refers to component id {header.Type}, which this world does not have.");
-
-                if (!IsAlive(target))
-                {
-                    ignored++;
-                }
-                else if (header.Op == CommandBuffer.Op.Set)
-                {
-                    stores[header.Type].SetRaw(target, payload);
-                    applied++;
-                }
-                else if (stores[header.Type].Remove(target))
-                {
-                    applied++;
-                }
-                else
-                {
-                    ignored++;
-                }
-            }
-
-            return new PlaybackResult(applied, ignored);
-        }
-
-        private Entity Resolve(Entity entity, int stamp)
-        {
-            if (entity.Index >= 0) return entity;
-            var slot = -(entity.Index + 1);
-            return entity.Generation == stamp && (uint)slot < (uint)placeholders.Length ? placeholders[slot] : Entity.Null;
-        }
-
         internal bool IsDisposed => disposed;
+        internal bool PlaybackRanInBurst { get; private set; }
 
         internal ComponentStore<T> Find<T>() where T : unmanaged
         {

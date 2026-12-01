@@ -11,30 +11,24 @@ namespace Flint.Core
     public sealed unsafe class ComponentStore<T> : IComponentStore where T : unmanaged
     {
         private readonly World world;
-        private UnsafeList<T> data;
-        private UnsafeList<Entity> entities;
-        // Entity index -> dense index + 1, so that cleared memory means "absent".
-        private UnsafeList<int> sparse;
-        private int capacity;
-        private int growthCount;
+        // Null after the world is disposed.
+        private StoreData* data;
 
         internal ComponentStore(World world, int id, int capacity, int entityCapacity)
         {
             this.world = world;
             Id = new ComponentId<T>(id);
-            this.capacity = capacity;
-            data = new UnsafeList<T>(capacity, Allocator.Persistent);
-            entities = new UnsafeList<Entity>(capacity, Allocator.Persistent);
-            sparse = new UnsafeList<int>(entityCapacity, Allocator.Persistent);
-            sparse.Resize(entityCapacity, NativeArrayOptions.ClearMemory);
+            data = StoreData.Allocate(sizeof(T), capacity, entityCapacity);
         }
+
+        internal StoreData* Data => data;
 
         /// <summary>Id used by command buffers.</summary>
         public ComponentId<T> Id { get; }
         /// <summary>Number of components.</summary>
-        public int Count => data.Length;
+        public int Count => data == null ? 0 : data->Count;
         /// <summary>How many times storage had to grow beyond its preallocation.</summary>
-        public int GrowthCount => growthCount;
+        public int GrowthCount => data == null ? 0 : data->GrowthCount;
 
         /// <summary>Whether the entity has this component.</summary>
         public bool Has(Entity entity) => IndexOf(entity) >= 0;
@@ -52,95 +46,64 @@ namespace Flint.Core
         {
             RequireAlive(entity);
             var dense = IndexOf(entity);
-            if (dense >= 0) data[dense] = value;
+            if (dense >= 0) Values[dense] = value;
             else Append(entity, value);
         }
 
         /// <summary>Removes a component, moving the last dense element into the gap.</summary>
-        public bool Remove(Entity entity)
-        {
-            var dense = IndexOf(entity);
-            if (dense < 0) return false;
-
-            var last = data.Length - 1;
-            if (dense != last)
-            {
-                var moved = entities[last];
-                entities[dense] = moved;
-                data[dense] = data[last];
-                sparse[moved.Index] = dense + 1;
-            }
-
-            sparse[entity.Index] = 0;
-            data.Length = last;
-            entities.Length = last;
-            return true;
-        }
+        public bool Remove(Entity entity) => data != null && data->Remove(entity);
 
         /// <summary>Reference to the component. Throws if absent. Invalidated by structural changes.</summary>
         public ref T Get(Entity entity)
         {
             var dense = IndexOf(entity);
             if (dense < 0) throw new InvalidOperationException($"{entity} has no {typeof(T).Name}.");
-            return ref UnsafeUtility.ArrayElementAsRef<T>(data.Ptr, dense);
+            return ref UnsafeUtility.ArrayElementAsRef<T>(data->Values, dense);
         }
 
         /// <summary>Copies the component if present.</summary>
         public bool TryGet(Entity entity, out T value)
         {
             var dense = IndexOf(entity);
-            value = dense >= 0 ? data[dense] : default;
+            value = dense >= 0 ? Values[dense] : default;
             return dense >= 0;
         }
 
         /// <summary>Entity stored in a dense slot.</summary>
         public Entity EntityAt(int denseIndex)
         {
-            if ((uint)denseIndex >= (uint)entities.Length) throw new ArgumentOutOfRangeException(nameof(denseIndex));
-            return entities[denseIndex];
+            if ((uint)denseIndex >= (uint)Count) throw new ArgumentOutOfRangeException(nameof(denseIndex));
+            return data->Entities[denseIndex];
         }
 
         /// <summary>Unmanaged view for systems.</summary>
-        public ComponentView<T> View() => new ComponentView<T>
+        public ComponentView<T> View() => data == null ? default : new ComponentView<T>
         {
-            Data = data.Ptr,
-            Entities = entities.Ptr,
-            Sparse = sparse.Ptr,
-            SparseLength = sparse.Length,
-            Count = data.Length,
+            Data = Values,
+            Entities = data->Entities,
+            Sparse = data->Sparse,
+            SparseLength = data->SparseLength,
+            Count = data->Count,
         };
-
-        Type IComponentStore.ComponentType => typeof(T);
-        int IComponentStore.ElementSize => sizeof(T);
-
-        void IComponentStore.SetRaw(Entity entity, byte* value)
-        {
-            T copy;
-            UnsafeUtility.MemCpy(&copy, value, sizeof(T));
-            Set(entity, copy);
-        }
 
         void IComponentStore.Hash(ref StateHasher hasher)
         {
             hasher.Append(sizeof(T));
-            hasher.Append(data.Length);
-            hasher.Append(entities.Ptr, (long)entities.Length * sizeof(Entity));
-            hasher.Append(data.Ptr, (long)data.Length * sizeof(T));
+            hasher.Append(data->Count);
+            hasher.Append(data->Entities, (long)data->Count * sizeof(Entity));
+            hasher.Append(data->Values, (long)data->Count * sizeof(T));
         }
 
         void IDisposable.Dispose()
         {
-            data.Dispose();
-            entities.Dispose();
-            sparse.Dispose();
+            if (data == null) return;
+            StoreData.Free(data);
+            data = null;
         }
 
-        private int IndexOf(Entity entity)
-        {
-            if ((uint)entity.Index >= (uint)sparse.Length) return -1;
-            var dense = sparse[entity.Index] - 1;
-            return dense >= 0 && entities[dense] == entity ? dense : -1;
-        }
+        private T* Values => (T*)data->Values;
+
+        private int IndexOf(Entity entity) => data == null ? -1 : data->IndexOf(entity);
 
         /// <summary>Adds to an entity that is known to be alive and to lack this component, such as a just created one.</summary>
         internal void AppendNew(Entity entity, in T value) => Append(entity, value);
@@ -152,23 +115,10 @@ namespace Flint.Core
 
         private void Append(Entity entity, in T value)
         {
-            if (data.Length >= capacity)
-            {
-                capacity = Math.Max(4, capacity * 2);
-                data.SetCapacity(capacity);
-                entities.SetCapacity(capacity);
-                growthCount++;
-            }
-
-            if (entity.Index >= sparse.Length)
-            {
-                sparse.Resize(Math.Max(entity.Index + 1, sparse.Length * 2), NativeArrayOptions.ClearMemory);
-                growthCount++;
-            }
-
-            data.Add(value);
-            entities.Add(entity);
-            sparse[entity.Index] = data.Length;
+            // The value may refer into this store, which can move while it makes room.
+            var copy = value;
+            var dense = data->Push(entity);
+            Values[dense] = copy;
         }
     }
 }
