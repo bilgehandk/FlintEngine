@@ -63,6 +63,31 @@ namespace Flint.Studio
             return problems;
         }
 
+        /// <summary>
+        /// Where the game's camera starts: on the entity called <c>player</c>, else in the middle of the positioned
+        /// entities, else at the origin.
+        /// </summary>
+        public float2 CameraCenter
+        {
+            get
+            {
+                var any = false;
+                float2 min = default, max = default;
+                foreach (var entity in Document.Entities)
+                {
+                    var value = Document.Get(entity.Id, Position, "Value")?.AsVector(2);
+                    if (value == null) continue;
+                    var at = new float2(value[0], value[1]);
+                    if (entity.Name == "player") return at;
+                    min = any ? math.min(min, at) : at;
+                    max = any ? math.max(max, at) : at;
+                    any = true;
+                }
+
+                return (min + max) * 0.5f;
+            }
+        }
+
         /// <summary>The tilemap painted behind the scene.</summary>
         public TilemapDocument Tiles { get; }
         /// <summary>The tilemap file, or null.</summary>

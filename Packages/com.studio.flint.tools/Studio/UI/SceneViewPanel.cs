@@ -40,6 +40,9 @@ namespace Flint.Studio
         private int2 lastCell;
         private int2 hoverCell;
         private bool erasing;
+        private readonly Label screenLabel = new Label { name = "screen-label", pickingMode = PickingMode.Ignore };
+        private bool landscape;
+        private float viewHeight = 16;
 
         private enum Mode { Idle, Pan, Pressed, Move, Area, Stroke, Box }
 
@@ -54,6 +57,9 @@ namespace Flint.Studio
             overlay.generateVisualContent += Paint;
             Add(image);
             Add(overlay);
+            screenLabel.AddToClassList("screen-label");
+            screenLabel.style.display = DisplayStyle.None;
+            Add(screenLabel);
             RegisterCallback<GeometryChangedEvent>(_ => Redraw());
             RegisterCallback<WheelEvent>(e =>
             {
@@ -78,6 +84,72 @@ namespace Flint.Studio
         public int Brush { get; set; }
         /// <summary>A hint or a refusal for the status bar.</summary>
         public event Action<string> Refused;
+
+        /// <summary>The device whose view is framed, or null.</summary>
+        public DeviceScreen Screen { get; private set; }
+
+        /// <summary>What <see cref="Screen"/> shows of the world when the game's camera starts, or null.</summary>
+        public Core.Rect2D? ScreenView => session == null || Screen == null
+            ? (Core.Rect2D?)null : Screen.View(session.CameraCenter, viewHeight / 2, landscape);
+
+        /// <summary>Frames a device screen with a camera <paramref name="height"/> units high; null switches it off.</summary>
+        public void ShowScreen(DeviceScreen screen, bool sideways, float height)
+        {
+            Screen = screen;
+            landscape = sideways;
+            viewHeight = height;
+            PlaceScreenLabel();
+            overlay.MarkDirtyRepaint();
+            Redraw();
+        }
+
+        private void PlaceScreenLabel()
+        {
+            var view = ScreenView;
+            screenLabel.style.display = view.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!view.HasValue) return;
+            var size = Screen.Pixels(landscape);
+            screenLabel.text = $"{Screen.Title} · {size.x}×{size.y}";
+            var corner = Viewport.WorldToScreen(new float2(view.Value.Min.x, view.Value.Max.y));
+            screenLabel.style.left = corner.x;
+            screenLabel.style.top = corner.y - 18;
+        }
+
+        // Everything the device would not show is dimmed; the inner line is the part notches and home bars leave free.
+        private void PaintScreen(Painter2D painter)
+        {
+            var view = ScreenView;
+            if (!view.HasValue) return;
+            var min = Viewport.WorldToScreen(new float2(view.Value.Min.x, view.Value.Max.y));
+            var max = Viewport.WorldToScreen(new float2(view.Value.Max.x, view.Value.Min.y));
+            var size = Viewport.Size;
+            var low = math.clamp(min, 0, size);
+            var high = math.clamp(max, 0, size);
+            painter.fillColor = new Color(0, 0, 0, 0.5f);
+            Area(painter, 0, new float2(size.x, low.y));
+            Area(painter, new float2(0, high.y), size);
+            Area(painter, new float2(0, low.y), new float2(low.x, high.y));
+            Area(painter, new float2(high.x, low.y), new float2(size.x, high.y));
+            painter.lineWidth = 2;
+            painter.strokeColor = new Color(1, 1, 1, 0.9f);
+            Box(painter, min, max);
+            var safe = Screen.SafeView(session.CameraCenter, viewHeight / 2, landscape);
+            painter.lineWidth = 1;
+            painter.strokeColor = new Color(0.4f, 1, 0.55f, 0.85f);
+            Box(painter, Viewport.WorldToScreen(new float2(safe.Min.x, safe.Max.y)), Viewport.WorldToScreen(new float2(safe.Max.x, safe.Min.y)));
+        }
+
+        private static void Area(Painter2D painter, float2 min, float2 max)
+        {
+            if (!math.all(max > min)) return;
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(min.x, min.y));
+            painter.LineTo(new Vector2(max.x, min.y));
+            painter.LineTo(new Vector2(max.x, max.y));
+            painter.LineTo(new Vector2(min.x, max.y));
+            painter.ClosePath();
+            painter.Fill();
+        }
 
         public void Show(StudioSession value)
         {
@@ -127,6 +199,7 @@ namespace Flint.Studio
                 session.Tiles);
             image.MarkDirtyRepaint();
             overlay.MarkDirtyRepaint();
+            PlaceScreenLabel();
             Redrawn?.Invoke();
         }
 
@@ -341,6 +414,8 @@ namespace Flint.Studio
                 painter.lineWidth = 2;
                 CellBox(painter, tiles, mode == Mode.Box ? lastCell : hoverCell, hoverCell);
             }
+
+            PaintScreen(painter);
 
             if (mode == Mode.Area)
             {

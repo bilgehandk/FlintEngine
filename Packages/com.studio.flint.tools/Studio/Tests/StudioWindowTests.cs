@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Flint.Host;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor.UIElements;
@@ -328,6 +329,61 @@ namespace Flint.Studio.Tests
             Assert.AreEqual("ember1", tiles.Kinds[View.Brush].Sprite, "with a tile tool a double click adds to the palette");
             Assert.AreEqual(3, session.Document.Entities.Count);
             File.Delete(session.TilesPath);
+        }
+
+        [UnityTest]
+        public IEnumerator Screen_FramesWhatTheChosenDeviceShows_AroundThePlayer()
+        {
+            yield return Open();
+            Assert.IsNull(View.Screen, "off until chosen");
+            var picker = window.rootVisualElement.Q<DropdownField>("screen");
+            CollectionAssert.AreEqual(new[] { "No screen frame" }.Concat(DeviceScreen.All.Select(s => s.Title)).ToArray(), picker.choices);
+            var turn = window.rootVisualElement.Q<ToolbarToggle>("landscape");
+            Assert.IsFalse(turn.enabledSelf);
+
+            picker.value = "iPhone 16e";
+            yield return null;
+            var phone = DeviceScreen.Find("iphone-16e");
+            Assert.AreSame(phone, View.Screen);
+            Assert.IsTrue(turn.enabledSelf);
+            var upright = View.ScreenView.Value;
+            Assert.AreEqual(2 * ScenePlayApp.FollowHalfHeight, upright.Max.y - upright.Min.y, 1e-4, "the height the game shows");
+            Assert.AreEqual(new float2(0, 2), (upright.Min + upright.Max) * 0.5f, "no player here: around the middle of the entities");
+            var label = View.Q<Label>("screen-label");
+            Assert.AreEqual("iPhone 16e · 1170×2532", label.text);
+
+            turn.value = true;
+            Assert.Greater(View.ScreenView.Value.Max.x, upright.Max.x);
+
+            // The player is what the game's camera follows.
+            window.Session.Select(Id("left"));
+            window.rootVisualElement.Q<InspectorPanel>().Q<TextField>().value = "player";
+            Assert.AreEqual(new float2(-4, 0), (View.ScreenView.Value.Min + View.ScreenView.Value.Max) * 0.5f);
+
+            window.rootVisualElement.Q<FloatField>("view-height").value = 20;
+            Assert.AreEqual(20, View.ScreenView.Value.Max.y - View.ScreenView.Value.Min.y, 1e-4);
+            window.rootVisualElement.Q<FloatField>("view-height").value = -1;
+            Assert.AreEqual(20, window.rootVisualElement.Q<FloatField>("view-height").value, "a height must be positive");
+
+            Run("Frame screen");
+            Assert.IsTrue(math.all(View.Viewport.View.Min <= View.ScreenView.Value.Min & View.Viewport.View.Max >= View.ScreenView.Value.Max));
+
+            picker.value = "Desktop 1080p";
+            Assert.IsFalse(turn.enabledSelf);
+            picker.value = "No screen frame";
+            Assert.IsNull(View.ScreenView);
+            Assert.AreEqual(DisplayStyle.None, label.style.display.value);
+        }
+
+        [UnityTest]
+        public IEnumerator Hierarchy_ShowsThePictureOfEachEntity()
+        {
+            yield return Open();
+            var rows = window.rootVisualElement.Q<HierarchyPanel>().Query<VisualElement>(className: "entity-row").ToList();
+            Assert.AreEqual(3, rows.Count);
+            Assert.AreEqual("left", rows[0].Q<Label>().text);
+            Assert.IsNotNull(rows[0].Q<Image>().image, "a sprite shows itself");
+            Assert.IsNull(rows[2].Q<Image>().image, "an entity without a sprite has none");
         }
 
         [UnityTest]

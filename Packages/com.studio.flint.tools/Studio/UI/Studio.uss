@@ -43,4 +43,20 @@
 .tile-button { width: 40px; height: 40px; padding: 2px; }
 .tile-button > Image { flex-grow: 1; }
 .scene-column { flex-grow: 1; }
-.toolbar .tool { margin-right: 0; }
+.stage { flex-direction: row; flex-grow: 1; }
+.tool-rail { flex-shrink: 0; width: 46px; padding: 4px; background-color: rgb(40, 42, 50); border-right-width: 1px; border-right-color: rgba(0,0,0,0.35); }
+.tool-rail .tool { height: 40px; width: 38px; margin: 0 0 4px 0; padding: 0; border-radius: 6px; border-width: 0; }
+.tool-rail .tool:checked { background-color: rgb(214, 90, 36); color: white; }
+.tool-rail .tool > .unity-base-field__input { display: none; }
+.tool-face { flex-grow: 1; align-items: center; justify-content: center; }
+.tool-key { -unity-font-style: bold; font-size: 14px; -unity-text-align: middle-center; }
+.tool-name { font-size: 9px; -unity-text-align: middle-center; opacity: 0.8; }
+.view-bar { flex-direction: row; flex-shrink: 0; align-items: center; height: 28px; padding: 0 6px; background-color: rgb(40, 42, 50); border-bottom-width: 1px; border-bottom-color: rgba(0,0,0,0.35); }
+.view-bar > * { margin-right: 6px; }
+.view-bar .spacer { flex-grow: 1; }
+.view-bar .unity-float-field { width: 110px; }
+.view-bar .unity-float-field > .unity-base-field__label { min-width: 0; width: 44px; }
+.screen-label { position: absolute; padding: 1px 6px; font-size: 11px; color: rgb(22, 24, 31); background-color: rgba(255,255,255,0.9); border-radius: 3px; }
+.entity-row { flex-direction: row; align-items: center; padding-left: 6px; flex-grow: 1; }
+.entity-picture { width: 16px; height: 16px; flex-shrink: 0; }
+.panel-header { border-left-width: 3px; border-left-color: rgb(214, 90, 36); }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Flint.Core;
+using Flint.Host;
 using Flint.Tools;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -29,6 +30,9 @@ namespace Flint.Studio
         [SerializeField] private string unsavedTiles;
         [SerializeField] private Vector2 viewCenter;
         [SerializeField] private float viewHalfHeight;
+        [SerializeField] private string screenId;
+        [SerializeField] private bool screenLandscape;
+        [SerializeField] private float screenHeight = 2 * ScenePlayApp.FollowHalfHeight;
 
         private StudioSession session;
         private ScenePreview preview;
@@ -42,6 +46,7 @@ namespace Flint.Studio
         private readonly Dictionary<SceneTool, ToolbarToggle> toolButtons = new Dictionary<SceneTool, ToolbarToggle>();
         private static readonly (SceneTool tool, string key)[] Tools =
             { (SceneTool.Select, "V"), (SceneTool.Paint, "B"), (SceneTool.Erase, "E"), (SceneTool.Rectangle, "R"), (SceneTool.Fill, "G") };
+        private static readonly string[] ShortNames = { "Select", "Paint", "Erase", "Rect", "Fill" };
         private DropdownField sceneChoice;
         private ToolbarButton undo, redo, save;
         private Label status, pointer, statistics;
@@ -75,7 +80,7 @@ namespace Flint.Studio
             {
                 session.Select(id);
                 scene.Frame(true);
-            });
+            }, name => preview?.Picture(name));
             scene = new SceneViewPanel(() => preview, text => pointer.text = text);
             scene.Redrawn += ShowStatistics;
             scene.Refused += message => Report(message, true);
@@ -89,8 +94,13 @@ namespace Flint.Studio
             tilePalette.Added += AddTile;
             var column = new VisualElement();
             column.AddToClassList("scene-column");
+            column.Add(ViewBar());
             column.Add(tilePalette);
-            column.Add(scene);
+            var stage = new VisualElement();
+            stage.AddToClassList("stage");
+            stage.Add(ToolRail());
+            stage.Add(scene);
+            column.Add(stage);
             inspector = new InspectorPanel(() => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0], Attempt);
             var right = new TwoPaneSplitView(1, 320, TwoPaneSplitViewOrientation.Horizontal);
             right.Add(column);
@@ -284,23 +294,6 @@ namespace Flint.Studio
             bar.Add(save);
             bar.Add(undo);
             bar.Add(redo);
-            toolButtons.Clear();
-            foreach (var (tool, key) in Tools)
-            {
-                var button = new ToolbarToggle { text = tool.ToString(), tooltip = $"{tool}  {key}", value = tool == SceneTool.Select };
-                button.AddToClassList("tool");
-                var chosen = tool;
-                button.RegisterValueChangedCallback(_ => UseTool(chosen));
-                toolButtons[tool] = button;
-                bar.Add(button);
-            }
-            bar.Add(Button("Frame", "F", "Frame selection"));
-            var snap = new DropdownField(Snaps.Select(s => s.label).ToList(), 2) { tooltip = "Grid snapping; hold ⌘ while dragging to switch it off" };
-            snap.RegisterValueChangedCallback(e => { scene.SnapStep = Snaps.First(s => s.label == e.newValue).step; scene.Redraw(); });
-            bar.Add(snap);
-            var grid = new ToolbarToggle { text = "Grid", value = true };
-            grid.RegisterValueChangedCallback(e => { scene.Grid = e.newValue; scene.Redraw(); });
-            bar.Add(grid);
             var spacer = new VisualElement();
             spacer.AddToClassList("spacer");
             bar.Add(spacer);
@@ -309,6 +302,93 @@ namespace Flint.Studio
             var play = new Button(() => Run("Play")) { text = "▶  Play scene", tooltip = "Save, compile and try this scene: arrows steer the entity called player  ⌥⌘P" };
             play.AddToClassList("play");
             bar.Add(play);
+            return bar;
+        }
+
+        private VisualElement ToolRail()
+        {
+            var rail = new VisualElement();
+            rail.AddToClassList("tool-rail");
+            toolButtons.Clear();
+            foreach (var (tool, key) in Tools)
+            {
+                var button = new ToolbarToggle { tooltip = $"{tool}  {key}", value = tool == SceneTool.Select };
+                button.AddToClassList("tool");
+                var chosen = tool;
+                button.RegisterValueChangedCallback(_ => UseTool(chosen));
+                // Its own column: the toggle's text sits beside a check mark that is not shown.
+                var face = new VisualElement { pickingMode = PickingMode.Ignore };
+                face.AddToClassList("tool-face");
+                var letter = new Label(key) { pickingMode = PickingMode.Ignore };
+                letter.AddToClassList("tool-key");
+                var caption = new Label(ShortNames[(int)tool]) { pickingMode = PickingMode.Ignore };
+                caption.AddToClassList("tool-name");
+                face.Add(letter);
+                face.Add(caption);
+                button.Add(face);
+                toolButtons[tool] = button;
+                rail.Add(button);
+            }
+
+            return rail;
+        }
+
+        // What the view shows: the device frame on the left, grid helpers on the right.
+        private VisualElement ViewBar()
+        {
+            var bar = new VisualElement();
+            bar.AddToClassList("view-bar");
+            const string off = "No screen frame";
+            var titles = new List<string> { off };
+            titles.AddRange(DeviceScreen.All.Select(s => s.Title));
+            var chosen = DeviceScreen.Find(screenId);
+            var picker = new DropdownField(titles, chosen == null ? off : chosen.Title)
+                { name = "screen", tooltip = "Frame what a device shows when the game's camera starts" };
+            var turn = new ToolbarToggle { name = "landscape", text = "Sideways", value = screenLandscape };
+            var height = new FloatField("Height")
+                { name = "view-height", value = screenHeight, tooltip = "How many world units the game's camera shows from top to bottom" };
+
+            void Apply()
+            {
+                var screen = DeviceScreen.Find(screenId);
+                turn.SetEnabled(screen != null && screen.CanTurn);
+                height.SetEnabled(screen != null);
+                scene.ShowScreen(screen, screenLandscape, screenHeight);
+                ShowStatistics();
+            }
+
+            picker.RegisterValueChangedCallback(e =>
+            {
+                screenId = DeviceScreen.All.FirstOrDefault(s => s.Title == e.newValue)?.Id;
+                Apply();
+            });
+            turn.RegisterValueChangedCallback(e => { screenLandscape = e.newValue; Apply(); });
+            height.RegisterValueChangedCallback(e =>
+            {
+                if (!(e.newValue > 0) || float.IsInfinity(e.newValue))
+                {
+                    height.SetValueWithoutNotify(screenHeight);
+                    return;
+                }
+
+                screenHeight = e.newValue;
+                Apply();
+            });
+            bar.Add(picker);
+            bar.Add(turn);
+            bar.Add(height);
+            bar.Add(Button("Frame screen", "⇧S", "Frame screen"));
+            var spacer = new VisualElement();
+            spacer.AddToClassList("spacer");
+            bar.Add(spacer);
+            bar.Add(Button("Frame", "F", "Frame selection"));
+            var snap = new DropdownField(Snaps.Select(s => s.label).ToList(), 2) { tooltip = "Grid snapping; hold ⌘ while dragging to switch it off" };
+            snap.RegisterValueChangedCallback(e => { scene.SnapStep = Snaps.First(s => s.label == e.newValue).step; scene.Redraw(); });
+            bar.Add(snap);
+            var grid = new ToolbarToggle { text = "Grid", value = true };
+            grid.RegisterValueChangedCallback(e => { scene.Grid = e.newValue; scene.Redraw(); });
+            bar.Add(grid);
+            Apply();
             return bar;
         }
 
@@ -334,6 +414,12 @@ namespace Flint.Studio
                 new StudioCommand("Select all entities", "⌘A", () => session.SelectAll(), Open),
                 new StudioCommand("Frame selection", "F", () => scene.Frame(true), Open),
                 new StudioCommand("Frame whole scene", "⇧F", () => scene.Frame(false), Open),
+                new StudioCommand("Frame screen", "⇧S", () =>
+                {
+                    var view = scene.ScreenView;
+                    if (view.HasValue) scene.Viewport.Frame(view.Value, 1.15f);
+                    scene.Redraw();
+                }, () => Open() && scene.ScreenView.HasValue),
                 new StudioCommand("Reload sprites", "", Reload),
                 new StudioCommand("Import picture…", "", () =>
                 {
@@ -536,6 +622,7 @@ namespace Flint.Studio
             if (palette.IsOpen || e.target is TextElement) return;
             var step = Mathf.Max(scene.SnapStep, 0.0625f);
             if (e.keyCode == KeyCode.F) Run(e.shiftKey ? "Frame whole scene" : "Frame selection");
+            else if (e.keyCode == KeyCode.S && e.shiftKey && !e.actionKey) Run("Frame screen");
             else if (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) Run("Delete");
             else if (!e.actionKey && Tools.Any(t => t.key == e.keyCode.ToString())) UseTool(Tools.First(t => t.key == e.keyCode.ToString()).tool);
             else if (e.keyCode == KeyCode.LeftArrow && e.target == scene) Attempt(() => session.Nudge(-step, 0));

@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using Flint.Core;
 using NUnit.Framework;
+using Unity.Mathematics;
 
 namespace Flint.Studio.Tests
 {
@@ -17,6 +18,20 @@ namespace Flint.Studio.Tests
 
         private static int Id(StudioSession s, string name) => s.Document.Entities.Single(e => e.Name == name).Id;
         private static string[] Selected(StudioSession s) => s.Selection.Select(i => s.Document.Find(i).Name).ToArray();
+
+        [Test]
+        public void CameraCenter_IsThePlayer_ElseTheMiddleOfTheEntities_ElseTheOrigin()
+        {
+            StudioSession Session(string entities) => new StudioSession(SceneDocument.Parse(
+                "{\"format\":\"flint.scene\",\"version\":1,\"entities\":[" + entities + "]}", ComponentSchema.CreateStandard()));
+            string Entity(string name, string x, string y) =>
+                "{\"name\":\"" + name + "\",\"components\":{\"flint.position\":{\"Value\":[" + x + "," + y + "]}}}";
+
+            Assert.AreEqual(float2.zero, Session("").CameraCenter);
+            Assert.AreEqual(float2.zero, Session("{\"name\":\"player\",\"components\":{}}").CameraCenter);
+            Assert.AreEqual(new float2(2, 3), Session(Entity("a", "0", "0") + "," + Entity("b", "4", "6")).CameraCenter);
+            Assert.AreEqual(new float2(4, 6), Session(Entity("a", "0", "0") + "," + Entity("player", "4", "6")).CameraCenter);
+        }
 
         [Test]
         public void Selection_ReplacesTogglesAndClears_AndAnnouncesIt()

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor.UIElements;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Flint.Studio
@@ -14,9 +15,11 @@ namespace Flint.Studio
         private readonly ToolbarSearchField search;
         private StudioSession session;
         private bool syncing;
+        private readonly Func<string, (Texture texture, Rect uv)?> picture;
 
-        public HierarchyPanel(Action add, Action<int> frame)
+        public HierarchyPanel(Action add, Action<int> frame, Func<string, (Texture texture, Rect uv)?> picture)
         {
+            this.picture = picture;
             AddToClassList("panel");
             var header = new VisualElement();
             header.AddToClassList("panel-header");
@@ -32,7 +35,7 @@ namespace Flint.Studio
             search.RegisterValueChangedCallback(_ => Refresh());
             Add(search);
 
-            list = new ListView(shown, 20, () => new Label(), (element, i) => Bind((Label)element, shown[i]))
+            list = new ListView(shown, 22, MakeRow, (element, i) => Bind(element, shown[i]))
                 { selectionType = SelectionType.Multiple };
             list.style.flexGrow = 1;
             list.selectionChanged += _ =>
@@ -68,11 +71,28 @@ namespace Flint.Studio
             syncing = false;
         }
 
-        private void Bind(Label label, SceneEntity entity)
+        private static VisualElement MakeRow()
         {
-            label.RemoveFromClassList("row-muted");
+            var row = new VisualElement();
+            row.AddToClassList("entity-row");
+            var image = new Image { scaleMode = ScaleMode.ScaleToFit };
+            image.AddToClassList("entity-picture");
+            var label = new Label();
             label.AddToClassList("row");
+            row.Add(image);
+            row.Add(label);
+            return row;
+        }
+
+        private void Bind(VisualElement row, SceneEntity entity)
+        {
+            var label = row.Q<Label>();
+            var image = row.Q<Image>();
+            label.RemoveFromClassList("row-muted");
             var sprite = session.Document.Get(entity.Id, "flint.sprite", "Sprite")?.AsText();
+            var found = sprite == null ? null : picture(sprite);
+            image.image = found?.texture;
+            image.uv = found?.uv ?? new Rect(0, 0, 1, 1);
             if (entity.Name.Length > 0) label.text = entity.Name;
             else
             {
@@ -80,7 +100,7 @@ namespace Flint.Studio
                 label.AddToClassList("row-muted");
             }
 
-            label.tooltip = string.Join(", ", entity.Components.Select(c => session.Document.Description(c.Key).Title));
+            row.tooltip = string.Join(", ", entity.Components.Select(c => session.Document.Description(c.Key).Title));
         }
 
         private bool Matches(SceneEntity entity, string query)
