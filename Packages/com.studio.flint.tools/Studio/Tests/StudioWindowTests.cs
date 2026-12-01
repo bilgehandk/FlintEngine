@@ -482,6 +482,32 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator Hierarchy_DrawsARowAgain_WhenItsSpriteChanges()
+        {
+            yield return Open();
+            var picture = window.rootVisualElement.Q<HierarchyPanel>().Query<VisualElement>(className: "entity-row").ToList()[0].Q<Image>();
+            var drawn = 0;
+            picture.generateVisualContent += _ => drawn++;
+            // Selecting restyles the row, which draws it; only what follows counts.
+            window.Session.Select(Id("left"));
+            for (var i = 0; i < 3; i++)
+            {
+                window.Repaint();
+                yield return null;
+            }
+
+            var before = drawn;
+            window.Session.SetOnSelection("flint.sprite", "Sprite", SceneValue.Text("ember"));
+            for (var i = 0; i < 3; i++)
+            {
+                window.Repaint();
+                yield return null;
+            }
+
+            Assert.Greater(drawn, before);
+        }
+
+        [UnityTest]
         public IEnumerator HierarchySearch_AndPalette_Filter()
         {
             yield return Open();

@@ -89,3 +89,20 @@
 .ui-caption { flex-grow: 1; margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-center; -unity-font-style: bold; }
 .ui-warnings { flex-grow: 0; flex-shrink: 0; height: 48px; padding: 4px 8px; border-top-width: 1px; border-top-color: rgba(0,0,0,0.35); }
 .ui-mark { position: absolute; }
+.anim-middle { flex-grow: 1; flex-shrink: 1; padding: 6px; }
+.anim-preview { flex-grow: 1; flex-shrink: 1; min-height: 120px; background-color: rgb(22, 24, 31); border-radius: 6px; }
+.anim-controls { flex-direction: row; flex-shrink: 0; align-items: center; margin: 6px 0; }
+.anim-controls > * { margin-right: 8px; }
+.anim-controls .unity-slider { width: 220px; }
+.anim-controls .unity-slider > .unity-base-field__label { min-width: 0; width: 44px; }
+.anim-controls .primary { margin-top: 0; width: 90px; }
+.anim-timeline { flex-shrink: 0; height: 86px; background-color: rgb(30, 32, 40); border-radius: 6px; }
+.anim-timeline .unity-scroll-view__content-container { flex-direction: row; }
+.anim-frame { flex-shrink: 0; height: 66px; margin: 3px 1px; align-items: center; border-width: 2px; border-color: rgba(255,255,255,0.15); border-radius: 4px; background-color: rgb(46, 52, 70); }
+.anim-frame.playing { background-color: rgb(80, 90, 120); }
+.anim-frame.selected { border-color: rgb(255, 140, 50); }
+.anim-thumbnail { width: 36px; height: 36px; margin-top: 2px; }
+.anim-picker { flex-shrink: 0; height: 150px; }
+.anim-sprite { width: 76px; height: 66px; align-items: center; padding: 2px; }
+.anim-clip { -unity-text-align: middle-left; margin: 1px 4px; }
+.anim-clip.active { background-color: rgb(214, 90, 36); color: white; }

@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Flint.Core;
+using UnityEditor;
+using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Flint.Studio
+{
+    /// <summary>
+    /// A window that edits one file of a kind at a time: choosing, creating and saving it, undo and redo, unsaved work
+    /// that survives script reloads, and a status line.
+    /// </summary>
+    /// <typeparam name="TDocument">The document of the file.</typeparam>
+    public abstract class DocumentWindow<TDocument> : EditorWindow where TDocument : class, IEditedDocument
+    {
+        private const string StylePath = "Packages/com.studio.flint.tools/Studio/UI/Studio.uss";
+
+        /// <summary>Where the files are.</summary>
+        [SerializeField] private protected string folder = "Assets/Game/Source";
+        // Survive script reloads, including unsaved work.
+        [SerializeField] private protected string path;
+        [SerializeField] private string unsaved;
+
+        private DropdownField files;
+        private ToolbarButton save, undo, redo;
+        private Label status;
+
+        /// <summary>The open document, or null.</summary>
+        public TDocument Document { get; private set; }
+
+        /// <summary>The ending of the file names, such as <c>.ui.json</c>.</summary>
+        private protected abstract string Suffix { get; }
+        /// <summary>The name of a new file, without the ending.</summary>
+        private protected abstract string NewName { get; }
+        private protected abstract TDocument CreateEmpty();
+        private protected abstract TDocument OpenDocument(string file);
+        private protected abstract TDocument RestoreDocument(string unsavedText, string savedText);
+        /// <summary>Adds what is below the file toolbar.</summary>
+        private protected abstract void BuildBody(VisualElement root, VisualElement toolbar);
+        /// <summary>Shows the document again after it changed or another one was opened.</summary>
+        private protected abstract void ShowDocument();
+
+        /// <summary>Creates an empty file and opens it.</summary>
+        public void New()
+        {
+            if (!MayLeave()) return;
+            Attempt(() =>
+            {
+                var file = folder + "/" + NewName + Suffix;
+                for (var i = 2; File.Exists(file); i++) file = folder + "/" + NewName + "-" + i + Suffix;
+                Directory.CreateDirectory(folder);
+                CreateEmpty().Save(file);
+                Load(file, null);
+            });
+        }
+
+        /// <inheritdoc />
+        public override void SaveChanges()
+        {
+            Save();
+            base.SaveChanges();
+        }
+
+        /// <inheritdoc />
+        public override void DiscardChanges()
+        {
+            unsaved = null;
+            base.DiscardChanges();
+        }
+
+        private protected void Switch(string file)
+        {
+            if (file == path && Document != null) return;
+            if (!MayLeave())
+            {
+                files.SetValueWithoutNotify(Path.GetFileName(path));
+                return;
+            }
+
+            Load(file, null);
+        }
+
+        private protected void Save()
+        {
+            if (Document == null) return;
+            Attempt(() =>
+            {
+                Document.Save(path);
+                Refresh();
+                Report("Saved " + path);
+            });
+        }
+
+        private protected void Undo() => Document?.Undo();
+
+        private protected void Redo() => Document?.Redo();
+
+        private protected List<string> Files() => Directory.Exists(folder)
+            ? Directory.GetFiles(folder, "*" + Suffix).Select(p => p.Replace('\\', '/')).OrderBy(p => p, StringComparer.Ordinal).ToList()
+            : new List<string>();
+
+        private protected void Refresh()
+        {
+            if (files == null) return;
+            unsaved = Document != null && Document.IsDirty ? Document.ToJson() : null;
+            hasUnsavedChanges = unsaved != null;
+            saveChangesMessage = $"{Path.GetFileName(path)} has unsaved changes.";
+            save.SetEnabled(hasUnsavedChanges);
+            undo.SetEnabled(Document?.CanUndo ?? false);
+            redo.SetEnabled(Document?.CanRedo ?? false);
+            ShowDocument();
+        }
+
+        // A refused change says why, and the window shows what the document holds again.
+        private protected void Attempt(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception) when (exception is FlintAssetException || exception is IOException)
+            {
+                Report(exception.Message, true);
+                if (Document != null) ShowDocument();
+            }
+        }
+
+        private protected void Report(string message, bool error = false)
+        {
+            if (status == null) return;
+            status.text = message;
+            status.EnableInClassList("error", error);
+        }
+
+        private void CreateGUI()
+        {
+            var root = rootVisualElement;
+            root.Clear();
+            root.AddToClassList("studio");
+            var style = AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath);
+            if (style != null) root.styleSheets.Add(style);
+
+            var bar = new VisualElement();
+            bar.AddToClassList("toolbar");
+            files = new DropdownField { name = "file", tooltip = "File" };
+            files.style.width = 180;
+            files.RegisterValueChangedCallback(e => Switch(folder + "/" + e.newValue));
+            bar.Add(files);
+            bar.Add(new Button(New) { text = "New" });
+            save = new ToolbarButton(Save) { text = "Save", tooltip = "⌘S" };
+            undo = new ToolbarButton(Undo) { text = "↶ Undo", tooltip = "⌘Z" };
+            redo = new ToolbarButton(Redo) { text = "↷ Redo", tooltip = "⇧⌘Z" };
+            bar.Add(save);
+            bar.Add(undo);
+            bar.Add(redo);
+            var spacer = new VisualElement();
+            spacer.AddToClassList("spacer");
+            bar.Add(spacer);
+            root.Add(bar);
+            status = new Label();
+            status.AddToClassList("status");
+            BuildBody(root, bar);
+            root.Add(status);
+
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) path = Files().FirstOrDefault();
+            if (path != null) Load(path, unsaved);
+            else
+            {
+                Document = null;
+                Refresh();
+                Report("Press New to make the first file.");
+            }
+        }
+
+        private bool MayLeave() => Document == null || !Document.IsDirty
+            || EditorUtility.DisplayDialog(titleContent.text, $"Discard the unsaved changes of {Path.GetFileName(path)}?", "Discard", "Cancel");
+
+        private void Load(string file, string restore)
+        {
+            Attempt(() =>
+            {
+                var next = string.IsNullOrEmpty(restore) ? OpenDocument(file) : RestoreDocument(restore, File.ReadAllText(file));
+                path = file;
+                Document = next;
+                Document.Changed += Refresh;
+                files.choices = Files().Select(Path.GetFileName).ToList();
+                files.SetValueWithoutNotify(Path.GetFileName(file));
+                Opened();
+                Refresh();
+                Report("Opened " + file);
+            });
+        }
+
+        /// <summary>Another document was opened; called before it is shown.</summary>
+        private protected virtual void Opened()
+        {
+        }
+    }
+}

@@ -90,9 +90,7 @@ namespace Flint.Studio
             var image = row.Q<Image>();
             label.RemoveFromClassList("row-muted");
             var sprite = session.Document.Get(entity.Id, "flint.sprite", "Sprite")?.AsText();
-            var found = sprite == null ? null : picture(sprite);
-            image.image = found?.texture;
-            image.uv = found?.uv ?? new Rect(0, 0, 1, 1);
+            image.Show(sprite == null ? null : picture(sprite));
             if (entity.Name.Length > 0) label.text = entity.Name;
             else
             {

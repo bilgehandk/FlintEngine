@@ -13,7 +13,7 @@ namespace Flint.Studio
     /// The interface layout being designed. Positions on a screen are in the units of the layout: the screen is 100 high,
     /// y upwards. Every change is validated; a refused one leaves nothing behind.
     /// </summary>
-    public sealed class UiDocument
+    public sealed class UiDocument : IEditedDocument
     {
         private const float Edge = 0.01f;
 

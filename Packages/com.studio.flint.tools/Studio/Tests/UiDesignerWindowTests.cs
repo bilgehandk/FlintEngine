@@ -27,7 +27,7 @@ namespace Flint.Studio.Tests
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
             Directory.CreateDirectory(Folder);
             window = ScriptableObject.CreateInstance<UiDesignerWindow>();
-            typeof(UiDesignerWindow).GetField("folder", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(window, Folder);
+            typeof(UiDesignerWindow).BaseType.GetField("folder", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(window, Folder);
             window.position = new Rect(10, 10, 1200, 700);
             window.Show();
             for (var i = 0; i < 20 && (float.IsNaN(Canvas.contentRect.width) || Canvas.contentRect.width < 2); i++) yield return null;
@@ -75,14 +75,14 @@ namespace Flint.Studio.Tests
             window.New();
             Assert.IsTrue(File.Exists(Folder + "/screen-2.ui.json"));
             CollectionAssert.AreEqual(new[] { "screen-2.ui.json", "screen.ui.json" }.OrderBy(n => n, System.StringComparer.Ordinal).ToArray(),
-                Root.Q<DropdownField>("ui-file").choices);
+                Root.Q<DropdownField>("file").choices);
             window.Add(UiElementKind.Button);
             Assert.IsTrue(window.hasUnsavedChanges);
             window.SaveChanges();
             Assert.IsFalse(window.hasUnsavedChanges);
             StringAssert.Contains("\"button\"", File.ReadAllText(Folder + "/screen-2.ui.json"));
 
-            Root.Q<DropdownField>("ui-file").value = "screen.ui.json";
+            Root.Q<DropdownField>("file").value = "screen.ui.json";
             Assert.IsEmpty(window.Document.Elements);
         }
 

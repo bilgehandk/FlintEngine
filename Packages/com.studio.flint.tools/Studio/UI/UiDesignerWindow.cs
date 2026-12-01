@@ -5,6 +5,7 @@ using System.Linq;
 using Flint.Core;
 using Unity.Mathematics;
 using UnityEditor;
+using UnityEditor.ShortcutManagement;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,26 +17,18 @@ namespace Flint.Studio
     /// chosen device screen, moved and resized with the mouse. It shows the places and sizes the game will use; the game
     /// draws them with its own font and widget colors.
     /// </summary>
-    public sealed class UiDesignerWindow : EditorWindow
+    public sealed class UiDesignerWindow : DocumentWindow<UiDocument>
     {
-        private const string Suffix = ".ui.json";
-        private const string StylePath = "Packages/com.studio.flint.tools/Studio/UI/Studio.uss";
         // Canvas pixels left free around the screen, and the side of the resize corner.
         private const float Margin = 24;
         private const float Handle = 10;
 
-        [SerializeField] private string folder = "Assets/Game/Source";
-        // Survive script reloads, including unsaved work.
-        [SerializeField] private string path;
-        [SerializeField] private string unsaved;
         [SerializeField] private string screenId = "desktop-1080p";
         [SerializeField] private bool landscape;
 
-        private DropdownField files;
-        private ToolbarButton save, undo, redo;
         private VisualElement canvas, screenBox, safeBox, properties;
         private ListView list;
-        private Label problems, status;
+        private Label problems;
         private readonly List<string> names = new List<string>();
         private IDisposable gesture;
         private float2 pressed;
@@ -43,8 +36,6 @@ namespace Flint.Studio
         private bool resizing;
         private bool syncing;
 
-        /// <summary>The layout being designed, or null.</summary>
-        public UiDocument Document { get; private set; }
         /// <summary>Name of the selected element, or null.</summary>
         public string Selected { get; private set; }
         /// <summary>The screen on show.</summary>
@@ -67,20 +58,6 @@ namespace Flint.Studio
             window.Switch(file);
         }
 
-        /// <summary>Creates an empty layout file and opens it.</summary>
-        public void New()
-        {
-            if (!MayLeave()) return;
-            Attempt(() =>
-            {
-                var file = folder + "/screen" + Suffix;
-                for (var i = 2; File.Exists(file); i++) file = folder + "/screen-" + i + Suffix;
-                Directory.CreateDirectory(folder);
-                UiDocument.Empty().Save(file);
-                Load(file, null);
-            });
-        }
-
         /// <summary>Adds an element to the open layout and selects it.</summary>
         public void Add(UiElementKind kind)
         {
@@ -88,29 +65,16 @@ namespace Flint.Studio
             Attempt(() => Select(Document.Add(kind)));
         }
 
-        /// <inheritdoc />
-        public override void SaveChanges()
-        {
-            Save();
-            base.SaveChanges();
-        }
+        private protected override string Suffix => ".ui.json";
+        private protected override string NewName => "screen";
+        private protected override UiDocument CreateEmpty() => UiDocument.Empty();
+        private protected override UiDocument OpenDocument(string file) => UiDocument.Open(file);
+        private protected override UiDocument RestoreDocument(string unsavedText, string savedText) =>
+            UiDocument.Restore(unsavedText, savedText);
+        private protected override void Opened() => Selected = null;
 
-        /// <inheritdoc />
-        public override void DiscardChanges()
+        private protected override void BuildBody(VisualElement root, VisualElement toolbar)
         {
-            unsaved = null;
-            base.DiscardChanges();
-        }
-
-        private void CreateGUI()
-        {
-            var root = rootVisualElement;
-            root.Clear();
-            root.AddToClassList("studio");
-            var style = AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath);
-            if (style != null) root.styleSheets.Add(style);
-            root.Add(Toolbar());
-
             var body = new VisualElement();
             body.AddToClassList("stage");
             body.Add(Elements());
@@ -142,38 +106,7 @@ namespace Flint.Studio
             warnings.AddToClassList("ui-warnings");
             warnings.Add(problems);
             root.Add(warnings);
-            status = new Label();
-            status.AddToClassList("status");
-            root.Add(status);
 
-            if (string.IsNullOrEmpty(path) || !File.Exists(path)) path = Files().FirstOrDefault();
-            if (path != null) Load(path, unsaved);
-            else
-            {
-                Document = null;
-                Refresh();
-                Report("Press New to make the first layout.");
-            }
-        }
-
-        private VisualElement Toolbar()
-        {
-            var bar = new VisualElement();
-            bar.AddToClassList("toolbar");
-            files = new DropdownField { name = "ui-file", tooltip = "Layout file" };
-            files.style.width = 180;
-            files.RegisterValueChangedCallback(e => Switch(folder + "/" + e.newValue));
-            bar.Add(files);
-            bar.Add(new Button(New) { text = "New" });
-            save = new ToolbarButton(Save) { text = "Save", tooltip = "⌘S" };
-            undo = new ToolbarButton(() => Document?.Undo()) { text = "↶ Undo", tooltip = "⌘Z" };
-            redo = new ToolbarButton(() => Document?.Redo()) { text = "↷ Redo", tooltip = "⇧⌘Z" };
-            bar.Add(save);
-            bar.Add(undo);
-            bar.Add(redo);
-            var spacer = new VisualElement();
-            spacer.AddToClassList("spacer");
-            bar.Add(spacer);
             var picker = new DropdownField(DeviceScreen.All.Select(s => s.Title).ToList(), Screen.Title) { name = "screen" };
             var turn = new ToolbarToggle { name = "landscape", text = "Sideways", value = landscape };
             turn.SetEnabled(Screen.CanTurn);
@@ -188,9 +121,8 @@ namespace Flint.Studio
                 landscape = e.newValue;
                 Draw();
             });
-            bar.Add(picker);
-            bar.Add(turn);
-            return bar;
+            toolbar.Add(picker);
+            toolbar.Add(turn);
         }
 
         private VisualElement Elements()
@@ -220,68 +152,15 @@ namespace Flint.Studio
             return panel;
         }
 
-        private List<string> Files() => Directory.Exists(folder)
-            ? Directory.GetFiles(folder, "*" + Suffix).Select(p => p.Replace('\\', '/')).OrderBy(p => p, StringComparer.Ordinal).ToList()
-            : new List<string>();
-
-        private void Switch(string file)
-        {
-            if (file == path && Document != null) return;
-            if (!MayLeave())
-            {
-                files.SetValueWithoutNotify(Path.GetFileName(path));
-                return;
-            }
-
-            Load(file, null);
-        }
-
-        private bool MayLeave() => Document == null || !Document.IsDirty
-            || EditorUtility.DisplayDialog("Flint UI Designer", $"Discard the unsaved changes of {Path.GetFileName(path)}?", "Discard", "Cancel");
-
-        private void Load(string file, string restore)
-        {
-            Attempt(() =>
-            {
-                var next = string.IsNullOrEmpty(restore) ? UiDocument.Open(file) : UiDocument.Restore(restore, File.ReadAllText(file));
-                path = file;
-                Document = next;
-                Document.Changed += Refresh;
-                Selected = null;
-                files.choices = Files().Select(Path.GetFileName).ToList();
-                files.SetValueWithoutNotify(Path.GetFileName(file));
-                Refresh();
-                Report("Opened " + file);
-            });
-        }
-
-        private void Save()
-        {
-            if (Document == null) return;
-            Attempt(() =>
-            {
-                Document.Save(path);
-                Refresh();
-                Report("Saved " + path);
-            });
-        }
-
         private void Select(string name)
         {
             Selected = name;
             Refresh();
         }
 
-        private void Refresh()
+        private protected override void ShowDocument()
         {
             if (Document != null && Selected != null && Document.IndexOf(Selected) < 0) Selected = null;
-            unsaved = Document != null && Document.IsDirty ? Document.ToJson() : null;
-            hasUnsavedChanges = unsaved != null;
-            saveChangesMessage = $"{Path.GetFileName(path)} has unsaved changes.";
-            save.SetEnabled(hasUnsavedChanges);
-            undo.SetEnabled(Document?.CanUndo ?? false);
-            redo.SetEnabled(Document?.CanRedo ?? false);
-
             syncing = true;
             names.Clear();
             if (Document != null) names.AddRange(Document.Elements.Select(e => e.Name));
@@ -476,26 +355,6 @@ namespace Flint.Studio
 
         private void Edit(Func<UiElement, UiElement> change) => Attempt(() => Document.Change(Selected, change));
 
-        // A refused change says why, and the fields show what the document holds again.
-        private void Attempt(Action action)
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception exception) when (exception is FlintAssetException || exception is IOException)
-            {
-                Report(exception.Message, true);
-                if (Document != null) ShowProperties();
-            }
-        }
-
-        private void Report(string message, bool error = false)
-        {
-            status.text = message;
-            status.EnableInClassList("error", error);
-        }
-
         private float2 ToLayout(Vector2 local, float scale, float2 corner)
         {
             var at = ((float2)local - corner) / scale;
@@ -549,10 +408,7 @@ namespace Flint.Studio
         {
             // Typing into a field is not a command.
             if (Document == null || e.target is TextElement) return;
-            if (e.actionKey && e.keyCode == KeyCode.S) Save();
-            else if (e.actionKey && e.keyCode == KeyCode.Z && e.shiftKey) Document.Redo();
-            else if (e.actionKey && e.keyCode == KeyCode.Z) Document.Undo();
-            else if (Selected == null || e.target != canvas) return;
+            if (Selected == null || e.target != canvas) return;
             else if (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) Attempt(() => Document.Remove(Selected));
             else if (e.keyCode == KeyCode.LeftArrow) Attempt(() => Document.MoveBy(Selected, new float2(-1, 0)));
             else if (e.keyCode == KeyCode.RightArrow) Attempt(() => Document.MoveBy(Selected, new float2(1, 0)));
@@ -563,5 +419,13 @@ namespace Flint.Studio
         }
 
         private void OnEnable() => rootVisualElement.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
+
+        // Context shortcuts win over the editor's global ones while the window has focus.
+        [Shortcut("Flint UI Designer/Save", typeof(UiDesignerWindow), KeyCode.S, ShortcutModifiers.Action)]
+        private static void SaveShortcut(ShortcutArguments a) => ((UiDesignerWindow)a.context).Save();
+        [Shortcut("Flint UI Designer/Undo", typeof(UiDesignerWindow), KeyCode.Z, ShortcutModifiers.Action)]
+        private static void UndoShortcut(ShortcutArguments a) => ((UiDesignerWindow)a.context).Undo();
+        [Shortcut("Flint UI Designer/Redo", typeof(UiDesignerWindow), KeyCode.Z, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
+        private static void RedoShortcut(ShortcutArguments a) => ((UiDesignerWindow)a.context).Redo();
     }
 }
