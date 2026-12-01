@@ -1,0 +1,9 @@
+<h1>Durumlar ve sahneler</h1>
+<p class="lead">Menü, oyun ve duraklatma için küçük bir yığın; kahramanı koruyan sahne geçişi; değişimi gizleyen örtü.</p>
+<h2 id="states">Oyun durumları</h2>
+<p><code>StateStack</code> oyunun içinde bulunduğu durumları tutar. <code>Push</code>, <code>Pop</code>, <code>Replace</code> ve <code>Reset</code> yalnızca istekte bulunur; değişiklikler oyun sabit adımın tek bir yerinde <code>Apply</code> çağırınca, teker teker olur; böylece çıkışa ve girişe tepki verirsiniz. Duraklatma oyunun üstüne konan bir durumdur: <code>Contains</code> alttaki oyunu yine bulur. <code>ScreenTransition</code> yalnızca zamanlamadır: örtünüzün ne kadar opak olacağını ve değişimin yapılacağı tek kareyi söyler.</p>
+<!-- snippet:states -->
+<h2 id="scenes">Sahne değiştirme</h2>
+<p><code>SceneStage.Show</code>, <code>Persistent2D</code> (içerik anahtarı <code>flint.persistent</code>) taşımayan bütün entity'leri, kodunuzun yarattıkları dahil, siler ve yeni sahneyi kurar. Yeni sahnede kalan kalıcı bir entity ile aynı adlı biri varsa ikincisi yaratılmaz: kalan onun yerini alır, konumuna taşınır ve referanslarda onu temsil eder. Diğer component'leri kendisinde kalır. <code>Clear</code> yeni oyun için her şeyi siler.</p>
+<!-- snippet:scene-stage -->
+<div class="note">Sahne değiştirmek yapısal değişikliktir: sistemlerin arasında, tercihen örtünün arkasında yapın. Sahneyi bağlamak dosya okur ve bellek ayırır; bağlı sahneyi göstermek ilk seferden sonra bellek ayırmaz.</div>

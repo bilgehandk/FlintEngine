@@ -82,6 +82,18 @@ namespace Flint.Core
                 return StructuralChanges.Destroy(target, (StoreData**)storeData.Ptr, storeData.Length, entity);
         }
 
+        /// <summary>Replaces the contents of a list by every living entity, in slot order.</summary>
+        public void CollectEntities(NativeList<Entity> into)
+        {
+            ThrowIfDisposed();
+            into.Clear();
+            for (var i = 0; i < registry.Generations.Length; i++)
+            {
+                var generation = registry.Generations[i];
+                if ((generation & 1) == 1) into.Add(new Entity(i, generation));
+            }
+        }
+
         /// <summary>Whether the handle refers to a live entity.</summary>
         public bool IsAlive(Entity entity) => !disposed && registry.IsAlive(entity);
 

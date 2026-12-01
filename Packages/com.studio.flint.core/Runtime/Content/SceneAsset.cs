@@ -94,7 +94,9 @@ namespace Flint.Core
 
             var bound = new BoundBlock[blocks.Length];
             for (var i = 0; i < blocks.Length; i++) bound[i] = entries[i].Bind(world, blocks[i].Indices, data[i]);
-            return new SceneTemplate(world, EntityCount, bound);
+            var byIndex = new string[EntityCount];
+            foreach (var pair in names) byIndex[pair.Value] = pair.Key;
+            return new SceneTemplate(world, EntityCount, bound, byIndex);
         }
 
         private static Block ReadBlock(ContentReader reader, int entityCount, string previousKey)

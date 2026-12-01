@@ -1,0 +1,9 @@
+<h1>States and scenes</h1>
+<p class="lead">Menu, play and pause as a small stack; scene changes that keep the hero; a cover that hides the swap.</p>
+<h2 id="states">Game states</h2>
+<p><code>StateStack</code> holds the states a game is in. <code>Push</code>, <code>Pop</code>, <code>Replace</code> and <code>Reset</code> only ask; the changes happen when the game calls <code>Apply</code> at one place of its fixed step, one at a time, so you can react to leaving and entering. A pause is a state pushed over the game: <code>Contains</code> still finds the game underneath. <code>ScreenTransition</code> is only timing: it says how opaque your cover should be and the one frame in which to swap.</p>
+<!-- snippet:states -->
+<h2 id="scenes">Changing scenes</h2>
+<p><code>SceneStage.Show</code> destroys every entity without <code>Persistent2D</code> (content key <code>flint.persistent</code>), including those your code spawned, and creates the new scene. If the new scene has an entity with the name of a persistent one that stayed, no second one is made: the survivor takes its place, moves to its position and stands for it in references. Its other components stay its own. <code>Clear</code> removes everything, for a new game.</p>
+<!-- snippet:scene-stage -->
+<div class="note">Changing scenes is a structural change: do it between systems, ideally behind the cover. Binding a scene reads files and allocates; showing a bound one allocates nothing after the first time.</div>

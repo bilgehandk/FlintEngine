@@ -28,7 +28,7 @@ LANGUAGES = ["en", "tr"]
 NAV = [
     ("start", ["index", "getting-started", "sample-game"]),
     ("editor", ["studio"]),
-    ("engine", ["architecture", "ecs", "simulation", "input", "camera", "content", "rendering", "collision", "animation", "particles", "text", "audio", "ui", "new-system"]),
+    ("engine", ["architecture", "ecs", "simulation", "states", "input", "camera", "content", "rendering", "collision", "animation", "particles", "text", "audio", "ui", "new-system"]),
     ("algorithms", ["algorithms"]),
     ("quality", ["testing", "performance", "build-ci"]),
     ("project", ["decisions", "roadmap", "api"]),
@@ -38,7 +38,7 @@ TEXT = {
     "en": {
         "name": "English", "start": "Start", "engine": "Engine", "editor": "Editor", "studio": "Flint Studio", "algorithms": "Algorithms", "quality": "Quality",
         "project": "Project", "index": "Overview", "getting-started": "Setup and first steps", "sample-game": "Sample game: Ember Run",
-        "architecture": "Architecture", "ecs": "ECS: entities and components", "simulation": "Time and determinism",
+        "architecture": "Architecture", "ecs": "ECS: entities and components", "simulation": "Time and determinism", "states": "States and scenes",
         "input": "Input", "camera": "Camera", "content": "Content and loading", "rendering": "Rendering", "collision": "Collision", "animation": "Animation", "particles": "Particles", "text": "Text", "audio": "Audio", "ui": "UI and gestures", "new-system": "Adding a system",
         "algorithms-page": "Algorithm atlas", "testing": "Testing rules", "performance": "Performance",
         "build-ci": "Build and CI", "decisions": "Design decisions", "roadmap": "Roadmap", "api": "API reference",
@@ -53,7 +53,7 @@ TEXT = {
     "tr": {
         "name": "Türkçe", "start": "Başlangıç", "engine": "Motor", "editor": "Editör", "studio": "Flint Studio", "algorithms": "Algoritmalar", "quality": "Kalite",
         "project": "Proje", "index": "Genel bakış", "getting-started": "Kurulum ve ilk adımlar", "sample-game": "Örnek oyun: Ember Run",
-        "architecture": "Mimari", "ecs": "ECS: entity ve component", "simulation": "Zaman ve determinizm",
+        "architecture": "Mimari", "ecs": "ECS: entity ve component", "simulation": "Zaman ve determinizm", "states": "Durumlar ve sahneler",
         "input": "Input", "camera": "Kamera", "content": "İçerik ve yükleme", "rendering": "Render", "collision": "Çarpışma", "animation": "Animasyon", "particles": "Parçacıklar", "text": "Metin", "audio": "Ses", "ui": "Arayüz ve dokunma", "new-system": "Yeni sistem ekleme",
         "algorithms-page": "Algoritma atlası", "testing": "Test kuralları", "performance": "Performans",
         "build-ci": "Build ve CI", "decisions": "Tasarım kararları", "roadmap": "Yol haritası", "api": "API referansı",
