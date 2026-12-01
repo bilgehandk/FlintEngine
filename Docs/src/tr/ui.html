@@ -1,7 +1,7 @@
 <h1>Arayüz, tween ve dokunma hareketleri</h1>
 <p class="lead">Sprite hattından çizilen anlık (immediate mode) arayüz, yumuşatılmış hareket ve tek işaretçiden dokunma ile kaydırma.</p>
 <h2 id="ui">Bileşenler</h2>
-<p><code>Begin</code> ile <code>End</code> arasında her çağrı bir bileşen çizer ve oyuncunun onunla ne yaptığını döndürür. Bileşen ağacı, yerleşim dosyası ve bileşen başına nesne yoktur; bellek ayrılmaz. Sonuç, dünyanın sprite'larıyla birlikte render kuyruğuna giden bir <code>SpriteStream</code>'dir.</p>
+<p><code>Begin</code> ile <code>End</code> arasında her çağrı bir bileşen çizer ve oyuncunun onunla ne yaptığını döndürür. Bileşen ağacı ve bileşen başına nesne yoktur; bellek ayrılmaz. Sonuç, dünyanın sprite'larıyla birlikte render kuyruğuna giden bir <code>SpriteStream</code>'dir.</p>
 <!-- snippet:ui-menu -->
 <div class="table"><table><thead><tr><th>Çağrı</th><th>Ne olduğu</th></tr></thead><tbody>
 <tr><td><code>Panel</code></td><td>işaretçiyi engelleyen dolu dikdörtgen</td></tr>
@@ -13,6 +13,9 @@
 </tbody></table></div>
 <h2 id="layout">Yerleşim</h2>
 <p><code>Place</code> bir dikdörtgeni güvenli alanın dokuz çapasından birine bağlar. Boyut ve kaydırma <strong>görünüm yüksekliğinin yüzde biri</strong> birimindedir; ekran telefonda ve monitörde benzer görünür, hiçbir şey çentiğin altında kalmaz.</p>
+<h2 id="files">Yerleşim dosyaları</h2>
+<p>Bir ekran <a href="studio.html#designer">UI tasarımcısında</a> önceden de çizilebilir. Tasarımcı <code>ad.ui.json</code> yazar, içerik derleyicisi <code>ad.ui.bytes</code> üretir, <code>UiLayout</code> da aynı bileşenlerle, yine bellek ayırmadan çizer. Yerleşim değişmez; skor ve anahtar durumları oyunun kendi dizisinde durur. Çapa, boyut ve yazı yüksekliği yukarıdaki gibidir.</p>
+<!-- snippet:ui-layout -->
 <h2 id="input">İşaretçi ve tuşlar</h2>
 <!-- diagram:ui-click -->
 <ul>
@@ -20,7 +23,7 @@
 <li><code>PointerOverUi</code>, arayüzün üstündeki işaretçiyi oyunun yok saymasını söyler.</li>
 <li>Her bileşene sıfır olmayan kendi id'sini verin. Bileşenler üst üste binmemeli: sonraki üstte çizilir ama ikisi de tepki verir. Diyalog altındakileri devre dışı bırakın.</li>
 </ul>
-<div class="note"><strong>Henüz yok:</strong> metin girişi, kaydırılabilir liste, nine-slice çerçeve, otomatik satır ve sütun, Studio'da görsel tasarımcı.</div>
+<div class="note"><strong>Henüz yok:</strong> metin girişi, kaydırılabilir liste, nine-slice çerçeve, otomatik satır ve sütun.</div>
 <h2 id="tween">Tween</h2>
 <p><code>Tween2D</code> bir konumu ya da sprite ölçeğini bir değerden diğerine yumuşatma eğrisiyle taşır: bir kez, döngüyle ya da ileri geri. <code>TweenJob</code> hepsini sabit adımda ilerletir; içerikteki anahtarı <code>flint.tween</code>'dir.</p>
 <!-- demo:easing -->

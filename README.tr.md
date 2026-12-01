@@ -79,7 +79,7 @@ new IntegrateVelocityJob
 | Oyun hissi | Sprite animasyonu, tween, havuzlu ses efektleri, menü ve skor ekranı |
 | Dünya | Kutu ve daire çarpışması, tile seviyeleri |
 | İçerik | Atlas paketleyici, binary'ye derlenen JSON sahneler, prefab, kaydetme |
-| Editör | **Flint Studio**: tile boyama, şablonlar, geri alma ve oynatma olan sahne editörü |
+| Editör | **Flint Studio**: sahne ve tile, şablonlar, cihaz ekranı önizlemesi, atlas ve performans sekmeleri, UI tasarımcısı |
 | Paketleme | Boyut denetimli komut satırı build'i |
 
 ## Editör: Flint Studio
@@ -88,6 +88,13 @@ Unity içinde bir pencere (*Flint → Studio*): sprite yerleştir, tile boya, de
 
 <p align="center">
   <img src="Docs/src/assets/studio.png" alt="Flint Studio" width="720">
+</p>
+
+Telefon ya da masaüstü ekranını görün, atlas ve performans bütçelerini denetleyin, menü tasarlayın:
+
+<p align="center">
+  <img src="Docs/src/assets/studio-performance.png" alt="Telefon ekranı çerçevesiyle performans sekmesi" width="356">
+  <img src="Docs/src/assets/ui-designer.png" alt="UI tasarımcısı" width="356">
 </p>
 
 Yaygın oyun türleri için hazır başlangıç düzenleri gelir:

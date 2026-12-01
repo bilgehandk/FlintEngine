@@ -79,7 +79,7 @@ new IntegrateVelocityJob
 | Game feel | Sprite animation, tweens, pooled sound effects, menus and HUD |
 | World | Box and circle collision, tile levels |
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
-| Editor | **Flint Studio**: scene editor with tile painting, templates, undo and play |
+| Editor | **Flint Studio**: scenes and tiles, templates, device screen previews, atlas and performance tabs, UI designer |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor
@@ -88,6 +88,13 @@ A window inside Unity (*Flint → Studio*): place sprites, paint tiles, edit val
 
 <p align="center">
   <img src="Docs/src/assets/studio.png" alt="Flint Studio" width="720">
+</p>
+
+See any phone or desktop screen, check atlases and performance budgets, and design menus:
+
+<p align="center">
+  <img src="Docs/src/assets/studio-performance.png" alt="Performance tab with a phone screen frame" width="356">
+  <img src="Docs/src/assets/ui-designer.png" alt="UI designer" width="356">
 </p>
 
 It starts you off with layouts for common genres:

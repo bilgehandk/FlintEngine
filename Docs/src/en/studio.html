@@ -1,6 +1,6 @@
 <h1>Flint Studio (the editor)</h1>
-<p class="lead">A scene editor for Flint inside the Unity editor: hierarchy, scene view, inspector, assets, genre templates and play.</p>
-<div class="note"><strong>What it is and is not:</strong> Studio is a window of the Unity editor, not a standalone application, still young. It edits scene files and imports pictures. It paints tilemaps; it has no animation editor or user interface designer yet; see <a href="#genres">what each genre still needs</a>.</div>
+<p class="lead">A 2D editor for Flint inside the Unity editor: scenes and tiles, screen previews, atlases, performance budgets and interface design.</p>
+<div class="note"><strong>What it is and is not:</strong> Studio is a window of the Unity editor, not a standalone application, still young. It edits scene files and imports pictures. It has no animation editor yet; see <a href="#genres">what each genre still needs</a>.</div>
 <p><img src="{assets}studio.png" alt="Flint Studio with the top-down RPG template open" style="max-width:100%;border-radius:8px"></p>
 <h2 id="open">Opening it</h2>
 <p><em>Flint → Studio</em>. It opens the <code>*.scene.json</code> files in <code>Assets/Game/Source</code> and draws them with the engine's own render queue and sprite shader, from atlases compiled out of the same folder.</p>
@@ -17,6 +17,25 @@
 <tr><td>Run game</td><td>saves, compiles and plays the main scene with the game's own code</td></tr>
 <tr><td>Place a sprite</td><td>drag it from Assets into the scene, or double click it</td></tr>
 </tbody></table></div>
+<h2 id="screens">Screens: phones and desktops</h2>
+<p>Choose a device above the scene view: the part it shows when the game's camera starts is framed, the rest dimmed, and a green line marks what notches and home bars leave free. <em>Sideways</em> turns phones and tablets, <em>Height</em> is how many world units the camera shows, <code>⇧S</code> frames the screen. The camera starts on the entity called <code>player</code>. Offered: iPhone SE, 16e and 16 Pro Max, two Android shapes, an 11 inch iPad, 1080p, 1440p, ultrawide and Steam Deck. The safe area values are the usual ones of each device, for planning; the game reads the real ones.</p>
+<h2 id="atlas">Atlas tab</h2>
+<p><img src="{assets}studio-atlas.png" alt="The atlas tab with the arcade page" loading="lazy" style="max-width:100%;border-radius:8px"></p>
+<p>Each atlas page with the rectangle of every sprite, how much of it is used and its memory on desktops and phones. Edit pixels per unit, padding, the largest side and the phone format (uncompressed or ASTC), then <em>Apply and repack</em>. Settings the packer refuses are undone. It points out mostly empty pages, sides above 2048 pixels and ASTC on pixel art. Pivots in <code>atlas.json</code> are kept.</p>
+<h2 id="performance">Performance tab</h2>
+<p><img src="{assets}studio-performance.png" alt="The performance tab judging a phone screen" loading="lazy" style="max-width:100%;border-radius:8px"></p>
+<p>What the chosen screen would cost when the game starts, against the budgets of a phone or a desktop, with advice for what is close or over.</p>
+<div class="table"><table><thead><tr><th>Value</th><th>Phone</th><th>Desktop</th><th>Source</th></tr></thead><tbody>
+<tr><td>Sprites in view</td><td>10,000</td><td>50,000</td><td>engine budget</td></tr>
+<tr><td>Draw calls</td><td>10</td><td>10</td><td>engine budget</td></tr>
+<tr><td>Overdraw</td><td>2.5×</td><td>4×</td><td>planning figure</td></tr>
+<tr><td>Texture memory</td><td>64 MB</td><td>256 MB</td><td>planning figure</td></tr>
+<tr><td>Colliders</td><td>2,000</td><td>5,000</td><td>planning figure</td></tr>
+</tbody></table></div>
+<div class="note">These are estimates from the scene file. Entities that game code creates are not counted, and a scene inside its budgets still has to be <a href="performance.html">measured</a> on the device.</div>
+<h2 id="designer">UI designer</h2>
+<p><img src="{assets}ui-designer.png" alt="The UI designer with a menu on an upright phone" loading="lazy" style="max-width:100%;border-radius:8px"></p>
+<p><em>Flint → UI Designer</em> (also a button in Studio) edits <code>*.ui.json</code> files: add panels, labels, numbers, buttons, toggles, sliders and bars; drag to move, drag the lower right corner to resize, arrows nudge. Changing the anchor keeps the element where it is. The line below the canvas names every element that leaves the safe area on some offered screen. The canvas shows places and sizes; the game draws with its own font and colors. How a game uses the file is on the <a href="ui.html#files">interface page</a>.</p>
 <h2 id="assets">Assets</h2>
 <p>The panel lists the sprites, scenes, animation clips and fonts of the source folder, with a filter by name and kind. Double click a scene to open it. Drop PNG files from the desktop onto it, or use <em>Import picture…</em>, to copy them into the <code>sprites</code> atlas; a name another sprite already has is refused.</p>
 <h2 id="templates">New scenes from templates</h2>
@@ -69,9 +88,9 @@
 <p>The editing model (<code>Flint.Studio.Model</code>) uses no Unity types, which a test enforces, and holds the behaviour: <code>SceneDocument</code> (text, validation, undo), <code>StudioSession</code> (selection and operations), <code>SceneViewport</code>, <code>ScenePicker</code> and <code>DragSession</code>. The window (<code>Flint.Studio</code>) only presents it, so another front end could reuse the model.</p>
 <h2 id="genres">What each genre still needs</h2>
 <div class="table"><table><thead><tr><th>Genre</th><th>Usable today</th><th>Missing in the engine</th><th>Missing in Studio</th></tr></thead><tbody>
-<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>particles, music, saving progress</td><td>screen size previews</td></tr>
+<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>particles, music, saving progress</td><td>—</td></tr>
 <tr><td>Pixel platformer</td><td>tile movement, animation, pixel-perfect camera</td><td>slopes and one-way tiles, jumping, camera follow tools</td><td>animation editor</td></tr>
-<tr><td>Card game</td><td>sprites, text, touch</td><td>dragging cards (the gestures exist, the pieces do not), scrolling lists</td><td>interface designer, prefab editing</td></tr>
+<tr><td>Card game</td><td>sprites, text, touch</td><td>dragging cards (the gestures exist, the pieces do not), scrolling lists</td><td>prefab editing</td></tr>
 <tr><td>RPG</td><td>Y sorting, collision, saving scenes</td><td>several tile layers, dialogue boxes, pathfinding, scene switching, save games</td><td>data tables</td></tr>
 <tr><td>Action</td><td>collision at thousands of bodies, animation, pooled sound</td><td>particles, camera shake, trigger enter and exit, gamepad testing</td><td>animation editor, collider handles</td></tr>
 </tbody></table></div>

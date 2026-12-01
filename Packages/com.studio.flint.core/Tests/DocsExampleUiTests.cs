@@ -45,6 +45,37 @@ namespace Flint.Core.Tests
             Assert.AreEqual(Screen.Playing, Menu(ui, view, view, tap, ref volume));
         }
 
+        // snippet:ui-layout
+        // layout = UiLayout.Load(bytes of menu.ui.bytes); values = layout.CreateValues(); play = layout.IndexOf("play");
+        private static bool DrawMenu(Ui ui, UiLayout layout, float[] values, int play,
+            in Rect2D view, in Rect2D safe, in InputState input)
+        {
+            ui.Begin(view, safe, input);
+            // The position of the button clicked, or of the toggle or slider changed; -1 for nothing.
+            var acted = layout.Draw(ui, values);
+            ui.End();
+            return acted == play;
+        }
+        // endsnippet
+
+        [Test]
+        public void Docs_LayoutExample_ReportsThePlayButton()
+        {
+            using var library = new SpriteLibrary();
+            library.Add("white", new SpriteInfo { Size = 1 });
+            library.Add("sheet", new SpriteInfo { Size = new float2(10, 1) });
+            using var font = BitmapFont.Create(new FontAsset("sheet", new[] { "PLAY" }), library, "font");
+            using var ui = new Ui(font, library, "white");
+            var layout = UiLayout.Load(UiJson.Compile(
+                "{\"format\":\"flint.ui\",\"version\":1,\"elements\":[{\"name\":\"play\",\"kind\":\"button\",\"size\":[40,10],\"text\":\"PLAY\"}]}"));
+            var view = new Rect2D(-50, 50);
+            var tap = new InputState
+            {
+                Pointer = 0.5f, Pressed = RawInput.Bit(InputButton.Pointer), Released = RawInput.Bit(InputButton.Pointer),
+            };
+            Assert.IsTrue(DrawMenu(ui, layout, layout.CreateValues(), layout.IndexOf("play"), view, view, tap));
+        }
+
         [Test]
         public void Docs_TweenAndGestureExample_Works()
         {
