@@ -79,7 +79,7 @@ new IntegrateVelocityJob
 | Oyun hissi | Sprite animasyonu, tween, havuzlu ses efektleri, menü ve skor ekranı |
 | Dünya | Kutu ve daire çarpışması, tile seviyeleri |
 | İçerik | Atlas paketleyici, binary'ye derlenen JSON sahneler, prefab, kaydetme |
-| Editör | **Flint Studio**: sahne ve tile, şablonlar, cihaz ekranı önizlemesi, atlas ve performans sekmeleri, UI tasarımcısı |
+| Editör | **Flint Studio**: sahne ve tile, şablonlar, cihaz ekranı önizlemesi, atlas ve performans sekmeleri, UI tasarımcısı, animasyon editörü |
 | Paketleme | Boyut denetimli komut satırı build'i |
 
 ## Editör: Flint Studio

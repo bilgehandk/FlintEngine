@@ -79,7 +79,7 @@ new IntegrateVelocityJob
 | Game feel | Sprite animation, tweens, pooled sound effects, menus and HUD |
 | World | Box and circle collision, tile levels |
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
-| Editor | **Flint Studio**: scenes and tiles, templates, device screen previews, atlas and performance tabs, UI designer |
+| Editor | **Flint Studio**: scenes and tiles, templates, device screen previews, atlas and performance tabs, UI designer, animation editor |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor

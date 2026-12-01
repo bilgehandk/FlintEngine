@@ -1,6 +1,6 @@
 <h1>Flint Studio (editör)</h1>
 <p class="lead">Unity editörünün içinde Flint için 2D editör: sahne ve tile, ekran önizlemeleri, atlas, performans bütçeleri ve arayüz tasarımı.</p>
-<div class="note"><strong>Ne olduğu ve olmadığı:</strong> Studio bağımsız bir uygulama değil, Unity editörünün bir penceresidir ve henüz gençtir. Sahne dosyalarını düzenler ve resim içe aktarır. Henüz animasyon editörü yoktur; bkz. <a href="#genres">her türün hâlâ neye ihtiyacı var</a>.</div>
+<div class="note"><strong>Ne olduğu ve olmadığı:</strong> Studio bağımsız bir uygulama değil, Unity editörünün bir penceresidir ve henüz gençtir. Sahne dosyalarını düzenler ve resim içe aktarır. Bkz. <a href="#genres">her türün hâlâ neye ihtiyacı var</a>.</div>
 <p><img src="{assets}studio.png" alt="Üstten bakışlı RPG şablonu açıkken Flint Studio" style="max-width:100%;border-radius:8px"></p>
 <h2 id="open">Açmak</h2>
 <p><em>Flint → Studio</em>. <code>Assets/Game/Source</code> içindeki <code>*.scene.json</code> dosyalarını açar ve aynı klasörden derlenen atlaslarla, motorun kendi render kuyruğu ve sprite shader'ıyla çizer.</p>
@@ -36,6 +36,17 @@
 <h2 id="designer">UI tasarımcısı</h2>
 <p><img src="{assets}ui-designer.png" alt="Dik telefonda bir menüyle UI tasarımcısı" loading="lazy" style="max-width:100%;border-radius:8px"></p>
 <p><em>Flint → UI Designer</em> (Studio'da düğmesi de var) <code>*.ui.json</code> dosyalarını düzenler: panel, yazı, sayı, düğme, anahtar, kaydırıcı ve çubuk ekleyin; sürükleyerek taşıyın, sağ alt köşeden boyutlandırın, oklarla küçük adım atın. Çapayı değiştirmek öğeyi yerinde tutar. Tuvalin altındaki satır, sunulan ekranların birinde güvenli alandan taşan her öğeyi adıyla yazar. Tuval yer ve boyutu gösterir; oyun kendi fontu ve renkleriyle çizer. Oyunun dosyayı nasıl kullandığı <a href="ui.html#files">arayüz sayfasında</a>.</p>
+<h2 id="animation">Animasyon editörü</h2>
+<p><img src="{assets}studio-animation.png" alt="Coin klibiyle animasyon editörü" loading="lazy" style="max-width:100%;border-radius:8px"></p>
+<p><em>Flint → Animation Editor</em> (Studio'daki <em>Animation</em> düğmesi ya da Assets'te bir klibe çift tıklama) <code>*.anim.json</code> dosyalarını düzenler.</p>
+<div class="table"><table><thead><tr><th>Yapmak istediğin</th><th>Nasıl</th></tr></thead><tbody>
+<tr><td>Klip oluşturmak</td><td>sprite'ları süz (örneğin <code>coin</code>) ve <em>New clip from the sprites shown</em>'e bas</td></tr>
+<tr><td>Kare eklemek</td><td>bir sprite'a tıkla: seçili karenin arkasına gelir</td></tr>
+<tr><td>Sıralamak</td><td><em>Earlier</em>, <em>Later</em>, <em>Duplicate</em>, <em>Remove frame</em> (<code>⌦</code>)</td></tr>
+<tr><td>Zamanlama</td><td>klip için saniyedeki kare sayısı; bir karenin kendi süresi olabilir ve zaman çizgisindeki hücresi süresi kadar geniştir</td></tr>
+<tr><td>Denemek</td><td><em>Play</em> (<code>Space</code>), 0,1 ile 4 arası hız; gösterilen kare motorun göstereceği karedir</td></tr>
+</tbody></table></div>
+<p>İçerik derleyicisinin reddedeceği değişiklik yapılmaz. Alttaki satır eksik sprite'ları ve başka bir dosyanın da kullandığı klip adlarını yazar; oyun ikisini birlikte yükleyemez. Dosyalar satır başına bir klip olarak yazılır, diff neyin değiştiğini gösterir.</p>
 <h2 id="assets">Asset'ler</h2>
 <p>Panel kaynak klasördeki sprite'ları, sahneleri, animasyon kliplerini ve fontları ada ve türe göre süzerek listeler. Sahneye çift tıklayınca açılır. <code>sprites</code> atlasına kopyalamak için masaüstünden PNG bırakın ya da <em>Import picture…</em> komutunu kullanın; başka bir sprite'ın adı reddedilir.</p>
 <h2 id="templates">Şablondan yeni sahne</h2>
@@ -89,10 +100,10 @@
 <h2 id="genres">Her türün hâlâ neye ihtiyacı var?</h2>
 <div class="table"><table><thead><tr><th>Tür</th><th>Bugün kullanılabilen</th><th>Motorda eksik</th><th>Studio'da eksik</th></tr></thead><tbody>
 <tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses</td><td>parçacık, müzik, ilerleme kaydı</td><td>—</td></tr>
-<tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera</td><td>eğim ve tek yönlü tile, zıplama, kamera takip araçları</td><td>animasyon editörü</td></tr>
+<tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera</td><td>eğim ve tek yönlü tile, zıplama, kamera takip araçları</td><td>—</td></tr>
 <tr><td>Kart oyunu</td><td>sprite, metin, dokunma</td><td>kart sürükleme (hareket tanıma var, parçalar yok), kaydırılabilir liste</td><td>prefab düzenleme</td></tr>
 <tr><td>RPG</td><td>Y sıralama, çarpışma, sahne kaydetme</td><td>birden çok tile katmanı, diyalog kutuları, yol bulma, sahne geçişi, oyun kaydı</td><td>veri tabloları</td></tr>
-<tr><td>Aksiyon</td><td>binlerce gövdede çarpışma, animasyon, havuzlu ses</td><td>parçacık, kamera sarsıntısı, temas başladı/bitti, gamepad denemesi</td><td>animasyon editörü, collider tutamaçları</td></tr>
+<tr><td>Aksiyon</td><td>binlerce gövdede çarpışma, animasyon, havuzlu ses</td><td>parçacık, kamera sarsıntısı, temas başladı/bitti, gamepad denemesi</td><td>collider tutamaçları</td></tr>
 </tbody></table></div>
 <h2 id="limits">Bu sürümün sınırları</h2>
 <ul>
