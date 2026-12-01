@@ -52,8 +52,11 @@ namespace Flint.Studio.Tests
         private UiElement Element(string name) => window.Document.Elements[window.Document.IndexOf(name)];
         private VisualElement Box(string name) => Canvas.Query<VisualElement>(className: "ui-element").ToList().Single(e => e.name == name);
 
-        private void Mouse(EventType type, Vector2 at) =>
+        private void Mouse(EventType type, Vector2 at)
+        {
+            if (type == EventType.MouseDown) TestPointer.ReleaseButtons(window);
             window.SendEvent(new Event { type = type, mousePosition = at, button = 0, clickCount = 1 });
+        }
 
         private void Key(KeyCode key) => window.SendEvent(new Event { type = EventType.KeyDown, keyCode = key });
 

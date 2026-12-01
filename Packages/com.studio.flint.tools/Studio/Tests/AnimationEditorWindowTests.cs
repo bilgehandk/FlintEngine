@@ -86,6 +86,7 @@ namespace Flint.Studio.Tests
         {
             yield return null;
             var at = element.worldBound.center;
+            TestPointer.ReleaseButtons(window);
             window.SendEvent(new Event { type = EventType.MouseDown, mousePosition = at, button = 0, clickCount = 1 });
             window.SendEvent(new Event { type = EventType.MouseUp, mousePosition = at, button = 0, clickCount = 1 });
         }

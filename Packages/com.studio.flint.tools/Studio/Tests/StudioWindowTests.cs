@@ -67,8 +67,11 @@ namespace Flint.Studio.Tests
             return View.worldBound.position + new Vector2(local.x, local.y);
         }
 
-        private void Mouse(EventType type, Vector2 at, int button = 0, EventModifiers modifiers = EventModifiers.None) =>
+        private void Mouse(EventType type, Vector2 at, int button = 0, EventModifiers modifiers = EventModifiers.None)
+        {
+            if (type == EventType.MouseDown) TestPointer.ReleaseButtons(window);
             window.SendEvent(new Event { type = type, mousePosition = at, button = button, clickCount = 1, modifiers = modifiers });
+        }
 
         private void Key(KeyCode key, EventModifiers modifiers = EventModifiers.None) =>
             window.SendEvent(new Event { type = EventType.KeyDown, keyCode = key, modifiers = modifiers });
@@ -118,6 +121,35 @@ namespace Flint.Studio.Tests
             Mouse(EventType.MouseUp, OnScreen(new float2(0, -2)));
             Assert.IsEmpty(session.Selection, "clicking nothing clears");
         }
+
+        // UI Toolkit keeps which buttons are down for the whole editor. A press whose release it never saw, from another
+        // window or from the machine's own mouse, would turn the next press into a mere movement.
+        [UnityTest]
+        public IEnumerator Mouse_Works_AfterAButtonWasLeftPressedElsewhere()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("Needs a graphics device; tools/test.sh playmode runs it with one.");
+            var other = ScriptableObject.CreateInstance<StudioWindow>();
+            Set(other, "scenePath", null);
+            other.position = new Rect(10, 10, 1200, 700);
+            other.Show();
+            yield return null;
+            yield return null;
+            other.SendEvent(new Event { type = EventType.MouseDown, mousePosition = new Vector2(600, 300), button = 0, clickCount = 1 });
+            other.DiscardChanges();
+            other.Close();
+
+            yield return Open();
+            var before = View.Viewport.Center;
+            var center = View.worldBound.center;
+            Mouse(EventType.MouseDown, center, 1);
+            Mouse(EventType.MouseDrag, center + new Vector2(80, 0), 1);
+            Mouse(EventType.MouseUp, center + new Vector2(80, 0), 1);
+            Assert.Less(View.Viewport.Center.x, before.x);
+        }
+
+        private static void Set(StudioWindow target, string field, object value) =>
+            typeof(StudioWindow).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(target, value);
 
         [UnityTest]
         public IEnumerator Mouse_PansAndZooms()
@@ -238,6 +270,7 @@ namespace Flint.Studio.Tests
             Mouse(EventType.MouseUp, from + new Vector2(30, 0));
             Assert.AreEqual(4, window.Session.Document.Entities.Count);
 
+            TestPointer.ReleaseButtons(window);
             window.SendEvent(new Event { type = EventType.MouseDown, mousePosition = from, button = 0, clickCount = 2 });
             window.SendEvent(new Event { type = EventType.MouseUp, mousePosition = from, button = 0, clickCount = 2 });
             Assert.AreEqual(5, window.Session.Document.Entities.Count, "double click adds at the view center");
@@ -326,6 +359,7 @@ namespace Flint.Studio.Tests
             yield return null;
             yield return null;
             var tile = assets.Q<VisualElement>(className: "asset-tile").worldBound.center;
+            TestPointer.ReleaseButtons(window);
             window.SendEvent(new Event { type = EventType.MouseDown, mousePosition = tile, button = 0, clickCount = 2 });
             window.SendEvent(new Event { type = EventType.MouseUp, mousePosition = tile, button = 0, clickCount = 2 });
             Assert.AreEqual("ember1", tiles.Kinds[View.Brush].Sprite, "with a tile tool a double click adds to the palette");
@@ -504,7 +538,8 @@ namespace Flint.Studio.Tests
                 yield return null;
             }
 
-            Assert.Greater(drawn, before);
+            Assert.Greater(drawn, before, $"row size {picture.layout.size}, in a panel {picture.panel != null}, "
+                                          + $"focused {UnityEditor.EditorWindow.focusedWindow == window}");
         }
 
         [UnityTest]
