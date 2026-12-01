@@ -26,8 +26,9 @@ namespace Flint.Core
     /// <summary>A set of effects, stored in a binary content file. Add it to a <see cref="ParticlePool"/>.</summary>
     public sealed class EffectAsset
     {
-        // Two string lengths and eighteen four byte numbers.
-        private const int SmallestEffect = 2 * sizeof(ushort) + 18 * sizeof(float);
+        // Two string lengths, and nineteen four byte numbers: the burst, the rate, six ranges or pairs, the drag, two
+        // colors, the layer and the radius.
+        private const int SmallestEffect = 2 * sizeof(ushort) + 19 * sizeof(float);
 
         private readonly NamedEffect[] effects;
 

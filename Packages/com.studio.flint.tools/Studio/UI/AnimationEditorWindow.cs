@@ -31,6 +31,7 @@ namespace Flint.Studio
         private ToolbarSearchField filter;
         private Button play;
         private readonly List<VisualElement> cells = new List<VisualElement>();
+        private readonly PropertySheet sheet = new PropertySheet();
         private int clipIndex;
         private float position;
         private float speed = 1;
@@ -196,6 +197,7 @@ namespace Flint.Studio
 
         private protected override void Opened()
         {
+            sheet.Invalidate();
             Selected = null;
             clipIndex = 0;
             Frame = 0;
@@ -209,6 +211,7 @@ namespace Flint.Studio
             toolbar.Add(new Button(() =>
             {
                 LoadSprites();
+                sheet.Invalidate();
                 ShowPicker();
                 Refresh();
             }) { text = "Reload sprites" });
@@ -331,7 +334,16 @@ namespace Flint.Studio
 
         private void ShowProperties(EditedClip clip)
         {
+            // What a field needs is the clip, the frame and the frame's sprite (its choices); the rest is read again.
+            var wanted = clip == null ? string.Empty : $"{clip.Name}|{Frame}|{clip.Frames[Frame].Sprite}";
+            if (sheet.Shows(wanted))
+            {
+                sheet.Refresh();
+                return;
+            }
+
             properties.Clear();
+            sheet.Reset(wanted);
             if (clip == null)
             {
                 var hint = new Label("Filter the sprites (for example “coin”) and press New clip, or click one sprite.");
@@ -340,7 +352,8 @@ namespace Flint.Studio
                 return;
             }
 
-            var name = new TextField("Clip") { name = "clip-name", value = clip.Name, isDelayed = true };
+            EditedClip Now() => Document.Find(Selected);
+            var name = sheet.Track(new TextField("Clip") { name = "clip-name", isDelayed = true }, () => Now().Name);
             name.RegisterValueChangedCallback(e => Attempt(() =>
             {
                 // Selected follows the rename before the change is announced.
@@ -356,13 +369,15 @@ namespace Flint.Studio
                 }
             }));
             properties.Add(name);
-            var loop = new Toggle("Loop") { name = "loop", value = clip.Loop };
-            loop.RegisterValueChangedCallback(e => Attempt(() => Document.SetLoop(clip.Name, e.newValue)));
+            var loop = sheet.Track(new Toggle("Loop") { name = "loop" }, () => Now().Loop);
+            loop.RegisterValueChangedCallback(e => Attempt(() => Document.SetLoop(Selected, e.newValue)));
             properties.Add(loop);
-            var fps = new FloatField("Frames per second") { name = "fps", value = clip.Fps, isDelayed = true };
-            fps.RegisterValueChangedCallback(e => Attempt(() => Document.SetFps(clip.Name, e.newValue)));
+            var fps = sheet.Track(new FloatField("Frames per second") { name = "fps", isDelayed = true }, () => Now().Fps);
+            fps.RegisterValueChangedCallback(e => Attempt(() => Document.SetFps(Selected, e.newValue)));
             properties.Add(fps);
-            properties.Add(new Label($"{clip.Frames.Count} frames · {clip.Length:0.###} s"));
+            var summary = new Label();
+            sheet.Watch(() => summary.text = $"{Now().Frames.Count} frames · {Now().Length:0.###} s");
+            properties.Add(summary);
 
             var header = new Label($"Frame {Frame + 1}");
             header.AddToClassList("component-header");
@@ -371,12 +386,12 @@ namespace Flint.Studio
             var names = sprites?.SpriteNames.ToList() ?? new List<string>();
             if (!names.Contains(frame.Sprite)) names.Add(frame.Sprite);
             var sprite = new DropdownField("Sprite", names, names.IndexOf(frame.Sprite)) { name = "sprite" };
-            sprite.RegisterValueChangedCallback(e => Attempt(() => Document.SetSprite(clip.Name, Frame, e.newValue)));
+            sprite.RegisterValueChangedCallback(e => Attempt(() => Document.SetSprite(Selected, Frame, e.newValue)));
             properties.Add(sprite);
-            var duration = new FloatField("Own duration (s)")
-                { name = "duration", value = frame.Duration ?? 0, isDelayed = true, tooltip = "0 follows the frames per second" };
+            var duration = sheet.Track(new FloatField("Own duration (s)")
+                { name = "duration", isDelayed = true, tooltip = "0 follows the frames per second" }, () => Now().Frames[Frame].Duration ?? 0);
             duration.RegisterValueChangedCallback(e => Attempt(() =>
-                Document.SetDuration(clip.Name, Frame, e.newValue == 0 ? (float?)null : e.newValue)));
+                Document.SetDuration(Selected, Frame, e.newValue == 0 ? (float?)null : e.newValue)));
             properties.Add(duration);
         }
 

@@ -75,10 +75,12 @@ namespace Flint.Core
                 decks[found] = new State { Track = track, Start = ++starts };
             }
 
-            if (current >= 0 && current != found) Head(current, 0, fadeSeconds);
+            // The new track is current first: a deck that has faded out is released only when it is not.
+            var previous = current;
             current = found;
+            if (previous >= 0 && previous != found) FadeTo(previous, 0, fadeSeconds);
             decks[found].Volume = float.IsNaN(volume) ? 1 : Math.Max(0, Math.Min(volume, 1));
-            Head(found, 1, fadeSeconds);
+            FadeTo(found, 1, fadeSeconds);
         }
 
         /// <summary>Fades the music out.</summary>
@@ -87,7 +89,7 @@ namespace Flint.Core
             if (current < 0) return;
             var leaving = current;
             current = -1;
-            Head(leaving, 0, fadeSeconds);
+            FadeTo(leaving, 0, fadeSeconds);
         }
 
         /// <summary>Moves the fades on by a frame of real time.</summary>
@@ -119,7 +121,7 @@ namespace Flint.Core
             return -1;
         }
 
-        private void Head(int index, float target, float seconds)
+        private void FadeTo(int index, float target, float seconds)
         {
             ref var deck = ref decks[index];
             deck.Target = target;

@@ -84,9 +84,7 @@ namespace Flint.Core
             var value = item.Member(key);
             if (value == null) return fallback;
             if (oneIsEnough && value.Kind == JsonKind.Number) return JsonDocument.Number(value, key);
-            if (value.Kind != JsonKind.Array || value.Items.Count != 2)
-                throw new FlintAssetException($"Line {value.Line}: \"{key}\" needs two numbers.");
-            return new float2(JsonDocument.Number(value.Items[0], key), JsonDocument.Number(value.Items[1], key));
+            return JsonDocument.Pair(item, key);
         }
     }
 }

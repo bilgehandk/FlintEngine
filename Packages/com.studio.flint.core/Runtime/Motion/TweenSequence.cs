@@ -4,6 +4,7 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
+using Unity.Mathematics;
 
 namespace Flint.Core
 {
@@ -133,6 +134,9 @@ namespace Flint.Core
                 if (playing.started > 0 && !tween.Finished) continue;
                 var record = Sequences.Records[index];
                 var next = playing.started;
+                // What the last step ran over its end is the beginning of the next one.
+                // A tween that has arrived keeps counting, so its time says how far it overshot.
+                var carry = next > 0 ? math.max(tween.Time - Sequences.Steps[record.First + next - 1].Duration, 0) : 0;
                 if (next >= record.Count)
                 {
                     if (record.Loop == 0)
@@ -145,7 +149,7 @@ namespace Flint.Core
                 }
 
                 tween = Sequences.Steps[record.First + next];
-                tween.Time = 0;
+                tween.Time = math.min(carry, tween.Duration);
                 playing.started = next + 1;
             }
         }

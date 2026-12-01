@@ -53,6 +53,18 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void SwitchingWithoutAFade_LetsTheOldTrackGo()
+        {
+            var player = new MusicPlayer();
+            player.Play(A, 0);
+            player.Play(B, 0);
+            Assert.AreEqual(1, Of(player, B).Volume, 1e-6f);
+            Assert.AreEqual(0, Of(player, A).Track.Value, "a track at no volume must not keep a looping voice busy");
+            player.Update(1);
+            Assert.AreEqual(0, Of(player, A).Track.Value);
+        }
+
+        [Test]
         public void AnotherTrack_CrossfadesOnTheOtherDeck_AndTheOldOneIsLetGo()
         {
             var player = new MusicPlayer();

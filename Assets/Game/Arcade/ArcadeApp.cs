@@ -35,6 +35,7 @@ namespace Game.Arcade
         public const string TilemapFile = "arcade.tilemap.bytes";
         /// <summary>The arena of <see cref="TilemapFile"/> with its axes swapped.</summary>
         public const string TallTilemapFile = "arcade-tall.tilemap.bytes";
+        /// <summary>The compiled particle effects of the game.</summary>
         public const string EffectFile = "arcade.fx.bytes";
         public const string BestKey = "ember-run.best";
         public const string SoundKey = "ember-run.sound";
@@ -142,6 +143,7 @@ namespace Game.Arcade
         public int SlimeCount => velocities?.Count ?? 0;
         public int Best { get; private set; }
         public bool SoundOn { get; private set; } = true;
+        /// <summary>Particles alive at the moment.</summary>
         public int Particles => particles?.Count ?? 0;
 
         /// <summary>Whether a wall tile covers this point.</summary>
@@ -155,6 +157,7 @@ namespace Game.Arcade
             sounds.TryFind("pickup", out coinSound);
         }
 
+        /// <inheritdoc />
         public void BindMusic(MusicPlayer player, SoundCatalog sounds)
         {
             music = player;

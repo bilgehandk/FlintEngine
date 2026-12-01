@@ -59,6 +59,19 @@ namespace Flint.Core
         }
 
         /// <summary>
+        /// Changes an effect, for example while it is being edited. Particles that are alive follow the new settings
+        /// from the next update on.
+        /// </summary>
+        public void Set(EffectId effect, in Effect2D settings)
+        {
+            var index = Index(effect, out _);
+            if (settings.Sprite.Value <= 0) throw new ArgumentException("The effect has no sprite.", nameof(settings));
+            var problem = settings.Problem();
+            if (problem != null) throw new ArgumentException($"{problem[0].ToString().ToUpperInvariant()}{problem.Substring(1)}.", nameof(settings));
+            effects[index] = settings;
+        }
+
+        /// <summary>
         /// Adds every effect of an asset, resolving sprite names. Nothing is added when a name is taken or a sprite is
         /// missing.
         /// </summary>
@@ -91,7 +104,11 @@ namespace Flint.Core
             TryFind(name, out var effect) ? effect : throw new FlintAssetException($"There is no effect called '{name}'.");
 
         /// <summary>Emits the burst of an effect at a position.</summary>
-        public void Burst(EffectId effect, float2 position) => Emit(effect, position, Index(effect, out var found) >= 0 ? found.Burst : 0);
+        public void Burst(EffectId effect, float2 position)
+        {
+            Index(effect, out var description);
+            Emit(effect, position, description.Burst);
+        }
 
         /// <summary>Emits this many particles; those that find no room are dropped.</summary>
         public void Emit(EffectId effect, float2 position, int amount)

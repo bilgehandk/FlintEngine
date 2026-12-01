@@ -95,9 +95,18 @@ namespace Flint.Studio
             });
         }
 
-        private protected void Undo() => Document?.Undo();
+        /// <summary>Whether something holds the document, such as a drag: undo and redo wait for it.</summary>
+        private protected virtual bool Busy => false;
 
-        private protected void Redo() => Document?.Redo();
+        private protected void Undo()
+        {
+            if (!Busy) Document?.Undo();
+        }
+
+        private protected void Redo()
+        {
+            if (!Busy) Document?.Redo();
+        }
 
         private protected List<string> Files() => Directory.Exists(folder)
             ? Directory.GetFiles(folder, "*" + Suffix).Select(p => p.Replace('\\', '/')).OrderBy(p => p, StringComparer.Ordinal).ToList()

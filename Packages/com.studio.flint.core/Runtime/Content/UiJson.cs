@@ -31,8 +31,8 @@ namespace Flint.Core
                     Name = JsonDocument.Require(item, "name", JsonKind.String).Text,
                     Kind = Word<UiElementKind>(item, "kind"),
                     Anchor = item.Member("anchor") == null ? UiAnchor.Center : Word<UiAnchor>(item, "anchor"),
-                    Size = Pair(item, "size"),
-                    Offset = item.Member("offset") == null ? float2.zero : Pair(item, "offset"),
+                    Size = JsonDocument.Pair(item, "size"),
+                    Offset = item.Member("offset") == null ? float2.zero : JsonDocument.Pair(item, "offset"),
                     Text = item.Member("text") == null ? string.Empty : JsonDocument.Require(item, "text", JsonKind.String).Text,
                     TextHeight = JsonDocument.Positive(item, "textHeight", UiElement.DefaultTextHeight),
                     Value = item.Member("value") == null ? 0 : JsonDocument.Number(JsonDocument.Require(item, "value", JsonKind.Number), "value"),
@@ -62,13 +62,6 @@ namespace Flint.Core
             }
 
             throw new FlintAssetException($"Line {value.Line}: '{value.Text}' is not a known {key}.");
-        }
-
-        private static float2 Pair(JsonValue item, string key)
-        {
-            var value = JsonDocument.Require(item, key, JsonKind.Array);
-            if (value.Items.Count != 2) throw new FlintAssetException($"Line {value.Line}: \"{key}\" needs two numbers.");
-            return new float2(JsonDocument.Number(value.Items[0], key), JsonDocument.Number(value.Items[1], key));
         }
     }
 }

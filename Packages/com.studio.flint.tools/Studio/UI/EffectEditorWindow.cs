@@ -28,11 +28,13 @@ namespace Flint.Studio
         private ParticlePool pool;
         private SpriteStream particles;
         private EffectId effect;
+        private readonly PropertySheet sheet = new PropertySheet();
         private ScrollView list, properties;
         private Image picture;
         private Label count, problems;
         private Button play;
         private bool playing = true;
+        private bool canPlay;
         private float sinceBurst;
         private float pending;
         private double ticked;
@@ -115,7 +117,7 @@ namespace Flint.Studio
         /// <summary>Emits one burst of the selected effect.</summary>
         public void Burst()
         {
-            if (pool != null && effect.Value > 0) pool.Burst(effect, 0);
+            if (canPlay) pool.Burst(effect, 0);
             Draw();
         }
 
@@ -129,7 +131,7 @@ namespace Flint.Studio
         /// <summary>Runs the preview for this long, if it is playing.</summary>
         public void Advance(float seconds)
         {
-            if (!playing || pool == null || effect.Value <= 0) return;
+            if (!playing || !canPlay) return;
             pool.Update(seconds);
             pool.Flow(effect, 0, seconds, ref pending);
             sinceBurst += seconds;
@@ -155,6 +157,7 @@ namespace Flint.Studio
         {
             Selected = null;
             selectedIndex = 0;
+            sheet.Invalidate();
             pool?.Clear();
         }
 
@@ -164,6 +167,7 @@ namespace Flint.Studio
             toolbar.Add(new Button(() =>
             {
                 LoadSprites();
+                sheet.Invalidate();
                 Refresh();
             }) { text = "Reload sprites" });
 
@@ -246,29 +250,44 @@ namespace Flint.Studio
         }
 
         // The pool holds one effect: the selected one as it is now. Particles alive keep flying with the new settings.
+        // It is made once; without a sprite to show there is nothing to play.
         private void Rebuild()
         {
             var found = Selected == null ? null : Document?.Find(Selected);
-            var alive = pool;
-            pool = null;
-            effect = default;
-            pending = 0;
+            canPlay = false;
             if (found != null && sprites != null && sprites.Library.TryFind(found.Value.Sprite, out var id))
             {
                 var description = found.Value.Effect;
                 description.Sprite = id;
-                pool = new ParticlePool(PoolSize);
-                effect = pool.Add(found.Value.Name, description);
-            }
+                if (pool == null)
+                {
+                    pool = new ParticlePool(PoolSize);
+                    effect = pool.Add("preview", description);
+                }
+                else pool.Set(effect, description);
 
-            alive?.Dispose();
+                canPlay = true;
+            }
+            else pool?.Clear();
+
             Draw();
         }
 
+        private Effect2D Now() => Document.Find(Selected).Value.Effect;
+
         private void ShowProperties()
         {
-            properties.Clear();
             var found = Selected == null ? null : Document?.Find(Selected);
+            // What a field needs is the effect and its sprite (the dropdown's choices); the values are read again.
+            var wanted = found == null ? string.Empty : $"{found.Value.Name}|{found.Value.Sprite}";
+            if (sheet.Shows(wanted))
+            {
+                sheet.Refresh();
+                return;
+            }
+
+            properties.Clear();
+            sheet.Reset(wanted);
             if (found == null)
             {
                 var hint = new Label("Add an effect from a preset on the left.");
@@ -278,8 +297,7 @@ namespace Flint.Studio
             }
 
             var named = found.Value;
-            var value = named.Effect;
-            var name = new TextField("Name") { name = "effect-name", value = named.Name, isDelayed = true };
+            var name = sheet.Track(new TextField("Name") { name = "effect-name", isDelayed = true }, () => Document.Find(Selected).Value.Name);
             name.RegisterValueChangedCallback(e => Attempt(() =>
             {
                 // Selected follows the rename before the change is announced.
@@ -303,23 +321,23 @@ namespace Flint.Studio
             properties.Add(sprite);
 
             Header("Emission");
-            Whole("burst", "Burst", value.Burst, (x, v) => { x.Burst = v; return x; });
-            Number("rate", "Per second", value.Rate, (x, v) => { x.Rate = v; return x; });
-            Number("radius", "Radius", value.Radius, (x, v) => { x.Radius = v; return x; });
+            Whole("burst", "Burst", () => Now().Burst, (x, v) => { x.Burst = v; return x; });
+            Number("rate", "Per second", () => Now().Rate, (x, v) => { x.Rate = v; return x; });
+            Number("radius", "Radius", () => Now().Radius, (x, v) => { x.Radius = v; return x; });
             Header("Motion (lowest, highest)");
-            Pair("lifetime", "Lifetime (s)", value.Lifetime, (x, v) => { x.Lifetime = v; return x; });
-            Pair("speed", "Speed", value.Speed, (x, v) => { x.Speed = v; return x; });
-            Pair("angle", "Angle (°)", math.round(math.degrees(value.Angle) * 100) / 100,
+            Pair("lifetime", "Lifetime (s)", () => Now().Lifetime, (x, v) => { x.Lifetime = v; return x; });
+            Pair("speed", "Speed", () => Now().Speed, (x, v) => { x.Speed = v; return x; });
+            Pair("angle", "Angle (°)", () => math.round(math.degrees(Now().Angle) * 100) / 100,
                 (x, v) => { x.Angle = math.radians(v); return x; });
-            Pair("gravity", "Gravity (x, y)", value.Gravity, (x, v) => { x.Gravity = v; return x; });
-            Number("drag", "Drag", value.Drag, (x, v) => { x.Drag = v; return x; });
+            Pair("gravity", "Gravity (x, y)", () => Now().Gravity, (x, v) => { x.Gravity = v; return x; });
+            Number("drag", "Drag", () => Now().Drag, (x, v) => { x.Drag = v; return x; });
             Header("Look (at birth, at death)");
-            Pair("size", "Size", value.Size, (x, v) => { x.Size = v; return x; });
-            Pair("spin", "Spin (°/s, range)", math.round(math.degrees(value.Spin) * 100) / 100,
+            Pair("size", "Size", () => Now().Size, (x, v) => { x.Size = v; return x; });
+            Pair("spin", "Spin (°/s, range)", () => math.round(math.degrees(Now().Spin) * 100) / 100,
                 (x, v) => { x.Spin = math.radians(v); return x; });
-            Color("colorStart", "Color at birth", value.ColorStart, (x, v) => { x.ColorStart = v; return x; });
-            Color("colorEnd", "Color at death", value.ColorEnd, (x, v) => { x.ColorEnd = v; return x; });
-            Whole("layer", "Layer", value.Layer, (x, v) =>
+            Color("colorStart", "Color at birth", () => Now().ColorStart, (x, v) => { x.ColorStart = v; return x; });
+            Color("colorEnd", "Color at death", () => Now().ColorEnd, (x, v) => { x.ColorEnd = v; return x; });
+            Whole("layer", "Layer", () => (int)Now().Layer, (x, v) =>
             {
                 if (v < short.MinValue || v > short.MaxValue) throw new FlintAssetException("A layer is from -32768 to 32767.");
                 x.Layer = (short)v;
@@ -337,30 +355,32 @@ namespace Flint.Studio
         private void Edit(Func<Effect2D, Effect2D> change) => Attempt(() =>
             Document.Change(Selected, x => new NamedEffect(x.Name, x.Sprite, change(x.Effect))));
 
-        private void Whole(string name, string label, int value, Func<Effect2D, int, Effect2D> write)
+        private void Whole(string name, string label, Func<int> read, Func<Effect2D, int, Effect2D> write)
         {
-            var field = new IntegerField(label) { name = name, value = value, isDelayed = true };
+            var field = sheet.Track(new IntegerField(label) { name = name, isDelayed = true }, read);
             field.RegisterValueChangedCallback(e => Edit(x => write(x, e.newValue)));
             properties.Add(field);
         }
 
-        private void Number(string name, string label, float value, Func<Effect2D, float, Effect2D> write)
+        private void Number(string name, string label, Func<float> read, Func<Effect2D, float, Effect2D> write)
         {
-            var field = new FloatField(label) { name = name, value = value, isDelayed = true };
+            var field = sheet.Track(new FloatField(label) { name = name, isDelayed = true }, read);
             field.RegisterValueChangedCallback(e => Edit(x => write(x, e.newValue)));
             properties.Add(field);
         }
 
-        private void Pair(string name, string label, float2 value, Func<Effect2D, float2, Effect2D> write)
+        private void Pair(string name, string label, Func<float2> read, Func<Effect2D, float2, Effect2D> write)
         {
-            var field = new Vector2Field(label) { name = name, value = new Vector2(value.x, value.y) };
+            var field = sheet.Track(new Vector2Field(label) { name = name }, () => new Vector2(read().x, read().y));
+            PropertySheet.CommitOnEnter(field);
             field.RegisterValueChangedCallback(e => Edit(x => write(x, new float2(e.newValue.x, e.newValue.y))));
             properties.Add(field);
         }
 
-        private void Color(string name, string label, uint value, Func<Effect2D, uint, Effect2D> write)
+        private void Color(string name, string label, Func<uint> read, Func<Effect2D, uint, Effect2D> write)
         {
-            var field = new TextField(label) { name = name, value = UiDocument.Hex(value), isDelayed = true, tooltip = "#RRGGBB or #RRGGBBAA" };
+            var field = sheet.Track(new TextField(label) { name = name, isDelayed = true, tooltip = "#RRGGBB or #RRGGBBAA" },
+                () => UiDocument.Hex(read()));
             field.RegisterValueChangedCallback(e => Edit(x =>
             {
                 var text = e.newValue;

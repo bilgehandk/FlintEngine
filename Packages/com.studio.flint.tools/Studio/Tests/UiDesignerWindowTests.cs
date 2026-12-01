@@ -181,6 +181,42 @@ namespace Flint.Studio.Tests
             Assert.AreEqual(box.xMin + outline + box.height / 4, mark.xMin, 1.5f);
         }
 
+        // The field being typed in must not be replaced by a new one when its value is taken.
+        [UnityTest]
+        public IEnumerator EditingAField_KeepsTheField()
+        {
+            yield return Open();
+            window.New();
+            window.Add(UiElementKind.Panel);
+            yield return null;
+            var size = Root.Q<Vector2Field>("size");
+            size.value = new Vector2(30, 20);
+            Assert.AreSame(size, Root.Q<Vector2Field>("size"), "replaced while the player is typing in it");
+            Assert.AreEqual(new float2(30, 20), Element("panel").Size);
+            window.Document.Undo();
+            Assert.AreEqual(new Vector2(40, 40), Root.Q<Vector2Field>("size").value, "the fields follow undo");
+        }
+
+        // Undo while an element is being dragged would throw out of the editor's shortcut.
+        [UnityTest]
+        public IEnumerator Undo_WhileDragging_WaitsForTheDrop()
+        {
+            yield return Open();
+            window.New();
+            window.Add(UiElementKind.Button);
+            yield return null;
+            yield return null;
+            var box = Box("button").worldBound;
+            Mouse(EventType.MouseDown, box.center);
+            Mouse(EventType.MouseDrag, box.center + new Vector2(40, 0));
+            var undo = typeof(DocumentWindow<UiDocument>).GetMethod("Undo", BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.DoesNotThrow(() => undo.Invoke(window, null));
+            Mouse(EventType.MouseUp, box.center + new Vector2(40, 0));
+            Assert.AreNotEqual(float2.zero, Element("button").Offset, "the drag was not undone behind its back");
+            undo.Invoke(window, null);
+            Assert.AreEqual(float2.zero, Element("button").Offset, "after the drop it is one step");
+        }
+
         [UnityTest]
         public IEnumerator ChoosingAScreen_ShapesTheCanvas_AndProblemsAreListed()
         {

@@ -150,6 +150,18 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator EditingAClip_KeepsTheField()
+        {
+            yield return NewWalk();
+            var fps = Root.Q<FloatField>("fps");
+            fps.value = 12;
+            Assert.AreSame(fps, Root.Q<FloatField>("fps"), "replaced while the player is typing in it");
+            Assert.AreEqual(12, Clip.Fps);
+            window.Document.Undo();
+            Assert.AreEqual(8, Root.Q<FloatField>("fps").value, "the fields follow undo");
+        }
+
+        [UnityTest]
         public IEnumerator AClipThatDoesNotLoop_StopsAtItsEnd_AndPlayStartsItAgain()
         {
             yield return NewWalk();

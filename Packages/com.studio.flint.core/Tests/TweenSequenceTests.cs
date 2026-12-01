@@ -76,6 +76,27 @@ namespace Flint.Core.Tests
             Assert.AreEqual(4, positions.Get(e).Value.x, 1e-5f);
         }
 
+        // Steps of 0.07 s at 60 steps a second: a step does not end on a step boundary, and what it overshoots belongs to
+        // the next one. Three steps last 0.21 s, not three times five ticks.
+        [Test]
+        public void TheTimeAStepOvershoots_IsGivenToTheNext()
+        {
+            var e = Play(sequences.Add(new[]
+            {
+                Tween2D.Move(0, new float2(1, 0), 0.07f), Tween2D.Move(new float2(1, 0), new float2(2, 0), 0.07f),
+                Tween2D.Move(new float2(2, 0), new float2(3, 0), 0.07f),
+            }));
+            var ticks = 0;
+            while (!playing.Get(e).Finished && ticks < 100)
+            {
+                Step(1f / 60);
+                ticks++;
+            }
+
+            Assert.LessOrEqual(ticks, 14, "0.21 s is 12.6 ticks, plus the tick that notices the end");
+            Assert.AreEqual(3, positions.Get(e).Value.x, 1e-5f);
+        }
+
         [Test]
         public void ALoopingSequence_StartsOver()
         {

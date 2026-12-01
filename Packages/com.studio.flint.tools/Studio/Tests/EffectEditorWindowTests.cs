@@ -150,6 +150,24 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator EditingAnEffect_KeepsTheFieldAndTheParticlesInTheAir()
+        {
+            yield return Open();
+            window.New();
+            window.AddEffect("explosion");
+            yield return null;
+            window.Playing = false;
+            window.Burst();
+            var alive = window.Particles;
+            Assert.Greater(alive, 0);
+            var burst = Root.Q<IntegerField>("burst");
+            burst.value = 5;
+            Assert.AreSame(burst, Root.Q<IntegerField>("burst"), "replaced while the player is typing in it");
+            Root.Q<TextField>("colorStart").value = "#00FF00";
+            Assert.AreEqual(alive, window.Particles, "editing does not clear the preview");
+        }
+
+        [UnityTest]
         public IEnumerator Properties_ChangeTheEffect_AndRefusedValuesGoBack()
         {
             yield return Open();

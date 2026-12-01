@@ -18,7 +18,9 @@ namespace Flint.Core
         public const ushort AnimationKind = 3;
         public const ushort FontKind = 4;
         public const ushort TileMapKind = 5;
+        /// <summary>Kind of an interface layout file.</summary>
         public const ushort UiKind = 6;
+        /// <summary>Kind of a particle effect file.</summary>
         public const ushort EffectKind = 7;
         private const uint Magic = 0x544E4C46; // "FLNT"
 

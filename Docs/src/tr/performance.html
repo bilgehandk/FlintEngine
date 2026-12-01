@@ -29,6 +29,9 @@
 <tr><td><code>ui.frame.60buttons</code> (E4)</td><td>0,072</td><td>0,081</td><td>0,086</td><td>1,0</td></tr>
 <tr><td><code>particles.frame.100k</code> (E10)</td><td>0,422</td><td>0,458</td><td>0,482</td><td>2,0</td></tr>
 <tr><td><code>contacts.track.5k</code> (G2)</td><td>0,196</td><td>0,204</td><td>0,215</td><td>2,0</td></tr>
+<tr><td><code>contacts.track.moving.5k</code></td><td>0,367</td><td>0,391</td><td>0,405</td><td>2,0</td></tr>
+<tr><td><code>tween.sequence.steps.100k</code></td><td>0,516</td><td>0,671</td><td>0,691</td><td>2,0</td></tr>
+<tr><td><code>ui.layout.draw.60</code></td><td>0,059</td><td>0,072</td><td>0,080</td><td>1,0</td></tr>
 <tr><td><code>tween.sequence.100k</code> (G2)</td><td>0,173</td><td>0,191</td><td>0,202</td><td>1,0</td></tr>
 <tr><td><code>scene.change.10k</code> (G1)</td><td>1,387</td><td>1,478</td><td>1,523</td><td>8,0</td></tr>
 </tbody></table></div>
@@ -54,6 +57,7 @@
 <p>İlk player ölçümünde 50k mesh yolu 25,7 ms sürdü; hazırlık editörden 35 kat yavaştı. <code>lib_burst_generated</code> içinde yalnızca <code>burst.initialize</code> vardı: High managed stripping, Burst AOT'nin job'ları bulduğu kodu siliyordu. Aynı durum önceki Android ve iOS build'lerinde de vardı. <code>Assets/Game/link.xml</code> <code>Unity.Burst</code>'ü korur; <code>LinkXml_PreservesUnityBurstForAheadOfTimeCompilation</code> testi geri gelmesini engeller. Düzeltmeden sonra aynı ölçüm 1,0 ms.</p>
 <h2 id="finding-burst">Bulgu: eşzamansız Burst derlemesi</h2>
 <p>İlk 100k ölçümü 1,86 ms çıktı: editör job'ı arka planda derlerken Mono yedeği zamanlanıyordu. <code>CompileSynchronously = true</code> ve test komutundaki <code>--burst-force-sync-compilation</code> ile aynı iş 0,14 ms ölçüldü. Burst kapalı referans 1,76 ms'dir.</p>
+<p><code>contacts.track.5k</code> ve <code>tween.sequence.100k</code>'in ilk sürümleri en ucuz durumu ölçüyordu: hep aynı temaslar ve yalnızca bekleyen sıralar. <code>moving</code> ve <code>steps</code> satırları incelemede, gerçekten yaptıkları iş için eklendi; eski satırlar en iyi durum olarak duruyor.</p>
 <h2 id="gate">Performans kapısı nasıl çalışır?</h2>
 <!-- diagram:perf-gate -->
 <ol>

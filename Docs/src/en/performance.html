@@ -29,6 +29,9 @@
 <tr><td><code>ui.frame.60buttons</code> (E4)</td><td>0.072</td><td>0.081</td><td>0.086</td><td>1.0</td></tr>
 <tr><td><code>particles.frame.100k</code> (E10)</td><td>0.422</td><td>0.458</td><td>0.482</td><td>2.0</td></tr>
 <tr><td><code>contacts.track.5k</code> (G2)</td><td>0.196</td><td>0.204</td><td>0.215</td><td>2.0</td></tr>
+<tr><td><code>contacts.track.moving.5k</code></td><td>0.367</td><td>0.391</td><td>0.405</td><td>2.0</td></tr>
+<tr><td><code>tween.sequence.steps.100k</code></td><td>0.516</td><td>0.671</td><td>0.691</td><td>2.0</td></tr>
+<tr><td><code>ui.layout.draw.60</code></td><td>0.059</td><td>0.072</td><td>0.080</td><td>1.0</td></tr>
 <tr><td><code>tween.sequence.100k</code> (G2)</td><td>0.173</td><td>0.191</td><td>0.202</td><td>1.0</td></tr>
 <tr><td><code>scene.change.10k</code> (G1)</td><td>1.387</td><td>1.478</td><td>1.523</td><td>8.0</td></tr>
 </tbody></table></div>
@@ -54,6 +57,7 @@
 <p>In the first player measurement the 50k mesh path took 25.7 ms; preparation was 35 times slower than in the editor. <code>lib_burst_generated</code> contained only <code>burst.initialize</code>: High managed stripping removed the code Burst AOT uses to find jobs. Earlier Android and iOS builds had the same problem. <code>Assets/Game/link.xml</code> preserves <code>Unity.Burst</code> and <code>LinkXml_PreservesUnityBurstForAheadOfTimeCompilation</code> keeps it that way. After the fix the same measurement is 1.0 ms.</p>
 <h2 id="finding-burst">Finding: asynchronous Burst compilation</h2>
 <p>The first 100k measurement was 1.86 ms: while the editor compiled the job in the background, the Mono fallback was being timed. With <code>CompileSynchronously = true</code> and <code>--burst-force-sync-compilation</code> the same work measures 0.14 ms. Without Burst it is 1.76 ms.</p>
+<p>The first versions of <code>contacts.track.5k</code> and <code>tween.sequence.100k</code> measured the cheapest case: the same contacts again and again, and sequences that only wait. The <code>moving</code> and <code>steps</code> rows were added in review for the work they really do; the old rows stay as the best case.</p>
 <h2 id="gate">How the performance gate works</h2>
 <!-- diagram:perf-gate -->
 <ol>

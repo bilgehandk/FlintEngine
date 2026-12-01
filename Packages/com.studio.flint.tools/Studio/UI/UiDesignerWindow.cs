@@ -30,6 +30,7 @@ namespace Flint.Studio
         private ListView list;
         private Label problems;
         private readonly List<string> names = new List<string>();
+        private readonly PropertySheet sheet = new PropertySheet();
         private IDisposable gesture;
         private float2 pressed;
         private Rect2D start;
@@ -71,7 +72,14 @@ namespace Flint.Studio
         private protected override UiDocument OpenDocument(string file) => UiDocument.Open(file);
         private protected override UiDocument RestoreDocument(string unsavedText, string savedText) =>
             UiDocument.Restore(unsavedText, savedText);
-        private protected override void Opened() => Selected = null;
+        private protected override void Opened()
+        {
+            Selected = null;
+            sheet.Invalidate();
+        }
+
+        // A drag holds an undo step open, which Undo and Redo cannot cross.
+        private protected override bool Busy => gesture != null;
 
         private protected override void BuildBody(VisualElement root, VisualElement toolbar)
         {
@@ -267,9 +275,20 @@ namespace Flint.Studio
 
         private static Color Tint(uint c) => new Color32((byte)c, (byte)(c >> 8), (byte)(c >> 16), (byte)(c >> 24));
 
+        private UiElement Now() => Document.Elements[Document.IndexOf(Selected)];
+
         private void ShowProperties()
         {
+            // The element's kind cannot change, so its name says which fields it needs.
+            var wanted = Selected ?? string.Empty;
+            if (sheet.Shows(wanted))
+            {
+                sheet.Refresh();
+                return;
+            }
+
             properties.Clear();
+            sheet.Reset(wanted);
             if (Selected == null)
             {
                 var hint = new Label("Add an element or click one.\nDrag to move, drag the lower right corner to resize, arrows nudge.");
@@ -279,7 +298,7 @@ namespace Flint.Studio
             }
 
             var element = Document.Elements[Document.IndexOf(Selected)];
-            var name = new TextField("Name") { name = "name", value = element.Name, isDelayed = true };
+            var name = sheet.Track(new TextField("Name") { name = "name", isDelayed = true }, () => Now().Name);
             name.RegisterValueChangedCallback(e => Attempt(() =>
             {
                 var old = Selected;
@@ -296,26 +315,26 @@ namespace Flint.Studio
                 }
             }));
             properties.Add(name);
-            var anchor = new EnumField("Anchor", element.Anchor) { name = "anchor" };
+            var anchor = sheet.Track<EnumField, Enum>(new EnumField("Anchor", element.Anchor) { name = "anchor" }, () => Now().Anchor);
             anchor.RegisterValueChangedCallback(e => Attempt(() =>
                 Document.SetAnchor(Selected, (UiAnchor)e.newValue, Screen, landscape)));
             properties.Add(anchor);
-            Vector2Property("size", "Size", element.Size, (x, v) => { x.Size = v; return x; });
-            Vector2Property("offset", "Offset", element.Offset, (x, v) => { x.Offset = v; return x; });
+            Vector2Property("size", "Size", () => Now().Size, (x, v) => { x.Size = v; return x; });
+            Vector2Property("offset", "Offset", () => Now().Offset, (x, v) => { x.Offset = v; return x; });
             if (element.Kind == UiElementKind.Label || element.Kind == UiElementKind.Button || element.Kind == UiElementKind.Toggle)
             {
-                var text = new TextField("Text") { name = "text", value = element.Text, isDelayed = true };
+                var text = sheet.Track(new TextField("Text") { name = "text", isDelayed = true }, () => Now().Text);
                 text.RegisterValueChangedCallback(e => Edit(x => { x.Text = e.newValue; return x; }));
                 properties.Add(text);
             }
 
             if (element.Kind == UiElementKind.Label || element.Kind == UiElementKind.Number)
-                FloatProperty("textHeight", "Text height", element.TextHeight, (x, v) => { x.TextHeight = v; return x; });
+                FloatProperty("textHeight", "Text height", () => Now().TextHeight, (x, v) => { x.TextHeight = v; return x; });
             if (element.Kind == UiElementKind.Panel || element.Kind == UiElementKind.Label || element.Kind == UiElementKind.Number
                 || element.Kind == UiElementKind.Bar)
             {
-                var color = new TextField("Color") { name = "color", isDelayed = true, tooltip = "#RRGGBB or #RRGGBBAA; empty for the default" };
-                color.value = element.Color.HasValue ? UiDocument.Hex(element.Color.Value) : string.Empty;
+                var color = sheet.Track(new TextField("Color") { name = "color", isDelayed = true, tooltip = "#RRGGBB or #RRGGBBAA; empty for the default" },
+                    () => Now().Color.HasValue ? UiDocument.Hex(Now().Color.Value) : string.Empty);
                 color.RegisterValueChangedCallback(e => Attempt(() =>
                 {
                     uint? parsed = null;
@@ -335,20 +354,21 @@ namespace Flint.Studio
 
             if (element.Kind == UiElementKind.Number || element.Kind == UiElementKind.Toggle || element.Kind == UiElementKind.Slider
                 || element.Kind == UiElementKind.Bar)
-                FloatProperty("value", "Value", element.Value, (x, v) => { x.Value = v; return x; });
+                FloatProperty("value", "Value", () => Now().Value, (x, v) => { x.Value = v; return x; });
             properties.Add(new Button(() => Attempt(() => Document.Remove(Selected))) { text = "Delete element" });
         }
 
-        private void Vector2Property(string name, string label, float2 value, Func<UiElement, float2, UiElement> write)
+        private void Vector2Property(string name, string label, Func<float2> read, Func<UiElement, float2, UiElement> write)
         {
-            var field = new Vector2Field(label) { name = name, value = new Vector2(value.x, value.y) };
+            var field = sheet.Track(new Vector2Field(label) { name = name }, () => new Vector2(read().x, read().y));
+            PropertySheet.CommitOnEnter(field);
             field.RegisterValueChangedCallback(e => Edit(x => write(x, new float2(e.newValue.x, e.newValue.y))));
             properties.Add(field);
         }
 
-        private void FloatProperty(string name, string label, float value, Func<UiElement, float, UiElement> write)
+        private void FloatProperty(string name, string label, Func<float> read, Func<UiElement, float, UiElement> write)
         {
-            var field = new FloatField(label) { name = name, value = value, isDelayed = true };
+            var field = sheet.Track(new FloatField(label) { name = name, isDelayed = true }, read);
             field.RegisterValueChangedCallback(e => Edit(x => write(x, e.newValue)));
             properties.Add(field);
         }

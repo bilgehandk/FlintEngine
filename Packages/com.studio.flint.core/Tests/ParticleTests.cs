@@ -105,6 +105,31 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void Set_ChangesAnEffectForTheParticlesAlive()
+        {
+            using var pool = new ParticlePool(8);
+            var description = Effect();
+            description.Speed = 0;
+            var effect = pool.Add("rock", description);
+            pool.Emit(effect, 0, 1);
+            pool.Update(0.1f);
+            description.Gravity = new float2(0, -10);
+            description.Layer = 9;
+            pool.Set(effect, description);
+            Assert.AreEqual(1, pool.Count, "the particle lives on");
+            pool.Update(0.1f);
+            var drawn = Drawn(pool)[0];
+            Assert.AreEqual(-0.1f, drawn.position.y, 1e-5f, "it now falls");
+            Assert.AreEqual(9, drawn.sprite.Layer);
+            Assert.Throws<ArgumentException>(() => pool.Set(default, description));
+            description.Lifetime = 0;
+            Assert.Throws<ArgumentException>(() => pool.Set(effect, description));
+            description = Effect();
+            description.Sprite = default;
+            Assert.Throws<ArgumentException>(() => pool.Set(effect, description));
+        }
+
+        [Test]
         public void AFullPool_DropsNewParticles_AndCountsThem()
         {
             using var pool = new ParticlePool(6);

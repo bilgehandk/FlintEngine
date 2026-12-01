@@ -44,6 +44,14 @@ namespace Flint.Core
             return number;
         }
 
+        /// <summary>Two finite numbers, as a list of exactly two.</summary>
+        public static Unity.Mathematics.float2 Pair(JsonValue parent, string key)
+        {
+            var value = Require(parent, key, JsonKind.Array);
+            if (value.Items.Count != 2) throw new FlintAssetException($"Line {value.Line}: \"{key}\" needs two numbers.");
+            return new Unity.Mathematics.float2(Number(value.Items[0], key), Number(value.Items[1], key));
+        }
+
         /// <summary>A "#RRGGBB[AA]" string packed with red in the lowest byte, the layout of vertex colors.</summary>
         public static uint Color(JsonValue value)
         {

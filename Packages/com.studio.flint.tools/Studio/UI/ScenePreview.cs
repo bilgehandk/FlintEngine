@@ -224,44 +224,56 @@ namespace Flint.Studio
         }
 
         // One sub mesh per batch. The editor can afford managed arrays and 32-bit indices.
+        // The buffers only grow, so a preview that redraws every frame makes no garbage of its own.
+        private Vector3[] vertexBuffer = new Vector3[0];
+        private Color32[] colorBuffer = new Color32[0];
+        private Vector2[] uvBuffer = new Vector2[0];
+        private int[] indexBuffer = new int[0];
+
         private void Upload()
         {
-            var quads = queue.QuadCount;
-            var vertices = new Vector3[quads * 4];
-            var colors = new Color32[quads * 4];
-            var uvs = new Vector2[quads * 4];
-            for (var i = 0; i < vertices.Length; i++)
+            var count = queue.QuadCount * 4;
+            if (vertexBuffer.Length < count)
+            {
+                var size = Mathf.Max(count, vertexBuffer.Length * 2);
+                vertexBuffer = new Vector3[size];
+                colorBuffer = new Color32[size];
+                uvBuffer = new Vector2[size];
+            }
+
+            for (var i = 0; i < count; i++)
             {
                 var vertex = queue.Vertices[i];
-                vertices[i] = new Vector3(vertex.Position.x, vertex.Position.y, 0);
+                vertexBuffer[i] = new Vector3(vertex.Position.x, vertex.Position.y, 0);
                 var c = vertex.Color;
-                colors[i] = new Color32((byte)c, (byte)(c >> 8), (byte)(c >> 16), (byte)(c >> 24));
-                uvs[i] = new Vector2(vertex.Uv.x, vertex.Uv.y);
+                colorBuffer[i] = new Color32((byte)c, (byte)(c >> 8), (byte)(c >> 16), (byte)(c >> 24));
+                uvBuffer[i] = new Vector2(vertex.Uv.x, vertex.Uv.y);
             }
 
             mesh.Clear();
-            mesh.vertices = vertices;
-            mesh.colors32 = colors;
-            mesh.uv = uvs;
+            mesh.SetVertices(vertexBuffer, 0, count);
+            mesh.SetColors(colorBuffer, 0, count);
+            mesh.SetUVs(0, uvBuffer, 0, count);
             mesh.subMeshCount = Mathf.Max(queue.BatchCount, 1);
             for (var b = 0; b < queue.BatchCount; b++)
             {
                 var batch = queue.Batch(b);
                 var first = batch.Chunk * QuadIndices.MaxQuadsPerChunk + batch.FirstQuad;
-                var indices = new int[batch.QuadCount * 6];
+                var length = batch.QuadCount * 6;
+                if (indexBuffer.Length < length) indexBuffer = new int[Mathf.Max(length, indexBuffer.Length * 2)];
                 for (var q = 0; q < batch.QuadCount; q++)
                 {
                     var v = (first + q) * 4;
                     var at = q * 6;
-                    indices[at] = v;
-                    indices[at + 1] = v + 1;
-                    indices[at + 2] = v + 2;
-                    indices[at + 3] = v + 2;
-                    indices[at + 4] = v + 3;
-                    indices[at + 5] = v;
+                    indexBuffer[at] = v;
+                    indexBuffer[at + 1] = v + 1;
+                    indexBuffer[at + 2] = v + 2;
+                    indexBuffer[at + 3] = v + 2;
+                    indexBuffer[at + 4] = v + 3;
+                    indexBuffer[at + 5] = v;
                 }
 
-                mesh.SetTriangles(indices, b, false);
+                mesh.SetTriangles(indexBuffer, 0, length, b, false);
             }
         }
 

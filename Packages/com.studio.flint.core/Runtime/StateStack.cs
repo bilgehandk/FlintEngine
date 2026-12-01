@@ -64,7 +64,7 @@ namespace Flint.Core
         public int Depth { get; private set; }
         /// <summary>The state on top, or zero when there is none.</summary>
         public int Current => Depth > 0 ? states[Depth - 1] : 0;
-        /// <summary>Requests that could not be kept or done.</summary>
+        /// <summary>Requests that found no room: a full stack or too many waiting. A pop with nothing to pop is skipped, not counted.</summary>
         public int Dropped { get; private set; }
 
         /// <summary>Whether a state is anywhere on the stack.</summary>

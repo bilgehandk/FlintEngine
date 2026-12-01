@@ -36,7 +36,7 @@ namespace Flint.Core
         public float2 To;
         /// <summary>Seconds for one way.</summary>
         public float Duration;
-        /// <summary>Seconds played; looping tweens keep it within one cycle.</summary>
+        /// <summary>Seconds played; looping tweens keep it within one cycle, and one that runs once keeps counting after it arrived.</summary>
         public float Time;
         /// <summary>The curve.</summary>
         public Ease Ease;
@@ -94,9 +94,9 @@ namespace Flint.Core
                 {
                     if (tween.Mode == TweenMode.Once)
                     {
-                        time = math.min(time, tween.Duration);
+                        // The time is kept past the end: a sequence starts its next step with what was overshot.
                         arrived = time >= tween.Duration;
-                        progress = time / tween.Duration;
+                        progress = math.min(time, tween.Duration) / tween.Duration;
                     }
                     else
                     {

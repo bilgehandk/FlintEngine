@@ -31,6 +31,12 @@
             "p99Ms": 0.2145
         },
         {
+            "name": "contacts.track.moving.5k",
+            "medianMs": 0.3674,
+            "p95Ms": 0.3912,
+            "p99Ms": 0.4047
+        },
+        {
             "name": "content.instantiate.10k",
             "medianMs": 1.2966,
             "p95Ms": 1.333,
@@ -103,6 +109,12 @@
             "p99Ms": 0.2015
         },
         {
+            "name": "tween.sequence.steps.100k",
+            "medianMs": 0.5162,
+            "p95Ms": 0.6707,
+            "p99Ms": 0.6909
+        },
+        {
             "name": "tween.update.100k",
             "medianMs": 0.473,
             "p95Ms": 0.5111,
@@ -113,6 +125,12 @@
             "medianMs": 0.0721,
             "p95Ms": 0.0805,
             "p99Ms": 0.0864
+        },
+        {
+            "name": "ui.layout.draw.60",
+            "medianMs": 0.0588,
+            "p95Ms": 0.0718,
+            "p99Ms": 0.0801
         }
     ]
 }
