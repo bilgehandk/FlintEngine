@@ -24,6 +24,10 @@ cd FlintEngine</code></pre>
 </tbody></table></div>
 <p>Stone pillars block the logo and sparks it touches turn green (<a href="collision.html">collision</a>). The sparks flicker (<a href="animation.html">animation</a>), a counter in the corner is <a href="text.html">text</a>, and bursts and touches are <a href="audio.html">heard</a>.</p>
 <p>The arena and the sprites come from <code>Assets/Game/Source</code>; after editing them run <em>Flint → Compile Game Content</em> (<a href="content.html">Content and loading</a>). If the scene is ever broken, <em>Flint → Set Up Playground</em> writes it again.</p>
+<div class="shots">
+<figure><img src="{assets}game-menu.png" alt="What you see after pressing Play" loading="lazy"><figcaption>What you see after pressing Play</figcaption></figure>
+<figure><img src="{assets}studio.png" alt="The editor: Flint → Studio" loading="lazy"><figcaption>The editor: Flint → Studio</figcaption></figure>
+</div>
 <h2 id="tests">Run the tests</h2>
 <p>The commands run the editor in batch mode; they do not work while the same project is open in the editor.</p>
 <pre><code>tools/test.sh editmode   # unit, invariant, determinism, performance (Burst on)

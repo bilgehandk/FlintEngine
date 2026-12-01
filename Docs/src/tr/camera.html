@@ -20,6 +20,10 @@
 <li>Ekran 1× zoom için bile küçükse istenenden azı görünür.</li>
 <li>Yalnızca kamera yuvarlanır. Kesirli konumdaki sprite'lar yine ızgara dışında örneklenebilir: önemliyse point filtre kullanın ve konumları ızgarada tutun.</li>
 </ul>
+<div class="shots">
+<figure><img src="{assets}game-play.png" alt="Geniş ekran arenayı çizildiği gibi gösterir" loading="lazy"><figcaption>Geniş ekran arenayı çizildiği gibi gösterir</figcaption></figure>
+<figure><img src="{assets}game-phone-play.png" alt="Dik telefon: güvenli alanın altında aynalanmış arena" loading="lazy"><figcaption>Dik telefon: güvenli alanın altında aynalanmış arena</figcaption></figure>
+</div>
 <h2 id="safe-area">Güvenli alan</h2>
 <p><code>frame.SafeView</code>, görünümün çentik ve yuvarlak köşelerle kapanmayan kısmıdır. HUD'ı içinde tutun, dünya tüm ekranı doldursun. Matematik <code>SafeArea.ToWorld</code>'dedir; <code>ScreenInfo</code> platformun bildirdiğini normalize edip sınırlar.</p>
 <div class="note"><strong>Sınırlar:</strong> güvenli alan yalnızca uydurma dikdörtgenlerle test edildi, çentikli bir cihazda değil. Bölünmüş ekran ve birden çok kamera desteklenmiyor.</div>

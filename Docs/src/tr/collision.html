@@ -2,6 +2,9 @@
 <p class="lead">Üst üste binen kutu ve daireleri bulur; gövdeleri tile seviyelerinde duvardan geçirmeden hareket ettirir.</p>
 <h2 id="scope">Ne yapar?</h2>
 <p>Flint temasları <em>tespit eder</em> ve gövdeleri <em>tile'lara karşı hareket ettirir</em>. Fizik motoru değildir: kuvvet, kütle, itki, döndürülmüş şekil ve çokgen yoktur; Unity'nin Physics2D'si kullanılmaz. Temasın ne anlama geldiğine oyun karar verir.</p>
+<div class="shots">
+<figure><img src="{assets}game-play.png" alt="Kahraman, slime ve altın collider ile temas eder; duvarlar katı tile" loading="lazy"><figcaption>Kahraman, slime ve altın collider ile temas eder; duvarlar katı tile</figcaption></figure>
+</div>
 <h2 id="colliders">Collider ve katmanlar</h2>
 <p><code>Collider2D</code> bir component'tir: <code>Position2D</code> artı ofsette, eksenlere hizalı bir kutu veya daire. Bir çift ancak <strong>her gövdenin maskesi diğerinin katmanlarını kabul ediyorsa</strong> değerlendirilir. Yalnızca değen şekiller sayılmaz. Sıfırlanmış bir collider hiçbir şeyle çarpışmaz; pozitif olmayan veya sonlu olmayan boyut ve konumlar da öyle.</p>
 <!-- snippet:collision-setup -->

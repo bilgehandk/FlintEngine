@@ -12,6 +12,9 @@
 <li><code>Draw</code> bir <code>ReadOnlySpan&lt;char&gt;</code> alır; string sabitleri ve kendi tamponlarınız bedavadır. Her karede string kurmayın: <code>DrawNumber</code> kullanın.</li>
 <li>Fontlar sabit genişliklidir. Kerning, satır kaydırma, zengin metin, sağdan sola dizim ve distance field yoktur.</li>
 </ul>
+<div class="shots">
+<figure><img src="{assets}game-over.png" alt="Örnek oyunda bitmap yazı ve sayılar" loading="lazy"><figcaption>Örnek oyunda bitmap yazı ve sayılar</figcaption></figure>
+</div>
 <h2 id="content">İçerikte fontlar</h2>
 <p>Glif tabakası atlastaki tek bir sprite'tır ve eşit hücrelere bölünür. <code>ad.font.json</code> onu adlandırır ve karakterleri üstten başlayarak satır satır listeler; <code>advance</code> ve <code>lineHeight</code> hücre kesridir. Komşular sızmasın diye her hücrenin içinde saydam bir sütun ve satır bırakın.</p>
 <pre><code>{ "format": "flint.font", "version": 1, "sheet": "hudsheet",

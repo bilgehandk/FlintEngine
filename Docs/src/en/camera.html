@@ -20,6 +20,10 @@
 <li>When the screen is too small for a zoom of 1, less than requested is visible.</li>
 <li>Only the camera is snapped. Sprites at fractional positions can still be sampled off-grid: use point filtering and keep positions on the grid if that matters.</li>
 </ul>
+<div class="shots">
+<figure><img src="{assets}game-play.png" alt="A wide screen shows the arena as drawn" loading="lazy"><figcaption>A wide screen shows the arena as drawn</figcaption></figure>
+<figure><img src="{assets}game-phone-play.png" alt="An upright phone: mirrored arena below the safe area" loading="lazy"><figcaption>An upright phone: mirrored arena below the safe area</figcaption></figure>
+</div>
 <h2 id="safe-area">Safe area</h2>
 <p><code>frame.SafeView</code> is the part of the view not covered by notches or rounded corners. Keep the HUD inside it and let the world fill the whole screen. The math lives in <code>SafeArea.ToWorld</code>; <code>ScreenInfo</code> normalizes and clamps what the platform reports.</p>
 <div class="note"><strong>Limits:</strong> safe areas have only been tested with made-up rectangles, not on a device with a notch. Split screen and several cameras are not supported.</div>

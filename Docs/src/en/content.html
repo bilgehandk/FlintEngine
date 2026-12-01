@@ -16,6 +16,9 @@
 <!-- diagram:packer -->
 <!-- demo:atlas-packer -->
 <p>Each atlas added to a <code>SpriteLibrary</code> becomes a <strong>page</strong>. Page <em>n</em> is drawn with material <em>n</em>: assign them to <code>FlintHost.SpriteMaterial</code> and <code>AdditionalPageMaterials</code>. Switching pages costs a draw call, see <a href="rendering.html#batches">batches</a>.</p>
+<div class="shots">
+<figure><img src="{assets}studio-atlas.png" alt="An atlas page and its settings in Studio" loading="lazy"><figcaption>An atlas page and its settings in Studio</figcaption></figure>
+</div>
 <h2 id="components">Components in content</h2>
 <p>Files name components by a <strong>stable key</strong> and a version, not by C# type name. A <code>ComponentSchema</code> connects keys to types. <code>CreateStandard()</code> knows <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code> and <code>flint.tween</code> (see <a href="collision.html">collision</a>); add your own:</p>
 <!-- snippet:content-component -->

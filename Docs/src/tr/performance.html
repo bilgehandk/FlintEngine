@@ -73,6 +73,7 @@
 <tr><td><code>content.instantiate.10k</code></td><td>1,23–1,32, bir açılışta 1,44</td><td>1,06–1,20</td></tr>
 </tbody></table></div>
 <p>Önce on açılışın birinde iki kapı da kırmızıydı; sonra on açılışın hiçbirinde olmadı. Command buffer artık zamanını yönetilen kodda harcamıyor ve baseline'ı 1,543 ms'den 0,781 ms'ye sıkılaştırıldı. Instantiate de hızlandı (silme artık interface çağrısından geçmiyor) ama hâlâ yönetilen kod; bu yüzden baseline'ı aynı kaldı ve üç açılış kuralı duruyor. On açılış, yavaş bir açılışın bir daha hiç görülmeyeceğini kanıtlamaz.</p>
+<p>Tile testi <code>collision.tiles.5k</code>, 2026-12-01'deki iki tam koşunun ilk açılışında kırmızıydı (0,205 ms'ye karşı 0,253 ve 0,279) ve ikinci açılışta geçti. Sonra sakin makinede 14 yeni editörde ölçüldü; onu tüm test takımıyla, dördü kaynak değişikliğinden hemen sonra ya da önce: 0,196–0,214 ms, hiç kırmızı olmadı. Neden bu yüzden belirlenemedi; o iki koşu sırasında makinenin yoğun kullanılması kalan şüpheli. Eşik ve baseline aynı; üç açılış kuralı bunu karşılıyor.</p>
 <h2 id="baseline">Baseline güncelleme</h2>
 <p>Yalnızca bilinçli bir kararla ve gerekçesi commit mesajında:</p>
 <pre><code>FLINT_UPDATE_BASELINE=1 tools/test.sh editmode</code></pre>

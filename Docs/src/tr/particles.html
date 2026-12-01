@@ -4,6 +4,14 @@
 <p><code>ParticlePool</code> sabit sayıda parçacık tutar. Parçacıklar entity değildir, yapısal değişiklik maliyeti yoktur: Burst job'ları onları yaratır, hareket ettirir ve akış sprite'ına çevirir; bellek ayrılmaz. Dolu havuz yeni parçacığı atar ve <code>Dropped</code> içinde sayar.</p>
 <!-- snippet:particles -->
 <div class="note"><strong>Yalnızca göz için.</strong> Parçacıkları her yenileme hızında akıcı olsunlar diye <code>Render</code> içinde kare süresiyle çalıştırın ve oyun kuralı bağlamayın. Dünyanın durum özetine ve tekrar oynatmaya dahil değildirler.</div>
+<div class="shots">
+<figure><img src="{assets}effect-pickup.png" alt="Toplama kıvılcımı" loading="lazy"><figcaption>Toplama kıvılcımı</figcaption></figure>
+<figure><img src="{assets}effect-explosion.png" alt="Patlama" loading="lazy"><figcaption>Patlama</figcaption></figure>
+<figure><img src="{assets}effect-dust.png" alt="Toz" loading="lazy"><figcaption>Toz</figcaption></figure>
+<figure><img src="{assets}effect-smoke.png" alt="Duman" loading="lazy"><figcaption>Duman</figcaption></figure>
+<figure><img src="{assets}effect-confetti.png" alt="Konfeti" loading="lazy"><figcaption>Konfeti</figcaption></figure>
+<figure><img src="{assets}effect-rain.png" alt="Yağmur" loading="lazy"><figcaption>Yağmur</figcaption></figure>
+</div>
 <h2 id="file">Efekt dosyaları</h2>
 <p><code>ad.fx.json</code> efektleri listeler; içerik derleyicisi <code>ad.fx.bytes</code> yazar. Yalnızca <code>name</code> ve <code>sprite</code> zorunludur. <a href="studio.html#effects">Efekt editörü</a> bu dosyaları canlı önizleme ve hazır ayarlarla yazar.</p>
 <div class="table"><table><thead><tr><th>Ayar</th><th>Anlamı</th><th>Varsayılan</th></tr></thead><tbody>

@@ -11,6 +11,9 @@
 <li>There are no state machines, blending, events or tweening.</li>
 </ul>
 <!-- demo:animation -->
+<div class="shots">
+<figure><img src="{assets}studio-animation.png" alt="Editing a clip in the animation editor" loading="lazy"><figcaption>Editing a clip in the animation editor</figcaption></figure>
+</div>
 <h2 id="content">Clips in content</h2>
 <p><code>name.anim.json</code> compiles to <code>name.anim.bytes</code>. A frame is a sprite name, lasting 1/<code>fps</code> seconds, or an object with its own <code>duration</code>. <code>AnimationLibrary.Add</code> resolves the sprite names and fails before adding anything when one is missing.</p>
 <div class="note"><strong>Limit:</strong> scene files cannot refer to clips yet, and a <code>ComponentSchema</code> refuses components that hold an <code>AnimationId</code>. Add <code>SpriteAnimation2D</code> from code after instantiating.</div>

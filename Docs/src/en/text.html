@@ -12,6 +12,9 @@
 <li><code>Draw</code> takes a <code>ReadOnlySpan&lt;char&gt;</code>, so string literals and your own buffers cost nothing. Do not build strings per frame: use <code>DrawNumber</code>.</li>
 <li>Fonts are fixed width. There is no kerning, word wrapping, rich text, right to left layout or distance field rendering.</li>
 </ul>
+<div class="shots">
+<figure><img src="{assets}game-over.png" alt="Bitmap text and numbers of the sample game" loading="lazy"><figcaption>Bitmap text and numbers of the sample game</figcaption></figure>
+</div>
 <h2 id="content">Fonts in content</h2>
 <p>The glyph sheet is one sprite in an atlas, divided into equal cells. <code>name.font.json</code> names it and lists the characters row by row from the top; <code>advance</code> and <code>lineHeight</code> are fractions of a cell. Leave a transparent column and row inside each cell so neighbours never bleed in.</p>
 <pre><code>{ "format": "flint.font", "version": 1, "sheet": "hudsheet",

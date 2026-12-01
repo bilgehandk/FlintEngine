@@ -73,6 +73,7 @@
 <tr><td><code>content.instantiate.10k</code></td><td>1.23–1.32, one launch 1.44</td><td>1.06–1.20</td></tr>
 </tbody></table></div>
 <p>Before, one launch in ten failed both gates; after, none of the ten did. The command buffer no longer spends its time in managed code, and its baseline was tightened from 1.543 to 0.781 ms. Instantiation got faster too (destroying no longer goes through interface calls) but is still managed code, so its baseline stays and the three-launch rule remains. Ten launches cannot prove that a slow launch will never show up again.</p>
+<p>The tile benchmark <code>collision.tiles.5k</code> was red in the first launch of two full runs on 2026-12-01 (0.253 and 0.279 ms against 0.205) and green on the relaunch. It was then measured in 14 fresh editors on a quiet machine, ten of them running the whole suite and four right after or right before a source change: 0.196–0.214 ms, never red. The cause is therefore not established; heavy use of the machine during those two runs is the remaining suspect. Threshold and baseline are unchanged, and the three launch rule covers it.</p>
 <h2 id="baseline">Updating baselines</h2>
 <p>Only as a deliberate decision, with the reason in the commit message:</p>
 <pre><code>FLINT_UPDATE_BASELINE=1 tools/test.sh editmode</code></pre>

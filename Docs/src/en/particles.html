@@ -4,6 +4,14 @@
 <p>A <code>ParticlePool</code> holds a fixed number of particles. They are not entities and cost no structural changes: Burst jobs create, move and turn them into streamed sprites, and nothing is allocated. A full pool drops new particles and counts them in <code>Dropped</code>.</p>
 <!-- snippet:particles -->
 <div class="note"><strong>For the eyes only.</strong> Run particles in <code>Render</code> with the frame time, so they are smooth at any refresh rate, and keep game rules out of them. They are not part of the world's state hash or of a replay.</div>
+<div class="shots">
+<figure><img src="{assets}effect-pickup.png" alt="Pickup sparkle" loading="lazy"><figcaption>Pickup sparkle</figcaption></figure>
+<figure><img src="{assets}effect-explosion.png" alt="Explosion" loading="lazy"><figcaption>Explosion</figcaption></figure>
+<figure><img src="{assets}effect-dust.png" alt="Dust puff" loading="lazy"><figcaption>Dust puff</figcaption></figure>
+<figure><img src="{assets}effect-smoke.png" alt="Smoke" loading="lazy"><figcaption>Smoke</figcaption></figure>
+<figure><img src="{assets}effect-confetti.png" alt="Confetti" loading="lazy"><figcaption>Confetti</figcaption></figure>
+<figure><img src="{assets}effect-rain.png" alt="Rain" loading="lazy"><figcaption>Rain</figcaption></figure>
+</div>
 <h2 id="file">Effect files</h2>
 <p><code>name.fx.json</code> lists effects; the content compiler writes <code>name.fx.bytes</code>. Only <code>name</code> and <code>sprite</code> are required. The <a href="studio.html#effects">effect editor</a> writes these files with a live preview and presets.</p>
 <div class="table"><table><thead><tr><th>Setting</th><th>Meaning</th><th>Default</th></tr></thead><tbody>

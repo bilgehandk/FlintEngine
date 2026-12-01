@@ -25,6 +25,7 @@ namespace Game.Editor
         {
             "game-menu", "game-play", "game-over", "game-phone-menu", "game-phone-play",
             "template-hyper-casual", "template-platformer", "template-cards", "template-rpg", "template-action",
+            "effect-pickup", "effect-explosion", "effect-dust", "effect-smoke", "effect-confetti", "effect-rain",
         };
 
         private const string Content = "Assets/StreamingAssets/Flint";
@@ -67,6 +68,53 @@ namespace Game.Editor
             Record(Path.Combine(folder, "run"), 640, 360, frames);
             Record(Path.Combine(folder, "phone"), 360, 780, frames);
             Templates(folder);
+            Effects(folder);
+        }
+
+        // Every preset of the effect editor, a moment after it starts, with the engine's own pool and renderer.
+        private static void Effects(string folder)
+        {
+            var source = Path.Combine(Path.GetTempPath(), "flint-capture-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(source);
+                // A white square, so that the pictures show the colours of the presets.
+                Directory.CreateDirectory(Path.Combine(source, "dot.atlas"));
+                File.WriteAllBytes(Path.Combine(source, "dot.atlas", "dot.png"), WhiteSquare(16));
+                using var preview = new ScenePreview(source, Path.Combine(source, "cache"));
+                using var library = new SpriteLibrary();
+                library.AddAtlas(SpriteAtlas.Load(File.ReadAllBytes(Path.Combine(source, "cache", "dot.atlas.bytes"))));
+                foreach (var preset in EffectPreset.All)
+                {
+                    var effect = preset.Effect;
+                    effect.Sprite = library.Find("dot");
+                    using var pool = new ParticlePool(2048);
+                    using var stream = new SpriteStream(2048);
+                    var id = pool.Add(preset.Id, effect);
+                    pool.Burst(id, 0);
+                    var pending = 0f;
+                    // Long enough for a burst to spread and for a flow to fill the picture.
+                    var steps = effect.Rate > 0 ? 90 : preset.Id == "confetti" ? 24 : preset.Id == "pickup" ? 7 : 12;
+                    for (var i = 0; i < steps; i++)
+                    {
+                        pool.Update(1f / 60);
+                        pool.Flow(id, 0, 1f / 60, ref pending);
+                    }
+
+                    pool.Draw(stream);
+                    // Rain falls from where it is born; the others spread around it.
+                    var half = preset.Id == "dust" ? new float2(1.2f, 0.9f) : preset.Id == "pickup" ? new float2(2, 1.5f)
+                        : preset.Id == "smoke" ? new float2(2.4f, 1.8f) : new float2(4, 3);
+                    var center = preset.Id == "rain" ? new float2(0, -4) : preset.Id == "confetti" ? new float2(0, 1.5f)
+                        : preset.Id == "smoke" ? new float2(0, 0.8f) : preset.Id == "dust" ? new float2(0, 0.2f) : float2.zero;
+                    Write(preview.Render(stream, new Rect2D(center - half, center + half), 320, 240),
+                        Path.Combine(folder, "effect-" + preset.Id + ".png"));
+                }
+            }
+            finally
+            {
+                if (Directory.Exists(source)) Directory.Delete(source, true);
+            }
         }
 
         private static void Record(string folder, int width, int height, int frames)
@@ -111,6 +159,22 @@ namespace Game.Editor
             finally
             {
                 if (Directory.Exists(source)) Directory.Delete(source, true);
+            }
+        }
+
+        private static byte[] WhiteSquare(int side)
+        {
+            var texture = new Texture2D(side, side);
+            try
+            {
+                var pixels = new Color32[side * side];
+                for (var i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, 255);
+                texture.SetPixels32(pixels);
+                return texture.EncodeToPNG();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
             }
         }
 

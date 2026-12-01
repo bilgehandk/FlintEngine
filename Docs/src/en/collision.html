@@ -2,6 +2,9 @@
 <p class="lead">Find overlapping boxes and circles, and move bodies through tile levels without tunnelling.</p>
 <h2 id="scope">What it does</h2>
 <p>Flint <em>detects</em> contacts and <em>moves bodies against tiles</em>. It is not a physics engine: there are no forces, masses, impulses, rotated shapes or polygons, and Unity's Physics2D is not used. The game decides what a contact means.</p>
+<div class="shots">
+<figure><img src="{assets}game-play.png" alt="Hero, slimes and coin touch through colliders; walls are solid tiles" loading="lazy"><figcaption>Hero, slimes and coin touch through colliders; walls are solid tiles</figcaption></figure>
+</div>
 <h2 id="colliders">Colliders and layers</h2>
 <p><code>Collider2D</code> is a component: an axis aligned box or a circle at <code>Position2D</code> plus an offset. A pair is considered only when <strong>each body's mask accepts the other's layers</strong>. Shapes that merely touch do not count. A zeroed collider collides with nothing, as do non-positive or non-finite sizes and positions.</p>
 <!-- snippet:collision-setup -->
