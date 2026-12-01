@@ -11,6 +11,8 @@ using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
+using Object = UnityEngine.Object;
+
 namespace Flint.Studio.Tests
 {
     // The real window, driven like a user would. Needs a graphics device: tools/test.sh playmode runs it.
@@ -373,6 +375,74 @@ namespace Flint.Studio.Tests
             picker.value = "No screen frame";
             Assert.IsNull(View.ScreenView);
             Assert.AreEqual(DisplayStyle.None, label.style.display.value);
+        }
+
+        [UnityTest]
+        public IEnumerator RightPanel_SwitchesBetweenItsTabs()
+        {
+            yield return Open();
+            var inspector = window.rootVisualElement.Q<InspectorPanel>();
+            var atlas = window.rootVisualElement.Q<AtlasPanel>();
+            Assert.AreEqual(DisplayStyle.None, atlas.style.display.value);
+            Run("Show atlas");
+            Assert.AreEqual(DisplayStyle.Flex, atlas.style.display.value);
+            Assert.AreEqual(DisplayStyle.None, inspector.style.display.value);
+            CollectionAssert.Contains(atlas.Q<DropdownField>("atlas").choices, "playground");
+            StringAssert.Contains("sprites", atlas.Q<Label>("atlas-stats").text);
+            Run("Show inspector");
+            Assert.AreEqual(DisplayStyle.Flex, inspector.style.display.value);
+        }
+
+        [UnityTest]
+        public IEnumerator AtlasPanel_ShowsAPage_AndAppliesItsSettings()
+        {
+            // Field changes are only announced inside a window.
+            yield return Open();
+            const string source = "Temp/FlintAtlasPanel";
+            const string cache = "Temp/FlintAtlasPanelCache";
+            Directory.CreateDirectory(source + "/small.atlas");
+            var picture = new Texture2D(32, 32);
+            File.WriteAllBytes(source + "/small.atlas/box.png", picture.EncodeToPNG());
+            Object.DestroyImmediate(picture);
+            ScenePreview preview = null;
+            string message = null;
+            try
+            {
+                preview = new ScenePreview(source, cache);
+                var panel = new AtlasPanel(source, () => preview, () =>
+                {
+                    preview?.Dispose();
+                    preview = null;
+                    preview = new ScenePreview(source, cache);
+                }, (text, _) => message = text);
+                window.rootVisualElement.Add(panel);
+                panel.Refresh();
+                StringAssert.Contains("1 sprite", panel.Q<Label>("atlas-stats").text);
+                StringAssert.Contains("64×64", panel.Q<Label>("atlas-stats").text);
+                Assert.IsNotNull(panel.Q<Image>("atlas-page").image);
+
+                panel.Q<DropdownField>("compression").value = "astc4x4";
+                StringAssert.Contains("pixel art", panel.Q<Label>("atlas-advice").text);
+                panel.Q<IntegerField>("padding").value = 0;
+                panel.Apply();
+                StringAssert.Contains("32×32", panel.Q<Label>("atlas-stats").text);
+                Assert.AreEqual("astc4x4", AtlasSettings.Load(source + "/small.atlas").MobileCompression);
+
+                panel.Q<DropdownField>("max-size").value = "16";
+                panel.Apply();
+                StringAssert.Contains("do not fit", message);
+                Assert.AreEqual(4096, AtlasSettings.Load(source + "/small.atlas").MaxSize);
+                Assert.AreEqual("4096", panel.Q<DropdownField>("max-size").value, "the fields show what is saved");
+
+                panel.Q<IntegerField>("padding").value = -3;
+                Assert.AreEqual(0, panel.Q<IntegerField>("padding").value);
+            }
+            finally
+            {
+                preview?.Dispose();
+                Directory.Delete(source, true);
+                if (Directory.Exists(cache)) Directory.Delete(cache, true);
+            }
         }
 
         [UnityTest]

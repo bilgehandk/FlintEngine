@@ -42,6 +42,8 @@ namespace Flint.Studio
         private CommandPalette palette;
         private ListView problemList;
         private AssetsPanel assets;
+        private TabPanel tabs;
+        private AtlasPanel atlas;
         private TilePalette tilePalette;
         private readonly Dictionary<SceneTool, ToolbarToggle> toolButtons = new Dictionary<SceneTool, ToolbarToggle>();
         private static readonly (SceneTool tool, string key)[] Tools =
@@ -104,7 +106,16 @@ namespace Flint.Studio
             inspector = new InspectorPanel(() => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0], Attempt);
             var right = new TwoPaneSplitView(1, 320, TwoPaneSplitViewOrientation.Horizontal);
             right.Add(column);
-            right.Add(inspector);
+            atlas = new AtlasPanel(SourceFolder, () => preview, () =>
+            {
+                LoadPreview(true);
+                ShowAssets();
+                Refresh();
+            }, Report);
+            tabs = new TabPanel();
+            tabs.Add("Inspector", inspector);
+            tabs.Add("Atlas", atlas);
+            right.Add(tabs);
             var split = new TwoPaneSplitView(0, 220, TwoPaneSplitViewOrientation.Horizontal);
             split.Add(hierarchy);
             split.Add(right);
@@ -421,6 +432,12 @@ namespace Flint.Studio
                     scene.Redraw();
                 }, () => Open() && scene.ScreenView.HasValue),
                 new StudioCommand("Reload sprites", "", Reload),
+                new StudioCommand("Show inspector", "", () => tabs.Show(inspector)),
+                new StudioCommand("Show atlas", "", () =>
+                {
+                    tabs.Show(atlas);
+                    atlas.Refresh();
+                }),
                 new StudioCommand("Import picture…", "", () =>
                 {
                     var file = EditorUtility.OpenFilePanel("Import a picture", string.Empty, "png");
@@ -469,15 +486,17 @@ namespace Flint.Studio
             ? Directory.GetFiles(SourceFolder, "*.scene.json").Select(p => p.Replace('\\', '/')).OrderBy(p => p, StringComparer.Ordinal).ToList()
             : new List<string>();
 
-        private void LoadPreview()
+        // With strict, a refused source folder is thrown to the caller, which puts it right.
+        private void LoadPreview(bool strict = false)
         {
             preview?.Dispose();
             preview = null;
             try
             {
                 preview = new ScenePreview(SourceFolder);
+                atlas?.Refresh();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!strict)
             {
                 Debug.LogException(exception);
                 Report("The sprites could not be loaded: " + exception.Message, true);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Flint.Core;
 using Flint.Host;
 using Flint.Tools;
@@ -31,6 +32,8 @@ namespace Flint.Studio
         private readonly Mesh mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, indexFormat = IndexFormat.UInt32 };
         private readonly UnityEngine.Rendering.CommandBuffer commands = new UnityEngine.Rendering.CommandBuffer { name = "Flint Studio" };
         private RenderTexture target;
+        private readonly List<string> atlasNames = new List<string>();
+        private readonly Dictionary<string, (Texture2D texture, AtlasReport report)> atlases = new Dictionary<string, (Texture2D, AtlasReport)>();
 
         /// <summary>Compiles the atlases of <paramref name="sourceFolder"/> into <paramref name="cacheFolder"/> and loads them.</summary>
         public ScenePreview(string sourceFolder, string cacheFolder = "Library/FlintStudio")
@@ -42,7 +45,7 @@ namespace Flint.Studio
                 ContentCompiler.CompileAtlases(sourceFolder, cacheFolder, cacheFolder);
                 var shader = Shader.Find(SpriteMeshRenderer.ShaderName)
                              ?? throw new InvalidOperationException($"Shader {SpriteMeshRenderer.ShaderName} is missing.");
-                foreach (var folder in Directory.GetDirectories(sourceFolder, "*.atlas"))
+                foreach (var folder in Directory.GetDirectories(sourceFolder, "*.atlas").OrderBy(f => f, StringComparer.Ordinal))
                 {
                     var name = Path.GetFileNameWithoutExtension(folder);
                     var atlas = SpriteAtlas.Load(File.ReadAllBytes(Path.Combine(cacheFolder, name + ".atlas.bytes")));
@@ -52,6 +55,8 @@ namespace Flint.Studio
                     texture.LoadImage(File.ReadAllBytes(Path.Combine(cacheFolder, name + ".png")));
                     pages.Add(new Material(shader) { mainTexture = texture, hideFlags = HideFlags.HideAndDontSave });
                     library.AddAtlas(atlas);
+                    atlasNames.Add(name);
+                    atlases[name] = (texture, AtlasReport.From(atlas));
                     foreach (var sprite in atlas.Sprites)
                     {
                         names.Add(sprite.Name);
@@ -75,6 +80,13 @@ namespace Flint.Studio
         public int QuadCount => queue.QuadCount;
         /// <summary>Draw calls of the latest render.</summary>
         public int DrawCalls => queue.BatchCount;
+
+        /// <summary>Names of the atlas pages, in drawing order.</summary>
+        public IReadOnlyList<string> AtlasNames => atlasNames;
+
+        /// <summary>The texture and report of an atlas page, or null.</summary>
+        public (Texture2D texture, AtlasReport report)? Atlas(string name) =>
+            name != null && atlases.TryGetValue(name, out var found) ? found : ((Texture2D, AtlasReport)?)null;
 
         /// <summary>Size and pivot of a sprite, or null when there is none of that name.</summary>
         public SpriteInfo? Info(string name) =>
