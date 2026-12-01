@@ -21,6 +21,8 @@ namespace Game.Arcade
     /// brings another slime; three touches end the game. The best score and the sound switch are saved.
     /// </summary>
     /// <remarks>
+    /// A screen taller than wide plays in the same arena mirrored across its diagonal, so that it fills a phone held
+    /// upright; turning the screen mirrors the running game.
     /// The world only changes in <see cref="FixedStep"/>. The interface runs in <see cref="Render"/> so that it also works
     /// while the game is paused; what it asks of the world waits for the next step.
     /// </remarks>
@@ -31,6 +33,8 @@ namespace Game.Arcade
         public const string AnimationFile = "arcade.anim.bytes";
         public const string FontFile = "arcade.font.bytes";
         public const string TilemapFile = "arcade.tilemap.bytes";
+        /// <summary>The arena of <see cref="TilemapFile"/> with its axes swapped.</summary>
+        public const string TallTilemapFile = "arcade-tall.tilemap.bytes";
         public const string BestKey = "ember-run.best";
         public const string SoundKey = "ember-run.sound";
         public const float WalkSpeed = 6;
@@ -47,6 +51,10 @@ namespace Game.Arcade
         // A drag of this part of the screen height is full speed.
         private const float StickRadius = 0.08f;
         private const float StickDeadZone = 0.02f;
+        // Parts of the screen height, in the interface's hundredths: the two lines of text above a tall arena.
+        private const float TallHud = 0.14f;
+        // Room around the arena of a tall screen, in tiles.
+        private const float TallMargin = 0.2f;
         private const uint Faded = 0x50FFFFFF;
         private const uint Shade = 0xD0140E10;
         private const ulong InterfaceKeys = ~0UL;
@@ -65,12 +73,17 @@ namespace Game.Arcade
         private AssetRequest animationRequest;
         private AssetRequest fontRequest;
         private AssetRequest tilemapRequest;
+        private AssetRequest tallTilemapRequest;
         private ComponentSchema schema;
         private SpriteLibrary library;
         private AnimationLibrary clips;
         private BitmapFont font;
         private Ui ui;
+        // The arena the world is in: one of the two below.
         private TileLevel level;
+        private TileLevel wideLevel;
+        private TileLevel tallLevel;
+        private bool tall;
         private SceneTemplate template;
         private CollisionDetector collisions;
         private ComponentStore<Position2D> positions;
@@ -150,6 +163,7 @@ namespace Game.Arcade
             animationRequest = assets.Load(AnimationFile);
             fontRequest = assets.Load(FontFile);
             tilemapRequest = assets.Load(TilemapFile);
+            tallTilemapRequest = assets.Load(TallTilemapFile);
         }
 
         public void FixedStep(World world, in InputState input, float deltaTime)
@@ -157,9 +171,11 @@ namespace Game.Arcade
             if (Phase == ArcadePhase.Loading)
             {
                 if (atlasRequest.IsDone && sceneRequest.IsDone && animationRequest.IsDone && fontRequest.IsDone
-                    && tilemapRequest.IsDone) Build(world);
+                    && tilemapRequest.IsDone && tallTilemapRequest.IsDone) Build(world);
                 return;
             }
+
+            if (tall != TallScreen) Turn();
 
             if (command != Command.None)
             {
@@ -197,10 +213,9 @@ namespace Game.Arcade
 
         public void Render(World world, RenderFrame frame)
         {
-            if (Phase == ArcadePhase.Loading) return;
             aspect = frame.Screen.Aspect;
-            // The whole arena, with room for the texts above it.
-            frame.Camera = new Camera2D(0, math.max(7.2f, 10.4f / math.max(aspect, 0.01f)));
+            if (Phase == ArcadePhase.Loading) return;
+            Frame(frame);
 
             var view = frame.View;
             ui.Begin(view, frame.SafeView, InterfaceInput(frame.Input));
@@ -230,7 +245,8 @@ namespace Game.Arcade
             ui.End();
             // A change made by a button used its own press; only changes made by a step need protecting against.
             shown = Phase;
-            frame.TimeScale = Phase == ArcadePhase.Paused && command == Command.None ? 0 : 1;
+            // A screen turned during a pause gets one step, which only turns the arena.
+            frame.TimeScale = Phase == ArcadePhase.Paused && command == Command.None && tall == TallScreen ? 0 : 1;
             frame.Sprites.Prepare(sprites, positions, library.Table, view, previous, frame.Alpha, ui.Stream);
         }
 
@@ -241,12 +257,14 @@ namespace Game.Arcade
             animationRequest?.Dispose();
             fontRequest?.Dispose();
             tilemapRequest?.Dispose();
+            tallTilemapRequest?.Dispose();
             template?.Dispose();
             template = null;
             ui?.Dispose();
             ui = null;
-            level?.Dispose();
-            level = null;
+            wideLevel?.Dispose();
+            tallLevel?.Dispose();
+            level = wideLevel = tallLevel = null;
             font?.Dispose();
             font = null;
             clips?.Dispose();
@@ -259,7 +277,8 @@ namespace Game.Arcade
 
         private void Build(World world)
         {
-            foreach (var request in new[] { sceneRequest, atlasRequest, animationRequest, fontRequest, tilemapRequest })
+            foreach (var request in new[]
+                         { sceneRequest, atlasRequest, animationRequest, fontRequest, tilemapRequest, tallTilemapRequest })
                 if (!request.Succeeded) throw new InvalidOperationException($"The game could not be loaded: {request.Error}");
 
             library = new SpriteLibrary();
@@ -272,7 +291,10 @@ namespace Game.Arcade
             slimeSprite = library.Find("slime");
             font = BitmapFont.Create(FontAsset.Load(fontRequest.GetBytes()), library, "arcade");
             ui = new Ui(font, library, "pixel", 512);
-            level = TileLevel.Create(TileMapAsset.Load(tilemapRequest.GetBytes()), library);
+            wideLevel = TileLevel.Create(TileMapAsset.Load(tilemapRequest.GetBytes()), library);
+            tallLevel = TileLevel.Create(TileMapAsset.Load(tallTilemapRequest.GetBytes()), library);
+            tall = TallScreen;
+            level = tall ? tallLevel : wideLevel;
             var scene = SceneAsset.Load(sceneRequest.GetBytes());
             heroIndex = scene.IndexOf("player");
             coinIndex = scene.IndexOf("coin");
@@ -289,6 +311,8 @@ namespace Game.Arcade
             var created = template.Instantiate();
             Player = created[heroIndex];
             Coin = created[coinIndex];
+            // The scene is drawn up for the wide arena.
+            if (tall) Mirror();
             for (var i = 0; i < created.Length; i++) previous.Add(created[i], new PreviousPosition2D { Value = positions.Get(created[i]).Value });
 
             animations.Add(Player, SpriteAnimation2D.Play(heroClip));
@@ -303,6 +327,59 @@ namespace Game.Arcade
             steering = touchOnInterface = false;
             facing = new float2(1, 0);
             side = 1;
+        }
+
+        private bool TallScreen => aspect < 1;
+
+        private void Turn()
+        {
+            tall = !tall;
+            level = tall ? tallLevel : wideLevel;
+            Mirror();
+            for (var i = 0; i < previous.Count; i++)
+            {
+                ref var position = ref previous.Get(previous.EntityAt(i));
+                position.Value = position.Value.yx;
+            }
+
+            facing = facing.yx;
+            // The finger now points somewhere else in the arena; it has to go down again.
+            steering = false;
+        }
+
+        // Swaps the axes of everything that moves: the arena of the other shape is this one with its axes swapped.
+        private void Mirror()
+        {
+            for (var i = 0; i < positions.Count; i++)
+            {
+                ref var position = ref positions.Get(positions.EntityAt(i));
+                position.Value = position.Value.yx;
+            }
+
+            for (var i = 0; i < velocities.Count; i++)
+            {
+                ref var velocity = ref velocities.Get(velocities.EntityAt(i));
+                velocity.Value = velocity.Value.yx;
+            }
+        }
+
+        // The whole arena, with room for the texts above it.
+        private void Frame(RenderFrame frame)
+        {
+            if (!tall)
+            {
+                frame.Camera = new Camera2D(0, math.max(7.2f, 10.4f / math.max(aspect, 0.01f)));
+                return;
+            }
+
+            // How much of the height the notch, the home indicator and the texts take, from the top and the bottom.
+            var screen = frame.Screen.SafeArea;
+            var above = 1 - screen.Max.y + TallHud;
+            var below = screen.Min.y;
+            var size = (float2)tallLevel.Collision.Size + 2 * TallMargin;
+            var halfHeight = 0.5f * math.max(size.y / math.max(1 - above - below, 0.1f), size.x / math.max(aspect, 0.01f));
+            // Raising the camera moves the arena down, into the middle of what is left.
+            frame.Camera = new Camera2D(new float2(0, (above - below) * halfHeight), halfHeight);
         }
 
         // Keys win over the finger. A finger steers from where it went down, like a stick; a tap dashes.

@@ -26,6 +26,8 @@
 <h2 id="menus">İki işe yarayan tuşlar</h2>
 <p>Yukarı ve Space oyunda hareket ve atılmadır, arayüzü de sürer. Oyun sırasında arayüzden alınırlar; bir adımın açtığı ekranın ilk karesinde ise oyun için basılan tuşlar düğmelere basmaz.</p>
 <!-- snippet:ember-interface-input -->
+<h2 id="screens">Yatay ve dikey ekran</h2>
+<p>Enine geniş ekranda 20 × 12 arena görünür. Dik ekranda aynı arenanın köşegene göre aynalanmışı oynanır (<code>arcade-tall.tilemap.json</code>, 12 × 20): dik tutulan telefonda yüksekliğin yaklaşık dörtte biri yerine yarısından fazlasını kaplar. Telefonu çevirmek her konum ve hızın x ile y değerini yer değiştirir; böylece süren oyun, duraklatılmışken de, devam eder. Kamera çentik, ana ekran çubuğu ve iki satır yazı için yer bırakır.</p>
 <h2 id="save">Kayıt</h2>
 <p><code>ISaveStore</code> anahtarla tam sayı okur ve yazar. Oyuna dışarıdan verilir: player'da <code>PlayerPrefsSaveStore</code>, testlerde <code>MemorySaveStore</code>. Yalnızca bir şey olduğunda yazılır.</p>
 <h2 id="verified">Neler kontrol edildi</h2>
@@ -33,4 +35,4 @@
 <li>Davranış testleri oyunun tamamını <code>HostLoop</code> ile ekransız sürer: menüler, hareket, duvarlar, altın, slime, can, kayıt, duraklatma, tek draw call ve oynarken sıfır bellek ayırma.</li>
 <li>Editörde 1280×720 ve 540×1170 çizildi; iOS Simulator'da (iPhone 16 Pro, iOS 18.6) oynandı: menü, sürükleme, altın, temas, duraklatma.</li>
 </ul>
-<div class="note"><strong>Sınırlar:</strong> arena geniştir; dik tutulan telefonda küçük görünür. Telefonu yan tutun ya da dikey oyun için daha uzun arena yapın. Fiziksel telefonda oynanmadı, ses dinlenmedi, gamepad denenmedi. Tek seviye, tek düşman türü.</div>
+<div class="note"><strong>Sınırlar:</strong> fiziksel telefonda oynanmadı, ses kulakla değerlendirilmedi, gerçek bir gamepad denenmedi. Tek seviye, tek düşman türü.</div>

@@ -26,6 +26,8 @@
 <h2 id="menus">Keys that serve two masters</h2>
 <p>Up and Space move and dash in the game and also drive the interface. During the game they are taken away from the interface, and on the first frame of a screen that a step opened, presses meant for the game do not press its buttons.</p>
 <!-- snippet:ember-interface-input -->
+<h2 id="screens">Wide and tall screens</h2>
+<p>A screen wider than tall shows the 20 × 12 arena. A taller one plays in the same arena mirrored across its diagonal (<code>arcade-tall.tilemap.json</code>, 12 × 20): on an upright phone it takes more than half of the height instead of about a quarter. Turning the phone swaps the x and y of every position and velocity, so the running game goes on, also from a pause. The camera leaves room for the notch, the home indicator and the two lines of text.</p>
 <h2 id="save">Saving</h2>
 <p><code>ISaveStore</code> reads and writes whole numbers by key. The game receives one: <code>PlayerPrefsSaveStore</code> in the player, <code>MemorySaveStore</code> in tests. It is written only when something happens.</p>
 <h2 id="verified">What was checked</h2>
@@ -33,4 +35,4 @@
 <li>Behaviour tests drive the whole game headless through <code>HostLoop</code>: menus, movement, walls, coins, slimes, lives, saving, pause, one draw call and no allocation while playing.</li>
 <li>Rendered in the editor at 1280×720 and 540×1170, and played in the iOS Simulator (iPhone 16 Pro, iOS 18.6): menu, dragging, a coin, a hit, pause.</li>
 </ul>
-<div class="note"><strong>Limits:</strong> the arena is wide, so on a phone held upright it is small; hold the phone sideways or make a taller arena for a portrait game. Not played on a physical phone, sound not listened to, no gamepad tried. One level, one kind of enemy.</div>
+<div class="note"><strong>Limits:</strong> not played on a physical phone, sound not judged by ear, no gamepad tried on hardware. One level, one kind of enemy.</div>

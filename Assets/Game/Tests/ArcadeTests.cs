@@ -41,6 +41,7 @@ namespace Game.Tests
         private static readonly string[] ContentFiles =
         {
             ArcadeApp.AtlasFile, ArcadeApp.SceneFile, ArcadeApp.AnimationFile, ArcadeApp.FontFile, ArcadeApp.TilemapFile,
+            ArcadeApp.TallTilemapFile,
         };
 
         private static readonly SoundCatalog Sounds = new SoundCatalog(new[] { "burst", "pickup" }, new[] { 0.25f, 0.12f });
@@ -535,16 +536,18 @@ namespace Game.Tests
             Assert.IsFalse(app.SoundOn);
         }
 
-        [TestCase(1600, 900)]
-        [TestCase(1170, 2532)]
-        [TestCase(1024, 768)]
-        public void Arcade_Camera_ShowsTheWholeArena(int width, int height)
+        // A tall screen plays in the arena with its axes swapped.
+        [TestCase(1600, 900, 10, 6)]
+        [TestCase(1170, 2532, 6, 10)]
+        [TestCase(1024, 768, 10, 6)]
+        public void Arcade_Camera_ShowsTheWholeArena(int width, int height, int halfWidth, int halfHeight)
         {
             loop.Screen = ScreenInfo.FromPixels(width, height);
             Play();
             var view = loop.Camera.View(loop.Screen.Aspect);
-            Assert.IsTrue(math.all(view.Min <= new float2(-10, -6)), $"{view.Min}");
-            Assert.IsTrue(math.all(view.Max >= new float2(10, 6)), $"{view.Max}");
+            var half = new float2(halfWidth, halfHeight);
+            Assert.IsTrue(math.all(view.Min <= -half), $"{view.Min}");
+            Assert.IsTrue(math.all(view.Max >= half), $"{view.Max}");
         }
 
         // The corners of a drawn quad, counted from the last one: the interface is drawn last.
