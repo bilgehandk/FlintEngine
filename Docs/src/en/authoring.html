@@ -1,0 +1,40 @@
+<h1>Scenes in the Unity editor</h1>
+<p class="lead">Place objects in the Scene view, pick sprites, add scripts and set their fields in the Inspector. Pressing Play or building turns the scene into data: no game object per entity exists while the game runs, and no JSON is written by hand.</p>
+<div class="shots">
+<figure><img src="{assets}gems-play.png" alt="The authored sample, Flint → Play Gems" loading="lazy"><figcaption>The authored sample, Flint → Play Gems</figcaption></figure>
+</div>
+<h2 id="steps">Making a scene</h2>
+<ol>
+<li>Put the PNG files of the game into a folder whose name ends in <code>.atlas</code> under your source folder. New files there import as sprites. Compile with <strong>Flint → Compile Game Content</strong>.</li>
+<li>In an empty scene choose <strong>GameObject → Flint → Scene</strong>. It adds the host, the camera and the <code>Flint Scene</code> component. Write the names of the compiled files there, and give the host's sprite material the atlas texture.</li>
+<li>Add entities with <strong>GameObject → Flint → Entity</strong>: set sprite, sorting order, tag, collider and animation clip. The Scene view draws the sprite, and the collider of the selected entity.</li>
+<li>Press <strong>Add Script</strong> on the entity, or drag a script onto that button. The public fields of the script appear under it.</li>
+<li>Press Play.</li>
+</ol>
+<h2 id="scripts">Scripts with Inspector fields</h2>
+<p>A script that can be put on an entity is a <a href="behaviours.html">behaviour</a> marked <code>[Serializable]</code>. Its public fields are edited in the Inspector.</p>
+<!-- snippet:gems-hero -->
+<h2 id="prefabs">Prefabs</h2>
+<p>Save an entity as a Unity prefab. A field of type <code>FlintPrefabRef</code> shows a slot for it, and <code>Instantiate</code> accepts the field. The scene brings along every prefab its scripts refer to, also prefabs referred to by other prefabs.</p>
+<!-- snippet:gems-keeper -->
+<h2 id="bake">What happens on Play</h2>
+<p>Unity hands the engine a copy of the scene before playing or building it. The baker reads every Flint entity in hierarchy order, stores its data on the <code>Flint Scene</code> component and removes the authoring objects from that copy. The scene you edit is not changed. At run time every entity gets fresh copies of its scripts, so playing never changes the baked values.</p>
+<!-- diagram:authoring-bake -->
+<h2 id="fields">What is baked</h2>
+<div class="table"><table><thead><tr><th>In the editor</th><th>In the game</th></tr></thead><tbody>
+<tr><td>Transform position, rotation around Z, scale</td><td>Position; sprite rotation and scale; collider and body sizes follow the scale</td></tr>
+<tr><td>Sprite</td><td>The atlas sprite of the same name</td></tr>
+<tr><td>Color, sorting order</td><td>Tint and layer</td></tr>
+<tr><td>Collider, tile body, velocity</td><td>The components of the same meaning</td></tr>
+<tr><td>Camera of the Flint Scene</td><td>Starting camera position and size</td></tr>
+<tr><td>Scripts</td><td>Copies with the Inspector values</td></tr>
+</tbody></table></div>
+<div class="note"><strong>Limits today:</strong> Parent objects only group things; there is no parent and child transform in the game. Prefabs with child entities are refused. Tile maps are still painted in Flint Studio, and the atlas is compiled with a menu command. A prewarmed baked prefab allocated nothing with number fields; scripts with text or list fields were not measured. Not run on a phone or in a player build.</div>
+<h2 id="tests">What the tests prove</h2>
+<ul>
+<li>Transform, sprite, colour, order, collider, tile body and camera arrive in the game.</li>
+<li>Inspector values are copied; playing and restarting never change the baked data.</li>
+<li>Prefab fields bring their prefabs, and spawning a prewarmed one allocates nothing.</li>
+<li>Missing scripts and missing prefabs stop the bake with the name of the object.</li>
+<li>The committed sample scene is baked and played: gems spawn outside the walls and taking one scores.</li>
+</ul>

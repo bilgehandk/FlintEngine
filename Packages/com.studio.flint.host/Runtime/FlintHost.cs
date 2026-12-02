@@ -25,6 +25,8 @@ namespace Flint.Host
         private Camera viewCamera;
         [SerializeField, Tooltip("Application started automatically in Start. Leave empty to call Run from code.")]
         private FlintAppAsset appAsset;
+        [SerializeField, Tooltip("A scene authored in the editor. Used when no app asset is set.")]
+        private FlintSceneRoot sceneRoot;
 
         private SpriteMeshRenderer spriteRenderer;
         private IDisposable ownedApp;
@@ -76,6 +78,13 @@ namespace Flint.Host
             set => appAsset = value;
         }
 
+        /// <summary>The authored scene to play when there is no <see cref="AppAsset"/>.</summary>
+        public FlintSceneRoot SceneRoot
+        {
+            get => sceneRoot;
+            set => sceneRoot = value;
+        }
+
         /// <summary>Input for the app. Set it before <see cref="Run"/>; null means the platform's input.</summary>
         public IInputSource InputSource { get; set; }
 
@@ -109,8 +118,8 @@ namespace Flint.Host
 
         private void Start()
         {
-            if (Loop != null || appAsset == null) return;
-            var app = appAsset.CreateApp();
+            if (Loop != null || appAsset == null && sceneRoot == null) return;
+            var app = appAsset != null ? appAsset.CreateApp() : sceneRoot.CreateApp();
             // Remembered before Run so that a failing start does not leak it.
             ownedApp = app as IDisposable;
             Run(app);

@@ -13,6 +13,7 @@ namespace Flint.Core
     /// Behaviours are meant for the tens or hundreds of things that have rules of their own. Use components and jobs
     /// for crowds of thousands that all do the same.
     /// </remarks>
+    [Serializable]
     public abstract class FlintBehaviour
     {
         internal BehaviourScene scene;
@@ -79,6 +80,9 @@ namespace Flint.Core
 
         /// <summary>Makes an entity from a prefab at a position.</summary>
         protected Entity Instantiate(FlintPrefab prefab, float2 position) => Scene.Instantiate(prefab, position);
+
+        /// <summary>Makes an entity from a prefab chosen in the Inspector.</summary>
+        protected Entity Instantiate(FlintPrefabRef prefab, float2 position) => Scene.Instantiate(prefab, position);
 
         /// <summary>Called at once when the behaviour is attached.</summary>
         protected virtual void Awake() { }

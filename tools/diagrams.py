@@ -195,6 +195,16 @@ DIAGRAMS = {
          N("end", 1, 1, "term", "Destroy what was\nasked for", "İstenenleri\nyok et")],
         [E("start", "new"), E("new", "update"), E("update", "move"), E("move", "hit"), E("hit", "late"), E("late", "end")]),
 
+    "authoring-bake": Diagram(
+        "From the Scene view to the running game",
+        "Scene görünümünden çalışan oyuna",
+        [N("edit", 0, 0, "term", "Scene you edit", "Düzenlediğin sahne"),
+         N("copy", 0, 1, "step", "Play or build:\nUnity copies it", "Play ya da build:\nUnity kopyalar"),
+         N("bake", 0, 2, "hot", "FlintBaker reads\nentities and prefabs", "FlintBaker entity ve\nprefab'ları okur"),
+         N("strip", 0, 3, "step", "authoring objects\nare removed", "tasarım nesneleri\nsilinir"),
+         N("run", 0, 4, "term", "FlintSceneApp plays", "FlintSceneApp oynatır")],
+        [E("edit", "copy"), E("copy", "bake"), E("bake", "strip"), E("strip", "run")]),
+
     "entity-create": Diagram(
         "CreateEntity: recycled slots are reused last in, first out",
         "CreateEntity: boşalan slotlar son giren ilk çıkar sırasıyla kullanılır",

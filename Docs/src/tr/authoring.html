@@ -1,0 +1,40 @@
+<h1>Unity editöründe sahne</h1>
+<p class="lead">Nesneleri Scene görünümünde yerleştirin, sprite seçin, script ekleyin ve alanlarını Inspector'da ayarlayın. Play'e basmak ya da build almak sahneyi veriye çevirir: oyun çalışırken entity başına GameObject yoktur ve elle JSON yazılmaz.</p>
+<div class="shots">
+<figure><img src="{assets}gems-play.png" alt="Editörde kurulan örnek, Flint → Play Gems" loading="lazy"><figcaption>Editörde kurulan örnek, Flint → Play Gems</figcaption></figure>
+</div>
+<h2 id="steps">Sahne kurmak</h2>
+<ol>
+<li>Oyunun PNG dosyalarını, kaynak klasörünüzde adı <code>.atlas</code> ile biten bir klasöre koyun. Oraya eklenen yeni dosyalar sprite olarak içe aktarılır. <strong>Flint → Compile Game Content</strong> ile derleyin.</li>
+<li>Boş bir sahnede <strong>GameObject → Flint → Scene</strong> seçin. Host'u, kamerayı ve <code>Flint Scene</code> bileşenini ekler. Derlenen dosyaların adlarını oraya yazın ve host'un sprite materyaline atlas dokusunu verin.</li>
+<li><strong>GameObject → Flint → Entity</strong> ile entity ekleyin: sprite, sıralama, etiket, collider ve animasyon klibini ayarlayın. Scene görünümü sprite'ı ve seçili entity'nin collider'ını çizer.</li>
+<li>Entity'de <strong>Add Script</strong> düğmesine basın ya da bir script'i o düğmeye sürükleyin. Script'in public alanları altında görünür.</li>
+<li>Play'e basın.</li>
+</ol>
+<h2 id="scripts">Inspector alanlı script'ler</h2>
+<p>Entity'ye konabilen script, <code>[Serializable]</code> işaretli bir <a href="behaviours.html">behaviour</a>'dur. Public alanları Inspector'da düzenlenir.</p>
+<!-- snippet:gems-hero -->
+<h2 id="prefabs">Prefab'lar</h2>
+<p>Bir entity'yi Unity prefab'ı olarak kaydedin. <code>FlintPrefabRef</code> türünde bir alan onun için yuva gösterir; <code>Instantiate</code> bu alanı kabul eder. Sahne, script'lerinin gösterdiği her prefab'ı, prefab'ların gösterdikleriyle birlikte getirir.</p>
+<!-- snippet:gems-keeper -->
+<h2 id="bake">Play'de ne olur</h2>
+<p>Unity, oynatmadan ya da build almadan önce motora sahnenin bir kopyasını verir. Baker her Flint entity'sini hiyerarşi sırasıyla okur, verisini <code>Flint Scene</code> bileşenine yazar ve tasarım nesnelerini o kopyadan siler. Düzenlediğiniz sahne değişmez. Çalışırken her entity script'lerinin taze kopyalarını alır; oynamak bake edilmiş değerleri değiştirmez.</p>
+<!-- diagram:authoring-bake -->
+<h2 id="fields">Neler bake edilir</h2>
+<div class="table"><table><thead><tr><th>Editörde</th><th>Oyunda</th></tr></thead><tbody>
+<tr><td>Transform konumu, Z dönüşü, ölçek</td><td>Konum; sprite dönüşü ve ölçeği; collider ve gövde boyutları ölçeği izler</td></tr>
+<tr><td>Sprite</td><td>Atlasta aynı adlı sprite</td></tr>
+<tr><td>Renk, sıralama</td><td>Renk tonu ve katman</td></tr>
+<tr><td>Collider, tile body, hız</td><td>Aynı anlamlı component'ler</td></tr>
+<tr><td>Flint Scene'in kamerası</td><td>Başlangıç kamera konumu ve boyutu</td></tr>
+<tr><td>Script'ler</td><td>Inspector değerleriyle kopyalar</td></tr>
+</tbody></table></div>
+<div class="note"><strong>Bugünkü sınırlar:</strong> Üst nesneler yalnız gruplar; oyunda parent-child transform yok. Alt entity'li prefab reddedilir. Tile haritaları hâlâ Flint Studio'da boyanır ve atlas bir menü komutuyla derlenir. Önceden ısıtılmış bake edilmiş prefab sayı alanlarıyla bellek ayırmadı; metin ya da liste alanlı script'ler ölçülmedi. Telefonda ya da player build'inde çalıştırılmadı.</div>
+<h2 id="tests">Testlerin kanıtladıkları</h2>
+<ul>
+<li>Transform, sprite, renk, sıralama, collider, tile body ve kamera oyuna ulaşır.</li>
+<li>Inspector değerleri kopyalanır; oynamak ve yeniden başlatmak bake edilmiş veriyi değiştirmez.</li>
+<li>Prefab alanları prefab'larını getirir; ısıtılmış olanı üretmek bellek ayırmaz.</li>
+<li>Eksik script ve eksik prefab, nesnenin adını vererek bake'i durdurur.</li>
+<li>Depodaki örnek sahne bake edilip oynanır: mücevherler duvar dışında doğar ve almak puan verir.</li>
+</ul>

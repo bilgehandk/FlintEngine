@@ -41,6 +41,30 @@ namespace Flint.Core
             Behaviours.Add(new BehaviourRecipe<T>(setup));
             return this;
         }
+
+        /// <summary>
+        /// Adds a behaviour whose class is only known at run time. <paramref name="create"/> makes a new object and
+        /// <paramref name="setup"/> fills it, before every <c>Awake</c>.
+        /// </summary>
+        public FlintPrefab WithBehaviour(Func<FlintBehaviour> create, Action<FlintBehaviour> setup = null)
+        {
+            Behaviours.Add(new FactoryRecipe(create ?? throw new ArgumentNullException(nameof(create)), setup));
+            return this;
+        }
+    }
+
+    /// <summary>
+    /// A field that names a prefab made in the Unity editor. The Inspector shows it as a slot for a prefab with a
+    /// Flint entity on it; baking the scene brings the prefab along.
+    /// </summary>
+    [Serializable]
+    public struct FlintPrefabRef
+    {
+        /// <summary>The identifier of the prefab asset.</summary>
+        public string guid;
+
+        /// <summary>Whether a prefab was chosen.</summary>
+        public bool IsSet => !string.IsNullOrEmpty(guid);
     }
 
     internal abstract class PrefabPart
@@ -75,6 +99,22 @@ namespace Flint.Core
         public override FlintBehaviour Create() => new T();
 
         public override void Setup(FlintBehaviour behaviour) => setup?.Invoke((T)behaviour);
+    }
+
+    internal sealed class FactoryRecipe : BehaviourRecipe
+    {
+        private readonly Func<FlintBehaviour> create;
+        private readonly Action<FlintBehaviour> setup;
+
+        public FactoryRecipe(Func<FlintBehaviour> create, Action<FlintBehaviour> setup)
+        {
+            this.create = create;
+            this.setup = setup;
+        }
+
+        public override FlintBehaviour Create() => create();
+
+        public override void Setup(FlintBehaviour behaviour) => setup?.Invoke(behaviour);
     }
 
     // Behaviour instances of one prefab in one scene, kept for reuse.

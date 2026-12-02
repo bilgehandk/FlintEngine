@@ -49,7 +49,7 @@ namespace Flint.Tools
             EditorSceneManager.SaveScene(scene, path);
         }
 
-        private static Material LoadOrCreateSpriteMaterial(string path)
+        internal static Material LoadOrCreateSpriteMaterial(string path)
         {
             var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (existing != null) return existing;

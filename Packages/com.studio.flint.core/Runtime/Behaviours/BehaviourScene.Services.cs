@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -8,6 +9,7 @@ namespace Flint.Core
     /// <content>What behaviours reach for besides entities: camera, time scale, drawing, sound and effects.</content>
     public sealed partial class BehaviourScene
     {
+        private readonly Dictionary<string, FlintPrefab> registered = new Dictionary<string, FlintPrefab>(StringComparer.Ordinal);
         private GestureRecognizer gestures;
         private CameraShake shake = CameraShake.Create(0.3f);
         private ComponentStore<SpriteAnimation2D> animations;
@@ -92,6 +94,28 @@ namespace Flint.Core
                 ApplyMusic(0.3f);
             }
         }
+
+        /// <summary>Makes a prefab reachable under the identifier a <see cref="FlintPrefabRef"/> holds.</summary>
+        public void RegisterPrefab(string guid, FlintPrefab prefab)
+        {
+            if (string.IsNullOrEmpty(guid)) throw new ArgumentException("A prefab needs an identifier.", nameof(guid));
+            registered[guid] = prefab ?? throw new ArgumentNullException(nameof(prefab));
+        }
+
+        /// <summary>The prefab a reference names.</summary>
+        public FlintPrefab Resolve(FlintPrefabRef reference)
+        {
+            if (!reference.IsSet) throw new InvalidOperationException("No prefab was chosen for this field.");
+            return registered.TryGetValue(reference.guid, out var prefab)
+                ? prefab
+                : throw new InvalidOperationException($"The prefab {reference.guid} was not baked with the scene.");
+        }
+
+        /// <summary>Makes an entity from a prefab chosen in the Inspector.</summary>
+        public Entity Instantiate(FlintPrefabRef reference, float2 position) => Instantiate(Resolve(reference), position);
+
+        /// <summary>Prewarms a prefab chosen in the Inspector.</summary>
+        public void Prewarm(FlintPrefabRef reference, int count) => Prewarm(Resolve(reference), count);
 
         /// <summary>The position of an entity, by reference.</summary>
         public ref float2 PositionOf(Entity entity) => ref positions.Get(entity).Value;
@@ -213,6 +237,7 @@ namespace Flint.Core
             timers.Clear();
             tagged.Clear();
             pools.Clear();
+            registered.Clear();
             Array.Clear(slots, 0, slots.Length);
             tracker.Clear();
             gestures = default;

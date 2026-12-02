@@ -71,6 +71,7 @@ new IntegrateVelocityJob
 
 Coming from Unity? Scripts can be written like a `MonoBehaviour` (`Start`, `Update`, `Instantiate`, `OnTriggerEnter2D`):
 see [Behaviours](https://bilgehandk.github.io/FlintEngine/behaviours.html) and try **Flint → Play Ember Run (Behaviours)**.
+Scenes can be [put together in the Unity editor](https://bilgehandk.github.io/FlintEngine/authoring.html): **Flint → Play Gems**.
 
 ## What is inside
 
