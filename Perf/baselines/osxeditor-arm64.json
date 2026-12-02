@@ -7,6 +7,12 @@
             "p99Ms": 0.5786
         },
         {
+            "name": "camera.rig.1k",
+            "medianMs": 0.4785,
+            "p95Ms": 0.4931,
+            "p99Ms": 0.498
+        },
+        {
             "name": "collision.detect.5k",
             "medianMs": 0.5281,
             "p95Ms": 0.5726,

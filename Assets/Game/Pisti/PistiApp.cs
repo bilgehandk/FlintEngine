@@ -55,6 +55,8 @@ namespace Game.Pisti
         private readonly PistiGame game = new PistiGame();
         private readonly StateStack states = new StateStack();
         private ScreenTransition transition;
+        // The table jolts on a pisti; only what lies on it moves, the interface keeps its place.
+        private CameraShake shake = CameraShake.Create(0.45f, seed: 7);
         private GestureRecognizer gestures;
         private FlintRandom look = new FlintRandom(99);
 
@@ -170,6 +172,7 @@ namespace Game.Pisti
 
             phaseTime -= deltaTime;
             flash = math.max(flash - deltaTime, 0);
+            shake.Step(deltaTime);
             RunPhase(input, deltaTime);
             Animate(deltaTime);
             new TweenJob { Tweens = tweens.View(), Positions = positions.View(), Sprites = sprites.View(), DeltaTime = deltaTime }.Run();
@@ -184,6 +187,8 @@ namespace Game.Pisti
             var half = math.max(8.2f, 7.4f / math.max(aspect, 0.01f));
             frame.Camera = new Camera2D(0, half);
             Layout(frame);
+            // After the layout: the cards keep their places while the camera moves.
+            frame.Camera.Center = shake.OffsetAt(frame.Alpha);
 
             var view = frame.View;
             uiWidth = (frame.SafeView.Max.x - frame.SafeView.Min.x) / math.max(view.Max.y - view.Min.y, 1e-6f) * 100;
@@ -438,6 +443,7 @@ namespace Game.Pisti
                     flashText = result.Card % 13 == 10 ? "DOUBLE PISTI" : "PISTI";
                     flash = 1.4f;
                     particles.Burst(pistiEffect, pileAt);
+                    shake.Add(0.8f);
                     Play(burstSound, 0.7f);
                 }
             }

@@ -20,6 +20,19 @@ namespace Flint.Core
         /// <summary>The visible world rectangle for a width / height ratio.</summary>
         public Rect2D View(float aspect) => Rect2D.FromCamera(Center, HalfHeight, aspect);
 
+        /// <summary>
+        /// This camera moved so that what it shows lies inside <paramref name="bounds"/>. On an axis where the view is
+        /// larger than the bounds it is centered on them.
+        /// </summary>
+        public Camera2D ClampedTo(in Rect2D bounds, float aspect)
+        {
+            var half = new float2(HalfHeight * aspect, HalfHeight);
+            var low = bounds.Min + half;
+            var high = bounds.Max - half;
+            var center = math.select(math.clamp(Center, low, high), (bounds.Min + bounds.Max) * 0.5f, low > high);
+            return new Camera2D(center, HalfHeight);
+        }
+
         /// <summary>World position of a normalized screen point, (0,0) bottom left and (1,1) top right.</summary>
         public float2 ScreenToWorld(float2 screen, float aspect)
         {

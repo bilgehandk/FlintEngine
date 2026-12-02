@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Flint.Core;
 using Flint.Host;
@@ -115,6 +116,45 @@ namespace Game.Tests
             Assert.IsTrue(app.Game.Over);
             Assert.AreEqual(52, app.Game.CapturedCount(0) + app.Game.CapturedCount(1));
             Assert.AreEqual(0, loop.Sprites.GrowthCount);
+        }
+
+        [Test]
+        public void Pisti_APisti_ShakesTheTable_ThenItSettles()
+        {
+            Click(new float2(0.5f, 0.5f));
+            WaitFor(PistiPhase.YourTurn);
+            var rest = loop.Camera.Center;
+            // One card on the table and its twin in your hand.
+            app.Game.Arrange(new[] { 1 }, new[] { 14, 2, 3, 4 }, new[] { 5, 6, 7, 8 }, new[] { 20, 21, 22, 23, 24, 25, 26, 27 });
+            input.Next.Pressed = RawInput.Bit(InputButton.Primary);
+            var moved = 0f;
+            for (var i = 0; i < 12; i++)
+            {
+                Run(1);
+                moved = math.max(moved, math.distance(loop.Camera.Center, rest));
+            }
+
+            Assert.AreEqual(1, app.Game.Pistis(0));
+            Assert.Greater(moved, 0.05f);
+            Run(90);
+            Assert.AreEqual(0, math.distance(loop.Camera.Center, rest), 1e-4f);
+        }
+
+        [Test]
+        public void Pisti_Playing_AllocatesNothing()
+        {
+            Click(new float2(0.5f, 0.5f));
+            WaitFor(PistiPhase.YourTurn);
+            Action step = () =>
+            {
+                if (app.Phase == PistiPhase.YourTurn) input.Next.Pressed = RawInput.Bit(InputButton.Primary);
+                loop.Frame(1.0 / 60);
+            };
+            // A first turn of each player, for what is only created once.
+            for (var i = 0; i < 150; i++) step();
+            // Long enough for several turns, captures and a new deal.
+            AllocAssert.Zero(step, 900);
+            Assert.AreEqual(0, loop.World.GrowthCount);
         }
 
         private float2 ToScreen(float2 world)

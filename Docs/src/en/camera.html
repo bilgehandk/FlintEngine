@@ -24,6 +24,18 @@
 <figure><img src="{assets}game-play.png" alt="A wide screen shows the arena as drawn" loading="lazy"><figcaption>A wide screen shows the arena as drawn</figcaption></figure>
 <figure><img src="{assets}game-phone-play.png" alt="An upright phone: mirrored arena below the safe area" loading="lazy"><figcaption>An upright phone: mirrored arena below the safe area</figcaption></figure>
 </div>
+<h2 id="rig">Following, bounds and shake</h2>
+<p><code>CameraRig</code> is a camera with the habits a game wants. It waits while the target stays in a <strong>dead zone</strong>, <strong>eases</strong> towards it (<code>SmoothTime</code>, the same at any step length), keeps what it shows <strong>inside the level</strong>, and <strong>shakes</strong>. Step it in <code>FixedStep</code>, read it in <code>Render</code>; it allocates nothing.</p>
+<!-- snippet:camera-rig -->
+<div class="table"><table><thead><tr><th>Member</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>DeadZone</code></td><td>How far the target may stray on each axis before the camera moves.</td></tr>
+<tr><td><code>SmoothTime</code></td><td>Seconds for about 63 % of the way; 0 follows at once.</td></tr>
+<tr><td><code>SetBounds</code></td><td>The view never leaves this rectangle, also while shaking; a level smaller than the screen is centered.</td></tr>
+<tr><td><code>Snap</code></td><td>Jump there: the start of a level, a teleport.</td></tr>
+<tr><td><code>Shake.Add(trauma)</code></td><td>0 to 1. The offset grows with the square of the trauma and fades by <code>Decay</code>.</td></tr>
+</tbody></table></div>
+<p>A game that places its camera itself can use the two parts alone: <code>Camera2D.ClampedTo(bounds, aspect)</code> and <code>CameraShake</code> (call <code>Step</code>, add <code>OffsetAt(frame.Alpha)</code> to <code>frame.Camera.Center</code>). Both samples do that: Ember Run jolts when you are hit, Pisti when somebody makes a pisti. Lay out the screen <em>before</em> adding the offset, or things placed by the view move with the camera and the shake cancels itself.</p>
+<p>One thousand rigs, each following, clamped and shaking, take 0.48 ms per step (Apple M2 Pro, editor, no Burst).</p>
 <h2 id="safe-area">Safe area</h2>
 <p><code>frame.SafeView</code> is the part of the view not covered by notches or rounded corners. Keep the HUD inside it and let the world fill the whole screen. The math lives in <code>SafeArea.ToWorld</code>; <code>ScreenInfo</code> normalizes and clamps what the platform reports.</p>
 <div class="note"><strong>Limits:</strong> safe areas have only been tested with made-up rectangles, not on a device with a notch. Split screen and several cameras are not supported.</div>

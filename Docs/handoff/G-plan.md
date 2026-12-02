@@ -24,7 +24,7 @@
 |---|---|
 | G1 ✅ | Oyun durumu yığını ve sahne geçişi (kalıcı entity'ler, geçiş efekti): `StateStack`, `ScreenTransition`, `SceneStage`, `Persistent2D` |
 | G2 ✅ | Sıralı tween ve temas başladı/bitti olayları: `TweenSequences`, `TweenSequenceJob`, `ContactTracker` |
-| G3 | Kamera takibi, sınırlar ve sarsıntı |
+| G3 ✅ | Kamera takibi, sınırlar ve sarsıntı: `CameraRig`, `CameraShake`, `Camera2D.ClampedTo` |
 | G4 | Kaydırılabilir liste, nine-slice, yapılı kayıt, titreşim ve servis arayüzleri |
 | G5 | Hyper casual örnek oyun |
 | G6 | Kart/tahta parçaları ve kart düellosu |

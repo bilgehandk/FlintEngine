@@ -597,6 +597,29 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Arcade_AHit_ShakesTheCamera_ThenItSettles()
+        {
+            Play();
+            CalmSlimes();
+            Run(2);
+            var rest = loop.Camera.Center;
+            TouchSlime();
+            CalmSlimes();
+            // Away from where the slimes are put, so that there is one hit only.
+            PositionOf(app.Player).Value = 0;
+            var moved = 0f;
+            for (var i = 0; i < 10; i++)
+            {
+                Run(1);
+                moved = math.max(moved, math.distance(loop.Camera.Center, rest));
+            }
+
+            Assert.Greater(moved, 0.05f);
+            Run(90);
+            Assert.AreEqual(0, math.distance(loop.Camera.Center, rest), 1e-4f);
+        }
+
+        [Test]
         public void Arcade_Playing_AllocatesNothing()
         {
             Play();

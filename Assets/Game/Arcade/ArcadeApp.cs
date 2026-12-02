@@ -127,6 +127,7 @@ namespace Game.Arcade
         // Where the pause button was in the latest frame, in parts of the screen.
         private Rect2D pauseArea;
         private float aspect = 1;
+        private CameraShake shake = CameraShake.Create(0.35f, seed: 11);
         private Command command;
         private ArcadePhase shown;
 
@@ -209,6 +210,8 @@ namespace Game.Arcade
             }
 
             new SnapshotPositionsJob { Positions = positions.View(), Previous = previous.View() }.Run();
+            // The last hit still shakes on the screen that follows it; a pause holds everything.
+            if (Phase != ArcadePhase.Paused) shake.Step(deltaTime);
             if (Phase != ArcadePhase.Playing) return;
 
             // snippet:ember-step
@@ -238,6 +241,7 @@ namespace Game.Arcade
             aspect = frame.Screen.Aspect;
             if (Phase == ArcadePhase.Loading) return;
             Frame(frame);
+            frame.Camera.Center += shake.OffsetAt(frame.Alpha);
 
             var view = frame.View;
             ui.Begin(view, frame.SafeView, InterfaceInput(frame.Input));
@@ -342,6 +346,7 @@ namespace Game.Arcade
         // A fresh arena from the scene.
         private void Reset(World world)
         {
+            shake.Reset();
             // Every entity of the game has a collider.
             while (colliders.Count > 0) world.DestroyEntity(colliders.EntityAt(colliders.Count - 1));
             var created = template.Instantiate();
@@ -479,6 +484,7 @@ namespace Game.Arcade
                 {
                     Play(hitSound, 0.8f);
                     particles.Burst(hitEffect, positions.Get(Player).Value);
+                    shake.Add(0.8f);
                 }
             }
 
