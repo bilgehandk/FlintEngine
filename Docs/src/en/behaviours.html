@@ -1,0 +1,69 @@
+<h1>Behaviours: coming from Unity</h1>
+<p class="lead">Write a script on an entity the way you write a MonoBehaviour: override Start and Update, instantiate, destroy, react to triggers. Underneath it is still Flint: no GameObjects, a fixed step, no garbage while playing.</p>
+<h2 id="script">A first script</h2>
+<p>A behaviour is a class that derives from <code>FlintBehaviour</code>. This is the whole slime of the sample game, and the hero below it. Run it in Unity with <strong>Flint → Play Ember Run (Behaviours)</strong>.</p>
+<!-- snippet:ember-behaviour-slime -->
+<!-- snippet:ember-behaviour-hero -->
+<div class="shots">
+<figure><img src="{assets}ember-behaviours-play.png" alt="Ember Run written with behaviours" loading="lazy"><figcaption>Ember Run written with behaviours</figcaption></figure>
+</div>
+<h2 id="unity">Unity → Flint</h2>
+<div class="table"><table><thead><tr><th>In Unity</th><th>In Flint</th></tr></thead><tbody>
+<tr><td><code>MonoBehaviour</code></td><td><code>FlintBehaviour</code></td></tr>
+<tr><td><code>Awake</code>, <code>Start</code>, <code>Update</code>, <code>LateUpdate</code>, <code>OnDestroy</code></td><td>the same names, <code>protected override</code></td></tr>
+<tr><td><code>FixedUpdate</code></td><td><code>Update</code>: it already runs at a fixed 60 Hz</td></tr>
+<tr><td><code>transform.position</code></td><td><code>Position</code>, a reference</td></tr>
+<tr><td><code>rigidbody2D.velocity</code></td><td><code>Velocity</code></td></tr>
+<tr><td><code>GetComponent&lt;T&gt;()</code></td><td><code>Get&lt;T&gt;()</code> for components, <code>Scene.GetBehaviour&lt;T&gt;(entity)</code> for scripts</td></tr>
+<tr><td><code>AddComponent</code></td><td><code>Set(component)</code>, <code>Scene.Add&lt;T&gt;(entity)</code></td></tr>
+<tr><td><code>Time.deltaTime</code>, <code>Time.timeScale</code></td><td><code>Time.deltaTime</code>, <code>Scene.TimeScale</code></td></tr>
+<tr><td><code>Input.GetButtonDown</code>, <code>Input.mousePosition</code></td><td><code>Input.GetButtonDown</code>, <code>Input.mousePosition</code> (world units), <code>Input.Move</code></td></tr>
+<tr><td><code>Instantiate(prefab, at)</code>, <code>Destroy(obj, t)</code></td><td>the same, with a <code>FlintPrefab</code> and an <code>Entity</code></td></tr>
+<tr><td>tags and <code>FindWithTag</code></td><td><code>Scene.CompareTag</code>, <code>Scene.FindWithTag</code></td></tr>
+<tr><td><code>OnTriggerEnter2D</code> / <code>Stay2D</code> / <code>Exit2D</code></td><td>the same names; the argument is the other <code>Entity</code></td></tr>
+<tr><td><code>OnCollisionEnter2D</code> against level walls</td><td><code>OnWallHit(TileHits)</code></td></tr>
+<tr><td><code>Invoke</code>, <code>InvokeRepeating</code>, waiting coroutines</td><td><code>Timer.After</code>, <code>Timer.Every</code>, <code>OnTimer(id)</code></td></tr>
+<tr><td><code>Random.Range</code></td><td><code>Random.Range</code>, seeded per scene</td></tr>
+<tr><td><code>OnGUI</code></td><td><code>OnGUI(Ui ui)</code></td></tr>
+<tr><td><code>[DefaultExecutionOrder]</code></td><td><code>[FlintOrder]</code></td></tr>
+<tr><td><code>PlayerPrefs</code></td><td><code>Game&lt;MyGame&gt;().Save</code></td></tr>
+</tbody></table></div>
+<h2 id="lifecycle">Order in a step</h2>
+<!-- diagram:behaviour-step -->
+<ul>
+<li>A behaviour added during a step starts in the next one; <code>Awake</code> runs at once.</li>
+<li>Behaviours run in the order they were added. <code>[FlintOrder(-1)]</code> on a class puts it first.</li>
+<li>Destruction waits for the end of the step, so a script can destroy anything, itself included, from any callback.</li>
+<li>A disabled behaviour (<code>Enabled = false</code>) gets no callbacks and its timers wait.</li>
+<li><code>OnRender</code> and <code>OnGUI</code> run once per frame, also while <code>Scene.TimeScale</code> is 0.</li>
+</ul>
+<h2 id="game">The game class</h2>
+<p><code>FlintGame</code> is the part Unity does for you: it loads the compiled content, runs the scene, draws level, sprites, particles and interface, and applies camera, shake, sound and music. A game names its files and overrides <code>OnLoad</code>. Hand it to the host with a small <code>FlintAppAsset</code>, as any other app.</p>
+<!-- snippet:ember-behaviour-files -->
+<h2 id="prefabs">Prefabs and pooling</h2>
+<p>A <code>FlintPrefab</code> is a recipe: a tag, components and behaviours. For things spawned during play call <code>Scene.Prewarm</code> once; their script objects are then reused and spawning allocates nothing. A reused object keeps the fields the <code>setup</code> action does not write, so reset those in <code>Awake</code>.</p>
+<!-- snippet:ember-behaviour-load -->
+<h2 id="events">Reacting to things</h2>
+<p>Colliders report overlaps to the behaviours on both entities. The referee of the sample collects coins and counts hits:</p>
+<!-- snippet:ember-behaviour-events -->
+<h2 id="gui">Interface</h2>
+<p><code>OnGUI</code> draws with the same immediate mode <a href="ui.html">interface</a> as the rest of Flint. Read keys there for menus: <code>Input</code> is the frame's input, so it works while paused. Set <code>Scene.GuiTakesKeys = false</code> while the arrow keys and the primary button belong to the game. <code>Restart()</code> starts the scene over and uses up the press that asked for it.</p>
+<!-- snippet:ember-behaviour-gui -->
+<h2 id="differences">What is different from Unity</h2>
+<ul>
+<li>No coroutines: they allocate on every call. Use timers, <a href="ui.html#tween">tween sequences</a> or a field that counts.</li>
+<li><code>Position</code> is a reference into component storage. Use it at once; do not keep it across <code>Instantiate</code> or adding components.</li>
+<li><code>Instantiate</code> returns an <code>Entity</code>, a small value. A destroyed one stops being alive; it never becomes a fake null.</li>
+<li>Behaviours are for the things with rules of their own, tens or hundreds. For crowds of thousands use <a href="ecs.html">components and jobs</a>.</li>
+<li>The game is deterministic: the same seed and input give the same world.</li>
+</ul>
+<h2 id="cost">What it costs</h2>
+<p>10,000 behaviours with an <code>Update</code> that moves them take 0.92 ms per step (Apple M2 Pro, editor), against a budget of 2 ms. Stepping and playing the sample allocate nothing.</p>
+<div class="note"><strong>Limits today:</strong> Scenes and prefabs are written in code; authoring them in the Unity Scene view with Inspector fields is the next phase, then TTF fonts and a uGUI subset. The behaviour version of Ember Run has no mirrored arena for upright phones. It was not run on a phone.</div>
+<h2 id="tests">What the tests prove</h2>
+<ul>
+<li>The lifecycle order, deferred destruction, disabled and externally destroyed behaviours.</li>
+<li>Trigger enter, stay and exit on both sides, wall hits, timers, delayed destruction.</li>
+<li>A prewarmed prefab spawns and dies 200 times without allocating; 100 overlapping behaviours step without allocating.</li>
+<li>Ember Run with behaviours: menu, scoring, new slimes, game over with the saved best, pause and an allocation free game.</li>
+</ul>

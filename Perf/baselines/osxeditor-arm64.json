@@ -7,6 +7,12 @@
             "p99Ms": 0.5786
         },
         {
+            "name": "behaviour.update.10k",
+            "medianMs": 0.9203,
+            "p95Ms": 1.1787,
+            "p99Ms": 1.1864
+        },
+        {
             "name": "camera.rig.1k",
             "medianMs": 0.4785,
             "p95Ms": 0.4931,

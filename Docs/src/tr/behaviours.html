@@ -1,0 +1,69 @@
+<h1>Behaviour'lar: Unity'den gelenler</h1>
+<p class="lead">Bir entity'ye MonoBehaviour yazar gibi script yazın: Start ve Update'i override edin, instantiate edin, yok edin, tetiklere tepki verin. Altında yine Flint var: GameObject yok, sabit adım, oyun sırasında çöp yok.</p>
+<h2 id="script">İlk script</h2>
+<p>Behaviour, <code>FlintBehaviour</code>'dan türeyen bir sınıftır. Örnek oyunun slime'ının tamamı budur; altında kahraman var. Unity'de <strong>Flint → Play Ember Run (Behaviours)</strong> ile çalıştırın.</p>
+<!-- snippet:ember-behaviour-slime -->
+<!-- snippet:ember-behaviour-hero -->
+<div class="shots">
+<figure><img src="{assets}ember-behaviours-play.png" alt="Behaviour'larla yazılmış Ember Run" loading="lazy"><figcaption>Behaviour'larla yazılmış Ember Run</figcaption></figure>
+</div>
+<h2 id="unity">Unity → Flint</h2>
+<div class="table"><table><thead><tr><th>Unity'de</th><th>Flint'te</th></tr></thead><tbody>
+<tr><td><code>MonoBehaviour</code></td><td><code>FlintBehaviour</code></td></tr>
+<tr><td><code>Awake</code>, <code>Start</code>, <code>Update</code>, <code>LateUpdate</code>, <code>OnDestroy</code></td><td>aynı adlar, <code>protected override</code></td></tr>
+<tr><td><code>FixedUpdate</code></td><td><code>Update</code>: zaten sabit 60 Hz'de çalışır</td></tr>
+<tr><td><code>transform.position</code></td><td><code>Position</code>, bir referans</td></tr>
+<tr><td><code>rigidbody2D.velocity</code></td><td><code>Velocity</code></td></tr>
+<tr><td><code>GetComponent&lt;T&gt;()</code></td><td>component için <code>Get&lt;T&gt;()</code>, script için <code>Scene.GetBehaviour&lt;T&gt;(entity)</code></td></tr>
+<tr><td><code>AddComponent</code></td><td><code>Set(component)</code>, <code>Scene.Add&lt;T&gt;(entity)</code></td></tr>
+<tr><td><code>Time.deltaTime</code>, <code>Time.timeScale</code></td><td><code>Time.deltaTime</code>, <code>Scene.TimeScale</code></td></tr>
+<tr><td><code>Input.GetButtonDown</code>, <code>Input.mousePosition</code></td><td><code>Input.GetButtonDown</code>, <code>Input.mousePosition</code> (dünya birimi), <code>Input.Move</code></td></tr>
+<tr><td><code>Instantiate(prefab, at)</code>, <code>Destroy(obj, t)</code></td><td>aynısı, <code>FlintPrefab</code> ve <code>Entity</code> ile</td></tr>
+<tr><td>etiketler ve <code>FindWithTag</code></td><td><code>Scene.CompareTag</code>, <code>Scene.FindWithTag</code></td></tr>
+<tr><td><code>OnTriggerEnter2D</code> / <code>Stay2D</code> / <code>Exit2D</code></td><td>aynı adlar; parametre diğer <code>Entity</code></td></tr>
+<tr><td>bölüm duvarlarına karşı <code>OnCollisionEnter2D</code></td><td><code>OnWallHit(TileHits)</code></td></tr>
+<tr><td><code>Invoke</code>, <code>InvokeRepeating</code>, bekleyen coroutine'ler</td><td><code>Timer.After</code>, <code>Timer.Every</code>, <code>OnTimer(id)</code></td></tr>
+<tr><td><code>Random.Range</code></td><td><code>Random.Range</code>, sahne başına tohumlu</td></tr>
+<tr><td><code>OnGUI</code></td><td><code>OnGUI(Ui ui)</code></td></tr>
+<tr><td><code>[DefaultExecutionOrder]</code></td><td><code>[FlintOrder]</code></td></tr>
+<tr><td><code>PlayerPrefs</code></td><td><code>Game&lt;MyGame&gt;().Save</code></td></tr>
+</tbody></table></div>
+<h2 id="lifecycle">Bir adımın sırası</h2>
+<!-- diagram:behaviour-step -->
+<ul>
+<li>Adım sırasında eklenen behaviour sonraki adımda başlar; <code>Awake</code> hemen çalışır.</li>
+<li>Behaviour'lar eklenme sırasıyla çalışır. Sınıfa <code>[FlintOrder(-1)]</code> koymak onu öne alır.</li>
+<li>Yok etme adımın sonunu bekler; script her geri çağrıdan, kendisi dahil her şeyi yok edebilir.</li>
+<li>Kapalı behaviour (<code>Enabled = false</code>) geri çağrı almaz ve zamanlayıcıları bekler.</li>
+<li><code>OnRender</code> ve <code>OnGUI</code> her karede bir kez, <code>Scene.TimeScale</code> 0 iken de çalışır.</li>
+</ul>
+<h2 id="game">Oyun sınıfı</h2>
+<p><code>FlintGame</code>, Unity'nin sizin yerinize yaptığı kısımdır: derlenmiş içeriği yükler, sahneyi çalıştırır, bölümü, sprite'ları, parçacıkları ve arayüzü çizer; kamerayı, sarsıntıyı, sesi ve müziği uygular. Oyun dosyalarını adlandırır ve <code>OnLoad</code>'u override eder. Diğer uygulamalar gibi küçük bir <code>FlintAppAsset</code> ile host'a verilir.</p>
+<!-- snippet:ember-behaviour-files -->
+<h2 id="prefabs">Prefab ve havuz</h2>
+<p><code>FlintPrefab</code> bir tariftir: etiket, component'ler ve behaviour'lar. Oyun sırasında üretilecekler için bir kez <code>Scene.Prewarm</code> çağırın; script nesneleri yeniden kullanılır ve üretim bellek ayırmaz. Yeniden kullanılan nesne <code>setup</code>'ın yazmadığı alanları korur; onları <code>Awake</code>'te sıfırlayın.</p>
+<!-- snippet:ember-behaviour-load -->
+<h2 id="events">Olaylara tepki</h2>
+<p>Collider'lar örtüşmeyi iki entity'deki behaviour'lara da bildirir. Örneğin hakemi coin toplar ve darbeleri sayar:</p>
+<!-- snippet:ember-behaviour-events -->
+<h2 id="gui">Arayüz</h2>
+<p><code>OnGUI</code>, Flint'in geri kalanıyla aynı anlık <a href="ui.html">arayüzle</a> çizer. Menü tuşlarını orada okuyun: <code>Input</code> karenin girdisidir, duraklatılmışken de çalışır. Ok tuşları ve birincil düğme oyuna aitken <code>Scene.GuiTakesKeys = false</code> yapın. <code>Restart()</code> sahneyi baştan başlatır ve onu isteyen basışı tüketir.</p>
+<!-- snippet:ember-behaviour-gui -->
+<h2 id="differences">Unity'den farkları</h2>
+<ul>
+<li>Coroutine yok: her çağrıda bellek ayırır. Zamanlayıcı, <a href="ui.html#tween">tween sırası</a> ya da sayan bir alan kullanın.</li>
+<li><code>Position</code>, component deposuna bir referanstır. Hemen kullanın; <code>Instantiate</code> ya da component ekleme boyunca saklamayın.</li>
+<li><code>Instantiate</code> küçük bir değer olan <code>Entity</code> döndürür. Yok edilen artık canlı değildir; sahte null olmaz.</li>
+<li>Behaviour'lar kendi kuralları olan onlarca, yüzlerce şey içindir. Binlerce kalabalık için <a href="ecs.html">component ve job</a> kullanın.</li>
+<li>Oyun deterministiktir: aynı tohum ve girdi aynı dünyayı verir.</li>
+</ul>
+<h2 id="cost">Maliyeti</h2>
+<p>Kendilerini hareket ettiren <code>Update</code>'li 10.000 behaviour adım başına 0,92 ms sürer (Apple M2 Pro, editör); bütçe 2 ms. Adımlama ve örneği oynama bellek ayırmaz.</p>
+<div class="note"><strong>Bugünkü sınırlar:</strong> Sahne ve prefab'lar kodda yazılıyor; Unity Scene görünümünde Inspector alanlarıyla tasarlama sonraki faz, ardından TTF yazı tipleri ve bir uGUI alt kümesi. Ember Run'ın behaviour sürümünde dik telefon için aynalanmış arena yok. Telefonda çalıştırılmadı.</div>
+<h2 id="tests">Testlerin kanıtladıkları</h2>
+<ul>
+<li>Yaşam döngüsü sırası, ertelenen yok etme, kapalı ve dışarıdan yok edilen behaviour'lar.</li>
+<li>İki tarafta trigger enter, stay ve exit; duvar çarpması, zamanlayıcılar, gecikmeli yok etme.</li>
+<li>Önceden ısıtılmış prefab bellek ayırmadan 200 kez doğup ölür; örtüşen 100 behaviour bellek ayırmadan adımlanır.</li>
+<li>Behaviour'lu Ember Run: menü, puan, yeni slime'lar, kaydedilen en iyiyle oyun sonu, duraklatma ve bellek ayırmayan oyun.</li>
+</ul>

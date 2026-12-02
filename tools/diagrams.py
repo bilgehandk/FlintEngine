@@ -183,6 +183,18 @@ DIAGRAMS = {
         + [E("due", "step", YES), E("step", "due", route="left"),
            E("due", "render", NO, route="straight"), E("render", "draw"), E("draw", "camera")]),
 
+    "behaviour-step": Diagram(
+        "One fixed step of a BehaviourScene",
+        "BehaviourScene'in bir sabit adımı",
+        [N("start", 0, 0, "term", "FixedStep(input, dt)", "FixedStep(input, dt)"),
+         N("new", 0, 1, "step", "Start for new ones\nthen due timers", "Yenilere Start\nsonra zamanlayıcılar"),
+         N("update", 0, 2, "hot", "Update()", "Update()"),
+         N("move", 0, 3, "step", "tweens, velocity,\nwalls of the level", "tween, hız,\nbölüm duvarları"),
+         N("hit", 1, 3, "step", "OnWallHit, trigger\nEnter, Stay, Exit", "OnWallHit, tetik\nEnter, Stay, Exit"),
+         N("late", 1, 2, "step", "LateUpdate()", "LateUpdate()"),
+         N("end", 1, 1, "term", "Destroy what was\nasked for", "İstenenleri\nyok et")],
+        [E("start", "new"), E("new", "update"), E("update", "move"), E("move", "hit"), E("hit", "late"), E("late", "end")]),
+
     "entity-create": Diagram(
         "CreateEntity: recycled slots are reused last in, first out",
         "CreateEntity: boşalan slotlar son giren ilk çıkar sırasıyla kullanılır",

@@ -1,0 +1,254 @@
+using System;
+using System.Collections.Generic;
+using Flint.Core;
+
+namespace Flint.Host
+{
+    /// <summary>The compiled content files of a <see cref="FlintGame"/>. Every entry but the atlas may stay null.</summary>
+    public sealed class GameFiles
+    {
+        /// <summary>The sprite atlas.</summary>
+        public string Atlas;
+        /// <summary>Sprite animation clips.</summary>
+        public string Animations;
+        /// <summary>The bitmap font of the interface; without it there is no <c>OnGUI</c>.</summary>
+        public string Font;
+        /// <summary>The name of the font's glyph sprites.</summary>
+        public string FontName;
+        /// <summary>The name of a one pixel white sprite, for panels.</summary>
+        public string PixelSprite = "pixel";
+        /// <summary>The tile map that becomes the scene's level.</summary>
+        public string Tilemap;
+        /// <summary>Particle effects.</summary>
+        public string Effects;
+        /// <summary>How many things of each kind the game expects at once.</summary>
+        public int Capacity = 1024;
+        /// <summary>How many particles can be alive at once.</summary>
+        public int ParticleCapacity = 512;
+    }
+
+    /// <summary>
+    /// A game made of <see cref="FlintBehaviour"/> scripts. It loads the content, runs the scene, draws the level, the
+    /// sprites, the particles and the interface, and applies camera, shake, time scale, sound and music. A subclass
+    /// names its files and builds the first scene in <see cref="OnLoad"/>.
+    /// </summary>
+    public abstract class FlintGame : IFlintApp, IAudioApp, IMusicApp, IDisposable
+    {
+        private static readonly ulong GameKeys =
+            RawInput.Bit(InputButton.Up) | RawInput.Bit(InputButton.Down) | RawInput.Bit(InputButton.Primary);
+
+        private readonly IAssetProvider assets;
+        private readonly GameFiles files;
+        private readonly List<AssetRequest> requests = new List<AssetRequest>();
+        private AssetRequest atlas;
+        private AssetRequest animations;
+        private AssetRequest font;
+        private AssetRequest tilemap;
+        private AssetRequest effects;
+        private AudioQueue audio;
+        private SoundCatalog sounds;
+        private MusicPlayer music;
+        private SpriteLibrary library;
+        private AnimationLibrary clips;
+        private BitmapFont glyphs;
+        private TileLevel level;
+        private ParticlePool particles;
+        private Ui ui;
+        private ComponentStore<Sprite2D> sprites;
+        private ComponentStore<Position2D> positions;
+        private ComponentStore<PreviousPosition2D> previous;
+        private bool restart;
+
+        /// <summary>Creates a game that reads <paramref name="files"/> and saves into <paramref name="save"/>.</summary>
+        protected FlintGame(IAssetProvider assets, ISaveStore save, GameFiles files)
+        {
+            this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
+            this.files = files ?? throw new ArgumentNullException(nameof(files));
+            if (string.IsNullOrEmpty(files.Atlas)) throw new ArgumentException("A game needs a sprite atlas.", nameof(files));
+            Save = save ?? throw new ArgumentNullException(nameof(save));
+        }
+
+        /// <summary>The scene of the game; null before the world exists.</summary>
+        public BehaviourScene Scene { get; private set; }
+
+        /// <summary>Saved values, like <c>PlayerPrefs</c>.</summary>
+        public ISaveStore Save { get; }
+
+        /// <summary>Whether the content is there and <see cref="OnLoad"/> has run.</summary>
+        public bool IsLoaded { get; private set; }
+
+        /// <summary>Builds the first scene: prefabs, entities and behaviours. Runs again after <see cref="Restart"/>.</summary>
+        protected abstract void OnLoad();
+
+        /// <summary>
+        /// Starts the scene over, like loading it again: everything is destroyed and <see cref="OnLoad"/> runs. It
+        /// happens before the next step, and that step does nothing else, so the press that asked for it is used up.
+        /// </summary>
+        public void Restart() => restart = true;
+
+        /// <inheritdoc />
+        public void BindAudio(AudioQueue queue, SoundCatalog catalog)
+        {
+            audio = queue;
+            sounds = catalog;
+        }
+
+        /// <inheritdoc />
+        public void BindMusic(MusicPlayer player, SoundCatalog catalog)
+        {
+            music = player;
+            sounds = catalog;
+        }
+
+        /// <inheritdoc />
+        public void Initialize(World world)
+        {
+            Scene = new BehaviourScene(world, files.Capacity) { Context = this, Audio = audio, Sounds = sounds, Music = music };
+            sprites = world.Store<Sprite2D>();
+            positions = world.Store<Position2D>();
+            previous = world.Store<PreviousPosition2D>();
+            atlas = Request(files.Atlas);
+            animations = Request(files.Animations);
+            font = Request(files.Font);
+            tilemap = Request(files.Tilemap);
+            effects = Request(files.Effects);
+        }
+
+        /// <inheritdoc />
+        public void FixedStep(World world, in InputState input, float deltaTime)
+        {
+            if (!IsLoaded)
+            {
+                for (var i = 0; i < requests.Count; i++)
+                    if (!requests[i].IsDone) return;
+                Build();
+                return;
+            }
+
+            if (restart)
+            {
+                Reload();
+                return;
+            }
+
+            Scene.FixedStep(input, deltaTime);
+        }
+
+        /// <inheritdoc />
+        public void Render(World world, RenderFrame frame)
+        {
+            if (!IsLoaded) return;
+            Scene.Aspect = frame.Screen.Aspect;
+            Scene.Render(frame.Alpha);
+            var camera = Scene.Camera;
+            camera.Center += Scene.ShakeOffset(frame.Alpha);
+            frame.Camera = camera;
+            var view = frame.View;
+            var paused = Scene.TimeScale == 0;
+            if (!paused) Scene.Particles?.Update(frame.DeltaTime);
+            if (ui == null)
+            {
+                frame.Sprites.Prepare(sprites, positions, library.Table, view, previous, frame.Alpha);
+            }
+            else
+            {
+                var input = frame.Input;
+                if (!Scene.GuiTakesKeys) input.Pressed &= ~GameKeys;
+                ui.Begin(view, frame.SafeView, input);
+                Scene.Level?.Draw(ui.Stream, view);
+                Scene.Particles?.Draw(ui.Stream);
+                Scene.DrawGui(ui, frame.Input);
+                ui.End();
+                frame.Sprites.Prepare(sprites, positions, library.Table, view, previous, frame.Alpha, ui.Stream);
+            }
+
+            // A restart asked for while paused needs a step to happen.
+            frame.TimeScale = restart ? 1 : Scene.TimeScale;
+        }
+
+        /// <inheritdoc />
+        public virtual void Dispose()
+        {
+            for (var i = 0; i < requests.Count; i++) requests[i].Dispose();
+            requests.Clear();
+            Scene?.Dispose();
+            ui?.Dispose();
+            particles?.Dispose();
+            level?.Dispose();
+            glyphs?.Dispose();
+            clips?.Dispose();
+            library?.Dispose();
+            Scene = null;
+            ui = null;
+            particles = null;
+            level = null;
+            glyphs = null;
+            clips = null;
+            library = null;
+            IsLoaded = false;
+        }
+
+        private AssetRequest Request(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            var request = assets.Load(path);
+            requests.Add(request);
+            return request;
+        }
+
+        private void Build()
+        {
+            for (var i = 0; i < requests.Count; i++)
+                if (!requests[i].Succeeded) throw new InvalidOperationException($"The game could not be loaded: {requests[i].Error}");
+
+            library = new SpriteLibrary();
+            library.AddAtlas(SpriteAtlas.Load(atlas.GetBytes()));
+            Scene.Sprites = library;
+            if (animations != null)
+            {
+                clips = new AnimationLibrary();
+                clips.Add(AnimationAsset.Load(animations.GetBytes()), library);
+                Scene.Clips = clips;
+            }
+
+            if (font != null)
+            {
+                glyphs = BitmapFont.Create(FontAsset.Load(font.GetBytes()), library, files.FontName);
+                // The stream also carries the level and the particles.
+                ui = new Ui(glyphs, library, files.PixelSprite, 4096);
+            }
+
+            if (tilemap != null)
+            {
+                level = TileLevel.Create(TileMapAsset.Load(tilemap.GetBytes()), library);
+                Scene.Level = level;
+            }
+
+            if (effects != null)
+            {
+                particles = new ParticlePool(files.ParticleCapacity);
+                particles.Add(EffectAsset.Load(effects.GetBytes()), library);
+                Scene.Particles = particles;
+            }
+
+            if (ui == null && (level != null || particles != null))
+                throw new InvalidOperationException("A level or particles need a font for the stream that draws them.");
+            IsLoaded = true;
+            Open();
+        }
+
+        private void Reload()
+        {
+            restart = false;
+            Scene.Clear();
+            Open();
+        }
+
+        // The step of no length starts the new behaviours, so the first frame already shows their interface.
+        private void Open()
+        {
+            OnLoad();
+            Scene.FixedStep(default, 0);
+        }
+    }
+}

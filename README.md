@@ -69,6 +69,9 @@ new IntegrateVelocityJob
 }.Run();
 ```
 
+Coming from Unity? Scripts can be written like a `MonoBehaviour` (`Start`, `Update`, `Instantiate`, `OnTriggerEnter2D`):
+see [Behaviours](https://bilgehandk.github.io/FlintEngine/behaviours.html) and try **Flint → Play Ember Run (Behaviours)**.
+
 ## What is inside
 
 | Area | What you get |

@@ -203,3 +203,11 @@
 <tr><td>133</td><td>Shake?</td><td>Trauma squared times value noise: cheap, seeded, and small hits stay small.</td></tr>
 <tr><td>134</td><td>Shake against bounds?</td><td>Bounds win: the view never shows what is outside the level.</td></tr>
 </tbody></table></div>
+<h2 id="round-24">Round 24: a Unity-like layer</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>135</td><td>What should a Unity user meet?</td><td><a href="behaviours.html">Behaviours</a> with Unity's names on top of the existing engine; the app interface and jobs stay.</td></tr>
+<tr><td>136</td><td>Where does <code>Update</code> run?</td><td>At the fixed step: one callback to learn, and the game stays deterministic.</td></tr>
+<tr><td>137</td><td>Static <code>Time</code> and <code>Input</code>?</td><td>Members of the behaviour, so scenes can be tested side by side without global state.</td></tr>
+<tr><td>138</td><td>Coroutines?</td><td>None; timers do the waiting without allocating.</td></tr>
+<tr><td>139</td><td>Scenes and interface?</td><td>Next: author in the Unity Scene view and a uGUI subset, baked at build; no GameObjects at run time.</td></tr>
+</tbody></table></div>
