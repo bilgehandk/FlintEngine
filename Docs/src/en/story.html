@@ -1,0 +1,51 @@
+<h1>RPG pieces</h1>
+<p class="lead">What a top-down adventure needs beyond sprites and collision: ways through a level, ground that draws its own edges, talks with choices, and tables of game data. No scripting language: talks and tables are data.</p>
+<h2 id="path">Finding a way</h2>
+<p><code>PathFinder</code> searches a tile map with four-way A* in a Burst job. It is made once for the largest map and then allocates nothing.</p>
+<pre><code>using var path = new PathFinder(maxCells: 128 * 128);
+if (path.TryFind(Level.Collision, from, to))
+    for (var i = 0; i &lt; path.Count; i++)
+        Walk(path[i]);   // from the first step to the goal</code></pre>
+<h2 id="tiles">Layers and automatic tiles</h2>
+<p>Further tile maps of the same size lie over the first one: each draws on its own layer and a cell is solid when any layer says so. A tile kind with <code>"auto": true</code> picks one of sixteen pictures from its neighbours: <code>name</code>, then <code>name-1</code> to <code>name-15</code>, where the bits 1, 2, 4 and 8 stand for a neighbour of the same kind up, right, down and left.</p>
+<pre><code>new GameFiles
+{
+    Atlas = "village.atlas.bytes",
+    Tilemap = "ground.tilemap.bytes",
+    TileLayers = new[] { "houses.tilemap.bytes" },
+    Dialogues = "village.dialogue.bytes",
+    Tables = new[] { "items.table.bytes" },
+};</code></pre>
+<h2 id="dialogue">Talks</h2>
+<p>A <code>*.dialogue.json</code> file holds talks made of nodes. Nodes and choices test and change named whole-number flags, which live in the game's <code>SaveData</code> and are saved with it. A text that begins with <code>@</code> names a key of the game's text table.</p>
+<pre><code>{ "format": "flint.dialogue", "version": 1, "dialogues": {
+  "elder": {
+    "start": [ { "node": "thanks", "if": [ { "flag": "ring", "atLeast": 1 } ] }, { "node": "hello" } ],
+    "nodes": {
+      "hello": { "speaker": "@elder", "text": "@elder.hello",
+        "choices": [ { "text": "@yes", "to": "good", "set": [ { "flag": "quest", "to": 1 } ] },
+                     { "text": "@no" } ] },
+      "good": { "text": "@elder.good" },
+      "thanks": { "text": "@elder.thanks" } } } } }</code></pre>
+<pre><code>var talk = new DialogueRunner(Dialogues, saveData);
+talk.Start("elder");
+var line = Texts.Resolve(talk.Text);
+for (var i = 0; i &lt; talk.ChoiceCount; i++)
+    if (ui.Button(i + 1, rows[i], Texts.Resolve(talk.ChoiceText(i))))
+        talk.Choose(i);</code></pre>
+<h2 id="tables">Data tables</h2>
+<p>A <code>*.table.json</code> file has typed columns (<code>text</code>, <code>int</code>, <code>number</code>, <code>bool</code>); the first one is the <code>id</code> of a row.</p>
+<pre><code>var items = GetTable("items.table.bytes");
+var price = items.Column("price");          // once
+if (items.TryRow("key", out var row))
+    gold -= items.GetInt(row, price);</code></pre>
+<h2 id="unity">Coming from Unity</h2>
+<div class="table"><table><thead><tr><th>In Unity</th><th>In Flint</th></tr></thead><tbody>
+<tr><td>NavMesh or an A* asset</td><td><code>PathFinder</code> on the tile map</td></tr>
+<tr><td>Rule Tile</td><td><code>"auto": true</code> and sixteen sprites</td></tr>
+<tr><td>a dialogue asset with a scripting language</td><td><code>*.dialogue.json</code> and <code>DialogueRunner</code></td></tr>
+<tr><td><code>ScriptableObject</code> data</td><td><code>*.table.json</code> and <code>DataTable</code></td></tr>
+</tbody></table></div>
+<h2 id="cost">What it costs</h2>
+<p>A long way through a 128 × 128 map takes 0.45 ms, 1,000 answered choices 0.34 ms and 10,000 table reads 0.24 ms (Apple M2 Pro, editor).</p>
+<div class="note"><strong>Limits today:</strong> Flint Studio has no window for talks and tables yet, and there is no sample RPG.</div>

@@ -19,6 +19,8 @@ namespace Flint.Host
         public string PixelSprite = "pixel";
         /// <summary>The tile map that becomes the scene's level.</summary>
         public string Tilemap;
+        /// <summary>Further layers of the level, over the same ground as <see cref="Tilemap"/>, which they need.</summary>
+        public string[] TileLayers;
         /// <summary>Particle effects.</summary>
         public string Effects;
         /// <summary>How many things of each kind the game expects at once.</summary>
@@ -29,6 +31,10 @@ namespace Flint.Host
         public string[] Screens;
         /// <summary>The texts of the game in its languages; designed texts that begin with <c>@</c> name its keys.</summary>
         public string Strings;
+        /// <summary>The talks of the game; run them with a <see cref="DialogueRunner"/> over the game's save.</summary>
+        public string Dialogues;
+        /// <summary>Data tables. Fetch them with <see cref="FlintGame.GetTable"/>.</summary>
+        public string[] Tables;
     }
 
     /// <summary>
@@ -48,8 +54,12 @@ namespace Flint.Host
         private AssetRequest animations;
         private AssetRequest font;
         private AssetRequest tilemap;
+        private AssetRequest[] layerRequests;
         private AssetRequest effects;
         private AssetRequest strings;
+        private AssetRequest dialogues;
+        private AssetRequest[] tableRequests;
+        private DataTable[] tables;
         private AudioQueue audio;
         private SoundCatalog sounds;
         private MusicPlayer music;
@@ -119,6 +129,17 @@ namespace Flint.Host
         /// </summary>
         public TextTable Texts { get; private set; }
 
+        /// <summary>The talks of <see cref="GameFiles.Dialogues"/>, or null; from <see cref="OnLoad"/> on.</summary>
+        public DialogueAsset Dialogues { get; private set; }
+
+        /// <summary>The table of <see cref="GameFiles.Tables"/> read from <paramref name="file"/>; from <see cref="OnLoad"/> on.</summary>
+        public DataTable GetTable(string file)
+        {
+            var index = files.Tables == null || tables == null ? -1 : Array.IndexOf(files.Tables, file);
+            if (index < 0) throw new ArgumentException($"The game has not loaded a table '{file}'.", nameof(file));
+            return tables[index];
+        }
+
         /// <inheritdoc />
         public TextBuffer EditedText => ui?.EditedText;
 
@@ -150,8 +171,13 @@ namespace Flint.Host
             animations = Request(files.Animations);
             font = Request(files.Font);
             tilemap = Request(files.Tilemap);
+            layerRequests = new AssetRequest[files.TileLayers?.Length ?? 0];
+            for (var i = 0; i < layerRequests.Length; i++) layerRequests[i] = Request(files.TileLayers[i]);
             effects = Request(files.Effects);
             strings = Request(files.Strings);
+            dialogues = Request(files.Dialogues);
+            tableRequests = new AssetRequest[files.Tables?.Length ?? 0];
+            for (var i = 0; i < tableRequests.Length; i++) tableRequests[i] = Request(files.Tables[i]);
             screenRequests = new AssetRequest[files.Screens?.Length ?? 0];
             for (var i = 0; i < screenRequests.Length; i++) screenRequests[i] = Request(files.Screens[i]);
         }
@@ -255,6 +281,8 @@ namespace Flint.Host
             particles = null;
             level = null;
             Texts = null;
+            Dialogues = null;
+            tables = null;
             glyphs = null;
             clips = null;
             library = null;
@@ -290,9 +318,14 @@ namespace Flint.Host
                 ui = new Ui(glyphs, library, files.PixelSprite, 4096);
             }
 
+            if (tilemap == null && layerRequests.Length > 0)
+                throw new InvalidOperationException("Further tile layers need a tilemap to lie over.");
             if (tilemap != null)
             {
-                level = TileLevel.Create(TileMapAsset.Load(tilemap.GetBytes()), library);
+                var layers = new TileMapAsset[layerRequests.Length + 1];
+                layers[0] = TileMapAsset.Load(tilemap.GetBytes());
+                for (var i = 0; i < layerRequests.Length; i++) layers[i + 1] = TileMapAsset.Load(layerRequests[i].GetBytes());
+                level = TileLevel.Create(layers, library);
                 Scene.Level = level;
             }
 
@@ -302,6 +335,10 @@ namespace Flint.Host
                 particles.Add(EffectAsset.Load(effects.GetBytes()), library);
                 Scene.Particles = particles;
             }
+
+            Dialogues = dialogues == null ? null : DialogueAsset.Load(dialogues.GetBytes());
+            tables = new DataTable[tableRequests.Length];
+            for (var i = 0; i < tables.Length; i++) tables[i] = DataTable.Load(tableRequests[i].GetBytes());
 
             screens = new UiScreen[screenRequests.Length];
             Texts = strings == null ? null : TextTable.Load(strings.GetBytes());

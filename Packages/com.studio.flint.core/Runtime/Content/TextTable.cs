@@ -14,6 +14,8 @@ namespace Flint.Core
         // By key, then by language.
         private readonly string[][] values;
         private readonly Dictionary<string, int> rows;
+        // "@key" to key, so that resolving a written reference cuts no strings.
+        private readonly Dictionary<string, string> references;
         private int language;
 
         /// <summary>
@@ -35,6 +37,7 @@ namespace Flint.Core
                 languages[i] = code;
             }
 
+            references = new Dictionary<string, string>(keyNames.Count, StringComparer.Ordinal);
             keys = new string[keyNames.Count];
             values = new string[keys.Length][];
             rows = new Dictionary<string, int>(keys.Length, StringComparer.Ordinal);
@@ -46,6 +49,7 @@ namespace Flint.Core
                     throw new ArgumentException($"The key '{keys[i]}' needs {languages.Length} texts.", nameof(texts));
                 values[i] = (string[])texts[i].Clone();
                 rows.Add(keys[i], i);
+                references.Add("@" + keys[i], keys[i]);
             }
         }
 
@@ -89,6 +93,16 @@ namespace Flint.Core
             if (!rows.TryGetValue(key, out var row)) return key;
             var text = values[row][language];
             return string.IsNullOrEmpty(text) ? values[row][0] ?? key : text;
+        }
+
+        /// <summary>
+        /// A text as it was written in content: <c>@key</c> reads the text of the key, anything else stays as it is,
+        /// an unknown key too. Allocates nothing.
+        /// </summary>
+        public string Resolve(string written)
+        {
+            if (written == null) throw new ArgumentNullException(nameof(written));
+            return references.TryGetValue(written, out var key) ? Get(key) : written;
         }
 
         /// <summary>The same as <see cref="Get"/>.</summary>

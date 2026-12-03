@@ -129,7 +129,7 @@ namespace Flint.Studio
         {
             if ((uint)kind >= (uint)history.State.Kinds.Length) throw new ArgumentOutOfRangeException(nameof(kind));
             var next = (TileKind[])history.State.Kinds.Clone();
-            next[kind] = new TileKind(next[kind].Sprite, solid);
+            next[kind] = new TileKind(next[kind].Sprite, solid, next[kind].Auto);
             Apply("Set solid", WithKinds(next));
         }
 
@@ -286,7 +286,9 @@ namespace Flint.Studio
             {
                 to.Append(i == 0 ? "\n    {\"sprite\": " : ",\n    {\"sprite\": ");
                 SceneValue.Quote(to, state.Kinds[i].Sprite);
-                to.Append(", \"solid\": ").Append(state.Kinds[i].Solid ? "true" : "false").Append('}');
+                to.Append(", \"solid\": ").Append(state.Kinds[i].Solid ? "true" : "false");
+                if (state.Kinds[i].Auto) to.Append(", \"auto\": true");
+                to.Append('}');
             }
 
             to.Append(state.Kinds.Length == 0 ? "],\n  \"rows\": [" : "\n  ],\n  \"rows\": [");

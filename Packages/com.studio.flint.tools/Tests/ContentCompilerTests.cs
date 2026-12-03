@@ -170,6 +170,29 @@ namespace Flint.Tools.Tests
         }
 
         [Test]
+        public void CompileFolder_CompilesDialoguesAndTables()
+        {
+            Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, "village.dialogue.json"),
+                "{ \"format\": \"flint.dialogue\", \"version\": 1, \"dialogues\": { \"hi\": { \"start\": \"a\", \"nodes\": { \"a\": { \"text\": \"Hello\" } } } } }");
+            File.WriteAllText(Path.Combine(source, "items.table.json"),
+                "{ \"format\": \"flint.table\", \"version\": 1, \"columns\": [ { \"name\": \"id\", \"type\": \"text\" } ], \"rows\": [ [ \"key\" ] ] }");
+            Compile();
+            Assert.IsTrue(DialogueAsset.Load(File.ReadAllBytes(Path.Combine(binaries, "village.dialogue.bytes"))).TryGet("hi", out _));
+            Assert.AreEqual(1, DataTable.Load(File.ReadAllBytes(Path.Combine(binaries, "items.table.bytes"))).RowCount);
+        }
+
+        [TestCase("bad.dialogue.json")]
+        [TestCase("bad.table.json")]
+        public void CompileFolder_NamesTheBrokenStoryFile(string name)
+        {
+            Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, name), "{}");
+            var error = Assert.Throws<FlintAssetException>(Compile);
+            StringAssert.Contains(name, error.Message);
+        }
+
+        [Test]
         public void CompileFolder_CompilesEffects()
         {
             Directory.CreateDirectory(source);

@@ -178,12 +178,106 @@ namespace Flint.Core.Tests
             Assert.AreEqual(0, stream.GrowthCount);
         }
 
+        private const string AutoJson = @"{ ""format"": ""flint.tilemap"", ""version"": 1,
+            ""tiles"": [ { ""sprite"": ""w"", ""solid"": true, ""auto"": true }, { ""sprite"": ""wall"" } ],
+            ""rows"": [ "".0."", ""000"", "".1."" ] }";
+
+        // Variant n of "w" is told apart by its texture coordinate n.
+        private static SpriteLibrary AutoLibrary(int variants = 16)
+        {
+            var library = Library();
+            for (var i = 0; i < variants; i++)
+                library.Add(i == 0 ? "w" : "w-" + i, new SpriteInfo { Uv = new float4(i, 0, i + 1, 1), Size = 1 });
+            return library;
+        }
+
+        [Test]
+        public void AnAutoKind_IsKeptByBothFormats()
+        {
+            var asset = TileMapAsset.Load(TileMapJson.Compile(AutoJson));
+            Assert.IsTrue(asset.Kinds[0].Auto);
+            Assert.IsTrue(asset.Kinds[0].Solid);
+            Assert.IsFalse(asset.Kinds[1].Auto);
+            CollectionAssert.AreEqual(TileMapJson.Compile(AutoJson), asset.ToBytes());
+        }
+
+        // The picture of an automatic tile says on which sides its own kind continues: 1 up, 2 right, 4 down, 8 left.
+        [Test]
+        public void AnAutoKind_PicksItsPictureFromItsNeighbours()
+        {
+            using var library = AutoLibrary();
+            using var level = TileLevel.Create(TileMapAsset.Load(TileMapJson.Compile(AutoJson)), library);
+            using var stream = new SpriteStream(16);
+            using var world = new World(1);
+            using var queue = new SpriteRenderQueue(16);
+            var view = new Rect2D(-10, 10);
+            level.Draw(stream, view);
+            queue.Prepare(world.Register<Sprite2D>(1), world.Register<Position2D>(1), library.Table, view, stream);
+            Assert.AreEqual(5, queue.QuadCount);
+            var variants = new System.Collections.Generic.Dictionary<int2, int>();
+            for (var quad = 0; quad < 5; quad++)
+                variants[(int2)queue.Vertices[quad * 4].Position.xy] = (int)queue.Vertices[quad * 4].Uv.x;
+            // Beyond the edge of the map a kind counts as going on.
+            Assert.AreEqual(1 | 4, variants[new int2(1, 2)], "top: the edge above and the middle below");
+            Assert.AreEqual(1 | 2 | 8, variants[new int2(1, 1)], "middle: another kind below");
+            Assert.AreEqual(2 | 8, variants[new int2(0, 1)], "left end: the edge to its left");
+            Assert.AreEqual(2 | 8, variants[new int2(2, 1)]);
+        }
+
+        [Test]
+        public void AnAutoKind_NeedsAllItsPictures()
+        {
+            using var library = AutoLibrary(15);
+            var error = Assert.Throws<FlintAssetException>(() => TileLevel.Create(TileMapAsset.Load(TileMapJson.Compile(AutoJson)), library));
+            StringAssert.Contains("w-15", error.Message);
+        }
+
+        private static TileMapAsset Layer(short layer, string rows, bool solid = true, string size = "") =>
+            TileMapAsset.Load(TileMapJson.Compile(@"{ ""format"": ""flint.tilemap"", ""version"": 1, " + size + @"""layer"": " + layer +
+                @", ""tiles"": [ { ""sprite"": ""wall"", ""solid"": " + (solid ? "true" : "false") + @" } ], ""rows"": " + rows + " }"));
+
+        [Test]
+        public void Layers_AreDrawnTogether_AndBlockWhereAnyOfThemIsSolid()
+        {
+            using var library = Library();
+            using var level = TileLevel.Create(new[]
+            {
+                Layer(-10, @"[""000""]", false), Layer(-5, @"[""0..""]"), Layer(20, @"[""..0""]"),
+            }, library);
+            Assert.IsTrue(level.Collision.IsSolid(new int2(0, 0)));
+            Assert.IsFalse(level.Collision.IsSolid(new int2(1, 0)));
+            Assert.IsTrue(level.Collision.IsSolid(new int2(2, 0)));
+            using var stream = new SpriteStream(16);
+            Action frame = () =>
+            {
+                stream.Clear();
+                level.Draw(stream, new Rect2D(-10, 10));
+            };
+            frame();
+            Assert.AreEqual(5, stream.Count);
+            AllocAssert.Zero(frame);
+        }
+
+        [Test]
+        public void Layers_MustCoverTheSameGround()
+        {
+            using var library = Library();
+            Assert.Throws<ArgumentException>(() => TileLevel.Create(new TileMapAsset[0], library));
+            Assert.Throws<ArgumentNullException>(() => TileLevel.Create((TileMapAsset[])null, library));
+            foreach (var other in new[]
+                     {
+                         Layer(0, @"[""00""]"), Layer(0, @"[""000""]", size: @"""tileSize"": 2, "),
+                         Layer(0, @"[""000""]", size: @"""origin"": [1, 0], "),
+                     })
+                Assert.Throws<FlintAssetException>(() => TileLevel.Create(new[] { Layer(0, @"[""000""]"), other }, library));
+        }
+
         [Test]
         public void Level_MissingSprite_AnEmptyMap_AndDisposal()
         {
             using var empty = new SpriteLibrary();
             Assert.Throws<FlintAssetException>(() => TileLevel.Create(Asset(), empty));
-            Assert.Throws<ArgumentNullException>(() => TileLevel.Create(null, empty));
+            Assert.Throws<ArgumentNullException>(() => TileLevel.Create((TileMapAsset)null, empty));
             Assert.Throws<ArgumentNullException>(() => TileLevel.Create(Asset(), null));
             var nothing = TileLevel.Create(TileMapAsset.Load(TileMapJson.Compile(
                 @"{ ""format"": ""flint.tilemap"", ""version"": 1, ""tiles"": [], ""rows"": [] }")), empty);

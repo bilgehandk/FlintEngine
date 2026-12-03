@@ -8,7 +8,7 @@ namespace Flint.Core
     /// <summary>Compiles the human readable tilemap format to the binary one.</summary>
     /// <remarks>
     /// <c>{ "format": "flint.tilemap", "version": 1, "tileSize": 1, "origin": [-4, -3], "layer": -100,
-    /// "tiles": [ { "sprite": "wall", "solid": true } ], "rows": [ "0..0", "0000" ] }</c>.
+    /// "tiles": [ { "sprite": "wall", "solid": true, "auto": false } ], "rows": [ "0..0", "0000" ] }</c>.
     /// Rows are listed from the top; <c>.</c> is empty and a character of <see cref="Symbols"/> is the tile at that index.
     /// </remarks>
     public static class TileMapJson
@@ -44,10 +44,10 @@ namespace Flint.Core
             var kinds = new List<TileKind>();
             foreach (var tile in JsonDocument.Require(root, "tiles", JsonKind.Array).Items)
             {
-                JsonDocument.RequireKeys(tile, "a tile", "sprite", "solid");
+                JsonDocument.RequireKeys(tile, "a tile", "sprite", "solid", "auto");
                 var sprite = JsonDocument.Require(tile, "sprite", JsonKind.String).Text;
                 if (sprite.Length == 0) throw new FlintAssetException($"Line {tile.Line}: a tile needs a sprite name.");
-                kinds.Add(new TileKind(sprite, tile.Member("solid") != null && JsonDocument.Require(tile, "solid", JsonKind.Boolean).Boolean));
+                kinds.Add(new TileKind(sprite, Flag(tile, "solid"), Flag(tile, "auto")));
             }
 
             var rows = JsonDocument.Require(root, "rows", JsonKind.Array).Items;
@@ -87,6 +87,9 @@ namespace Flint.Core
                 throw new FlintAssetException(exception.Message, exception);
             }
         }
+
+        private static bool Flag(JsonValue tile, string name) =>
+            tile.Member(name) != null && JsonDocument.Require(tile, name, JsonKind.Boolean).Boolean;
 
         private static float Number(JsonValue value, string what) =>
             value.Kind == JsonKind.Number

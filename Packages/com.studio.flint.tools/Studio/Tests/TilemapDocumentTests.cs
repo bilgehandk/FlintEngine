@@ -24,6 +24,17 @@ namespace Flint.Studio.Tests
         private static int2[] Cells(params (int x, int y)[] cells) => cells.Select(c => new int2(c.x, c.y)).ToArray();
 
         [Test]
+        public void AnAutoKind_StaysAutomatic_WhenEdited()
+        {
+            var document = TilemapDocument.Parse(
+                "{ \"format\": \"flint.tilemap\", \"version\": 1, \"tiles\": [ { \"sprite\": \"w\", \"auto\": true } ], \"rows\": [ \"0\" ] }");
+            document.SetSolid(0, true);
+            Assert.IsTrue(document.Kinds[0].Auto);
+            StringAssert.Contains("\"solid\": true, \"auto\": true}", document.ToJson());
+            Assert.IsTrue(TilemapDocument.Parse(document.ToJson()).Kinds[0].Auto);
+        }
+
+        [Test]
         public void Parse_AndToJson_KeepTheText()
         {
             var document = TilemapDocument.Parse(Sample);

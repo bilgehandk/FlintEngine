@@ -38,6 +38,21 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void Resolve_ReadsTextsThatNameAKey_WithoutAllocating()
+        {
+            var texts = new TextTable(new[] { "en", "tr" }, new[] { "hi" }, new[] { new[] { "Hello", "Merhaba" } });
+            Assert.AreEqual("Hello", texts.Resolve("@hi"));
+            Assert.AreEqual("hi", texts.Resolve("hi"), "plain text stays");
+            Assert.AreEqual("@no", texts.Resolve("@no"), "an unknown key is noticed");
+            Assert.AreEqual(string.Empty, texts.Resolve(string.Empty));
+            Assert.Throws<ArgumentNullException>(() => texts.Resolve(null));
+            texts.Language = "tr";
+            Assert.AreEqual("Merhaba", texts.Resolve("@hi"));
+            var key = "@hi";
+            Flint.TestSupport.AllocAssert.Zero(() => texts.Resolve(key));
+        }
+
+        [Test]
         public void Language_MustBeOneOfTheTable()
         {
             var texts = Load();

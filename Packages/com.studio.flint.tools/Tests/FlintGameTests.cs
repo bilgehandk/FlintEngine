@@ -99,6 +99,63 @@ namespace Flint.Tools.Tests
             for (var i = 0; i < count; i++) loop.Frame(1.0 / 60);
         }
 
+        private void StartTiles(string tilemap, string[] layers)
+        {
+            var assets = Assets();
+            const string map = "{ \"format\": \"flint.tilemap\", \"version\": 1, \"tiles\": [ { \"sprite\": \"pixel\", \"solid\": true } ], \"rows\": ";
+            assets.Add("a.tilemap.bytes", TileMapJson.Compile(map + "[\"0..\"] }"));
+            assets.Add("b.tilemap.bytes", TileMapJson.Compile(map + "[\"..0\"] }"));
+            game = new Game(assets, new GameFiles
+            {
+                Atlas = "t.atlas.bytes", Font = "t.font.bytes", FontName = "t", Tilemap = tilemap, TileLayers = layers, Capacity = 8,
+            }) { Build = g => { } };
+            loop = new HostLoop(game, 16, spriteCapacity: 64);
+            Frames(1);
+        }
+
+        [Test]
+        public void FurtherTileLayers_JoinTheLevel()
+        {
+            StartTiles("a.tilemap.bytes", new[] { "b.tilemap.bytes" });
+            var level = game.Scene.Level.Collision;
+            Assert.IsTrue(level.IsSolid(new int2(0, 0)));
+            Assert.IsFalse(level.IsSolid(new int2(1, 0)));
+            Assert.IsTrue(level.IsSolid(new int2(2, 0)));
+        }
+
+        [Test]
+        public void TileLayers_WithoutATilemap_AreRefused() =>
+            Assert.Throws<InvalidOperationException>(() => StartTiles(null, new[] { "b.tilemap.bytes" }));
+
+        private void StartStory(string dialogues, string[] tables)
+        {
+            var assets = Assets();
+            assets.Add("t.dialogue.bytes", DialogueJson.Compile(
+                "{ \"format\": \"flint.dialogue\", \"version\": 1, \"dialogues\": { \"hi\": { \"start\": \"a\", \"nodes\": { \"a\": { \"text\": \"Hello\" } } } } }"));
+            assets.Add("items.table.bytes", TableJson.Compile(
+                "{ \"format\": \"flint.table\", \"version\": 1, \"columns\": [ { \"name\": \"id\", \"type\": \"text\" } ], \"rows\": [ [ \"key\" ] ] }"));
+            game = new Game(assets, new GameFiles { Atlas = "t.atlas.bytes", Dialogues = dialogues, Tables = tables, Capacity = 8 }) { Build = g => { } };
+            loop = new HostLoop(game, 16, spriteCapacity: 64);
+            Frames(1);
+        }
+
+        [Test]
+        public void DialoguesAndTables_AreLoadedWithTheGame()
+        {
+            StartStory("t.dialogue.bytes", new[] { "items.table.bytes" });
+            Assert.IsTrue(game.Dialogues.TryGet("hi", out _));
+            Assert.AreEqual("key", game.GetTable("items.table.bytes").Id(0));
+            Assert.Throws<ArgumentException>(() => game.GetTable("other.table.bytes"));
+        }
+
+        [Test]
+        public void AGameWithoutAStory_HasNoDialoguesOrTables()
+        {
+            StartStory(null, null);
+            Assert.IsNull(game.Dialogues);
+            Assert.Throws<ArgumentException>(() => game.GetTable("items.table.bytes"));
+        }
+
         [Test]
         public void ATextFieldBeingEdited_IsWhatTheGameEdits()
         {

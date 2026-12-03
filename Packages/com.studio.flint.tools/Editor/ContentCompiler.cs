@@ -126,6 +126,8 @@ namespace Flint.Tools
             CompileFiles(sourceFolder, binaryFolder, "*.ui.json", UiJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.fx.json", EffectJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.strings.json", TextJson.Compile);
+            CompileFiles(sourceFolder, binaryFolder, "*.dialogue.json", DialogueJson.Compile);
+            CompileFiles(sourceFolder, binaryFolder, "*.table.json", TableJson.Compile);
         }
 
         // Every font becomes name.font.bytes, so a name may be used once in the whole folder.

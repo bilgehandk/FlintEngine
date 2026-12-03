@@ -12,11 +12,18 @@ namespace Flint.Core
         /// <summary>Whether bodies are stopped by it.</summary>
         public readonly bool Solid;
 
+        /// <summary>
+        /// Whether the picture depends on the neighbours of the same kind: the sprite itself stands alone, and
+        /// <c>name-1</c> to <c>name-15</c> continue to the sides whose numbers add up: 1 up, 2 right, 4 down, 8 left.
+        /// </summary>
+        public readonly bool Auto;
+
         /// <summary>Creates a kind.</summary>
-        public TileKind(string sprite, bool solid)
+        public TileKind(string sprite, bool solid, bool auto = false)
         {
             Sprite = sprite;
             Solid = solid;
+            Auto = auto;
         }
     }
 
@@ -89,7 +96,7 @@ namespace Flint.Core
             foreach (var kind in kinds)
             {
                 writer.String(kind.Sprite);
-                writer.Int32(kind.Solid ? 1 : 0);
+                writer.Int32((kind.Solid ? 1 : 0) | (kind.Auto ? 2 : 0));
             }
 
             writer.Int32(Size.x);
@@ -110,9 +117,9 @@ namespace Flint.Core
             for (var i = 0; i < kinds.Length; i++)
             {
                 var sprite = reader.String();
-                var solid = reader.Int32();
-                if (solid != 0 && solid != 1) throw new FlintAssetException($"Tile kind {i} has an unknown solidity {solid}.");
-                kinds[i] = new TileKind(sprite, solid == 1);
+                var flags = reader.Int32();
+                if (flags < 0 || flags > 3) throw new FlintAssetException($"Tile kind {i} has unknown flags {flags}.");
+                kinds[i] = new TileKind(sprite, (flags & 1) != 0, (flags & 2) != 0);
             }
 
             var size = new int2(reader.Int32(), reader.Int32());

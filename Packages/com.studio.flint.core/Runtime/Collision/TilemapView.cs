@@ -40,6 +40,9 @@ namespace Flint.Core
             this.tileSize = tileSize;
         }
 
+        /// <summary>Width and height in tiles.</summary>
+        public int2 Size => size;
+
         /// <summary>Whether a tile is solid. Cells outside the map are empty.</summary>
         public bool IsSolid(int2 cell) => math.all(cell >= 0 & cell < size) && tiles[cell.y * size.x + cell.x] != 0;
 
