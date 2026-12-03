@@ -169,6 +169,7 @@ namespace Flint.Core
 
             focusSeen = false;
             editingSeen = false;
+            Inert = 0;
         }
 
         /// <summary>Ends the frame.</summary>
@@ -278,7 +279,7 @@ namespace Flint.Core
         public UiTouch Interact(int id, in Rect2D rect, bool enabled = true)
         {
             var clicked = Act(id, rect, enabled, out var inside, out var focused);
-            if (!enabled) return default;
+            if (!enabled || Inert > 0) return default;
             var mine = active == id;
             var down = input.IsHeld(InputButton.Pointer);
             return new UiTouch(clicked, focused || inside && (active == 0 || mine), mine && inside && down, focused,
@@ -292,7 +293,7 @@ namespace Flint.Core
             if (id == 0) throw new ArgumentOutOfRangeException(nameof(id), "Zero means no widget.");
             inside = Track(rect);
             focused = false;
-            if (!enabled) return false;
+            if (!enabled || Inert > 0) return false;
             focused = focusVisible && (focusByPosition ? focusables == focus : id == focusId);
             if (focused)
             {
@@ -402,6 +403,8 @@ namespace Flint.Core
             return clicked;
         }
 
+        // Above zero, widgets block the pointer and do nothing, as what is coming or going does.
+        internal int Inert { get; set; }
         internal SpriteLibrary Library => library;
         internal Rect2D View => view;
         internal Rect2D SafeArea => safe;

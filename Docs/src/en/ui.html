@@ -55,6 +55,14 @@
 <tr><td>Horizontal, vertical and grid layout groups, LayoutElement, ContentSizeFitter (preferred)</td><td>the same arithmetic, compared with Unity on random layouts; grids start upper left and fill rows</td></tr>
 </tbody></table></div>
 <div class="note"><strong>The bake refuses</strong>, naming the object: rotated or scaled rectangles, masks outside a ScrollRect, rich text, toggle groups, other components (Outline, InputField, Dropdown, your own scripts) and a ContentSizeFitter without a layout group. Sprite swap and animator transitions are not read.</div>
+<h3 id="transitions">Coming and going</h3>
+<p>Where Unity needs an Animator or a tween library, an element of a screen has <code>Show</code> and <code>Hide</code>: <code>Fade</code>, <code>Pop</code> or a slide from one of the four edges, with its children.</p>
+<!-- snippet:ui-transition -->
+<ul>
+<li><code>Show</code> makes it <code>Active</code> at once; <code>Hide</code> keeps it active until it is gone. Setting <code>Active</code> ends a transition, and asking for the opposite halfway turns it around.</li>
+<li>What moves blocks the pointer but cannot be used. The layout does not move with it, so a hidden element keeps its place in a layout group until it is gone.</li>
+<li>Time is the frame time of <code>Draw</code>, so menus move while the game is paused. Drawing allocates nothing; moving a screen of 200 elements adds well under 0.1 ms (Apple M2 Pro, editor).</li>
+</ul>
 <h2 id="files">Layout files</h2>
 <p>A screen can also be designed ahead in the <a href="studio.html#designer">UI designer</a>. It writes <code>name.ui.json</code>, the content compiler turns it into <code>name.ui.bytes</code>, and <code>UiLayout</code> draws it through the same widgets, still without allocating. The layout never changes; scores and switch states live in an array the game owns. Anchors, sizes and text height work as above.</p>
 <!-- snippet:ui-layout -->
@@ -65,7 +73,7 @@
 <li><code>PointerOverUi</code> tells the game to ignore a pointer that was on the interface.</li>
 <li>Give every widget its own non-zero id. Widgets should not overlap: the later one is drawn on top, but both react. Disable the ones under a dialog.</li>
 </ul>
-<div class="note"><strong>Not there yet:</strong> screen transitions and translation tables.</div>
+<div class="note"><strong>Not there yet:</strong> translation tables.</div>
 <h2 id="tween">Tweens</h2>
 <p><code>Tween2D</code> moves a position or a sprite's scale from one value to another with an easing curve, once, looping or back and forth. <code>TweenJob</code> advances all of them in the fixed step; in content the key is <code>flint.tween</code>.</p>
 <!-- demo:easing -->

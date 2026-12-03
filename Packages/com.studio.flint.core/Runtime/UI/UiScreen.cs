@@ -25,6 +25,10 @@ namespace Flint.Core
             public string Text;
             public Rect2D Rect;
             public ScrollState Scroll;
+            // A transition runs while Rate is not zero; Visible goes from 0, gone, to 1, there.
+            public UiTransition Transition;
+            public float Visible;
+            public float Rate;
         }
 
         private readonly UiNode[] nodes;
@@ -90,6 +94,7 @@ namespace Flint.Core
             }
 
             totals = new Totals[nodes.Count];
+            moving = new Moving[nodes.Count];
             Reset();
         }
 
@@ -186,12 +191,20 @@ namespace Flint.Core
             MeasureAll();
             measuredUnit = unit;
             var scrollEnd = -1;
+            var scrollContent = -1;
+            movingCount = 0;
             for (var i = 0; i < nodes.Length;)
             {
+                // Inner things end first: what moves inside a scrolled area is cut by it, an area inside what moves
+                // moves with it.
+                while (movingCount > 0 && i >= ends[moving[movingCount - 1].Node]
+                       && (scrollEnd != i || moving[movingCount - 1].Node >= scrollContent))
+                    Settle(ui);
                 if (i == scrollEnd)
                 {
                     ui.EndScroll();
                     scrollEnd = -1;
+                    while (movingCount > 0 && i >= ends[moving[movingCount - 1].Node]) Settle(ui);
                 }
 
                 ref readonly var node = ref nodes[i];
@@ -207,6 +220,13 @@ namespace Flint.Core
                 {
                     Scroll(ui, i, parent, unit, step, firstId + scrolledBy[i]);
                     scrollEnd = ends[i];
+                    scrollContent = i;
+                }
+
+                if (states[i].Rate != 0 && !Advance(ui, i, step))
+                {
+                    i = ends[i];
+                    continue;
                 }
 
                 Widget(ui, i, unit, firstId + i);
@@ -217,7 +237,9 @@ namespace Flint.Core
                 i++;
             }
 
+            while (movingCount > 0 && (scrollEnd < 0 || moving[movingCount - 1].Node >= scrollContent)) Settle(ui);
             if (scrollEnd >= 0) ui.EndScroll();
+            while (movingCount > 0) Settle(ui);
         }
 
         /// <summary>

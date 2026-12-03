@@ -157,6 +157,27 @@ namespace Flint.Core.Tests
             Assert.AreEqual("A", playerName.ToString());
         }
 
+        // snippet:ui-transition
+        // Elements of a designed screen come and go by themselves; the screen is drawn as always.
+        private static void OpenSettings(UiElementRef menu, UiElementRef settings)
+        {
+            menu.Hide(UiTransition.SlideFromLeft, 0.3f);
+            settings.Show(UiTransition.Pop, 0.3f);
+        }
+        // endsnippet
+
+        [Test]
+        public void Docs_TransitionExample_SwapsTheTwo()
+        {
+            var menu = UiNode.Create("Menu", UiNodeKind.Group);
+            var settings = UiNode.Create("Settings", UiNodeKind.Group);
+            settings.Hidden = true;
+            var screen = new UiScreen(new[] { menu, settings }, new UiScaler { Mode = UiScaleMode.ConstantPixelSize, ConstantFactor = 1 });
+            OpenSettings(screen.Element("Menu"), screen.Element("Settings"));
+            Assert.IsTrue(screen.Element("Menu").IsTransitioning);
+            Assert.IsTrue(screen.Element("Settings").Active);
+        }
+
         [Test]
         public void Docs_TweenAndGestureExample_Works()
         {

@@ -90,6 +90,13 @@ namespace Flint.Core
             Track();
         }
 
+        // For what comes and goes: moves the sprites from an index on after they were laid out.
+        internal void Move(int first, float2 pivot, float scale, float2 offset, float alpha)
+        {
+            ThrowIfDisposed();
+            new MoveSpritesJob { Items = items, First = first, Pivot = pivot, Scale = scale, Offset = offset, Alpha = alpha }.Run();
+        }
+
         /// <summary>Removes every sprite, keeping the storage.</summary>
         public void Clear()
         {

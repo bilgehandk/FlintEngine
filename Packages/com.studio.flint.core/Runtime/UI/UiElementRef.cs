@@ -39,8 +39,25 @@ namespace Flint.Core
         public bool Active
         {
             get => Screen.State(index).Active;
-            set => Screen.State(index).Active = value;
+            set
+            {
+                ref var state = ref Screen.State(index);
+                state.Active = value;
+                state.Rate = 0;
+            }
         }
+
+        /// <summary>Whether it is on its way in or out.</summary>
+        public bool IsTransitioning => Screen.State(index).Rate != 0;
+
+        /// <summary>
+        /// Brings it in with its children over <paramref name="seconds"/>; it is <see cref="Active"/> at once. While
+        /// something comes or goes it blocks the pointer but cannot be used. Called while it is leaving, it turns around.
+        /// </summary>
+        public void Show(UiTransition how = UiTransition.Fade, float seconds = 0.25f) => Screen.Transit(index, true, how, seconds);
+
+        /// <summary>Takes it out over <paramref name="seconds"/>; it stops being <see cref="Active"/> when it is gone.</summary>
+        public void Hide(UiTransition how = UiTransition.Fade, float seconds = 0.25f) => Screen.Transit(index, false, how, seconds);
 
         /// <summary>Whether a button, toggle or slider can be used.</summary>
         public bool Interactable

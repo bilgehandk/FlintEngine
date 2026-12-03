@@ -54,6 +54,13 @@ namespace Flint.Core.Perf
                 ui.End();
             };
             PerfGate.Measure("ui.screen.200", 1.0, frame, samples: 100);
+            // The same screen while all of it and its list pop in, so slowly that they never arrive.
+            screen.Element("Scroll").Active = false;
+            screen.Element("Scroll").Show(UiTransition.Pop, 1e7f);
+            screen.Element("Content").Active = false;
+            screen.Element("Content").Show(UiTransition.Fade, 1e7f);
+            PerfGate.Measure("ui.screen.200.moving", 1.0, frame, samples: 100);
+            Assert.IsTrue(screen.Element("Scroll").IsTransitioning);
             Assert.AreEqual(200, screen.Count);
             Assert.AreEqual(0, ui.Stream.GrowthCount);
         }

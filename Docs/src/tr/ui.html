@@ -55,6 +55,14 @@
 <tr><td>Yatay, dikey ve ızgara layout grupları, LayoutElement, ContentSizeFitter (preferred)</td><td>aynı hesap, rastgele yerleşimlerde Unity ile karşılaştırılır; ızgara sol üstten başlar ve satır doldurur</td></tr>
 </tbody></table></div>
 <div class="note"><strong>Bake şunları</strong> nesnenin adını söyleyerek reddeder: döndürülmüş veya ölçeklenmiş dikdörtgenler, ScrollRect dışındaki maskeler, rich text, toggle grupları, diğer bileşenler (Outline, InputField, Dropdown, kendi script'leriniz) ve layout grubu olmayan ContentSizeFitter. Sprite swap ve animator geçişleri okunmaz.</div>
+<h3 id="transitions">Geliş ve gidiş</h3>
+<p>Unity'de Animator veya tween kütüphanesi isteyen şey için ekran öğelerinde <code>Show</code> ve <code>Hide</code> vardır: <code>Fade</code>, <code>Pop</code> veya dört kenarın birinden kayma; çocuklarıyla birlikte.</p>
+<!-- snippet:ui-transition -->
+<ul>
+<li><code>Show</code> öğeyi hemen <code>Active</code> yapar; <code>Hide</code> öğe gidene kadar etkin tutar. <code>Active</code> atamak geçişi bitirir; yarı yolda tersini istemek yönünü çevirir.</li>
+<li>Hareket eden öğe imleci engeller ama kullanılamaz. Yerleşim onunla oynamaz; gizlenen öğe gidene kadar layout grubundaki yerini korur.</li>
+<li>Süre <code>Draw</code>'ın kare süresidir; oyun duraklatılmışken menüler oynar. Çizim bellek ayırmaz; 200 öğelik bir ekranı hareket ettirmek 0,1 ms'den belirgin az ek getirir (Apple M2 Pro, editör).</li>
+</ul>
 <h2 id="files">Yerleşim dosyaları</h2>
 <p>Bir ekran <a href="studio.html#designer">UI tasarımcısında</a> önceden de çizilebilir. Tasarımcı <code>ad.ui.json</code> yazar, içerik derleyicisi <code>ad.ui.bytes</code> üretir, <code>UiLayout</code> da aynı bileşenlerle, yine bellek ayırmadan çizer. Yerleşim değişmez; skor ve anahtar durumları oyunun kendi dizisinde durur. Çapa, boyut ve yazı yüksekliği yukarıdaki gibidir.</p>
 <!-- snippet:ui-layout -->
@@ -65,7 +73,7 @@
 <li><code>PointerOverUi</code>, arayüzün üstündeki işaretçiyi oyunun yok saymasını söyler.</li>
 <li>Her bileşene sıfır olmayan kendi id'sini verin. Bileşenler üst üste binmemeli: sonraki üstte çizilir ama ikisi de tepki verir. Diyalog altındakileri devre dışı bırakın.</li>
 </ul>
-<div class="note"><strong>Henüz yok:</strong> ekran geçişleri ve çeviri tabloları.</div>
+<div class="note"><strong>Henüz yok:</strong> çeviri tabloları.</div>
 <h2 id="tween">Tween</h2>
 <p><code>Tween2D</code> bir konumu ya da sprite ölçeğini bir değerden diğerine yumuşatma eğrisiyle taşır: bir kez, döngüyle ya da ileri geri. <code>TweenJob</code> hepsini sabit adımda ilerletir; içerikteki anahtarı <code>flint.tween</code>'dir.</p>
 <!-- demo:easing -->
