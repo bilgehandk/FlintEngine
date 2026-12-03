@@ -112,14 +112,14 @@ namespace Flint.Benchmarks.Tests
 
         [System.Serializable] private sealed class Stat { public double median, p95, p99; }
         [System.Serializable] private sealed class Row { public string path, scenario; public int sprites, drawCalls; public bool unsupported; public double gcBytesPerFrame, peakMemoryMb; public Stat frameMs, mainThreadMs, presentWaitMs; }
-        [System.Serializable] private sealed class Report { public string device, os, unity, platform, backend; public bool burst, development; public int frames, run; public Row[] results; }
+        [System.Serializable] private sealed class Report { public string device, os, unity, platform, backend; public bool burst, development, gcCounterProven; public int frames, run; public Row[] results; }
 
         [Test]
         public void Report_WritesWhatTheReportToolReads()
         {
             var report = new BenchReport(new BenchEnvironment
             {
-                Device = "Pixel \"6a\"", Os = "Android 15", Unity = "6000.3.7f1", Platform = "android", Backend = "IL2CPP", Burst = true,
+                Device = "Pixel \"6a\"", Os = "Android 15", Unity = "6000.3.7f1", Platform = "android", Backend = "IL2CPP", Burst = true, GcCounterProven = true,
             }, frames: 2, run: 3);
             var samples = new BenchSamples(3);
             samples.Add(1, 2, 3, 4);
@@ -138,6 +138,7 @@ namespace Flint.Benchmarks.Tests
             Assert.AreEqual("Pixel \"6a\"", read.device);
             Assert.AreEqual("android", read.platform);
             Assert.IsTrue(read.burst);
+            Assert.IsTrue(read.gcCounterProven);
             Assert.AreEqual(3, read.run);
             Assert.AreEqual(4, read.results[0].frameMs.median);
             Assert.AreEqual(5, read.results[0].mainThreadMs.median);

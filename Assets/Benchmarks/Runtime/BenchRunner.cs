@@ -20,6 +20,8 @@ namespace Flint.Benchmarks
 
         private readonly FrameTiming[] timing = new FrameTiming[1];
         private ProfilerRecorder gc, draws, vertices, memory;
+        private const int CanaryBytes = 1 << 16;
+        private bool gcCounts;
 
         /// <summary>Assigns the scene references; used by the scene generator.</summary>
         public void Configure(Material mesh, Material instanced, Camera targetCamera)
@@ -53,7 +55,13 @@ namespace Flint.Benchmarks
             // A new window animates and is paced by the display for a moment; the first case must not pay for that.
             yield return new WaitForSecondsRealtime(options.SettleSeconds);
 
-            var report = new BenchReport(Describe(), options.Frames, options.Run);
+            // A counter that reads zero proves nothing until it has been seen to count.
+            var canary = new byte[CanaryBytes];
+            yield return null;
+            gcCounts = Read(gc) >= canary.Length;
+            var environment = Describe();
+            environment.GcCounterProven = gcCounts;
+            var report = new BenchReport(environment, options.Frames, options.Run);
             foreach (var count in options.Counts)
             foreach (var pathName in options.Paths)
             {
@@ -103,7 +111,7 @@ namespace Flint.Benchmarks
                     if (hasTiming)
                         samples.AddTiming(timing[0].cpuMainThreadFrameTime, timing[0].cpuMainThreadPresentWaitTime,
                             timing[0].cpuRenderThreadFrameTime, timing[0].gpuFrameTime);
-                    samples.AddCounters(Read(gc), Read(draws), Read(vertices), Read(memory));
+                    samples.AddCounters(gcCounts ? Read(gc) : -1, Read(draws), Read(vertices), Read(memory));
                 }
 
                 yield return null;

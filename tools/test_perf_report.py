@@ -15,7 +15,7 @@ def run_json(frame=1.0, **extra):
               "gcBytesPerFrame": 0, "drawCalls": 1, "peakMemoryMb": 120.5}
     result.update(extra)
     return {"device": "Mac14,10", "os": "macOS 15", "unity": "6000.3.7f1", "platform": "macos",
-            "backend": "Mono", "burst": True, "results": [result, {"path": "flintB", "sprites": 10, "unsupported": True}]}
+            "backend": "Mono", "burst": True, "gcCounterProven": True, "results": [result, {"path": "flintB", "sprites": 10, "unsupported": True}]}
 
 
 class PerfReportTests(unittest.TestCase):
@@ -54,6 +54,16 @@ class PerfReportTests(unittest.TestCase):
         source.write_text(json.dumps(data))
         report.add(self.data, source, commit="a", date="d", run=1, evidence="")
         self.assertEqual("Mono development", self.rows()[0]["backend"])
+        # Its times are not those of the game that ships, so nothing is drawn from them.
+        self.assertEqual([], report.charts(report.load(self.data), self.root / "charts"))
+
+    def test_garbage_from_a_counter_that_was_not_proven_is_not_recorded(self):
+        source = self.root / "blind.json"
+        data = run_json()
+        del data["gcCounterProven"]
+        source.write_text(json.dumps(data))
+        report.add(self.data, source, commit="a", date="d", run=1, evidence="")
+        self.assertEqual("", self.rows()[0]["gc_bytes_per_frame"])
 
     def test_add_refuses_a_player_without_burst(self):
         source = self.root / "slow.json"

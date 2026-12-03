@@ -29,6 +29,8 @@ namespace Flint.Benchmarks
         public bool Burst;
         /// <summary>Whether this is a development build, which measures more and runs slower.</summary>
         public bool Development;
+        /// <summary>Whether the garbage counter was seen to count an allocation made on purpose.</summary>
+        public bool GcCounterProven;
     }
 
     /// <summary>The per frame series of one case. What was never measured is written as null.</summary>
@@ -150,6 +152,7 @@ namespace Flint.Benchmarks
             Member("screen", environment.Screen);
             json.Append("\n  \"burst\": ").Append(environment.Burst ? "true" : "false")
                 .Append(",\n  \"development\": ").Append(environment.Development ? "true" : "false")
+                .Append(",\n  \"gcCounterProven\": ").Append(environment.GcCounterProven ? "true" : "false")
                 .Append(",\n  \"frames\": ").Append(frames)
                 .Append(",\n  \"run\": ").Append(run)
                 .Append(",\n  \"results\": [");

@@ -95,7 +95,7 @@ def add(data, source, commit, date, run, evidence):
                "sprites": text(result["sprites"]), "run": text(run),
                "median_ms": stat("frameMs"), "p95_ms": stat("frameMs", "p95"), "p99_ms": stat("frameMs", "p99"),
                "main_thread_ms": stat("mainThreadMs"), "render_thread_ms": stat("renderThreadMs"), "gpu_ms": stat("gpuMs"),
-               "gc_bytes_per_frame": text(result.get("gcBytesPerFrame")), "draw_calls": text(result.get("drawCalls")),
+               "gc_bytes_per_frame": text(result.get("gcBytesPerFrame")) if report.get("gcCounterProven") else "", "draw_calls": text(result.get("drawCalls")),
                "peak_memory_mb": text(result.get("peakMemoryMb")), "evidence_dir": evidence, "valid": "true", "note": ""}
         key = tuple(row[k] for k in KEY + ["run"])
         if key in seen:
@@ -355,6 +355,9 @@ def charts(rows, out):
     Path(out).mkdir(parents=True, exist_ok=True)
     names = []
     for (platform, device, backend, scenario), entries in environments(rows):
+        # A development player is measured for its garbage; its times are not those of the game that ships.
+        if backend.endswith(" development"):
+            continue
         stem = slug(platform, device, backend) + ("" if scenario == "sprites" else "-" + slug(scenario))
         for language, words in WORDS.items():
             suffix = "" if language == "en" else "-" + language
