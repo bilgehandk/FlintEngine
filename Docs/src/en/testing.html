@@ -27,7 +27,7 @@
 <p><code>GC.GetAllocatedBytesForCurrentThread()</code> <strong>always returns 0</strong> on Unity's Mono runtime, even while allocating 1000 arrays of 1 KiB. Every zero-allocation test built on it passes vacuously. <code>AllocAssert</code> counts the samples of the <code>GC.Alloc</code> profiler recorder instead, and a positive control proves the counter works. The value is a number of allocations, not bytes; zero allocations means zero bytes.</p>
 <h2 id="coverage">Coverage</h2>
 <div class="table"><table><thead><tr><th>Assembly</th><th>Line threshold</th><th>Latest local value</th></tr></thead><tbody>
-<tr><td>Flint.Core</td><td>90%</td><td>99.1%</td></tr><tr><td>Flint.Host</td><td>70%</td><td>98.0%</td></tr><tr><td>Flint.Tools</td><td>70%</td><td>87.2%</td></tr><tr><td>Flint.Studio.Model</td><td>90%</td><td>99.3%</td></tr><tr><td>Flint.Studio</td><td>70%</td><td>85.8%</td></tr>
+<tr><td>Flint.Core</td><td>98%</td><td>99.0%</td></tr><tr><td>Flint.Host</td><td>95%</td><td>96.4%</td></tr><tr><td>Flint.Tools</td><td>79%</td><td>80.7%</td></tr><tr><td>Flint.Studio.Model</td><td>99%</td><td>99.6%</td></tr><tr><td>Flint.Studio</td><td>86%</td><td>87.6%</td></tr>
 </tbody></table></div>
 <div class="note"><strong>Open gap:</strong> the goal also asked for ≥ 80% branch coverage in Core. Unity's Code Coverage package does not measure branches, so this threshold <em>cannot be verified</em> today. It is not silently counted as met.</div>
 <h2 id="rules">Fixed rules</h2>

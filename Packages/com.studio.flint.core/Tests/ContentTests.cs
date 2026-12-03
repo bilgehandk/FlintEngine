@@ -654,6 +654,9 @@ namespace Flint.Core.Tests
             yield return Case("Fraction", Traits("\"Level\": 1.5"), "Level");
             yield return Case("BadColor", Traits("\"Tint\": \"#12\""), "Tint");
             yield return Case("ShortVector", Traits("\"Cell\": [1]"), "Cell");
+            yield return Case("NameNotText", Scene("{ \"name\": 5 }"), "must be a string");
+            yield return Case("ComponentsNotAnObject", Scene("{ \"components\": 5 }"), "must be an object");
+            yield return Case("SpriteNotAName", Scene("{ \"components\": { \"flint.sprite\": { \"Sprite\": 5 } } }"), "sprite name");
             yield return Case("UnknownTarget", Scene("{ \"components\": { \"test.follower\": { \"Target\": \"ghost\" } } }"), "ghost");
             yield return Case("HugeNumber", Scene("{ \"components\": { \"flint.position\": { \"Value\": [1e999, 0] } } }"), "Value");
             yield return Case("DeepNesting", new string('[', 5000), "deep");
@@ -664,6 +667,15 @@ namespace Flint.Core.Tests
         {
             var error = Assert.Throws<FlintAssetException>(() => SceneJson.Compile(json, ContentSamples.Schema()));
             StringAssert.Contains(expected, error.Message);
+        }
+
+        [Test]
+        public void Json_ReadsTheRareEscapes_AndRefusesBrokenOnes()
+        {
+            Assert.AreEqual("\b\f\r", JsonParser.Parse("\"\\b\\f\\r\"").Text);
+            Assert.Throws<FlintAssetException>(() => JsonParser.Parse("\"\\u12\""));
+            Assert.Throws<FlintAssetException>(() => JsonParser.Parse("\"\\uzzzz\""));
+            Assert.Throws<FlintAssetException>(() => JsonParser.Parse("\"\\q\""));
         }
 
         [Test]

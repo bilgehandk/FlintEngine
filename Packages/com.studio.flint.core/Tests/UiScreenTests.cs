@@ -6,7 +6,7 @@ using Unity.Mathematics;
 
 namespace Flint.Core.Tests
 {
-    public sealed class UiScreenTests
+    public sealed unsafe class UiScreenTests
     {
         private const float Step = 1f / 60;
         // A screen of 200 x 100 pixels showing 200 x 100 world units, designed at that size: one design pixel is one unit.
@@ -89,6 +89,92 @@ namespace Flint.Core.Tests
             Frame(screen, Input(at, pressed: true));
             Frame(screen, Input(at, released: true));
         }
+
+        private static InputState Key(InputButton button) => new InputState { Pressed = RawInput.Bit(button), Held = RawInput.Bit(button) };
+
+        [Test]
+        public void TheKeysMoveAFocusedSlider_AlsoBackwardsAndInWholeSteps([Values] bool reversed, [Values] bool whole)
+        {
+            var nodes = Menu();
+            nodes[5].Reversed = reversed;
+            nodes[5].Whole = whole;
+            nodes[5].Value = 5;
+            var screen = new UiScreen(nodes, Scaler);
+            var volume = screen.Element("Volume");
+            Frame(screen, default);
+            // Down to the third widget: the button, the toggle, the slider.
+            for (var i = 0; i < 3; i++) Frame(screen, Key(InputButton.Down));
+
+            Frame(screen, Key(InputButton.Right));
+            Assert.AreEqual(reversed ? 4 : 6, volume.Value, 1e-4f);
+            Frame(screen, Key(InputButton.Left));
+            Frame(screen, Key(InputButton.Left));
+            Assert.AreEqual(reversed ? 6 : 4, volume.Value, 1e-4f);
+        }
+
+        [Test]
+        public void AnImageThatKeepsItsProportions_IsDrawnTowardsItsPivot()
+        {
+            var wide = Node("Wide", UiNodeKind.Image, At(0, 0, 40, 20));
+            wide.Sprite = "white";
+            wide.KeepAspect = true;
+            var screen = new UiScreen(new[] { wide }, Scaler);
+            Frame(screen, Away);
+            using var world = new World(1);
+            using var queue = new SpriteRenderQueue(4);
+
+            queue.Prepare(world.Register<Sprite2D>(1), world.Register<Position2D>(1), library.Table, View, ui.Stream);
+
+            Assert.AreEqual(1, queue.QuadCount);
+            var low = queue.Vertices[0].Position.xy;
+            var high = queue.Vertices[2].Position.xy;
+            Assert.AreEqual(new float2(20, 20), math.abs(high - low), "as high as the node, as wide as the square picture");
+            Assert.AreEqual(new float2(10, 10), (low + high) * 0.5f, "the pivot of this node is its lower left corner, as Unity aligns");
+        }
+
+        [Test]
+        public void AnElementsColorAndInteractionCanBeRead()
+        {
+            var screen = new UiScreen(Menu(), Scaler);
+            var play = screen.Element("Play");
+            Assert.IsTrue(play.Interactable);
+            play.Color = 0xff0000ff;
+            Assert.AreEqual(0xff0000ff, play.Color);
+            Assert.AreEqual(1, play.Index);
+        }
+
+        private static IEnumerable<TestCaseData> BrokenNodes()
+        {
+            Action<UiNode[]>[] breaks =
+            {
+                n => n[1].Kind = (UiNodeKind)99,
+                n => n[1].Mark = 100,
+                n => n[1].Rect.Size.x = float.NaN,
+                n => n[2].TextHeight = 0,
+                n => n[1].Border = 1,
+                n => n[5].Maximum = -1,
+                n =>
+                {
+                    n[0].Group.Kind = UiGroupKind.Grid;
+                    n[0].Group.Constraint = UiGridConstraint.Rows;
+                },
+                n => n[1].Name = "",
+                n => n[1].Parent = 3,
+            };
+            for (var i = 0; i < breaks.Length; i++) yield return new TestCaseData(breaks[i]).SetName("{m}(" + i + ")");
+        }
+
+        [TestCaseSource(nameof(BrokenNodes))]
+        public void AScreenThatCannotBeDrawnIsRefused(Action<UiNode[]> spoil)
+        {
+            var nodes = Menu();
+            spoil(nodes);
+            Assert.Throws<ArgumentException>(() => new UiScreen(nodes, Scaler));
+        }
+
+        [Test]
+        public void AScalerWithoutASizeIsRefused() =>
+            Assert.Throws<ArgumentException>(() => new UiScreen(Menu(), default));
 
         [Test]
         public void ElementsAreFoundByNameAndPath()
