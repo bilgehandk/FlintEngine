@@ -125,6 +125,8 @@ namespace Flint.Core
         public UiAnchor TextAnchor;
         /// <summary>The node whose picture shows the state of a button or toggle; itself when negative.</summary>
         public int Target;
+        /// <summary>Tint over the target at rest.</summary>
+        public uint Normal;
         /// <summary>Tint over the target while the pointer or the keys are on it.</summary>
         public uint Hover;
         /// <summary>Tint over the target while it is pressed.</summary>
@@ -174,6 +176,7 @@ namespace Flint.Core
             Target = -1,
             Mark = -1,
             Handle = -1,
+            Normal = uint.MaxValue,
             Hover = 0xFFF5F5F5,
             Pressed = 0xFFC8C8C8,
             Disabled = 0x80C8C8C8,

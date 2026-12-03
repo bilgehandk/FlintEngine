@@ -37,8 +37,11 @@ namespace Flint.Tools.Tests
                 MinimumDelta = math.min(MinimumDelta, Time.deltaTime);
             }
 
+            public Ui Shown;
+
             protected override void OnGUI(Ui ui)
             {
+                Shown = ui;
                 Drawn++;
                 Gui?.Invoke(this);
             }
@@ -71,10 +74,14 @@ namespace Flint.Tools.Tests
             return assets;
         }
 
-        private void Start(Action<Game> build, bool effects = false, string fontName = "t")
+        private void Start(Action<Game> build, bool effects = false, string fontName = "t", string screen = null)
         {
-            game = new Game(Assets(), new GameFiles
+            var assets = Assets();
+            var button = UiNode.Create("Play", UiNodeKind.Button);
+            assets.Add("menu.screen.bytes", new UiScreen(new[] { button }, new UiScaler { Mode = UiScaleMode.ConstantPixelSize, ConstantFactor = 1 }).ToBytes());
+            game = new Game(assets, new GameFiles
             {
+                Screens = screen == null ? null : new[] { screen },
                 Atlas = "t.atlas.bytes", Font = "t.font.bytes", FontName = fontName,
                 Effects = effects ? "t.fx.bytes" : null, Capacity = 32,
             }) { Build = build };
@@ -85,6 +92,29 @@ namespace Flint.Tools.Tests
         private void Frames(int count)
         {
             for (var i = 0; i < count; i++) loop.Frame(1.0 / 60);
+        }
+
+        [Test]
+        public void ABakedScreen_ComesWithTheGame_AndStartsFreshAfterARestart()
+        {
+            UiScreen menu = null;
+            Counter counter = null;
+            Start(g =>
+            {
+                menu = g.GetScreen("menu.screen.bytes");
+                counter = g.Scene.Add<Counter>(g.Scene.Create(0));
+                counter.Gui = c => menu.Draw(c.Shown);
+            }, screen: "menu.screen.bytes");
+            Frames(2);
+            Assert.AreEqual(new float2(loop.Screen.Size), counter.Shown.ScreenPixels);
+            Assert.AreEqual(1f / 60, counter.Shown.DeltaTime, 1e-5f);
+            Assert.Greater(loop.Sprites.QuadCount, 0);
+            var play = menu.Element("Play");
+            play.Active = false;
+            game.Restart();
+            Frames(2);
+            Assert.IsTrue(play.Active, "the screen is as designed again");
+            Assert.Throws<ArgumentException>(() => game.GetScreen("other.screen.bytes"));
         }
 
         [Test]

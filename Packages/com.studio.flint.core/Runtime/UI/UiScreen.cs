@@ -217,6 +217,17 @@ namespace Flint.Core
             if (scrollEnd >= 0) ui.EndScroll();
         }
 
+        /// <summary>
+        /// Draws with the screen size and frame time of <paramref name="ui"/>, which <c>FlintGame</c> sets.
+        /// </summary>
+        public void Draw(Ui ui, int firstId = 1000)
+        {
+            if (ui == null) throw new ArgumentNullException(nameof(ui));
+            if (!math.all(ui.ScreenPixels > 0))
+                throw new InvalidOperationException("Set Ui.ScreenPixels, or pass the size of the screen.");
+            Draw(ui, ui.ScreenPixels, ui.DeltaTime, firstId);
+        }
+
         internal ref NodeState State(int index) => ref states[index];
 
         internal void SetValue(int index, float value)
@@ -257,7 +268,7 @@ namespace Flint.Core
             states[target].Tint = !state.Interactable ? node.Disabled
                 : touch.Held ? node.Pressed
                 : touch.Hovered ? node.Hover
-                : uint.MaxValue;
+                : node.Normal;
             if (node.Kind == UiNodeKind.Button) state.Clicked = touch.Clicked;
             else if (node.Kind == UiNodeKind.Toggle)
             {

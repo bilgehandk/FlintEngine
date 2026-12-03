@@ -126,6 +126,12 @@ namespace Flint.Core
         /// <summary>The widget colors; may be changed between widgets.</summary>
         public UiColors Colors { get; set; }
 
+        /// <summary>The size of the display in pixels, for designed screens; the host sets it every frame.</summary>
+        public float2 ScreenPixels { get; set; }
+
+        /// <summary>Seconds of this frame, for what glides; the host sets it every frame.</summary>
+        public float DeltaTime { get; set; }
+
         /// <summary>The sprites of the frame; pass them to the render queue.</summary>
         public SpriteStream Stream => stream ?? throw new ObjectDisposedException(nameof(Ui));
 

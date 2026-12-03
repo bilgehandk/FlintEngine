@@ -42,6 +42,7 @@ namespace Flint.Core
                 writer.Single(node.TextHeight);
                 writer.Int32((int)node.TextAnchor);
                 writer.Int32(node.Target);
+                writer.Int32(unchecked((int)node.Normal));
                 writer.Int32(unchecked((int)node.Hover));
                 writer.Int32(unchecked((int)node.Pressed));
                 writer.Int32(unchecked((int)node.Disabled));
@@ -109,6 +110,7 @@ namespace Flint.Core
                 node.TextHeight = reader.Single();
                 node.TextAnchor = (UiAnchor)reader.Int32();
                 node.Target = reader.Int32();
+                node.Normal = unchecked((uint)reader.Int32());
                 node.Hover = unchecked((uint)reader.Int32());
                 node.Pressed = unchecked((uint)reader.Int32());
                 node.Disabled = unchecked((uint)reader.Int32());

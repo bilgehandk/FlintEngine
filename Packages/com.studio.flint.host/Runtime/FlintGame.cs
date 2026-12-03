@@ -25,6 +25,8 @@ namespace Flint.Host
         public int Capacity = 1024;
         /// <summary>How many particles can be alive at once.</summary>
         public int ParticleCapacity = 512;
+        /// <summary>Screens baked from canvases; they need the font. Fetch them with <see cref="FlintGame.GetScreen"/>.</summary>
+        public string[] Screens;
     }
 
     /// <summary>
@@ -54,6 +56,8 @@ namespace Flint.Host
         private TileLevel level;
         private ParticlePool particles;
         private Ui ui;
+        private AssetRequest[] screenRequests;
+        private UiScreen[] screens;
         private ComponentStore<Sprite2D> sprites;
         private ComponentStore<Position2D> positions;
         private ComponentStore<PreviousPosition2D> previous;
@@ -87,6 +91,14 @@ namespace Flint.Host
         /// </summary>
         public void Restart() => restart = true;
 
+        /// <summary>The screen of <see cref="GameFiles.Screens"/> read from <paramref name="file"/>; from <see cref="OnLoad"/> on.</summary>
+        public UiScreen GetScreen(string file)
+        {
+            var index = files.Screens == null || screens == null ? -1 : Array.IndexOf(files.Screens, file);
+            if (index < 0) throw new ArgumentException($"The game has not loaded a screen '{file}'.", nameof(file));
+            return screens[index];
+        }
+
         /// <inheritdoc />
         public void BindAudio(AudioQueue queue, SoundCatalog catalog)
         {
@@ -113,6 +125,8 @@ namespace Flint.Host
             font = Request(files.Font);
             tilemap = Request(files.Tilemap);
             effects = Request(files.Effects);
+            screenRequests = new AssetRequest[files.Screens?.Length ?? 0];
+            for (var i = 0; i < screenRequests.Length; i++) screenRequests[i] = Request(files.Screens[i]);
         }
 
         /// <inheritdoc />
@@ -168,6 +182,8 @@ namespace Flint.Host
             }
             else
             {
+                ui.ScreenPixels = frame.Screen.Size;
+                ui.DeltaTime = frame.DeltaTime;
                 var input = frame.Input;
                 if (!Scene.GuiTakesKeys) input.Pressed &= ~GameKeys;
                 ui.Begin(view, frame.SafeView, input);
@@ -259,8 +275,10 @@ namespace Flint.Host
                 Scene.Particles = particles;
             }
 
-            if (ui == null && (level != null || particles != null))
-                throw new InvalidOperationException("A level or particles need a font for the stream that draws them.");
+            screens = new UiScreen[screenRequests.Length];
+            for (var i = 0; i < screens.Length; i++) screens[i] = UiScreen.Load(screenRequests[i].GetBytes());
+            if (ui == null && (level != null || particles != null || screens.Length > 0))
+                throw new InvalidOperationException("A level, particles or screens need a font for the stream that draws them.");
             IsLoaded = true;
             Open();
         }
@@ -269,6 +287,7 @@ namespace Flint.Host
         {
             restart = false;
             Scene.Clear();
+            foreach (var screen in screens) screen.Reset();
             Open();
         }
 

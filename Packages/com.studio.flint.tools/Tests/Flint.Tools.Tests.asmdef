@@ -9,6 +9,7 @@
     "Flint.Core",
     "Flint.TestSupport",
     "UnityEngine.UI",
+    "Unity.TextMeshPro",
     "Unity.PerformanceTesting",
     "Unity.Collections",
     "Unity.Mathematics"

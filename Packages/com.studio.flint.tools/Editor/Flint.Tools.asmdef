@@ -5,7 +5,9 @@
     "Flint.Host",
     "Flint.Core",
     "Unity.Collections",
-    "Unity.Mathematics"
+    "Unity.Mathematics",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [
     "Editor"
