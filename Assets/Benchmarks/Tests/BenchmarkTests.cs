@@ -1,3 +1,4 @@
+using System.Linq;
 using Flint.Core;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -80,6 +81,7 @@ namespace Flint.Benchmarks.Tests
             Assert.AreEqual("fallback.json", options.Output);
             Assert.AreEqual(300, options.Frames);
             Assert.AreEqual(60, options.Warmup);
+            Assert.AreEqual(5, options.SettleSeconds, "a new window is not measured while it settles");
             Assert.AreEqual(1, options.Run);
         }
 
@@ -88,12 +90,13 @@ namespace Flint.Benchmarks.Tests
         {
             var options = BenchOptions.Parse(new[]
             {
-                "player", "-flintBenchOut", "a.json", "-flintBenchFrames", "20", "-flintBenchWarmup", "5",
+                "player", "-flintBenchOut", "a.json", "-flintBenchFrames", "20", "-flintBenchWarmup", "5", "-flintBenchSettle", "2",
                 "-flintBenchCounts", "10,20", "-flintBenchPaths", "c1,c2,flintA", "-flintBenchRun", "2",
             }, "fallback.json");
             Assert.AreEqual("a.json", options.Output);
             Assert.AreEqual(20, options.Frames);
             Assert.AreEqual(5, options.Warmup);
+            Assert.AreEqual(2, options.SettleSeconds);
             CollectionAssert.AreEqual(new[] { 10, 20 }, options.Counts);
             // Heat builds up during a run, so no path is always measured first.
             CollectionAssert.AreEqual(new[] { "c2", "flintA", "c1" }, options.Paths);
@@ -166,12 +169,13 @@ namespace Flint.Benchmarks.Tests
             }
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void RendererBaselines_DifferInTheHierarchy(bool underOneRoot)
+        [TestCase(true, 200, 1)]
+        [TestCase(false, 200, 64)]
+        [TestCase(false, 20, 20)]
+        public void RendererBaselines_DifferInTheHierarchy(bool underOneRoot, int count, int roots)
         {
             var texture = BenchTexture.Create();
-            using var world = new BenchWorld(20, view, 5);
+            using var world = new BenchWorld(count, view, 5);
             try
             {
                 using var path = new SpriteRendererPath(world, texture, underOneRoot);
@@ -179,15 +183,24 @@ namespace Flint.Benchmarks.Tests
                 world.Step(0.1f);
                 path.Render();
                 var renderers = UnityEngine.Object.FindObjectsByType<UnityEngine.SpriteRenderer>(UnityEngine.FindObjectsSortMode.None);
-                Assert.AreEqual(20, renderers.Length);
-                foreach (var renderer in renderers) Assert.AreEqual(underOneRoot, renderer.transform.parent != null);
+                Assert.AreEqual(count, renderers.Length);
+                var found = new System.Collections.Generic.HashSet<UnityEngine.Transform>();
+                foreach (var renderer in renderers)
+                {
+                    Assert.AreNotSame(renderer.transform, renderer.transform.root, "every sprite hangs under a group");
+                    found.Add(renderer.transform.root);
+                }
+
+                // Unity moves each root's children on one thread: one root serializes the job, one per sprite drowns it.
+                Assert.AreEqual(roots, found.Count);
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(texture);
             }
 
-            Assert.IsEmpty(UnityEngine.Object.FindObjectsByType<UnityEngine.SpriteRenderer>(UnityEngine.FindObjectsSortMode.None));
+            Assert.IsEmpty(UnityEngine.Object.FindObjectsByType<UnityEngine.Transform>(UnityEngine.FindObjectsSortMode.None)
+                .Where(t => t.name == "s" || t.name == "SpriteRenderer baseline"));
         }
 
         [Test]

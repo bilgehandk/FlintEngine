@@ -5,7 +5,7 @@ namespace Flint.Benchmarks
 {
     /// <summary>
     /// What a benchmark player measures, from its command line: <c>-flintBenchOut</c>, <c>-flintBenchFrames</c>,
-    /// <c>-flintBenchWarmup</c>, <c>-flintBenchCounts 1000,10000</c>, <c>-flintBenchPaths c1,c2,flintA</c> and
+    /// <c>-flintBenchWarmup</c>, <c>-flintBenchSettle</c>, <c>-flintBenchCounts 1000,10000</c>, <c>-flintBenchPaths c1,c2,flintA</c> and
     /// <c>-flintBenchRun 2</c>. Run number n starts with the n-th path.
     /// </summary>
     public sealed class BenchOptions
@@ -24,6 +24,8 @@ namespace Flint.Benchmarks
         public int Frames { get; private set; }
         /// <summary>Frames run before measuring.</summary>
         public int Warmup { get; private set; }
+        /// <summary>Seconds the player waits after starting before it measures anything.</summary>
+        public int SettleSeconds { get; private set; }
         /// <summary>Which independent run this is, from 1.</summary>
         public int Run { get; private set; }
         /// <summary>Sprite counts.</summary>
@@ -42,6 +44,7 @@ namespace Flint.Benchmarks
                 Output = Value(arguments, "-flintBenchOut") ?? defaultOutput,
                 Frames = Number(arguments, "-flintBenchFrames", 300),
                 Warmup = Number(arguments, "-flintBenchWarmup", 60),
+                SettleSeconds = Number(arguments, "-flintBenchSettle", 5),
                 Run = Number(arguments, "-flintBenchRun", 1),
                 Counts = counts == null ? (int[])AllCounts.Clone() : Array.ConvertAll(counts.Split(','), Positive),
                 Paths = paths == null ? (string[])AllPaths.Clone() : paths.Split(','),

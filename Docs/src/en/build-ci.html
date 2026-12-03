@@ -44,6 +44,7 @@ adb pull /sdcard/Android/data/com.flint.bench/files/flint-bench.json</code></pre
 <tr><td><code>-flintBenchPaths c0,c1,c2,flintA,flintB</code></td><td>all</td></tr>
 <tr><td><code>-flintBenchCounts 1000,10000</code></td><td>1,000 to 100,000</td></tr>
 <tr><td><code>-flintBenchFrames</code>, <code>-flintBenchWarmup</code></td><td>300, 60</td></tr>
+<tr><td><code>-flintBenchSettle s</code></td><td>5 seconds before the first case, so that a new window is not measured</td></tr>
 <tr><td><code>-flintBenchRun n</code></td><td>1; run n starts with the n-th path</td></tr>
 </tbody></table></div>
 <p>The Android package was built (IL2CPP, ARM64, the Burst library inside) but has not run on a device. The iOS project of <code>BenchmarkBuild.BuildIOS</code> was generated and has not been signed or run.</p>

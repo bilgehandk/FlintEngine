@@ -50,6 +50,9 @@ namespace Flint.Benchmarks
             vertices = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Vertices Count");
             memory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
 
+            // A new window animates and is paced by the display for a moment; the first case must not pay for that.
+            yield return new WaitForSecondsRealtime(options.SettleSeconds);
+
             var report = new BenchReport(Describe(), options.Frames, options.Run);
             foreach (var count in options.Counts)
             foreach (var pathName in options.Paths)
