@@ -26,6 +26,7 @@ jobs:
       - run: python3 tools/test_perf_gate.py
       - run: python3 tools/test_measure.py
       - run: python3 tools/test_perf_report.py
+      - run: python3 tools/test_serve_web.py
 
   license:
     runs-on: ubuntu-latest

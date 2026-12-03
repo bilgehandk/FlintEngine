@@ -57,6 +57,27 @@ namespace Flint.Benchmarks
             return options;
         }
 
+        /// <summary>
+        /// The same arguments from a page address, for the Web, which has no command line:
+        /// <c>?flintBenchCounts=1000,10000&amp;flintBenchRun=2</c>.
+        /// </summary>
+        public static string[] ArgumentsFromUrl(string url)
+        {
+            if (url == null) throw new ArgumentNullException(nameof(url));
+            var arguments = new System.Collections.Generic.List<string>();
+            var query = url.IndexOf('?');
+            if (query < 0) return arguments.ToArray();
+            foreach (var part in url.Substring(query + 1).Split('&'))
+            {
+                var at = part.IndexOf('=');
+                if (at < 0 || !part.StartsWith("flintBench", StringComparison.Ordinal)) continue;
+                arguments.Add("-" + part.Substring(0, at));
+                arguments.Add(Uri.UnescapeDataString(part.Substring(at + 1)));
+            }
+
+            return arguments.ToArray();
+        }
+
         private static string Value(string[] arguments, string name)
         {
             var at = Array.IndexOf(arguments, name);

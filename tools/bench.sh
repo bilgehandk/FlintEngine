@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Builds the macOS benchmark player and measures every drawing path, each in a process of its own so that peak memory
 # belongs to that path. Raw results and a log summary go to Perf/evidence/, rows to Perf/data/results.csv.
-#   tools/bench.sh macos [runs=3] [--development]
+#   tools/bench.sh macos|macos-il2cpp [runs=3] [--development]
 # The player opens a window; leave the machine alone while it runs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ "${1:-}" = macos ] || { echo "usage: $0 macos [runs] [--development]"; exit 64; }
+case "${1:-}" in
+  macos)        METHOD=BuildMacOS;       NAME=macos ;;
+  macos-il2cpp) METHOD=BuildMacOSIl2cpp; NAME=macos-il2cpp ;;
+  *) echo "usage: $0 macos|macos-il2cpp [runs] [--development]"; exit 64 ;;
+esac
 RUNS="${2:-3}"
 FLAGS=()
 SUFFIX=""
@@ -17,11 +21,11 @@ COMMIT=$(git rev-parse --short HEAD)
 DATE=$(date +%F)
 VERSION=$(awk '/m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)
 UNITY="${UNITY_EDITOR:-/Applications/Unity/Hub/Editor/$VERSION/Unity.app/Contents/MacOS/Unity}"
-WORK="$PWD/Artifacts/bench/$COMMIT$SUFFIX"
-EVIDENCE="Perf/evidence/$DATE-macos-sprites$SUFFIX-$COMMIT"
+WORK="$PWD/Artifacts/bench/$NAME-$COMMIT$SUFFIX"
+EVIDENCE="Perf/evidence/$DATE-$NAME-sprites$SUFFIX-$COMMIT"
 mkdir -p "$WORK" "$EVIDENCE"
 rm -rf Builds/Bench
-"$UNITY" -batchmode -nographics -quit -projectPath "$PWD" -executeMethod Flint.Benchmarks.Editor.BenchmarkBuild.BuildMacOS \
+"$UNITY" -batchmode -nographics -quit -projectPath "$PWD" -executeMethod "Flint.Benchmarks.Editor.BenchmarkBuild.$METHOD" \
   ${FLAGS[@]+"${FLAGS[@]}"} -logFile "$WORK/build.log" || { grep -E 'error CS|benchmark build' "$WORK/build.log" | sort -u | head; exit 1; }
 # The generated scene gets new ids on every build.
 git checkout -q -- Assets/Benchmarks/Bench.unity ProjectSettings/ProjectSettings.asset

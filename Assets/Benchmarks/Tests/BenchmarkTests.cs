@@ -103,6 +103,16 @@ namespace Flint.Benchmarks.Tests
             Assert.AreEqual(2, options.Run);
         }
 
+        [Test]
+        public void Options_OnTheWebComeFromTheAddress()
+        {
+            var arguments = BenchOptions.ArgumentsFromUrl("http://localhost:8766/index.html?flintBenchPaths=c1%2Cc2&flintBenchCounts=10,20&flintBenchRun=2&other=1&flag");
+            var options = BenchOptions.Parse(arguments, "a.json");
+            CollectionAssert.AreEqual(new[] { "c2", "c1" }, options.Paths);
+            CollectionAssert.AreEqual(new[] { 10, 20 }, options.Counts);
+            CollectionAssert.IsEmpty(BenchOptions.ArgumentsFromUrl("http://localhost/index.html"));
+        }
+
         [TestCase("-flintBenchPaths", "c9")]
         [TestCase("-flintBenchCounts", "ten")]
         [TestCase("-flintBenchCounts", "0")]

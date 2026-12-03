@@ -49,6 +49,14 @@ namespace Flint.Benchmarks.Editor
         public static void BuildMacOS() => Build(BuildTarget.StandaloneOSX, BuildTargetGroup.Standalone, NamedBuildTarget.Standalone,
             ScriptingImplementation.Mono2x, "Builds/Bench/FlintBench.app");
 
+        /// <summary>Builds the macOS benchmark player with IL2CPP.</summary>
+        public static void BuildMacOSIl2cpp() => Build(BuildTarget.StandaloneOSX, BuildTargetGroup.Standalone, NamedBuildTarget.Standalone,
+            ScriptingImplementation.IL2CPP, "Builds/Bench/FlintBench.app");
+
+        /// <summary>Builds the Web benchmark page; serve it with <c>tools/serve_web.py</c>, which also takes the report.</summary>
+        public static void BuildWeb() => Build(BuildTarget.WebGL, BuildTargetGroup.WebGL, NamedBuildTarget.WebGL,
+            ScriptingImplementation.IL2CPP, "Builds/BenchWeb");
+
         /// <summary>Builds the Android benchmark APK.</summary>
         public static void BuildAndroid() => Build(BuildTarget.Android, BuildTargetGroup.Android, NamedBuildTarget.Android,
             ScriptingImplementation.IL2CPP, "Builds/BenchAndroid/FlintBench.apk");
@@ -85,6 +93,8 @@ namespace Flint.Benchmarks.Editor
             var architectures = PlayerSettings.Android.targetArchitectures;
             var bundle = EditorUserBuildSettings.buildAppBundle;
             var development = EditorUserBuildSettings.development;
+            var compression = PlayerSettings.WebGL.compressionFormat;
+            var threads = PlayerSettings.WebGL.threadsSupport;
             try
             {
                 if (!game) CreateScene();
@@ -112,6 +122,13 @@ namespace Flint.Benchmarks.Editor
                 {
                     PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
                     EditorUserBuildSettings.buildAppBundle = false;
+                }
+
+                if (target == BuildTarget.WebGL)
+                {
+                    PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+                    PlayerSettings.WebGL.threadsSupport = false;
+                    PlayerSettings.SetManagedStrippingLevel(named, ManagedStrippingLevel.High);
                 }
 
                 var developing = Array.IndexOf(arguments, "-flintDevelopment") >= 0;
@@ -146,6 +163,8 @@ namespace Flint.Benchmarks.Editor
                 PlayerSettings.Android.targetArchitectures = architectures;
                 EditorUserBuildSettings.buildAppBundle = bundle;
                 EditorUserBuildSettings.development = development;
+                PlayerSettings.WebGL.compressionFormat = compression;
+                PlayerSettings.WebGL.threadsSupport = threads;
                 AssetDatabase.SaveAssets();
             }
 

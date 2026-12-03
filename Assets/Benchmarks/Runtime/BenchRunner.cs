@@ -5,6 +5,7 @@ using Flint.Core;
 using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace Flint.Benchmarks
 {
@@ -42,7 +43,8 @@ namespace Flint.Benchmarks
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             // Standalone players pause without focus by default, which would stall the run.
             Application.runInBackground = true;
-            var options = BenchOptions.Parse(Environment.GetCommandLineArgs(),
+            var web = Application.platform == RuntimePlatform.WebGLPlayer;
+            var options = BenchOptions.Parse(web ? BenchOptions.ArgumentsFromUrl(Application.absoluteURL) : Environment.GetCommandLineArgs(),
                 Path.Combine(Application.persistentDataPath, "flint-bench.json"));
             var texture = BenchTexture.Create();
             meshMaterial.mainTexture = texture;
@@ -77,9 +79,20 @@ namespace Flint.Benchmarks
                 Debug.Log($"FLINT_BENCH {pathName} {count}: {samples.Summary()}");
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(options.Output)));
-            File.WriteAllText(options.Output, report.ToJson());
-            Debug.Log($"FLINT_BENCH wrote {options.Output}");
+            if (web)
+            {
+                // A browser keeps no file anyone can fetch: the page's own server takes the report (tools/serve_web.py).
+                using var send = UnityWebRequest.Put(new Uri(new Uri(Application.absoluteURL), $"result?run={options.Run}"), report.ToJson());
+                yield return send.SendWebRequest();
+                Debug.Log(send.result == UnityWebRequest.Result.Success ? "FLINT_BENCH sent" : "FLINT_BENCH failed: " + send.error);
+            }
+            else
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(options.Output)));
+                File.WriteAllText(options.Output, report.ToJson());
+                Debug.Log($"FLINT_BENCH wrote {options.Output}");
+            }
+
             gc.Dispose();
             draws.Dispose();
             vertices.Dispose();
