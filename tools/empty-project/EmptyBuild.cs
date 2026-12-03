@@ -23,6 +23,11 @@ public static class EmptyBuild
     public static void BuildMacOS()
     {
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+        // The same window as the sample game's measurement.
+        PlayerSettings.runInBackground = true;
+        PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+        PlayerSettings.defaultScreenWidth = 1280;
+        PlayerSettings.defaultScreenHeight = 720;
         Build(BuildTarget.StandaloneOSX, NamedBuildTarget.Standalone, "Builds/Empty.app");
     }
 

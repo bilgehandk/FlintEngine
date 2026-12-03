@@ -92,6 +92,8 @@ namespace Flint.Benchmarks.Editor
                 if (game)
                 {
                     PlayerSettings.SetManagedStrippingLevel(named, ManagedStrippingLevel.High);
+                    // A window opened from a script may not get the focus, and a paused player never draws.
+                    PlayerSettings.runInBackground = true;
                 }
                 else
                 {
