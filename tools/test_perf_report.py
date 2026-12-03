@@ -121,5 +121,25 @@ class PerfReportTests(unittest.TestCase):
         self.assertTrue(any(n.startswith("macos-mac14-10-mono") for n in names))
 
 
+    def test_ratio_and_memory_charts_keep_the_baselines_in_sight(self):
+        for path, frame in (("c1", 6.0), ("c2", 0.8), ("flintA", 1.0)):
+            for count in (1000, 10000):
+                source = self.root / f"{path}-{count}.json"
+                data = run_json(frame, path=path, sprites=count)
+                source.write_text(json.dumps(data))
+                report.add(self.data, source, commit="abc1234", date="d", run=1, evidence="")
+        out = self.root / "charts"
+        names = report.charts(report.load(self.data), out)
+        ratio = (out / next(n for n in names if n.endswith("-ratio.svg"))).read_text()
+        for wanted in ("C1 / Flint A", "C2 / Flint A", "C2 / Flint B", "0.8", "6", "not measured", "above 1"):
+            self.assertIn(wanted, ratio)
+        memory = (out / next(n for n in names if n.endswith("-memory.svg"))).read_text()
+        self.assertIn("120 MB", memory)
+        self.assertNotIn(" ms", memory.split("<rect", 1)[1].split("Mac14,10")[0])
+        table = report.table(report.load(self.data), "en")
+        self.assertIn("| 10,000 | not measured | 6 | 0.8 | 1 | not measured |", table)
+        self.assertIn("ölçülmedi", report.table(report.load(self.data), "tr"))
+
+
 if __name__ == "__main__":
     unittest.main()

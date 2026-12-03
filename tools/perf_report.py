@@ -3,6 +3,7 @@
 
     perf_report.py add run.json --commit abc1234 --date 2026-12-03 --run 1 --evidence Perf/evidence/...
     perf_report.py charts
+    perf_report.py table [--language tr]
 
 Raw data is Perf/data/results.csv: rows are never removed; a bad one gets valid=false and a note.
 Charts go to Docs/src/assets/perf/ and are the same bytes for the same data.
@@ -34,12 +35,16 @@ WORDS = {
            "threads": "Main thread, render thread and GPU time", "percentiles": "Frame time: median, p95 and p99",
            "missing": "not measured", "sprites": "sprites", "median": "median frame time (ms)", "few runs": "few runs",
            "noisy": "noisy", "main": "main thread", "render": "render thread", "gpu": "GPU", "desktop": "Desktop result, not a phone.",
-           "overlap": "The threads work at the same time: the bars are not added up."},
+           "overlap": "The threads work at the same time: the bars are not added up.",
+           "memory": "Peak memory of the process", "ratio": "Frame time compared with Flint", "above": "above 1: Flint is faster; below 1: Flint is slower",
+           "frame-table": "Median frame time (ms)", "main-table": "Main thread time (ms)"},
     "tr": {"frame-log": "Sprite sayısına göre kare süresi (log ölçek)", "frame-linear": "Sprite sayısına göre kare süresi (doğrusal ölçek)",
            "threads": "Ana thread, render thread ve GPU süresi", "percentiles": "Kare süresi: medyan, p95 ve p99",
            "missing": "ölçülmedi", "sprites": "sprite", "median": "medyan kare süresi (ms)", "few runs": "az çalıştırma",
            "noisy": "gürültülü", "main": "ana thread", "render": "render thread", "gpu": "GPU", "desktop": "Masaüstü sonucu, telefon değil.",
-           "overlap": "Thread'ler aynı anda çalışır: çubuklar toplanmaz."},
+           "overlap": "Thread'ler aynı anda çalışır: çubuklar toplanmaz.",
+           "memory": "Sürecin tepe belleği", "ratio": "Flint'e göre kare süresi", "above": "1'in üstü: Flint daha hızlı; 1'in altı: Flint daha yavaş",
+           "frame-table": "Medyan kare süresi (ms)", "main-table": "Ana thread süresi (ms)"},
 }
 
 # Device names that carry a person's name must never reach the public data.
@@ -227,7 +232,7 @@ def frame_chart(entries, words, log, title):
     return svg.done()
 
 
-def bar_chart(entries, words, title, series, footnote=""):
+def bar_chart(entries, words, title, series, footnote="", unit="ms"):
     """Grouped bars at the largest sprite count every measured path has."""
     paths = [p for p in PATHS if any(e["path"] == p[0] for e in entries)]
     shared = set.intersection(*({e["sprites"] for e in entries if e["path"] == p[0]} for p in paths))
@@ -251,7 +256,7 @@ def bar_chart(entries, words, title, series, footnote=""):
                 svg.text(302, row + 11, words["missing"], 11, color="#8a1c1c")
             else:
                 svg.rect(300, row, 480 * value / highest, 13, shades[index])
-                svg.text(306 + 480 * value / highest, row + 11, f"{value:.3g} ms", 11)
+                svg.text(306 + 480 * value / highest, row + 11, f"{value:.3g} {unit}", 11)
             row += 16
         row += 18
     line, note = environment(entries, words)
@@ -262,19 +267,94 @@ def bar_chart(entries, words, title, series, footnote=""):
     return svg.done()
 
 
-def charts(rows, out):
-    """Draws every environment and scenario in both languages; returns the file names."""
-    environments = {}
+# Frame time of a baseline divided by Flint's: where the advantage appears, and where it is not there.
+RATIOS = [("c1", "flintA", "C1 / Flint A", "#e69f00", "square", "8 4"),
+          ("c2", "flintA", "C2 / Flint A", "#009e73", "diamond", "2 2"),
+          ("c2", "flintB", "C2 / Flint B", "#cc79a7", "cross", "12 3 2 3")]
+
+
+def ratio_chart(entries, words, title):
+    svg = Svg(900, 520, title)
+    left, right, top, bottom = 70, 650, 60, 420
+    counts = sorted({e["sprites"] for e in entries})
+    value = {(e["path"], e["sprites"]): e["median_ms"] for e in entries}
+    lines = [(name, color, shape, dash, [(c, value[a, c] / value[b, c]) for c in counts if (a, c) in value and value.get((b, c))])
+             for a, b, name, color, shape, dash in RATIOS]
+    every = [v for line in lines for _, v in line[4]] + [0.5, 2.0]
+    low, high = math.log10(min(every) / 1.2), math.log10(max(every) * 1.2)
+
+    def x(count):
+        return left + 40 + (counts.index(count) * (right - left - 80) / max(len(counts) - 1, 1))
+
+    def y(ratio):
+        return bottom - (math.log10(ratio) - low) / (high - low) * (bottom - top)
+
+    svg.text(left, 26, title, 17, weight="bold")
+    for tick in (0.1, 0.5, 1, 2, 5, 10, 20, 50, 100):
+        if low <= math.log10(tick) <= high:
+            svg.line(left, y(tick), right, y(tick), "#8a1c1c" if tick == 1 else "#d0d3da")
+            svg.text(left - 8, y(tick) + 4, f"{tick:g}×", anchor="end", color="#5a5f6b")
+    for count in counts:
+        svg.text(x(count), bottom + 18, f"{count:,}", anchor="middle", color="#5a5f6b")
+    svg.text((left + right) / 2, bottom + 38, words["sprites"], anchor="middle")
+    svg.text(left, top - 10, words["above"], 11, color="#5a5f6b")
+    for index, (name, color, shape, dash, points) in enumerate(lines):
+        for (a, b), (c, d) in zip(points, points[1:]):
+            svg.line(x(a), y(b), x(c), y(d), color, 2, dash)
+        for count, ratio in points:
+            svg.mark(x(count), y(ratio), shape, color)
+        row = top + 10 + index * 40
+        svg.line(665, row, 695, row, color, 2, dash)
+        svg.mark(680, row, shape, color)
+        svg.text(702, row + 4, name, 11)
+        last = f"{points[-1][1]:.2g}× @ {points[-1][0]:,}" if points else words["missing"]
+        svg.text(702, row + 19, last, 11, color="#5a5f6b")
+    line, note = environment(entries, words)
+    svg.text(left, 480, line, 11, color="#5a5f6b")
+    svg.text(left, 498, note, 11, color="#8a1c1c")
+    return svg.done()
+
+
+def environments(rows):
+    """The measured cases of every environment and scenario, each from its newest commit only."""
+    groups = {}
     for entry in summarize(rows):
         if entry["median_ms"] is not None:
             key = (entry["platform"], entry["device"], entry["backend"], entry["scenario"])
-            environments.setdefault(key, []).append(entry)
+            groups.setdefault(key, []).append(entry)
+    for key, entries in sorted(groups.items()):
+        # Older rows stay in the data.
+        newest = max(entries, key=lambda e: (e["date"], e["commit"]))["commit"]
+        yield key, [e for e in entries if e["commit"] == newest]
+
+
+def table(rows, language):
+    """Markdown tables of every environment, so that no number is copied by hand."""
+    words = WORDS[language]
+    out = []
+    for (_, _, _, scenario), entries in environments(rows):
+        line, note = environment(entries, words)
+        out += [f"### {scenario}", "", line, note, ""]
+        for field, heading in (("median_ms", words["frame-table"]), ("main_thread_ms", words["main-table"])):
+            out += [heading, "", "| " + " | ".join([words["sprites"]] + [p[1] for p in PATHS]) + " |", "|---" * (len(PATHS) + 1) + "|"]
+            for count in sorted({e["sprites"] for e in entries}):
+                cells = [f"{count:,}"]
+                for path, *_ in PATHS:
+                    one = next((e for e in entries if e["path"] == path and e["sprites"] == count), None)
+                    if one is None or one[field] is None:
+                        cells.append(words["missing"])
+                    else:
+                        cells.append(f"{one[field]:.3g}" + (" ⚠" if "noisy" in one["flags"] else ""))
+                out.append("| " + " | ".join(cells) + " |")
+            out.append("")
+    return "\n".join(out)
+
+
+def charts(rows, out):
+    """Draws every environment and scenario in both languages; returns the file names."""
     Path(out).mkdir(parents=True, exist_ok=True)
     names = []
-    for (platform, device, backend, scenario), entries in sorted(environments.items()):
-        # Only the newest commit of an environment is drawn; older rows stay in the data.
-        newest = max(entries, key=lambda e: (e["date"], e["commit"]))["commit"]
-        entries = [e for e in entries if e["commit"] == newest]
+    for (platform, device, backend, scenario), entries in environments(rows):
         stem = slug(platform, device, backend) + ("" if scenario == "sprites" else "-" + slug(scenario))
         for language, words in WORDS.items():
             suffix = "" if language == "en" else "-" + language
@@ -286,6 +366,8 @@ def charts(rows, out):
                                      words["overlap"]),
                 "percentiles": bar_chart(entries, words, words["percentiles"],
                                          [("median_ms", "median"), ("p95_ms", "p95"), ("p99_ms", "p99")]),
+                "ratio": ratio_chart(entries, words, words["ratio"]),
+                "memory": bar_chart(entries, words, words["memory"], [("peak_memory_mb", "MB")], unit="MB"),
             }
             for kind, drawing in drawings.items():
                 name = f"{stem}-{kind}{suffix}.svg"
@@ -304,10 +386,13 @@ def main(arguments=None):
     adding.add_argument("--run", type=int, required=True)
     adding.add_argument("--evidence", default="")
     commands.add_parser("charts")
+    commands.add_parser("table").add_argument("--language", choices=sorted(WORDS), default="en")
     options = parser.parse_args(arguments)
     try:
         if options.command == "add":
             print(f"perf report: {add(DATA, options.source, options.commit, options.date, options.run, options.evidence)} rows added")
+        elif options.command == "table":
+            print(table(load(DATA), options.language))
         else:
             print(f"perf report: {len(charts(load(DATA), CHARTS))} charts in {CHARTS.relative_to(ROOT)}")
     except ValueError as error:
