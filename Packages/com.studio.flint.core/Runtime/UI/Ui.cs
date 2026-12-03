@@ -58,11 +58,12 @@ namespace Flint.Core
     /// are drawn in call order. Sizes are in units of a hundredth of the view height, so a layout looks alike on every
     /// screen. Call it from Render with the frame's input; nothing is allocated.
     /// </summary>
-    public sealed class Ui : IDisposable
+    public sealed partial class Ui : IDisposable
     {
         private const float SliderStep = 0.1f;
 
         private readonly BitmapFont font;
+        private readonly SpriteLibrary library;
         private readonly SpriteId white;
         private readonly SpriteInfo whiteInfo;
         private SpriteStream stream;
@@ -76,6 +77,11 @@ namespace Flint.Core
         private int active;
         private bool focusVisible;
         private int focus;
+        // The keys point at a position among the widgets; the focus then stays with the widget found there, even if
+        // widgets before it appear or leave, as the rows of a scrolled list do.
+        private int focusId;
+        private bool focusByPosition;
+        private bool focusSeen;
         private int focusables;
         private int previousFocusables;
 
@@ -86,7 +92,7 @@ namespace Flint.Core
         public Ui(BitmapFont font, SpriteLibrary library, string white, int capacity = 256)
         {
             this.font = font ?? throw new ArgumentNullException(nameof(font));
-            if (library == null) throw new ArgumentNullException(nameof(library));
+            this.library = library ?? throw new ArgumentNullException(nameof(library));
             this.white = library.Find(white);
             whiteInfo = library.Table.Info(this.white);
             stream = new SpriteStream(capacity);
@@ -128,15 +134,21 @@ namespace Flint.Core
             {
                 focus = focusVisible ? (focus + move + previousFocusables) % previousFocusables : 0;
                 focusVisible = true;
+                focusByPosition = true;
             }
+
+            focusSeen = false;
         }
 
         /// <summary>Ends the frame.</summary>
         public void End()
         {
             RequireOpen();
+            if (scrolling) throw new InvalidOperationException("A scrolled area is still open.");
             open = false;
             if (!input.IsHeld(InputButton.Pointer)) active = 0;
+            // The focused widget is gone: whatever stands at its position takes over.
+            focusByPosition = !focusSeen;
             PointerOverUi = over;
         }
 
@@ -265,6 +277,25 @@ namespace Flint.Core
             if (fraction > 0) Fill(new Rect2D(rect.Min, new float2(math.lerp(rect.Min.x, rect.Max.x, math.min(fraction, 1)), rect.Max.y)), color);
         }
 
+        /// <summary>A picture stretched over a rectangle, tinted with <paramref name="color"/>.</summary>
+        public void Image(in Rect2D rect, SpriteId sprite, uint color = uint.MaxValue)
+        {
+            RequireOpen();
+            Track(rect);
+            Stretch(rect, sprite, library.Table.Info(sprite), color);
+        }
+
+        /// <summary>
+        /// A sliced picture: a panel of any size whose frame keeps its shape. <paramref name="scale"/> is how many units
+        /// a world unit of the sprite is drawn as.
+        /// </summary>
+        public void Image(in Rect2D rect, in NineSlice slice, float scale, uint color = uint.MaxValue)
+        {
+            RequireOpen();
+            Track(rect);
+            slice.Draw(stream, rect, scale * unit, color, short.MaxValue);
+        }
+
         /// <inheritdoc />
         public void Dispose()
         {
@@ -284,9 +315,17 @@ namespace Flint.Core
                 return false;
             }
 
-            focused = focusVisible && focusables == focus;
+            focused = focusVisible && (focusByPosition ? focusables == focus : id == focusId);
+            if (focused)
+            {
+                focus = focusables;
+                focusId = id;
+                focusSeen = true;
+            }
+
             focusables++;
-            if (inside && input.WasPressed(InputButton.Pointer)) active = id;
+            if (inside && input.WasPressed(InputButton.Pointer) && !pressTaken) active = id;
+            if (focused) Reveal(rect);
             var clicked = inside && active == id && input.WasReleased(InputButton.Pointer)
                           || focused && input.WasPressed(InputButton.Primary);
             color = active == id && inside && input.IsHeld(InputButton.Pointer) ? Colors.Pressed
@@ -298,17 +337,21 @@ namespace Flint.Core
         private bool Track(in Rect2D rect)
         {
             var inside = math.all(pointer >= rect.Min & pointer < rect.Max);
+            // What is scrolled out of sight cannot be pointed at.
+            if (scrolling) inside &= math.all(pointer >= scrollRect.Min & pointer < scrollRect.Max);
             over |= inside;
             return inside;
         }
 
-        private void Fill(in Rect2D rect, uint color)
+        private void Fill(in Rect2D rect, uint color) => Stretch(rect, white, whiteInfo, color);
+
+        private void Stretch(in Rect2D rect, SpriteId sprite, in SpriteInfo info, uint color)
         {
             var size = rect.Max - rect.Min;
             if (!math.all(size > 0)) return;
-            var scale = math.select(1, size / whiteInfo.Size, whiteInfo.Size != 0);
-            stream.Add(new Sprite2D { Sprite = white, Color = color, Scale = scale, Layer = short.MaxValue },
-                rect.Min + whiteInfo.Pivot * size);
+            var scale = math.select(1, size / info.Size, info.Size != 0);
+            stream.Add(new Sprite2D { Sprite = sprite, Color = color, Scale = scale, Layer = short.MaxValue },
+                rect.Min + info.Pivot * size);
         }
 
         private TextStyle Style(float lineHeight, TextAlign align, uint color) =>

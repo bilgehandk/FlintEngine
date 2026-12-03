@@ -8,6 +8,7 @@
     "UnityEditor.TestRunner",
     "Flint.Core",
     "Flint.TestSupport",
+    "UnityEngine.UI",
     "Unity.PerformanceTesting",
     "Unity.Collections",
     "Unity.Mathematics"
