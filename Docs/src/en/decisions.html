@@ -251,3 +251,12 @@
 <tr><td>163</td><td>How does vibration stay deterministic?</td><td>The game only wishes into a queue; the host shakes after drawing.</td></tr>
 <tr><td>164</td><td>Ads and purchases?</td><td>Interfaces with answers that are polled, and implementations that fail by default; no SDK and no callbacks into the simulation.</td></tr>
 </tbody></table></div>
+<h2 id="round-30">Round 30: what a menu still lacked</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>165</td><td>How does typing reach a deterministic game?</td><td>As part of the input, at most eight characters a frame in plain data; replays and going back repeat it.</td></tr>
+<tr><td>166</td><td>When is the keyboard read?</td><td>Only while a field is edited: Unity hands typing out as strings, which allocates.</td></tr>
+<tr><td>167</td><td>A caret that moves, selection, clipboard?</td><td>Not now. A game asks for a name or a code; typing at the end covers that.</td></tr>
+<tr><td>168</td><td>Menu animation: a timeline editor?</td><td><code>Show</code> and <code>Hide</code> on an element with six ways; it moves the drawn sprites and leaves the layout alone.</td></tr>
+<tr><td>169</td><td>How is a designed text translated?</td><td>It is written as <code>@key</code>; no extra component, and the baker needs no change.</td></tr>
+<tr><td>170</td><td>Plurals and placeholders?</td><td>Not now: formatting allocates, and a number beside its label covers a score.</td></tr>
+</tbody></table></div>

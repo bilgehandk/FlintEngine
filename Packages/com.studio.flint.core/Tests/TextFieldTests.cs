@@ -227,12 +227,12 @@ namespace Flint.Core.Tests
             Click(OnField);
             ui.DeltaTime = 0;
             Frame(At(Nowhere));
-            Assert.AreEqual(others + 2, ui.Stream.Count, "background and caret");
+            Assert.AreEqual(others + 3, ui.Stream.Count, "background, the line that marks it, and the caret");
             Frame(Typing("ABC"));
-            Assert.AreEqual(others + 5, ui.Stream.Count);
+            Assert.AreEqual(others + 6, ui.Stream.Count);
             ui.DeltaTime = 0.6f;
             Frame(At(Nowhere));
-            Assert.AreEqual(others + 4, ui.Stream.Count, "the caret blinks");
+            Assert.AreEqual(others + 5, ui.Stream.Count, "the caret blinks");
         }
 
         [Test]

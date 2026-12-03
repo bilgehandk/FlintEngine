@@ -25,6 +25,10 @@
 <h2 id="text-field">Text input</h2>
 <p><code>TextField</code> is Unity's <code>InputField</code> for one line. The text lives in a <code>TextBuffer</code> of fixed size. A click starts editing; a press elsewhere, Back or Enter ends it. Typing adds at the end, Backspace deletes there, and text too long for the field shows its end.</p>
 <!-- snippet:ui-textfield -->
+<div class="shots">
+<figure class="phone"><img src="{assets}ui-text-en.png" alt="A name entry with a text field being edited" loading="lazy"><figcaption>A field being typed into</figcaption></figure>
+<figure class="phone"><img src="{assets}ui-text-tr.png" alt="The same name entry in Turkish" loading="lazy"><figcaption>The same screen in Turkish</figcaption></figure>
+</div>
 <ul>
 <li>With <code>FlintGame</code> and the host nothing else is needed: while a field is edited the host reads the keyboard, and on a phone it opens the screen keyboard. An app of your own implements <code>ITextApp</code> and returns <code>ui.EditedText</code>.</li>
 <li>While editing, keys that are also letters move no focus and press no widget. Your game still sees them as buttons: check <code>ui.IsEditingText</code>, and remember that Enter is also <code>Start</code>.</li>

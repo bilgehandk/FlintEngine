@@ -133,7 +133,7 @@ namespace Flint.Core
             }
 
             editingSeen |= mine;
-            DrawField(rect, text.Text, placeholder, mine, mine ? Colors.Panel : color);
+            DrawField(rect, text.Text, placeholder, mine, mine ? Colors.Button : color);
             return changed;
         }
 
@@ -141,6 +141,8 @@ namespace Flint.Core
         {
             Fill(rect, background);
             var line = (rect.Max.y - rect.Min.y) * 0.5f;
+            // The field that takes the keys is marked along its lower edge, whatever it lies on.
+            if (mine) Fill(new Rect2D(rect.Min, new float2(rect.Max.x, rect.Min.y + line * 0.12f)), Colors.Accent);
             var scale = line / font.LineHeight;
             var padding = line * 0.4f;
             var caret = line * 0.08f;

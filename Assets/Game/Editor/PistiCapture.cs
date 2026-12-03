@@ -14,7 +14,7 @@ namespace Game.Editor
 {
     /// <summary>
     /// Takes the pictures of the Pisti sample for the documentation: the menu, the shuffle, a hand being played and the end
-    /// of a game, all drawn by the engine's render queue. Needs a graphics device; run it with <c>tools/pisti.sh shots</c>.
+    /// of a game, and of a name entry in two languages with the sample's font, all drawn by the engine's render queue. Needs a graphics device; run it with <c>tools/pisti.sh shots</c>.
     /// </summary>
     public static class PistiCapture
     {
@@ -34,7 +34,9 @@ namespace Game.Editor
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 throw new InvalidOperationException("Taking pictures needs a graphics device: leave out -nographics.");
             Directory.CreateDirectory(folder);
-            using var session = new Session(540, 960);
+            Interface(folder, "en", "ui-text-en");
+            Interface(folder, "tr", "ui-text-tr");
+            using var session = Session.Pisti(540, 960);
             // The cards fly off the screen when the game starts; the picture shows the menu at rest.
             session.Run(60);
             session.Save(folder, "pisti-menu");
@@ -50,9 +52,53 @@ namespace Game.Editor
             session.Save(folder, "pisti-over");
         }
 
+        // A name entry in the chosen language, typed into like a player would.
+        private static void Interface(string folder, string language, string name)
+        {
+            using var session = new Session(540, 600, assets => new NameEntry(assets, language));
+            session.Click(new float2(0.5f, 0.56f));
+            foreach (var letter in "Ayşe Gül") session.Type(letter);
+            session.Save(folder, name);
+        }
+
+        private sealed class NameEntry : FlintGame
+        {
+            private readonly string language;
+
+            public NameEntry(IAssetProvider assets, string language) : base(assets, new MemorySaveStore(),
+                new GameFiles { Atlas = "pisti.atlas.bytes", Font = "pisti.font.bytes", FontName = "pisti", PixelSprite = "pisti-pixel" })
+            {
+                this.language = language;
+            }
+
+            protected override void OnLoad() => Scene.Add<Form>(Scene.Create(0)).Texts.Language = language;
+        }
+
+        private sealed class Form : FlintBehaviour
+        {
+            public readonly TextTable Texts = new TextTable(new[] { "en", "tr" }, new[] { "title", "name", "play", "score" },
+                new[]
+                {
+                    new[] { "NEW PLAYER", "YENİ OYUNCU" }, new[] { "Your name", "Adın" }, new[] { "Play", "Oyna" },
+                    new[] { "Best score", "En yüksek puan" },
+                });
+
+            private readonly TextBuffer name = new TextBuffer(16);
+
+            protected override void OnGUI(Ui ui)
+            {
+                ui.Panel(ui.Place(UiAnchor.Center, new float2(52, 76)));
+                ui.Label(ui.Place(UiAnchor.Center, new float2(50, 10), new float2(0, 27)), Texts["title"], 6);
+                ui.TextField(1, ui.Place(UiAnchor.Center, new float2(44, 9), new float2(0, 6)), name, out _, Texts["name"]);
+                ui.Button(2, ui.Place(UiAnchor.Center, new float2(30, 9), new float2(0, -9)), Texts["play"]);
+                ui.Label(ui.Place(UiAnchor.Center, new float2(48, 6), new float2(0, -22)), Texts["score"], 4);
+                ui.Number(ui.Place(UiAnchor.Center, new float2(48, 8), new float2(0, -29)), 12850, 6);
+            }
+        }
+
         private sealed unsafe class Session : IInputSource, IDisposable
         {
-            private readonly PistiApp app;
+            private readonly IFlintApp app;
             private readonly HostLoop loop;
             private readonly Material material;
             private readonly Mesh mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
@@ -60,15 +106,28 @@ namespace Game.Editor
             private readonly RenderTexture target;
             private RawInput next = new RawInput { Pointer = 0.5f };
 
-            /// <summary>Starts the game at a screen size.</summary>
-            public Session(int width, int height)
+            /// <summary>The Pisti sample at a screen size.</summary>
+            public static Session Pisti(int width, int height) =>
+                new Session(width, height, assets => new PistiApp(assets, new MemorySaveStore()));
+
+            /// <summary>Types one character.</summary>
+            public void Type(char character)
+            {
+                next.Typed = default;
+                next.Typed.Add(character);
+                Run(1);
+                next.Typed = default;
+            }
+
+            /// <summary>Starts an app at a screen size.</summary>
+            public Session(int width, int height, Func<IAssetProvider, IFlintApp> create)
             {
                 var assets = new MemoryAssetProvider();
                 foreach (var path in Directory.GetFiles(Content, "pisti*.bytes"))
                     assets.Add(Path.GetFileName(path), File.ReadAllBytes(path));
                 material = AssetDatabase.LoadAssetAtPath<Material>(PistiSetup.MaterialPath)
                            ?? throw new FileNotFoundException($"There is no material at {PistiSetup.MaterialPath}.");
-                app = new PistiApp(assets, new MemorySaveStore());
+                app = create(assets);
                 loop = new HostLoop(app, 128, spriteCapacity: 1024, input: this) { Screen = ScreenInfo.FromPixels(width, height) };
                 target = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32);
                 target.Create();
@@ -102,15 +161,15 @@ namespace Game.Editor
             /// <summary>Runs until the game reaches a phase.</summary>
             public void WaitFor(PistiPhase phase)
             {
-                for (var i = 0; i < 2000 && app.Phase != phase; i++) Run(1);
+                for (var i = 0; i < 2000 && ((PistiApp)app).Phase != phase; i++) Run(1);
             }
 
             /// <summary>Plays the game to its end.</summary>
             public void PlayOut()
             {
-                for (var i = 0; i < 20000 && app.Phase != PistiPhase.Over; i++)
+                for (var i = 0; i < 20000 && ((PistiApp)app).Phase != PistiPhase.Over; i++)
                 {
-                    if (app.Phase == PistiPhase.YourTurn) next.Pressed = RawInput.Bit(InputButton.Primary);
+                    if (((PistiApp)app).Phase == PistiPhase.YourTurn) next.Pressed = RawInput.Bit(InputButton.Primary);
                     Run(1);
                 }
             }
@@ -133,7 +192,7 @@ namespace Game.Editor
             public void Dispose()
             {
                 loop.Dispose();
-                app.Dispose();
+                (app as IDisposable)?.Dispose();
                 commands.Release();
                 target.Release();
                 UnityEngine.Object.DestroyImmediate(target);

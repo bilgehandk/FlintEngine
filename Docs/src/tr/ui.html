@@ -25,6 +25,10 @@
 <h2 id="text-field">Metin girişi</h2>
 <p><code>TextField</code>, Unity'nin <code>InputField</code>'ının tek satırlık karşılığıdır. Metin sabit boyutlu bir <code>TextBuffer</code> içinde durur. Tıklamak düzenlemeyi başlatır; başka yere basmak, Back veya Enter bitirir. Yazılan sona eklenir, Backspace sondan siler, alana sığmayan metnin sonu görünür.</p>
 <!-- snippet:ui-textfield -->
+<div class="shots">
+<figure class="phone"><img src="{assets}ui-text-en.png" alt="Metin alanı düzenlenen bir isim girişi" loading="lazy"><figcaption>Yazı yazılan bir alan</figcaption></figure>
+<figure class="phone"><img src="{assets}ui-text-tr.png" alt="Aynı isim girişinin Türkçesi" loading="lazy"><figcaption>Aynı ekranın Türkçesi</figcaption></figure>
+</div>
 <ul>
 <li><code>FlintGame</code> ve host ile başka bir şey gerekmez: alan düzenlenirken host klavyeyi okur, telefonda ekran klavyesini açar. Kendi uygulamanız <code>ITextApp</code> uygular ve <code>ui.EditedText</code> döndürür.</li>
 <li>Düzenleme sırasında harf de olan tuşlar odağı gezdirmez, widget'a basmaz. Oyununuz onları yine buton olarak görür: <code>ui.IsEditingText</code> değerine bakın; Enter'ın aynı zamanda <code>Start</code> olduğunu unutmayın.</li>
