@@ -213,7 +213,7 @@ namespace Flint.Host
 
             if (font != null)
             {
-                glyphs = BitmapFont.Create(FontAsset.Load(font.GetBytes()), library, files.FontName);
+                glyphs = BitmapFont.Load(font.GetBytes(), library, files.FontName);
                 // The stream also carries the level and the particles.
                 ui = new Ui(glyphs, library, files.PixelSprite, 4096);
             }

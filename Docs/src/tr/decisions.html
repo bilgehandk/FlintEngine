@@ -211,3 +211,11 @@
 <tr><td>138</td><td>Coroutine?</td><td>Yok; beklemeyi bellek ayırmadan zamanlayıcılar yapar.</td></tr>
 <tr><td>139</td><td>Sahne ve arayüz?</td><td>Sırada: Unity Scene görünümünde ve bir uGUI alt kümesiyle tasarla, build'de bake et; çalışırken GameObject yok.</td></tr>
 </tbody></table></div>
+<h2 id="round-25">Tur 25: TrueType yazı</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>140</td><td>TrueType font nerede resme dönüşür?</td><td>İçerik derlenirken, Unity'nin kendi font motoruyla; oyuncuya ne font dosyası ne rasterizer gider.</td></tr>
+<tr><td>141</td><td>Glifler için ayrı sayfa mı?</td><td>Hayır: atlasın içinde bir sayfa sprite'ı; yazı ve resimler tek draw call'da kalır.</td></tr>
+<tr><td>142</td><td>Distance field?</td><td>Henüz değil: ayrı shader ister. Gösterileceği boyda, bilinear filtreyle derlenen font menüler için yeterince keskindir.</td></tr>
+<tr><td>143</td><td>Hangi karakterler?</td><td>Varsayılan: Batı Avrupa ve Türkçe; oyun fazlasını isterse kendi listesini verir. Eksik glif build'i durdurur.</td></tr>
+<tr><td>144</td><td>Hangi font geliyor?</td><td>Noto Sans Regular, SIL Open Font License 1.1: ticari oyunlarda ücretsiz.</td></tr>
+</tbody></table></div>

@@ -1,5 +1,5 @@
 <h1>Metin</h1>
-<p class="lead">Entity ve çöp üretmeden, sprite hattı üzerinden çizen bitmap font.</p>
+<p class="lead">Sprite yolundan, entity ve çöp üretmeden çizen fontlar: eşit genişlikli piksel sayfaları ya da TrueType dosyasından derlenen orantılı fontlar.</p>
 <h2 id="stream">Akış sprite'ları</h2>
 <p><code>SpriteStream</code> entity olmayan sprite'ları tutar: metin ve her karede yeniden kurulan diğer şeyler. <code>SpriteRenderQueue.Prepare</code>'e verildiğinde component sprite'larıyla birlikte elenir, sıralanır ve batch'lenir. Aynı katmanda Y sıralaması olmayan akış sprite'ları component sprite'larının üstünde, eklenme sırasıyla çizilir. Akış sprite'ları interpolasyona girmez.</p>
 <h2 id="drawing">Metin çizmek</h2>
@@ -10,14 +10,29 @@
 <li>Konumlar dünya birimidir. Ekran metni için kamerayı ayarladıktan sonra <code>frame.SafeView</code>'dan yerleştirin.</li>
 <li>Eksik küçük harfler büyük harfin glifini, diğer eksik karakterler fontta varsa <code>?</code> işaretini kullanır; yoksa boşluk bırakır.</li>
 <li><code>Draw</code> bir <code>ReadOnlySpan&lt;char&gt;</code> alır; string sabitleri ve kendi tamponlarınız bedavadır. Her karede string kurmayın: <code>DrawNumber</code> kullanın.</li>
-<li>Fontlar sabit genişliklidir. Kerning, satır kaydırma, zengin metin, sağdan sola dizim ve distance field yoktur.</li>
+<li>Arayüz etiketleri boşluklardan, harflerin gerçek genişliğine göre satır kırar (<code>BitmapFont.NextLine</code>). Kerning, zengin metin, sağdan sola dizilim ve distance field çizimi yoktur.</li>
 </ul>
 <div class="shots">
 <figure><img src="{assets}game-over.png" alt="Örnek oyunda bitmap yazı ve sayılar" loading="lazy"><figcaption>Örnek oyunda bitmap yazı ve sayılar</figcaption></figure>
 </div>
-<h2 id="content">İçerikte fontlar</h2>
+<h2 id="truetype">TrueType fontlar, Türkçe harfler</h2>
+<p>Unity kullanıcıları bunu TextMeshPro olarak bilir: bir <code>.ttf</code> dosyası koyarsın, fontun kapsadığı her dilde orantılı yazı alırsın. Flint'te iş içerik derlenirken yapılır; oyuncu tarafı yalnız atlastaki bir sayfayı ve bir sayı tablosunu görür. Fontu atlasın <code>atlas.json</code> dosyasına yaz:</p>
+<pre><code>{ "filter": "bilinear",
+  "fonts": [ { "name": "menu", "file": "Packages/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf", "size": 56 } ] }</code></pre>
+<ul>
+<li>Derleyici o atlasa <code>menu</code> adlı bir sayfa sprite'ı ekler ve <code>menu.font.bytes</code> yazar. Yazı ve resimler tek draw call'da kalır. Her font gibi kullanılır: dosyayı ve <code>menu</code> adını <code>BitmapFont.Load</code>, <code>GameFiles</code> ya da Flint Scene bileşenine ver.</li>
+<li><code>file</code>, <code>Packages/</code> ile başlamıyorsa atlas klasörüne görelidir. <code>size</code> harflerin piksel yüksekliğidir (yazılmazsa 48; 8–256).</li>
+<li><code>characters</code> yoksa font ASCII, Batı Avrupa ve Türkçe harfleri (<code>çğıöşü ÇĞİÖŞÜ</code>), yaygın noktalama, <code>€</code> ve <code>₺</code> içerir. <code>characters</code> varsa yalnız onları, artı boşluk ve <code>?</code>. Font dosyasında olmayan bir karakter build'i durdurur ve adı söylenir.</li>
+<li><code>"filter": "bilinear"</code> harfleri ölçeklenince yumuşak tutar; atlasın tamamına uygulanır. Piksel art için <code>"point"</code> bırak ve fontu gösterileceği boyda derle.</li>
+<li>Flint, <a href="https://openfontlicense.org">SIL Open Font License 1.1</a> altındaki Noto Sans Regular ile gelir: ticari oyunlarda da ücretsiz. <code>OFL.txt</code> font dosyasının yanında kalsın.</li>
+</ul>
+<!-- snippet:text-ttf -->
+<div class="shots">
+<figure><img src="{assets}pisti-menu.png" alt="Noto Sans ile çizilen Türkçe Pişti menüsü" loading="lazy"><figcaption>Pişti menüsü: kart atlasına derlenmiş Noto Sans</figcaption></figure>
+</div>
+<h2 id="content">Eşit genişlikli fontlar</h2>
 <p>Glif tabakası atlastaki tek bir sprite'tır ve eşit hücrelere bölünür. <code>ad.font.json</code> onu adlandırır ve karakterleri üstten başlayarak satır satır listeler; <code>advance</code> ve <code>lineHeight</code> hücre kesridir. Komşular sızmasın diye her hücrenin içinde saydam bir sütun ve satır bırakın.</p>
 <pre><code>{ "format": "flint.font", "version": 1, "sheet": "hudsheet",
   "characters": ["0123456789", "ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ.:-?"], "lineHeight": 1.25 }</code></pre>
 <h2 id="cost">Maliyet</h2>
-<p>Bir akışa 10.000 glif yazmak 0,06 ms sürer (Apple M2 Pro, editör, Burst). Bunları çizime hazırlamak diğer sprite'larla aynı maliyettedir, bkz. <a href="performance.html">performans</a>.</p>
+<p>Bir akışa 10.000 glif yazmak 0,06 ms (orantılı fontla 0,056 ms) sürer (Apple M2 Pro, editör, Burst). Bunları çizime hazırlamak diğer sprite'larla aynı maliyettedir, bkz. <a href="performance.html">performans</a>.</p>

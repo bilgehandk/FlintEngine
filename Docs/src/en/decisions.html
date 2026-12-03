@@ -211,3 +211,11 @@
 <tr><td>138</td><td>Coroutines?</td><td>None; timers do the waiting without allocating.</td></tr>
 <tr><td>139</td><td>Scenes and interface?</td><td>Next: author in the Unity Scene view and a uGUI subset, baked at build; no GameObjects at run time.</td></tr>
 </tbody></table></div>
+<h2 id="round-25">Round 25: TrueType text</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>140</td><td>Where is a TrueType font turned into pictures?</td><td>When content is compiled, with Unity's own font engine; the player ships no font file and no rasterizer.</td></tr>
+<tr><td>141</td><td>A page of its own for glyphs?</td><td>No: a sheet sprite inside an atlas, so text and pictures stay in one draw call.</td></tr>
+<tr><td>142</td><td>Distance fields?</td><td>Not yet: they need another shader. A font compiled at the shown size with bilinear filtering is sharp enough for menus.</td></tr>
+<tr><td>143</td><td>Which characters?</td><td>Western European and Turkish by default; a game lists its own set when it needs more. A missing glyph stops the build.</td></tr>
+<tr><td>144</td><td>Which font ships?</td><td>Noto Sans Regular, SIL Open Font License 1.1: free in commercial games.</td></tr>
+</tbody></table></div>

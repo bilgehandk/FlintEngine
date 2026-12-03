@@ -323,7 +323,7 @@ namespace Game.Arcade
             slimeClip = clips.Find("slime");
             coinClip = clips.Find("coin");
             slimeSprite = library.Find("slime");
-            font = BitmapFont.Create(FontAsset.Load(fontRequest.GetBytes()), library, "arcade");
+            font = BitmapFont.Load(fontRequest.GetBytes(), library, "arcade");
             // The stream also carries the walls and the particles.
             ui = new Ui(font, library, "pixel", 1024);
             particles = new ParticlePool(ParticleCapacity);

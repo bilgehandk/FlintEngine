@@ -22,6 +22,8 @@ namespace Flint.Core
         public const ushort UiKind = 6;
         /// <summary>Kind of a particle effect file.</summary>
         public const ushort EffectKind = 7;
+        /// <summary>Kind of a proportional font file.</summary>
+        public const ushort GlyphFontKind = 8;
         private const uint Magic = 0x544E4C46; // "FLNT"
 
         public static byte[] Pack(ushort kind, Action<ContentWriter> write)
@@ -49,6 +51,10 @@ namespace Flint.Core
             WriteLittleEndian(file, 8, (ulong)(file.Length - HeaderSize), 4);
             WriteLittleEndian(file, 16, Checksum(file), 8);
         }
+
+        /// <summary>The kind a file claims to be, or zero when it is too short to say; <see cref="Open"/> verifies it.</summary>
+        public static ushort KindOf(byte[] file) =>
+            file.Length < HeaderSize ? (ushort)0 : (ushort)(file[6] | file[7] << 8);
 
         /// <summary>Verifies the container and returns a reader over the payload.</summary>
         public static ContentReader Open(byte[] file, ushort kind)

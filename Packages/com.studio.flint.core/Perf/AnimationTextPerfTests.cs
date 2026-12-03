@@ -62,5 +62,26 @@ namespace Flint.Core.Perf
             Assert.AreEqual(10000, stream.Count);
             Assert.AreEqual(0, stream.GrowthCount);
         }
+
+        // The same amount of text with a proportional font, whose advances differ per character.
+        [Test, Performance, Category("Performance")]
+        public void Text_Draw10kProportionalGlyphs()
+        {
+            using var library = new SpriteLibrary();
+            library.Add("sheet", new SpriteInfo { Uv = 1, Size = 1 });
+            var glyphs = new FontGlyph[10];
+            for (var i = 0; i < glyphs.Length; i++) glyphs[i] = new FontGlyph((char)('0' + i), i, 0, 1, 1, 0, 0, 1 + i * 0.1f);
+            using var font = BitmapFont.CreateProportional(new GlyphFontAsset("sheet", 10, 1, 1, glyphs), library, "digits");
+            using var stream = new SpriteStream(10000);
+            var line = new string('7', 100);
+            Action frame = () =>
+            {
+                stream.Clear();
+                for (var i = 0; i < 100; i++) font.Draw(stream, line, i, TextStyle.Create(align: TextAlign.Center));
+            };
+            PerfGate.Measure("text.draw.proportional.10k", 1.0, frame, samples: 100);
+            Assert.AreEqual(10000, stream.Count);
+            Assert.AreEqual(0, stream.GrowthCount);
+        }
     }
 }

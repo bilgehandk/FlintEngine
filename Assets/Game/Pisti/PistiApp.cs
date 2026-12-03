@@ -237,7 +237,7 @@ namespace Game.Pisti
                 if (!request.Succeeded) throw new InvalidOperationException($"The game could not be loaded: {request.Error}");
             library = new SpriteLibrary();
             library.AddAtlas(SpriteAtlas.Load(atlasRequest.GetBytes()));
-            font = BitmapFont.Create(FontAsset.Load(fontRequest.GetBytes()), library, "pisti");
+            font = BitmapFont.Load(fontRequest.GetBytes(), library, "pisti");
             ui = new Ui(font, library, "pisti-pixel", 512);
             menu = UiLayout.Load(menuRequest.GetBytes());
             menuValues = menu.CreateValues();
@@ -440,7 +440,7 @@ namespace Game.Pisti
                 captureArmed = true;
                 if (result.Pisti)
                 {
-                    flashText = result.Card % 13 == 10 ? "DOUBLE PISTI" : "PISTI";
+                    flashText = result.Card % 13 == 10 ? "ÇİFTE PİŞTİ" : "PİŞTİ";
                     flash = 1.4f;
                     particles.Burst(pistiEffect, pileAt);
                     shake.Add(0.8f);
@@ -711,28 +711,28 @@ namespace Game.Pisti
         {
             viewUnit = (view.Max.y - view.Min.y) / 100;
             // The scores beside the stacks, and what is left in the deck.
-            Counter(stackAt[1] + new float2(-1.3f, 1.7f), "CPU", game.Score(1), 2.4f);
-            Counter(stackAt[0] + new float2(-1.3f, 1.9f), "YOU", game.Score(0), 2.4f);
-            Text(deckAt + new float2(-0.6f, -1.8f), "DECK", 2.2f, TextAlign.Left);
+            Counter(stackAt[1] + new float2(-1.3f, 1.7f), "RAKİP", game.Score(1), 2.4f);
+            Counter(stackAt[0] + new float2(-1.3f, 1.9f), "SEN", game.Score(0), 2.4f);
+            Text(deckAt + new float2(-0.6f, -1.8f), "DESTE", 2.2f, TextAlign.Left);
             Number(deckAt + new float2(1.9f, -1.8f), game.DeckCount, 2.2f);
-            if (phase == PistiPhase.YourTurn) TextC(new float2(centerX, promptY), dragging >= 0 ? "DROP ON THE TABLE" : "YOUR TURN", 2.4f);
-            else if (phase == PistiPhase.TheirTurn) TextC(new float2(centerX, promptY), "THINKING", 2.4f);
+            if (phase == PistiPhase.YourTurn) TextC(new float2(centerX, promptY), dragging >= 0 ? "KARTI MASAYA BIRAK" : "SIRA SENDE", 2.4f);
+            else if (phase == PistiPhase.TheirTurn) TextC(new float2(centerX, promptY), "DÜŞÜNÜYOR", 2.4f);
             if (flash > 0) TextC(pileAt + new float2(0, 2.8f), flashText, 3.4f + math.sin(flash * 9) * 0.3f, 0xFF5AD6FF);
             var back = ui.Place(UiAnchor.TopRight, new float2(16, 6), new float2(-2, -1.5f));
-            if (ui.Button(40, back, "MENU")) command = Command.Menu;
+            if (ui.Button(40, back, "MENÜ")) command = Command.Menu;
         }
 
         private void DrawOver(in Rect2D view)
         {
             var width = math.min(84, uiWidth - 6);
             ui.Panel(ui.Place(UiAnchor.Center, new float2(width, 84)), 0xD0140E10);
-            var title = lastResultPlayer == 0 ? "YOU WIN" : lastResultPlayer == 1 ? "YOU LOSE" : "DRAW";
+            var title = lastResultPlayer == 0 ? "KAZANDIN" : lastResultPlayer == 1 ? "KAYBETTİN" : "BERABERE";
             ui.Label(ui.Place(UiAnchor.Center, new float2(width - 4, 14), new float2(0, 30)), title, 9, TextAlign.Center, lastResultPlayer == 0 ? 0xFF5AD6FFu : uint.MaxValue);
-            Row("YOU", game.Score(0), 18, 5, uint.MaxValue);
-            Row("CPU", game.Score(1), 10, 5, uint.MaxValue);
-            Row("PISTIS", game.Pistis(0), 2, 3.5f, 0xFFC8DCCB);
-            if (ui.Button(41, ui.Place(UiAnchor.Center, new float2(math.min(40, width - 8), 10), new float2(0, -14)), "AGAIN")) command = Command.Again;
-            if (ui.Button(42, ui.Place(UiAnchor.Center, new float2(math.min(40, width - 8), 10), new float2(0, -27)), "MENU")) command = Command.Menu;
+            Row("SEN", game.Score(0), 18, 5, uint.MaxValue);
+            Row("RAKİP", game.Score(1), 10, 5, uint.MaxValue);
+            Row("PİŞTİ", game.Pistis(0), 2, 3.5f, 0xFFC8DCCB);
+            if (ui.Button(41, ui.Place(UiAnchor.Center, new float2(math.min(40, width - 8), 10), new float2(0, -14)), "TEKRAR")) command = Command.Again;
+            if (ui.Button(42, ui.Place(UiAnchor.Center, new float2(math.min(40, width - 8), 10), new float2(0, -27)), "MENÜ")) command = Command.Menu;
         }
 
         private void Row(string name, long value, float y, float height, uint color)

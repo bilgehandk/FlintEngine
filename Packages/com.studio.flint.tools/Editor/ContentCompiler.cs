@@ -27,7 +27,28 @@ namespace Flint.Tools
             public int maxSize = 4096;
             public SpriteOptions[] sprites;
             public string mobileCompression = "none";
+            public string filter = "point";
+            public FontOptions[] fonts;
         }
+
+        [Serializable]
+        private sealed class FontOptions
+        {
+            public string name;
+            public string file;
+            public int size;
+            public string characters;
+        }
+
+        private const int DefaultFontSize = 48;
+        private const int MinFontSize = 8;
+        private const int MaxFontSize = 256;
+
+        private static readonly Dictionary<string, FilterMode> Filters = new Dictionary<string, FilterMode>(StringComparer.Ordinal)
+        {
+            { "point", FilterMode.Point },
+            { "bilinear", FilterMode.Bilinear },
+        };
 
         private static readonly Dictionary<string, TextureImporterFormat?> Compressions =
             new Dictionary<string, TextureImporterFormat?>(StringComparer.Ordinal)
@@ -57,7 +78,7 @@ namespace Flint.Tools
 
         /// <summary>
         /// Imports the atlas textures that were compiled into <paramref name="textureFolder"/>, a folder inside the
-        /// project: point filtered, without mip maps, at their full size and uncompressed, except for the phone
+        /// project: filtered as the atlas says, without mip maps, at their full size and uncompressed, except for the phone
         /// platforms of atlases that ask for <c>mobileCompression</c>.
         /// </summary>
         public static void ImportAtlasTextures(string sourceFolder, string textureFolder)
@@ -67,7 +88,7 @@ namespace Flint.Tools
             {
                 var options = ReadOptions(Path.Combine(folder, "atlas.json"));
                 var texture = textureFolder.TrimEnd('/') + "/" + Path.GetFileNameWithoutExtension(folder) + ".png";
-                ImportAtlasTexture(texture, Compressions[options.mobileCompression]);
+                ImportAtlasTexture(texture, Filters[options.filter], Compressions[options.mobileCompression]);
             }
         }
 
@@ -83,8 +104,13 @@ namespace Flint.Tools
         /// Compiles a source folder. Textures go to <paramref name="textureFolder"/>, binaries to
         /// <paramref name="binaryFolder"/>. Files whose content would not change are left untouched.
         /// An atlas folder may contain <c>atlas.json</c> with <c>pixelsPerUnit</c> (default 16), <c>padding</c> (default 2),
-        /// <c>maxSize</c> (default 4096), <c>sprites</c>, a list of <c>{ "name": "a", "pivot": [0.5, 0] }</c>, and
-        /// <c>mobileCompression</c> (<c>none</c> by default, <c>astc4x4</c>, <c>astc6x6</c> or <c>astc8x8</c>).
+        /// <c>maxSize</c> (default 4096), <c>sprites</c>, a list of <c>{ "name": "a", "pivot": [0.5, 0] }</c>,
+        /// <c>filter</c> (<c>point</c> by default or <c>bilinear</c>), <c>mobileCompression</c> (<c>none</c> by default,
+        /// <c>astc4x4</c>, <c>astc6x6</c> or <c>astc8x8</c>) and <c>fonts</c>, a list of
+        /// <c>{ "name": "menu", "file": "../font.ttf", "size": 48, "characters": "ABC" }</c>. Each TrueType file becomes a
+        /// sheet sprite <c>name</c> of the atlas and a proportional font <c>name.font.bytes</c>. A file path is relative
+        /// to the atlas folder unless it starts with <c>Packages/</c>; without <c>characters</c> the font holds ASCII,
+        /// western European and Turkish letters.
         /// </summary>
         public static void CompileFolder(string sourceFolder, string textureFolder, string binaryFolder, ComponentSchema schema = null)
         {
@@ -92,12 +118,23 @@ namespace Flint.Tools
             schema ??= ContentSchemas.Create();
 
             CompileAtlases(sourceFolder, textureFolder, binaryFolder);
+            RefuseFontsWrittenTwice(sourceFolder);
             CompileFiles(sourceFolder, binaryFolder, "*.scene.json", json => SceneJson.Compile(json, schema));
             CompileFiles(sourceFolder, binaryFolder, "*.anim.json", AnimationJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.font.json", FontJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.tilemap.json", TileMapJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.ui.json", UiJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.fx.json", EffectJson.Compile);
+        }
+
+        private static void RefuseFontsWrittenTwice(string sourceFolder)
+        {
+            foreach (var folder in Sorted(Directory.GetDirectories(sourceFolder, "*.atlas")))
+            foreach (var font in ReadOptions(Path.Combine(folder, "atlas.json")).fonts ?? Array.Empty<FontOptions>())
+            {
+                var other = Path.Combine(sourceFolder, font.name + ".font.json");
+                if (File.Exists(other)) throw new FlintAssetException($"{other} and a font in {folder} would both write {font.name}.font.bytes.");
+            }
         }
 
         // name.kind.json becomes name.kind.bytes; errors name the source file.
@@ -130,19 +167,48 @@ namespace Flint.Tools
         {
             var options = ReadOptions(Path.Combine(folder, "atlas.json"));
             var files = Sorted(Directory.GetFiles(folder, "*.png"));
-            var names = new string[files.Length];
-            var sizes = new int2[files.Length];
-            var images = new Color32[files.Length][];
-            for (var i = 0; i < files.Length; i++)
+            var names = new List<string>();
+            var sizes = new List<int2>();
+            var images = new List<Color32[]>();
+            foreach (var file in files)
             {
-                names[i] = Path.GetFileNameWithoutExtension(files[i]);
-                images[i] = ReadPng(files[i], out sizes[i]);
+                names.Add(Path.GetFileNameWithoutExtension(file));
+                images.Add(ReadPng(file, out var imageSize));
+                sizes.Add(imageSize);
             }
+
+            var fonts = new List<(string name, byte[] bytes)>();
+            foreach (var font in options.fonts ?? Array.Empty<FontOptions>())
+            {
+                if (names.Contains(font.name))
+                    throw new FlintAssetException($"{folder}/atlas.json: there already is a sprite called '{font.name}'.");
+                GlyphFontAsset described;
+                try
+                {
+                    described = FontRasterizer.Rasterize(FontFile(folder, font.file), font.name, font.size == 0 ? DefaultFontSize : font.size,
+                        string.IsNullOrEmpty(font.characters) ? FontRasterizer.DefaultCharacters() : font.characters,
+                        options.maxSize - 2 * options.padding, out var sheet, out var sheetSize);
+                    names.Add(font.name);
+                    sizes.Add(sheetSize);
+                    images.Add(sheet);
+                }
+                catch (FlintAssetException exception)
+                {
+                    throw new FlintAssetException($"{folder}/atlas.json, font '{font.name}': {exception.Message}", exception);
+                }
+
+                fonts.Add((font.name, described.ToBytes()));
+            }
+
+            // Sprites stay in the order of their names.
+            var order = new int[names.Count];
+            for (var i = 0; i < order.Length; i++) order[i] = i;
+            Array.Sort(order, (x, y) => string.CompareOrdinal(names[x], names[y]));
 
             var pivots = new Dictionary<string, float2>(StringComparer.Ordinal);
             foreach (var sprite in options.sprites ?? Array.Empty<SpriteOptions>())
             {
-                if (Array.IndexOf(names, sprite.name) < 0)
+                if (!names.Contains(sprite.name))
                     throw new FlintAssetException($"{folder}/atlas.json names '{sprite.name}', but there is no such PNG.");
                 if (sprite.pivot == null || sprite.pivot.Length == 0) continue;
                 if (sprite.pivot.Length != 2)
@@ -150,21 +216,24 @@ namespace Flint.Tools
                 pivots[sprite.name] = new float2(sprite.pivot[0], sprite.pivot[1]);
             }
 
-            if (!AtlasPacker.TryPack(sizes, options.padding, options.maxSize, out var size, out var positions))
+            var ordered = new int2[order.Length];
+            for (var i = 0; i < order.Length; i++) ordered[i] = sizes[order[i]];
+            if (!AtlasPacker.TryPack(ordered, options.padding, options.maxSize, out var size, out var positions))
                 throw new FlintAssetException($"The sprites of {folder} do not fit into {options.maxSize} x {options.maxSize} pixels.");
 
             var pixels = new Color32[size.x * size.y];
-            var sprites = new NamedSprite[files.Length];
-            for (var i = 0; i < files.Length; i++)
+            var sprites = new NamedSprite[order.Length];
+            for (var i = 0; i < order.Length; i++)
             {
-                Blit(images[i], sizes[i], pixels, size.x, positions[i], options.padding);
+                var from = order[i];
+                Blit(images[from], sizes[from], pixels, size.x, positions[i], options.padding);
                 var min = (float2)positions[i] / size;
-                var max = (float2)(positions[i] + sizes[i]) / size;
-                sprites[i] = new NamedSprite(names[i], new SpriteInfo
+                var max = (float2)(positions[i] + sizes[from]) / size;
+                sprites[i] = new NamedSprite(names[from], new SpriteInfo
                 {
                     Uv = new float4(min, max),
-                    Size = (float2)sizes[i] / options.pixelsPerUnit,
-                    Pivot = pivots.TryGetValue(names[i], out var pivot) ? pivot : new float2(0.5f, 0.5f),
+                    Size = (float2)sizes[from] / options.pixelsPerUnit,
+                    Pivot = pivots.TryGetValue(names[from], out var pivot) ? pivot : new float2(0.5f, 0.5f),
                 });
             }
 
@@ -181,6 +250,7 @@ namespace Flint.Tools
             }
 
             WriteIfChanged(Path.Combine(binaryFolder, atlasName + ".atlas.bytes"), new SpriteAtlas(size.x, size.y, sprites).ToBytes());
+            foreach (var font in fonts) WriteIfChanged(Path.Combine(binaryFolder, font.name + ".font.bytes"), font.bytes);
         }
 
         private static AtlasOptions ReadOptions(string path)
@@ -200,7 +270,29 @@ namespace Flint.Tools
             if (options.padding < 0 || options.maxSize < 1) throw new FlintAssetException($"{path}: padding or maxSize is invalid.");
             if (options.mobileCompression == null || !Compressions.ContainsKey(options.mobileCompression))
                 throw new FlintAssetException($"{path}: mobileCompression must be one of {string.Join(", ", Compressions.Keys)}.");
+            if (options.filter == null || !Filters.ContainsKey(options.filter))
+                throw new FlintAssetException($"{path}: filter must be one of {string.Join(", ", Filters.Keys)}.");
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var font in options.fonts ?? Array.Empty<FontOptions>())
+            {
+                if (string.IsNullOrEmpty(font.name)) throw new FlintAssetException($"{path}: every font needs a name.");
+                if (!seen.Add(font.name)) throw new FlintAssetException($"{path}: there are two fonts called '{font.name}'.");
+                if (string.IsNullOrEmpty(font.file)) throw new FlintAssetException($"{path}: font '{font.name}' needs a file.");
+                if (font.size != 0 && (font.size < MinFontSize || font.size > MaxFontSize))
+                    throw new FlintAssetException($"{path}: the size of font '{font.name}' must be {MinFontSize} to {MaxFontSize} pixels.");
+            }
+
             return options;
+        }
+
+        private static string FontFile(string folder, string file)
+        {
+            var path = file.StartsWith("Packages/", StringComparison.Ordinal)
+                ? FileUtil.GetPhysicalPath(file)
+                : Path.Combine(folder, file);
+            path = Path.GetFullPath(path);
+            if (!File.Exists(path)) throw new FlintAssetException($"There is no file {file}.");
+            return path;
         }
 
         private static Color32[] ReadPng(string path, out int2 size)
@@ -241,11 +333,11 @@ namespace Flint.Tools
             File.WriteAllBytes(path, bytes);
         }
 
-        private static void ImportAtlasTexture(string path, TextureImporterFormat? phoneFormat)
+        private static void ImportAtlasTexture(string path, FilterMode filter, TextureImporterFormat? phoneFormat)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Default;
-            importer.filterMode = FilterMode.Point;
+            importer.filterMode = filter;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;

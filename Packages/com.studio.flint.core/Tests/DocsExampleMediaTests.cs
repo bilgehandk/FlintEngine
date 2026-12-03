@@ -120,5 +120,33 @@ namespace Flint.Core.Tests
 
             Assert.AreEqual(9, queue.QuadCount);
         }
+
+        // snippet:text-ttf
+        // The content compiler made menu.font.bytes and put the sheet sprite "menu" into the atlas.
+        private static float2 DrawTitle(byte[] fontBytes, SpriteLibrary sprites, SpriteStream text, float2 center)
+        {
+            // Reads both fixed width and proportional fonts. Keep the font; do not load it every frame.
+            using var font = BitmapFont.Load(fontBytes, sprites, "menu");
+            var style = TextStyle.Create(layer: 100, align: TextAlign.Center);
+            font.Draw(text, "PİŞTİ", center, style);
+            return font.Measure("PİŞTİ", style.Scale);
+        }
+        // endsnippet
+
+        [Test]
+        public void Docs_ProportionalTextExample_MeasuresByEachLetter()
+        {
+            using var sprites = new SpriteLibrary();
+            sprites.Add("menu", new SpriteInfo { Uv = 1, Size = 1 });
+            using var text = new SpriteStream(16);
+            var asset = new GlyphFontAsset("menu", 16, 16, 16, new[]
+            {
+                new FontGlyph('P', 0, 0, 4, 8, 0, 4, 6), new FontGlyph('İ', 4, 0, 2, 10, 0, 4, 3),
+                new FontGlyph('Ş', 6, 0, 4, 10, 0, 2, 5), new FontGlyph('T', 10, 0, 4, 8, 0, 4, 5),
+            });
+            var size = DrawTitle(asset.ToBytes(), sprites, text, 0);
+            Assert.AreEqual(5, text.Count);
+            Assert.AreEqual((6 + 3 + 5 + 5 + 3) / 16f, size.x, 1e-5f);
+        }
     }
 }

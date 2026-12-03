@@ -65,8 +65,6 @@ namespace Flint.Core
         private readonly BitmapFont font;
         private readonly SpriteId white;
         private readonly SpriteInfo whiteInfo;
-        // Width of one character per unit of text height.
-        private readonly float characterWidth;
         private SpriteStream stream;
         private Rect2D view;
         private Rect2D safe;
@@ -91,7 +89,6 @@ namespace Flint.Core
             if (library == null) throw new ArgumentNullException(nameof(library));
             this.white = library.Find(white);
             whiteInfo = library.Table.Info(this.white);
-            characterWidth = font.Measure("M", 1).x / font.LineHeight;
             stream = new SpriteStream(capacity);
             Colors = UiColors.Default;
         }
@@ -178,14 +175,28 @@ namespace Flint.Core
         {
             RequireOpen();
             var line = height * unit;
-            var fits = (int)math.floor((rect.Max.x - rect.Min.x) / (characterWidth * line) + 1e-4f);
-            var count = 0;
-            for (var position = 0; TextWrap.Next(text, ref position, fits, out _, out _);) count++;
-
+            var width = rect.Max.x - rect.Min.x;
+            var scale = line / font.LineHeight;
+            var position = 0;
+            if (!font.NextLine(text, ref position, width, scale, out var start, out var length)) return;
             var style = Style(line, align, color ?? Colors.Text);
-            var y = (rect.Min.y + rect.Max.y) * 0.5f + count * line * 0.5f - line;
-            for (var position = 0; TextWrap.Next(text, ref position, fits, out var start, out var length); y -= line)
-                font.Draw(stream, text.Slice(start, length), new float2(AlignedX(rect, align), y), style);
+            var x = AlignedX(rect, align);
+            var middle = (rect.Min.y + rect.Max.y) * 0.5f;
+            // Most labels are one line and need no second pass.
+            if (position >= text.Length)
+            {
+                font.Draw(stream, text.Slice(start, length), new float2(x, middle - line * 0.5f), style);
+                return;
+            }
+
+            var count = 1;
+            for (var next = position; font.NextLine(text, ref next, width, scale, out _, out _);) count++;
+            var y = middle + count * line * 0.5f - line;
+            do
+            {
+                font.Draw(stream, text.Slice(start, length), new float2(x, y), style);
+                y -= line;
+            } while (font.NextLine(text, ref position, width, scale, out start, out length));
         }
 
         /// <summary>A whole number on one line, without creating a string.</summary>

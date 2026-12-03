@@ -73,6 +73,8 @@ Coming from Unity? Scripts can be written like a `MonoBehaviour` (`Start`, `Upda
 see [Behaviours](https://bilgehandk.github.io/FlintEngine/behaviours.html) and try **Flint → Play Ember Run (Behaviours)**.
 Scenes can be [put together in the Unity editor](https://bilgehandk.github.io/FlintEngine/authoring.html): **Flint → Play Gems**.
 
+Text uses [TrueType fonts compiled into the atlas](https://bilgehandk.github.io/FlintEngine/text.html), Turkish letters included (Noto Sans, SIL OFL 1.1).
+
 ## What is inside
 
 | Area | What you get |

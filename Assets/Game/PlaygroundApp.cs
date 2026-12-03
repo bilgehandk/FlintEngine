@@ -182,7 +182,7 @@ namespace Game
             clips.Add(AnimationAsset.Load(animationRequest.GetBytes()), library);
             flicker = clips.Find("ember");
             flickerLength = clips.Table.Length(flicker);
-            font = BitmapFont.Create(FontAsset.Load(fontRequest.GetBytes()), library, "hud");
+            font = BitmapFont.Load(fontRequest.GetBytes(), library, "hud");
 
             var scene = SceneAsset.Load(sceneRequest.GetBytes());
             using (var arena = scene.Bind(world, ComponentSchema.CreateStandard(), library))
