@@ -45,6 +45,8 @@ Milisaniye cinsinden medyan kare süresi, üç çalıştırma, Apple M2 Pro, mac
 
 Çöp: bu ölçümde her yol kare başına 0 B ayırdı; geliştirme player'ında ölçüldü ([kanıt](Perf/evidence/2026-12-03-macos-sprites-development-7817eb3)).
 
+Flint bir Unity oyununu küçültmüyor veya daha hızlı açmıyor: boş projeye göre örnek, Android paketine 2,5 MB, macOS açılışına 0,1 sn ekliyor ([kanıt](Perf/evidence/2026-12-03-macos-startup-size-058d554)).
+
 **Kendin yeniden üret**
 
 ```bash
@@ -55,12 +57,16 @@ tools/test.sh all
 tools/bench.sh macos 3
 ```
 
+```bash
+tools/startup_size.sh
+```
+
 Ölçüm betiği player'ı paketler, her yolu ayrı bir süreçte çalıştırır, veri dosyasına satır ekler ve grafikleri yeniden çizer.
 
 > **Sınırlamalar**
 > - Telefon, tablet, Web veya Windows ölçümü yok. Bu sayılar telefonlar hakkında bir şey söylemez.
 > - Tek bilgisayar, Unity `6000.3.7f1`, Mono player (IL2CPP değil), Built-in render pipeline (C1'in URP sürümü henüz yok), vSync kapalı, 1280×720 pencere.
-> - Yalnızca hareketli ve hepsi görünür sprite'lar. Karma oyun sahnesi, açılış süresi, paket boyutu, ısınma ve pil ölçülmedi.
+> - Yalnızca hareketli ve hepsi görünür sprite'lar. Karma oyun sahnesi, telefonda açılış, ısınma ve pil ölçülmedi.
 > - 2 ms altındaki birçok medyan yaklaşık 0,1–0,2 ms'lik basamaklara oturuyor. Nedeni belirlenmedi; bu kadar küçük farklar az şey söyler.
 > - Henüz cihaz fotoğrafı veya Profiler görüntüsü yok; kanıt, ham raporlar ve player günlük satırlarıdır.
 

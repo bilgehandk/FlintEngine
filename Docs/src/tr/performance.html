@@ -84,6 +84,15 @@
 <li>Her sprite'a ayrı kök vermek C1'i C0'dan hızlı yapmadı; 64 kökle C1 yaklaşık %10'a kadar kazanıyor. Asıl maliyet hiçbir zaman transform taşımak değildi.</li>
 <li>2 ms altındaki birçok medyan yaklaşık 0,1–0,2 ms'lik basamaklara oturuyor. Nedeni belirlenmedi; bir basamak veya daha küçük farklar az şey söyler.</li>
 </ul>
+<h3>Boş projeye karşı boyut ve açılış</h3>
+<p>Örnek sahne <code>Arcade</code> ile aynı release ayarlı, Flint içermeyen üretilmiş bir Unity projesi yan yana (<code>tools/startup_size.sh</code>, commit <code>058d554</code>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-03-macos-startup-size-058d554">kanıt</a>). Bu, Flint'in <em>ve</em> örneğin içeriğinin maliyetidir; aynı oyunun C1 sürümü olmadığı için o sütun yok.</p>
+<div class="table"><table><thead><tr><th>Ne</th><th>Boş Unity projesi</th><th>Flint örneği</th><th>Ortam</th></tr></thead><tbody>
+<tr><td>Android app bundle</td><td>11,34 MB</td><td>13,87 MB</td><td>IL2CPP paketi, cihazda çalıştırılmadı</td></tr>
+<tr><td>macOS uygulaması</td><td>83,76 MB</td><td>86,33 MB</td><td>Mono player</td></tr>
+<tr><td>Açılıştan ilk görüntüye, 7 açılışın medyanı</td><td>0,37 sn</td><td>0,48 sn</td><td>Mono player, M2 Pro, sıcak dosya önbelleği</td></tr>
+<tr><td>Paketlemeden sonraki ilk açılış</td><td>1,07 sn</td><td>1,13 sn</td><td>aynı</td></tr>
+</tbody></table></div>
+<p>Flint bir Unity oyununu küçültmüyor veya daha hızlı açmıyor: örnek yaklaşık 2,5 MB ve 0,1 sn ekliyor. Telefonda açılış ölçülmedi.</p>
 <h3>Devam mı, değil mi</h3>
 <p>Devam ölçütü: orta seviye bir Android telefonda C1'den en az %30 kısa, karma oyun sahnesinde C2'nin en çok %10 gerisinde ve bütçeler tutmuş (<a href="decisions.html#round-34">karar 185</a>). Telefon da karma sahne de <strong>ölçülmedi</strong>, bu yüzden <strong>karar yok</strong>. Masaüstünde düz sprite çiziminde C2, Flint A'nın önünde.</p>
 <h2 id="player">Render yolları: ilk player ölçümü (M2)</h2>

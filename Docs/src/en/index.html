@@ -15,7 +15,7 @@
 <tr><td>Draw calls</td><td>≤ 10</td><td>4 at 50k, 7 at 100k</td><td>Mono player</td><td><span class="ok">Met</span></td></tr>
 <tr><td>Collision of 5k dynamic bodies</td><td>&lt; 2 ms</td><td>0.53 ms</td><td>editor</td><td><span class="partial">Met in the editor only</span></td></tr>
 <tr><td>Garbage per frame</td><td>0 B</td><td>0 B in the sprite benchmark</td><td>Mono development player</td><td><span class="partial">Met there; a whole game is tested in the editor only</span></td></tr>
-<tr><td>Startup time, build size against Unity</td><td>—</td><td>—</td><td>player</td><td><span class="todo">Not measured</span></td></tr>
+<tr><td>Start-up and size against an empty Unity project</td><td>—</td><td>+0.1 s (0.48 against 0.37 s), Android bundle +2.5 MB</td><td>macOS Mono player; bundle build</td><td><span class="partial">Measured on a desktop; no phone start-up</span></td></tr>
 </tbody></table></div>
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-log.svg" alt="Median frame time by sprite count, Unity baselines and Flint, log scale" loading="lazy">
 <p><a href="performance.html#comparison">The comparison, its method and its limits</a> · <a href="build-ci.html#headless">Run tests, builds and benchmarks without the editor window</a></p>

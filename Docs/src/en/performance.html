@@ -84,6 +84,15 @@
 <li>Giving each sprite a root of its own made C1 no faster than C0; with 64 roots C1 gains up to about 10%. Moving the transforms was never the main cost.</li>
 <li>Many medians under 2 ms fall on steps of about 0.1–0.2 ms. The cause is not established, so differences of one step or less mean little.</li>
 </ul>
+<h3>Size and start-up against an empty project</h3>
+<p>The sample scene <code>Arcade</code> next to a generated Unity project with the same release settings and no Flint (<code>tools/startup_size.sh</code>, commit <code>058d554</code>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-03-macos-startup-size-058d554">evidence</a>). It is the cost of Flint <em>and</em> the sample's content; a C1 version of the same game does not exist, so there is no such column.</p>
+<div class="table"><table><thead><tr><th>What</th><th>Empty Unity project</th><th>Flint sample</th><th>Environment</th></tr></thead><tbody>
+<tr><td>Android app bundle</td><td>11.34 MB</td><td>13.87 MB</td><td>IL2CPP build, not run on a device</td></tr>
+<tr><td>macOS app</td><td>83.76 MB</td><td>86.33 MB</td><td>Mono player</td></tr>
+<tr><td>Start to first picture, median of 7 launches</td><td>0.37 s</td><td>0.48 s</td><td>Mono player, M2 Pro, warm file cache</td></tr>
+<tr><td>The first launch after the build</td><td>1.07 s</td><td>1.13 s</td><td>same</td></tr>
+</tbody></table></div>
+<p>Flint does not make a Unity game smaller or quicker to start: the sample adds about 2.5 MB and 0.1 s. Phone start-up is not measured.</p>
 <h3>Go or no-go</h3>
 <p>The bar for going on: at least 30% shorter than C1 on a mid-range Android phone, at most 10% behind C2 in a mixed game scene, and the budgets met (<a href="decisions.html#round-34">decision 185</a>). Both the phone and the mixed scene are <strong>not measured</strong>, so there is <strong>no verdict</strong>. For plain sprites on the desktop, C2 is ahead of Flint A.</p>
 <h2 id="player">Render paths: the first player measurement (M2)</h2>

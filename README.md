@@ -45,6 +45,8 @@ Median frame time in milliseconds, three runs, Apple M2 Pro, macOS 15.6.1, Unity
 
 Garbage: every path allocated 0 B a frame in this benchmark, measured in a development player ([evidence](Perf/evidence/2026-12-03-macos-sprites-development-7817eb3)).
 
+Flint does not shrink or speed up the start of a Unity game: next to an empty project the sample adds 2.5 MB to the Android bundle and 0.1 s to a macOS start ([evidence](Perf/evidence/2026-12-03-macos-startup-size-058d554)).
+
 **Reproduce it**
 
 ```bash
@@ -55,12 +57,16 @@ tools/test.sh all
 tools/bench.sh macos 3
 ```
 
+```bash
+tools/startup_size.sh
+```
+
 The benchmark script builds the player, runs every path in its own process, adds rows to the data file and redraws the charts.
 
 > **Limitations**
 > - No phone, tablet, Web or Windows measurement. These numbers say nothing about phones.
 > - One computer, Unity `6000.3.7f1`, a Mono player (not IL2CPP), the Built-in render pipeline (no URP variant of C1 yet), vSync off, a 1280×720 window.
-> - Only moving sprites, all of them visible. A mixed game scene, startup time, build size, heat and battery are not measured.
+> - Only moving sprites, all of them visible. A mixed game scene, phone start-up, heat and battery are not measured.
 > - Many medians under 2 ms fall on steps of about 0.1–0.2 ms. The cause is not established, so differences that small mean little.
 > - There are no device photos or Profiler captures yet; the evidence is the raw reports and player log lines.
 

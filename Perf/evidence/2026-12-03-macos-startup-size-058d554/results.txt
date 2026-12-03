@@ -1,0 +1,22 @@
+date 2026-12-03, commit 058d554, Unity 6000.3.7f1, Apple M2 Pro, macOS 15.6.1
+settings: release, High stripping; Android IL2CPP ARM64 app bundle; macOS Mono
+size empty android 11343888 bytes
+size flint-sample android 13872646 bytes
+size empty macos 83764458 bytes
+size flint-sample macos 86327796 bytes
+startup empty: launch 1: 1.074 s to the first sprites, engine 0.026 s
+startup empty: launch 2: 0.384 s to the first sprites, engine 0.024 s
+startup empty: launch 3: 0.374 s to the first sprites, engine 0.024 s
+startup empty: launch 4: 0.367 s to the first sprites, engine 0.024 s
+startup empty: launch 5: 0.367 s to the first sprites, engine 0.024 s
+startup empty: launch 6: 0.362 s to the first sprites, engine 0.024 s
+startup empty: launch 7: 0.357 s to the first sprites, engine 0.024 s
+startup empty: {"launches": 7, "wall_median_s": 0.367, "wall_max_s": 1.074, "engine_median_s": 0.024}
+startup flint-sample: launch 1: 1.131 s to the first sprites, engine 0.120 s
+startup flint-sample: launch 2: 0.476 s to the first sprites, engine 0.118 s
+startup flint-sample: launch 3: 0.480 s to the first sprites, engine 0.120 s
+startup flint-sample: launch 4: 0.489 s to the first sprites, engine 0.119 s
+startup flint-sample: launch 5: 0.476 s to the first sprites, engine 0.117 s
+startup flint-sample: launch 6: 0.481 s to the first sprites, engine 0.118 s
+startup flint-sample: launch 7: 0.477 s to the first sprites, engine 0.118 s
+startup flint-sample: {"launches": 7, "wall_median_s": 0.48, "wall_max_s": 1.131, "engine_median_s": 0.118}
