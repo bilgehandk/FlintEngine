@@ -24,6 +24,7 @@ namespace Flint.Core
         public const ushort EffectKind = 7;
         /// <summary>Kind of a proportional font file.</summary>
         public const ushort GlyphFontKind = 8;
+        public const ushort ScreenKind = 9;
         private const uint Magic = 0x544E4C46; // "FLNT"
 
         public static byte[] Pack(ushort kind, Action<ContentWriter> write)
@@ -94,6 +95,13 @@ namespace Flint.Core
 
         public void Int32(int value) => writer.Write(value);
         public void Single(float value) => writer.Write(value);
+
+        public void Float2(Unity.Mathematics.float2 value)
+        {
+            writer.Write(value.x);
+            writer.Write(value.y);
+        }
+
         public void Bytes(byte[] value) => writer.Write(value);
 
         public void String(string value)
@@ -132,6 +140,8 @@ namespace Flint.Core
         }
 
         /// <summary>A count of items that occupy at least <paramref name="minimumBytes"/> each, so it cannot be absurd.</summary>
+        public Unity.Mathematics.float2 Float2() => new Unity.Mathematics.float2(Single(), Single());
+
         public int Count(string what, int minimumBytes)
         {
             var count = Int32();

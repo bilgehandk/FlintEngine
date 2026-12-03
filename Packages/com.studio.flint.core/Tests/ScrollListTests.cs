@@ -236,7 +236,7 @@ namespace Flint.Core.Tests
             ui.Image(new Rect2D(20, 40), frame, 2);
             Assert.AreEqual(10, ui.Stream.Count);
             ui.End();
-            Assert.IsTrue(ui.PointerOverUi);
+            Assert.IsFalse(ui.PointerOverUi, "pictures let the pointer through");
         }
 
         [Test]

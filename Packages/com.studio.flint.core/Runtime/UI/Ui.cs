@@ -52,6 +52,30 @@ namespace Flint.Core
         };
     }
 
+    /// <summary>What the player does with an area, as <see cref="Ui.Interact"/> reports it.</summary>
+    public readonly struct UiTouch
+    {
+        internal UiTouch(bool clicked, bool hovered, bool held, bool focused, bool dragged)
+        {
+            Clicked = clicked;
+            Hovered = hovered;
+            Held = held;
+            Focused = focused;
+            Dragged = dragged;
+        }
+
+        /// <summary>Pressed and released on it, or Primary was pressed while it had the keyboard focus.</summary>
+        public bool Clicked { get; }
+        /// <summary>The pointer or the keyboard focus is on it.</summary>
+        public bool Hovered { get; }
+        /// <summary>It is being pressed, with the pointer still on it.</summary>
+        public bool Held { get; }
+        /// <summary>It has the keyboard focus.</summary>
+        public bool Focused { get; }
+        /// <summary>A press that began on it is going on, wherever the pointer is now.</summary>
+        public bool Dragged { get; }
+    }
+
     /// <summary>
     /// Immediate mode user interface drawn as streamed sprites: between <see cref="Begin"/> and <see cref="End"/> each
     /// call draws a widget and reports what the player did with it, so there is no widget tree to keep in sync. Widgets
@@ -183,7 +207,15 @@ namespace Flint.Core
         }
 
         /// <summary>Text of <paramref name="height"/> units, wrapped to the rectangle and centered vertically in it.</summary>
-        public void Label(in Rect2D rect, ReadOnlySpan<char> text, float height, TextAlign align = TextAlign.Center, uint? color = null)
+        public void Label(in Rect2D rect, ReadOnlySpan<char> text, float height, TextAlign align = TextAlign.Center, uint? color = null) =>
+            Label(rect, text, height, align, 0.5f, color);
+
+        /// <summary>Text wrapped to the rectangle and set against one of its nine places.</summary>
+        public void Label(in Rect2D rect, ReadOnlySpan<char> text, float height, UiAnchor anchor, uint? color = null) =>
+            Label(rect, text, height, (TextAlign)((int)anchor % 3), (int)anchor / 3 * 0.5f, color);
+
+        // downwards is 0 for the top, 1 for the bottom.
+        private void Label(in Rect2D rect, ReadOnlySpan<char> text, float height, TextAlign align, float downwards, uint? color)
         {
             RequireOpen();
             var line = height * unit;
@@ -193,17 +225,17 @@ namespace Flint.Core
             if (!font.NextLine(text, ref position, width, scale, out var start, out var length)) return;
             var style = Style(line, align, color ?? Colors.Text);
             var x = AlignedX(rect, align);
-            var middle = (rect.Min.y + rect.Max.y) * 0.5f;
+            var top = rect.Max.y - (rect.Max.y - rect.Min.y - line) * downwards;
             // Most labels are one line and need no second pass.
             if (position >= text.Length)
             {
-                font.Draw(stream, text.Slice(start, length), new float2(x, middle - line * 0.5f), style);
+                font.Draw(stream, text.Slice(start, length), new float2(x, top - line), style);
                 return;
             }
 
             var count = 1;
             for (var next = position; font.NextLine(text, ref next, width, scale, out _, out _);) count++;
-            var y = middle + count * line * 0.5f - line;
+            var y = rect.Max.y - (rect.Max.y - rect.Min.y - count * line) * downwards - line;
             do
             {
                 font.Draw(stream, text.Slice(start, length), new float2(x, y), style);
@@ -220,13 +252,59 @@ namespace Flint.Core
             font.DrawNumber(stream, value, new float2(AlignedX(rect, align), y), Style(line, align, color ?? Colors.Text));
         }
 
+        /// <summary>A whole number set against one of the nine places of the rectangle, without creating a string.</summary>
+        public void Number(in Rect2D rect, long value, float height, UiAnchor anchor, uint? color = null)
+        {
+            RequireOpen();
+            var line = height * unit;
+            var align = (TextAlign)((int)anchor % 3);
+            var y = rect.Max.y - (rect.Max.y - rect.Min.y - line) * ((int)anchor / 3 * 0.5f) - line;
+            font.DrawNumber(stream, value, new float2(AlignedX(rect, align), y), Style(line, align, color ?? Colors.Text));
+        }
+
+        /// <summary>
+        /// The behaviour of a button over any rectangle, drawing nothing: for widgets of your own.
+        /// <paramref name="id"/> must be unique among the widgets and not zero.
+        /// </summary>
+        public UiTouch Interact(int id, in Rect2D rect, bool enabled = true)
+        {
+            var clicked = Act(id, rect, enabled, out var inside, out var focused);
+            if (!enabled) return default;
+            var mine = active == id;
+            var down = input.IsHeld(InputButton.Pointer);
+            return new UiTouch(clicked, focused || inside && (active == 0 || mine), mine && inside && down, focused,
+                mine && (down || input.WasPressed(InputButton.Pointer)));
+        }
+
+        // Whether the widget was clicked; the rest of what happens to it is worked out only where it is needed.
+        private bool Act(int id, in Rect2D rect, bool enabled, out bool inside, out bool focused)
+        {
+            RequireOpen();
+            if (id == 0) throw new ArgumentOutOfRangeException(nameof(id), "Zero means no widget.");
+            inside = Track(rect);
+            focused = false;
+            if (!enabled) return false;
+            focused = focusVisible && (focusByPosition ? focusables == focus : id == focusId);
+            if (focused)
+            {
+                focus = focusables;
+                focusId = id;
+                focusSeen = true;
+                Reveal(rect);
+            }
+
+            focusables++;
+            if (inside && input.WasPressed(InputButton.Pointer) && !pressTaken) active = id;
+            return inside && active == id && input.WasReleased(InputButton.Pointer) || focused && input.WasPressed(InputButton.Primary);
+        }
+
         /// <summary>
         /// A button. True when it was clicked: the pointer pressed and released on it, or Primary was pressed while it had
         /// the keyboard focus. <paramref name="id"/> must be unique among the widgets and not zero.
         /// </summary>
         public bool Button(int id, in Rect2D rect, ReadOnlySpan<char> label, bool enabled = true)
         {
-            var clicked = Interact(id, rect, enabled, out var color, out _);
+            var clicked = Widget(id, rect, enabled, out var color, out _);
             Fill(rect, color);
             Label(rect, label, (rect.Max.y - rect.Min.y) / unit * 0.5f);
             return clicked;
@@ -235,7 +313,7 @@ namespace Flint.Core
         /// <summary>A button that switches a value on and off. True when it changed.</summary>
         public bool Toggle(int id, in Rect2D rect, ReadOnlySpan<char> label, ref bool value)
         {
-            var clicked = Interact(id, rect, true, out var color, out _);
+            var clicked = Widget(id, rect, true, out var color, out _);
             if (clicked) value = !value;
             Fill(rect, color);
             var side = (rect.Max.y - rect.Min.y) * 0.5f;
@@ -251,9 +329,9 @@ namespace Flint.Core
         /// </summary>
         public bool Slider(int id, in Rect2D rect, ref float value)
         {
-            Interact(id, rect, true, out var color, out var focused);
+            Widget(id, rect, true, out var color, out var focused);
             var next = value;
-            if (active == id && input.IsHeld(InputButton.Pointer) || active == id && input.WasPressed(InputButton.Pointer))
+            if (active == id && (input.IsHeld(InputButton.Pointer) || input.WasPressed(InputButton.Pointer)))
                 next = math.saturate((pointer.x - rect.Min.x) / math.max(rect.Max.x - rect.Min.x, 1e-6f));
             if (focused)
             {
@@ -277,12 +355,14 @@ namespace Flint.Core
             if (fraction > 0) Fill(new Rect2D(rect.Min, new float2(math.lerp(rect.Min.x, rect.Max.x, math.min(fraction, 1)), rect.Max.y)), color);
         }
 
-        /// <summary>A picture stretched over a rectangle, tinted with <paramref name="color"/>.</summary>
+        /// <summary>
+        /// A picture stretched over a rectangle, tinted with <paramref name="color"/>; the default sprite is plain white.
+        /// A picture does not keep the pointer from the game; draw it over a <see cref="Panel"/> for that.
+        /// </summary>
         public void Image(in Rect2D rect, SpriteId sprite, uint color = uint.MaxValue)
         {
             RequireOpen();
-            Track(rect);
-            Stretch(rect, sprite, library.Table.Info(sprite), color);
+            Stretch(rect, sprite.Value == 0 ? white : sprite, sprite.Value == 0 ? whiteInfo : library.Table.Info(sprite), color);
         }
 
         /// <summary>
@@ -292,7 +372,6 @@ namespace Flint.Core
         public void Image(in Rect2D rect, in NineSlice slice, float scale, uint color = uint.MaxValue)
         {
             RequireOpen();
-            Track(rect);
             slice.Draw(stream, rect, scale * unit, color, short.MaxValue);
         }
 
@@ -303,36 +382,24 @@ namespace Flint.Core
             stream = null;
         }
 
-        private bool Interact(int id, in Rect2D rect, bool enabled, out uint color, out bool focused)
+        // A widget with the colors of the theme.
+        private bool Widget(int id, in Rect2D rect, bool enabled, out uint color, out bool focused)
         {
-            RequireOpen();
-            if (id == 0) throw new ArgumentOutOfRangeException(nameof(id), "Zero means no widget.");
-            var inside = Track(rect);
-            focused = false;
-            if (!enabled)
-            {
-                color = Colors.Disabled;
-                return false;
-            }
-
-            focused = focusVisible && (focusByPosition ? focusables == focus : id == focusId);
-            if (focused)
-            {
-                focus = focusables;
-                focusId = id;
-                focusSeen = true;
-            }
-
-            focusables++;
-            if (inside && input.WasPressed(InputButton.Pointer) && !pressTaken) active = id;
-            if (focused) Reveal(rect);
-            var clicked = inside && active == id && input.WasReleased(InputButton.Pointer)
-                          || focused && input.WasPressed(InputButton.Primary);
-            color = active == id && inside && input.IsHeld(InputButton.Pointer) ? Colors.Pressed
+            var clicked = Act(id, rect, enabled, out var inside, out focused);
+            color = !enabled ? Colors.Disabled
+                : active == id && inside && input.IsHeld(InputButton.Pointer) ? Colors.Pressed
                 : focused || inside && (active == 0 || active == id) ? Colors.Hover
                 : Colors.Button;
             return clicked;
         }
+
+        internal SpriteLibrary Library => library;
+        internal Rect2D View => view;
+        internal Rect2D SafeArea => safe;
+        internal float Unit => unit;
+        internal float2 Pointer => pointer;
+        internal bool Pressed(InputButton button) => input.WasPressed(button);
+        internal void Block(in Rect2D rect) => Track(rect);
 
         private bool Track(in Rect2D rect)
         {

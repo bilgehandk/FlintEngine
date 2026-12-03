@@ -57,4 +57,12 @@ namespace Flint.Core
             *End = pen;
         }
     }
+
+    // A label is drawn by a direct call into Burst: scheduling a job costs more than a short line of text.
+    [BurstCompile(CompileSynchronously = true)]
+    internal static unsafe class DrawText
+    {
+        [BurstCompile(CompileSynchronously = true)]
+        public static void Run(DrawTextJob* job) => job->Execute();
+    }
 }

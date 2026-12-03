@@ -180,11 +180,12 @@ namespace Flint.Core
             {
                 fixed (char* characters = text)
                 {
-                    new DrawTextJob
+                    var job = new DrawTextJob
                     {
                         Text = characters, Length = text.Length, Glyphs = glyphs.Ptr, GlyphCount = glyphs.Length, Fallback = fallback,
                         Position = position, LineStep = lineHeight * style.Scale, Style = style, Output = stream.Items, End = &end,
-                    }.Run();
+                    };
+                    DrawText.Run(&job);
                 }
             }
 
