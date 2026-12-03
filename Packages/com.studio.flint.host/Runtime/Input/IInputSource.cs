@@ -11,4 +11,11 @@ namespace Flint.Host
         /// </summary>
         void Poll(ref RawInput input);
     }
+
+    /// <summary>A source that can report typing. The host tells it every frame what is being edited.</summary>
+    public interface ITextInputSource : IInputSource
+    {
+        /// <summary>The text of the field being edited, or null: only then does the source report typing.</summary>
+        void Edit(TextBuffer text);
+    }
 }

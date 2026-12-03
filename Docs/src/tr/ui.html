@@ -22,6 +22,15 @@
 <h2 id="scroll">Kaydırma ve listeler</h2>
 <p><code>BeginScroll</code> tüm içeriğin dikdörtgenini döndürür; widget'ları içine yerleştirip <code>EndScroll</code> ile bitirin. Alan parmağı ve fare tekerleğini (her çentikte altı birim) izler, fiskeden sonra süzülür, tutulunca durur ve dışına taşanı CPU'da kırpar; ek draw call ve shader gerekmez. Butonun üstünde başlayan sürükleme butona basmaz, kaydırır. Ok tuşları odaktaki widget'ı görünür yapar. Alanlar iç içe konamaz. Bir behaviour tekerleği <code>Input.mouseScrollDelta</code> ile okur.</p>
 <!-- snippet:ui-scroll -->
+<h2 id="text-field">Metin girişi</h2>
+<p><code>TextField</code>, Unity'nin <code>InputField</code>'ının tek satırlık karşılığıdır. Metin sabit boyutlu bir <code>TextBuffer</code> içinde durur. Tıklamak düzenlemeyi başlatır; başka yere basmak, Back veya Enter bitirir. Yazılan sona eklenir, Backspace sondan siler, alana sığmayan metnin sonu görünür.</p>
+<!-- snippet:ui-textfield -->
+<ul>
+<li><code>FlintGame</code> ve host ile başka bir şey gerekmez: alan düzenlenirken host klavyeyi okur, telefonda ekran klavyesini açar. Kendi uygulamanız <code>ITextApp</code> uygular ve <code>ui.EditedText</code> döndürür.</li>
+<li>Düzenleme sırasında harf de olan tuşlar odağı gezdirmez, widget'a basmaz. Oyununuz onları yine buton olarak görür: <code>ui.IsEditingText</code> değerine bakın; Enter'ın aynı zamanda <code>Start</code> olduğunu unutmayın.</li>
+<li>Yazılan metin kayıtlı girdinin parçasıdır; tekrar oynatma ve geri gitme onu da yineler. Bir kare en çok sekiz karakter taşır; kalanı sonraki karede gelir.</li>
+<li><strong>Sınırlar:</strong> imleç sonda kalır, seçim ve pano yoktur, emoji kabul edilmez ve yalnız yazı tipindeki karakterler görünür. Unity yazılanı string olarak verdiği için alan düzenlenirken klavye okumak bellek ayırır. Telefon klavyesi cihazda denenmedi; Canvas <code>InputField</code> henüz bake edilmiyor.</li>
+</ul>
 <h2 id="canvas">Unity'de tasarla, Flint ile çiz</h2>
 <p>Ekranı RectTransform, CanvasScaler ve layout gruplarıyla bir Canvas olarak tasarlayın. Bake işlemi onu küçük bir ikili dosyaya ve widget'ları adlandıran bir C# sınıfına çevirir. Oyun onu yukarıdaki widget'larla çizer: çalışırken Canvas, GameObject ve bellek ayırma yoktur.</p>
 <div class="shots">
@@ -56,7 +65,7 @@
 <li><code>PointerOverUi</code>, arayüzün üstündeki işaretçiyi oyunun yok saymasını söyler.</li>
 <li>Her bileşene sıfır olmayan kendi id'sini verin. Bileşenler üst üste binmemeli: sonraki üstte çizilir ama ikisi de tepki verir. Diyalog altındakileri devre dışı bırakın.</li>
 </ul>
-<div class="note"><strong>Henüz yok:</strong> metin girişi, ekran geçişleri ve çeviri tabloları.</div>
+<div class="note"><strong>Henüz yok:</strong> ekran geçişleri ve çeviri tabloları.</div>
 <h2 id="tween">Tween</h2>
 <p><code>Tween2D</code> bir konumu ya da sprite ölçeğini bir değerden diğerine yumuşatma eğrisiyle taşır: bir kez, döngüyle ya da ileri geri. <code>TweenJob</code> hepsini sabit adımda ilerletir; içerikteki anahtarı <code>flint.tween</code>'dir.</p>
 <!-- demo:easing -->

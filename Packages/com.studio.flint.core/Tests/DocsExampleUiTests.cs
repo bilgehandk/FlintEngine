@@ -116,6 +116,47 @@ namespace Flint.Core.Tests
             Assert.AreEqual(2, clicked);
         }
 
+        // snippet:ui-textfield
+        // Made once: typing changes it without creating strings.
+        private readonly TextBuffer playerName = new TextBuffer(12);
+
+        // Between Begin and End. True when the player confirmed a name, with Enter, "done" on a phone or the button.
+        private bool AskName(Ui ui)
+        {
+            ui.TextField(200, ui.Place(UiAnchor.Center, new float2(60, 10)), playerName, out var entered, "NAME");
+            var ok = ui.Button(201, ui.Place(UiAnchor.Center, new float2(30, 9), new float2(0, -13)), "OK", playerName.Length > 0);
+            return entered && playerName.Length > 0 || ok;
+        }
+        // endsnippet
+
+        [Test]
+        public void Docs_TextFieldExample_AcceptsATypedName()
+        {
+            using var library = new SpriteLibrary();
+            library.Add("white", new SpriteInfo { Size = 1 });
+            library.Add("sheet", new SpriteInfo { Size = new float2(10, 1) });
+            using var font = BitmapFont.Create(new FontAsset("sheet", new[] { "NAMEOK" }), library, "font");
+            using var ui = new Ui(font, library, "white");
+            var view = new Rect2D(-50, 50);
+            bool Frame(InputState input)
+            {
+                ui.Begin(view, view, input);
+                var done = AskName(ui);
+                ui.End();
+                return done;
+            }
+
+            Assert.IsFalse(Frame(new InputState
+            {
+                Pointer = 0.5f, Pressed = RawInput.Bit(InputButton.Pointer), Released = RawInput.Bit(InputButton.Pointer),
+            }));
+            var typing = new InputState();
+            typing.Typed.Add('A');
+            typing.Typed.Add('\r');
+            Assert.IsTrue(Frame(typing));
+            Assert.AreEqual("A", playerName.ToString());
+        }
+
         [Test]
         public void Docs_TweenAndGestureExample_Works()
         {

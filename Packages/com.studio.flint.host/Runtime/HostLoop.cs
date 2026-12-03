@@ -135,6 +135,7 @@ namespace Flint.Host
             var frameInput = default(InputState);
             if (input != null)
             {
+                if (input is ITextInputSource typing) typing.Edit(Paused ? null : (app as ITextApp)?.EditedText);
                 using (InputMarker.Auto())
                 {
                     input.Poll(ref raw);

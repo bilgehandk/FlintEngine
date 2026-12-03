@@ -3,6 +3,17 @@ using UnityEngine;
 
 namespace Flint.Host
 {
+    /// <summary>What a phone's keyboard is doing.</summary>
+    public enum ScreenKeyboardState
+    {
+        /// <summary>The player is typing.</summary>
+        Open,
+        /// <summary>The player confirmed, or the keyboard went away.</summary>
+        Done,
+        /// <summary>The player gave up.</summary>
+        Canceled,
+    }
+
     /// <summary>The few platform input calls <see cref="UnityInputSource"/> needs; a seam for tests.</summary>
     public interface IInputBackend
     {
@@ -34,5 +45,15 @@ namespace Flint.Host
         bool MouseUp { get; }
         /// <summary>How far the wheel scrolled this frame, in notches; y is positive upwards.</summary>
         float2 MouseScroll { get; }
+        /// <summary>The characters typed this frame on a physical keyboard, '\b' for Backspace included.</summary>
+        string TypedCharacters { get; }
+        /// <summary>Whether text is typed on a keyboard the platform shows on screen.</summary>
+        bool HasScreenKeyboard { get; }
+        /// <summary>Shows the screen keyboard, starting from a text of at most <paramref name="limit"/> characters.</summary>
+        void OpenScreenKeyboard(string text, int limit);
+        /// <summary>Takes the screen keyboard away.</summary>
+        void CloseScreenKeyboard();
+        /// <summary>The state of the open screen keyboard and the whole text in it.</summary>
+        ScreenKeyboardState ReadScreenKeyboard(out string text);
     }
 }

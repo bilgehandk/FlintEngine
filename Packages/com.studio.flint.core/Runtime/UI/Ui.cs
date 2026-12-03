@@ -160,7 +160,7 @@ namespace Flint.Core
             // The pointer takes over from the keys.
             if (input.WasPressed(InputButton.Pointer)) focusVisible = false;
             var move = (input.WasPressed(InputButton.Down) ? 1 : 0) - (input.WasPressed(InputButton.Up) ? 1 : 0);
-            if (move != 0 && previousFocusables > 0)
+            if (move != 0 && previousFocusables > 0 && editing == null)
             {
                 focus = focusVisible ? (focus + move + previousFocusables) % previousFocusables : 0;
                 focusVisible = true;
@@ -168,6 +168,7 @@ namespace Flint.Core
             }
 
             focusSeen = false;
+            editingSeen = false;
         }
 
         /// <summary>Ends the frame.</summary>
@@ -176,6 +177,8 @@ namespace Flint.Core
             RequireOpen();
             if (scrolling) throw new InvalidOperationException("A scrolled area is still open.");
             open = false;
+            // A field that is no longer drawn cannot be typed into.
+            if (!editingSeen) StopEditing();
             if (!input.IsHeld(InputButton.Pointer)) active = 0;
             // The focused widget is gone: whatever stands at its position takes over.
             focusByPosition = !focusSeen;
@@ -301,7 +304,7 @@ namespace Flint.Core
 
             focusables++;
             if (inside && input.WasPressed(InputButton.Pointer) && !pressTaken) active = id;
-            return inside && active == id && input.WasReleased(InputButton.Pointer) || focused && input.WasPressed(InputButton.Primary);
+            return inside && active == id && input.WasReleased(InputButton.Pointer) || focused && editing == null && input.WasPressed(InputButton.Primary);
         }
 
         /// <summary>
@@ -339,7 +342,7 @@ namespace Flint.Core
             var next = value;
             if (active == id && (input.IsHeld(InputButton.Pointer) || input.WasPressed(InputButton.Pointer)))
                 next = math.saturate((pointer.x - rect.Min.x) / math.max(rect.Max.x - rect.Min.x, 1e-6f));
-            if (focused)
+            if (focused && editing == null)
             {
                 if (input.WasPressed(InputButton.Right)) next = math.saturate(next + SliderStep);
                 if (input.WasPressed(InputButton.Left)) next = math.saturate(next - SliderStep);

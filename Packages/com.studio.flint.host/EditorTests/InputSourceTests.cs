@@ -35,6 +35,34 @@ namespace Flint.Host.EditorTests
             public bool MouseDown { get; set; }
             public bool MouseUp { get; set; }
             public float2 MouseScroll { get; set; }
+            public string TypedCharacters { get { TypedReads++; return Typed; } }
+            public string Typed = "";
+            public int TypedReads;
+            public bool HasScreenKeyboard { get; set; }
+            public string Keyboard;
+            public int KeyboardLimit;
+            public ScreenKeyboardState State;
+            public int Opened, Closed;
+
+            public void OpenScreenKeyboard(string text, int limit)
+            {
+                Opened++;
+                Keyboard = text;
+                KeyboardLimit = limit;
+                State = ScreenKeyboardState.Open;
+            }
+
+            public void CloseScreenKeyboard()
+            {
+                Closed++;
+                Keyboard = null;
+            }
+
+            public ScreenKeyboardState ReadScreenKeyboard(out string text)
+            {
+                text = Keyboard;
+                return State;
+            }
         }
 
         private FakeBackend backend;
@@ -69,6 +97,84 @@ namespace Flint.Host.EditorTests
             backend.HasFocus = true;
             backend.HasMouse = false;
             Assert.AreEqual(float2.zero, Poll().Scroll);
+        }
+
+        private static string Text(in TypedText typed)
+        {
+            var text = "";
+            for (var i = 0; i < typed.Count; i++) text += typed[i];
+            return text;
+        }
+
+        [Test]
+        public void Typing_IsOnlyRead_WhileAnAppEditsText()
+        {
+            backend.Typed = "AB";
+            Assert.AreEqual(0, Poll().Typed.Count);
+            Assert.AreEqual(0, backend.TypedReads, "reading what was typed can allocate");
+            source.Edit(new TextBuffer(32));
+            Assert.AreEqual("AB", Text(Poll().Typed));
+            source.Edit(null);
+            Assert.AreEqual(0, Poll().Typed.Count);
+        }
+
+        [Test]
+        public void Typing_MoreThanAFrameHolds_ArrivesOverSeveral()
+        {
+            source.Edit(new TextBuffer(32));
+            backend.Typed = "ABCDEFGHIJ";
+            Assert.AreEqual("ABCDEFGH", Text(Poll().Typed));
+            backend.Typed = "K";
+            Assert.AreEqual("IJK", Text(Poll().Typed));
+            backend.Typed = "ABCDEFGHIJ";
+            Poll();
+            source.Edit(new TextBuffer(4));
+            backend.Typed = "";
+            Assert.AreEqual(0, Poll().Typed.Count, "another field does not get the rest");
+        }
+
+        [Test]
+        public void ScreenKeyboard_OpensWithTheText_AndItsChangesArriveAsTyping()
+        {
+            backend.HasScreenKeyboard = true;
+            var text = new TextBuffer(12);
+            text.Set("ADA");
+            source.Edit(text);
+            source.Edit(text);
+            Assert.AreEqual(1, backend.Opened);
+            Assert.AreEqual("ADA", backend.Keyboard);
+            Assert.AreEqual(12, backend.KeyboardLimit);
+            Assert.AreEqual(0, Poll().Typed.Count);
+            backend.Keyboard = "ADEM";
+            Assert.AreEqual("\bEM", Text(Poll().Typed));
+            Assert.AreEqual(0, Poll().Typed.Count);
+            backend.State = ScreenKeyboardState.Done;
+            Assert.AreEqual("\r", Text(Poll().Typed));
+            Assert.AreEqual(0, Poll().Typed.Count, "only once");
+            source.Edit(null);
+            Assert.AreEqual(1, backend.Closed);
+            Assert.AreEqual(0, backend.TypedReads);
+        }
+
+        [Test]
+        public void ScreenKeyboard_Canceled_PressesBack()
+        {
+            backend.HasScreenKeyboard = true;
+            source.Edit(new TextBuffer(12));
+            backend.State = ScreenKeyboardState.Canceled;
+            Assert.AreEqual(Bit(InputButton.Back), Poll().Pressed);
+            Assert.AreEqual(0UL, Poll().Pressed);
+        }
+
+        [Test]
+        public void ScreenKeyboard_IsReadEvenWithoutFocus()
+        {
+            // Some phones take the focus away while their keyboard is up.
+            backend.HasScreenKeyboard = true;
+            source.Edit(new TextBuffer(12));
+            backend.HasFocus = false;
+            backend.Keyboard = "A";
+            Assert.AreEqual("A", Text(Poll().Typed));
         }
 
         [TestCase(KeyCode.UpArrow, InputButton.Up)]

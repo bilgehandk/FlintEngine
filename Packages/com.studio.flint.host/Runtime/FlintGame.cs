@@ -34,7 +34,7 @@ namespace Flint.Host
     /// sprites, the particles and the interface, and applies camera, shake, time scale, sound and music. A subclass
     /// names its files and builds the first scene in <see cref="OnLoad"/>.
     /// </summary>
-    public abstract class FlintGame : IFlintApp, IAudioApp, IMusicApp, ILoadingApp, ISceneApp, IHapticApp, IDisposable
+    public abstract class FlintGame : IFlintApp, IAudioApp, IMusicApp, ILoadingApp, ISceneApp, IHapticApp, ITextApp, IDisposable
     {
         private static readonly ulong GameKeys =
             RawInput.Bit(InputButton.Up) | RawInput.Bit(InputButton.Down) | RawInput.Bit(InputButton.Primary);
@@ -109,6 +109,9 @@ namespace Flint.Host
             if (index < 0) throw new ArgumentException($"The game has not loaded a screen '{file}'.", nameof(file));
             return screens[index];
         }
+
+        /// <inheritdoc />
+        public TextBuffer EditedText => ui?.EditedText;
 
         /// <inheritdoc />
         public void BindAudio(AudioQueue queue, SoundCatalog catalog)
@@ -301,6 +304,7 @@ namespace Flint.Host
         {
             restart = false;
             Scene.Clear();
+            ui?.StopEditing();
             foreach (var screen in screens) screen.Reset();
             Open();
         }

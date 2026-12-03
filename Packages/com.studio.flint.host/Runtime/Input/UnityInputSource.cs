@@ -25,7 +25,7 @@ namespace Flint.Host
     /// Keyboard, gamepad, mouse and touch input. The pointer follows the first finger that touched until it lifts;
     /// without touches it follows the mouse. While the application is unfocused nothing is held.
     /// </summary>
-    public sealed class UnityInputSource : IInputSource
+    public sealed class UnityInputSource : ITextInputSource
     {
         private readonly IInputBackend backend;
         private readonly KeyBinding[] bindings;
@@ -33,6 +33,13 @@ namespace Flint.Host
         private int primary = -1;
         // Fingers that are down but not primary, one bit per id (ids are small integers).
         private ulong secondary;
+        // The field being edited, and typing that did not fit into a frame yet.
+        private TextBuffer edited;
+        private readonly char[] waiting = new char[256];
+        private int first;
+        private int count;
+        // What the screen keyboard held when it was last read; null when none is open.
+        private string shown;
 
         /// <summary>Creates a source. Without <paramref name="bindings"/> <see cref="DefaultBindings"/> are used.</summary>
         public UnityInputSource(IInputBackend backend, KeyBinding[] bindings = null)
@@ -104,9 +111,23 @@ namespace Flint.Host
         };
 
         /// <inheritdoc />
+        public void Edit(TextBuffer text)
+        {
+            if (ReferenceEquals(text, edited)) return;
+            if (shown != null) backend.CloseScreenKeyboard();
+            shown = null;
+            edited = text;
+            first = count = 0;
+            if (text == null || !backend.HasScreenKeyboard) return;
+            shown = text.ToString();
+            backend.OpenScreenKeyboard(shown, text.Capacity);
+        }
+
+        /// <inheritdoc />
         public void Poll(ref RawInput input)
         {
             var result = new RawInput { Pointer = input.Pointer };
+            if (edited != null) ReadTyping(ref result);
             if (!backend.HasFocus)
             {
                 primary = -1;
@@ -128,6 +149,49 @@ namespace Flint.Host
             if (backend.TouchCount > 0) ReadTouches(ref result);
             else ReadMouse(ref result);
             input = result;
+        }
+
+        // Allocates, as Unity hands typing out as strings; it only runs while a text field is edited.
+        private void ReadTyping(ref RawInput result)
+        {
+            if (shown != null)
+            {
+                var state = backend.ReadScreenKeyboard(out var text);
+                if (text != null && text != shown)
+                {
+                    var same = 0;
+                    while (same < text.Length && same < shown.Length && text[same] == shown[same]) same++;
+                    for (var i = same; i < shown.Length; i++) Wait('\b');
+                    for (var i = same; i < text.Length; i++) Wait(text[i]);
+                    shown = text;
+                }
+
+                if (state != ScreenKeyboardState.Open)
+                {
+                    if (state == ScreenKeyboardState.Done) Wait('\r');
+                    else result.Pressed |= RawInput.Bit(InputButton.Back);
+                    backend.CloseScreenKeyboard();
+                    shown = null;
+                }
+            }
+            else if (!backend.HasScreenKeyboard && backend.HasFocus)
+            {
+                var typed = backend.TypedCharacters;
+                for (var i = 0; i < typed.Length; i++) Wait(typed[i]);
+            }
+
+            while (count > 0 && result.Typed.Add(waiting[first]))
+            {
+                first = (first + 1) % waiting.Length;
+                count--;
+            }
+        }
+
+        private void Wait(char character)
+        {
+            if (count == waiting.Length) return;
+            waiting[(first + count) % waiting.Length] = character;
+            count++;
         }
 
         private void ReadTouches(ref RawInput result)

@@ -74,7 +74,7 @@ namespace Flint.Tools.Tests
             return assets;
         }
 
-        private void Start(Action<Game> build, bool effects = false, string fontName = "t", string screen = null)
+        private void Start(Action<Game> build, bool effects = false, string fontName = "t", string screen = null, IInputSource source = null)
         {
             var assets = Assets();
             var button = UiNode.Create("Play", UiNodeKind.Button);
@@ -85,13 +85,43 @@ namespace Flint.Tools.Tests
                 Atlas = "t.atlas.bytes", Font = "t.font.bytes", FontName = fontName,
                 Effects = effects ? "t.fx.bytes" : null, Capacity = 32,
             }) { Build = build };
-            loop = new HostLoop(game, 128, spriteCapacity: 256);
+            loop = new HostLoop(game, 128, spriteCapacity: 256, input: source);
             Frames(1);
         }
 
         private void Frames(int count)
         {
             for (var i = 0; i < count; i++) loop.Frame(1.0 / 60);
+        }
+
+        [Test]
+        public void ATextFieldBeingEdited_IsWhatTheGameEdits()
+        {
+            var name = new TextBuffer(8);
+            var input = new Pointer();
+            Start(g =>
+            {
+                var counter = g.Scene.Add<Counter>(g.Scene.Create(0));
+                counter.Gui = c => c.Shown.TextField(1, c.Shown.Place(UiAnchor.Center, new float2(40, 10)), name, out _);
+            }, source: input);
+            Assert.IsNull(game.EditedText);
+            input.Next = new RawInput { Held = RawInput.Bit(InputButton.Pointer), Pointer = 0.5f };
+            Frames(1);
+            input.Next = new RawInput { Pointer = 0.5f };
+            Frames(1);
+            Assert.AreSame(name, game.EditedText);
+            input.Next.Typed.Add('7');
+            Frames(1);
+            Assert.AreEqual("7", name.ToString());
+            game.Restart();
+            Frames(1);
+            Assert.IsNull(game.EditedText, "a scene started over edits nothing");
+        }
+
+        private sealed class Pointer : IInputSource
+        {
+            public RawInput Next;
+            public void Poll(ref RawInput input) => input = Next;
         }
 
         [Test]

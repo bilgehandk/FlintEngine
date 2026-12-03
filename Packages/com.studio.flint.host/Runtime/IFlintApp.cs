@@ -51,4 +51,11 @@ namespace Flint.Host
         /// </summary>
         void Render(World world, RenderFrame frame);
     }
+
+    /// <summary>An app with text fields: while it edits one, the host asks for typing and a phone shows its keyboard.</summary>
+    public interface ITextApp
+    {
+        /// <summary>The text being edited, or null. <see cref="Ui.EditedText"/> of the app's interface.</summary>
+        TextBuffer EditedText { get; }
+    }
 }

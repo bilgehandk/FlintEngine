@@ -22,6 +22,15 @@
 <h2 id="scroll">Scrolling and lists</h2>
 <p><code>BeginScroll</code> returns the rectangle of the whole content; place widgets in it and end with <code>EndScroll</code>. The area follows the finger and the mouse wheel (six units a notch), glides after a flick, stops when caught, and cuts what leaves it on the CPU, so it costs no extra draw call and no shader. A drag that starts on a button scrolls instead of pressing it. Arrow keys bring the focused widget into view. Areas do not nest. A behaviour reads the wheel with <code>Input.mouseScrollDelta</code>.</p>
 <!-- snippet:ui-scroll -->
+<h2 id="text-field">Text input</h2>
+<p><code>TextField</code> is Unity's <code>InputField</code> for one line. The text lives in a <code>TextBuffer</code> of fixed size. A click starts editing; a press elsewhere, Back or Enter ends it. Typing adds at the end, Backspace deletes there, and text too long for the field shows its end.</p>
+<!-- snippet:ui-textfield -->
+<ul>
+<li>With <code>FlintGame</code> and the host nothing else is needed: while a field is edited the host reads the keyboard, and on a phone it opens the screen keyboard. An app of your own implements <code>ITextApp</code> and returns <code>ui.EditedText</code>.</li>
+<li>While editing, keys that are also letters move no focus and press no widget. Your game still sees them as buttons: check <code>ui.IsEditingText</code>, and remember that Enter is also <code>Start</code>.</li>
+<li>Typed text is part of the recorded input, so replays and going back repeat it. A frame carries at most eight characters; the rest follows in the next.</li>
+<li><strong>Limits:</strong> the caret stays at the end, there is no selection or clipboard, emoji are refused and only characters of the font are visible. Reading the keyboard allocates while a field is edited, because Unity hands typing out as strings. The phone keyboard was not tried on a device, and a Canvas <code>InputField</code> is not baked yet.</li>
+</ul>
 <h2 id="canvas">Design in Unity, draw with Flint</h2>
 <p>Design a screen as a Canvas, with RectTransforms, a CanvasScaler and layout groups. Baking turns it into a small binary file and a C# class that names the widgets. The game draws it through the same widgets as above: no Canvas, no GameObject and no allocation at run time.</p>
 <div class="shots">
@@ -56,7 +65,7 @@
 <li><code>PointerOverUi</code> tells the game to ignore a pointer that was on the interface.</li>
 <li>Give every widget its own non-zero id. Widgets should not overlap: the later one is drawn on top, but both react. Disable the ones under a dialog.</li>
 </ul>
-<div class="note"><strong>Not there yet:</strong> text input, screen transitions and translation tables.</div>
+<div class="note"><strong>Not there yet:</strong> screen transitions and translation tables.</div>
 <h2 id="tween">Tweens</h2>
 <p><code>Tween2D</code> moves a position or a sprite's scale from one value to another with an easing curve, once, looping or back and forth. <code>TweenJob</code> advances all of them in the fixed step; in content the key is <code>flint.tween</code>.</p>
 <!-- demo:easing -->

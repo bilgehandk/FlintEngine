@@ -38,5 +38,37 @@ namespace Flint.Host
         public bool MouseUp => Input.GetMouseButtonUp(0);
         /// <inheritdoc />
         public float2 MouseScroll => new float2(Input.mouseScrollDelta.x, Input.mouseScrollDelta.y);
+        /// <inheritdoc />
+        public string TypedCharacters => Input.inputString;
+        /// <inheritdoc />
+        public bool HasScreenKeyboard => TouchScreenKeyboard.isSupported;
+
+        private TouchScreenKeyboard keyboard;
+
+        /// <inheritdoc />
+        public void OpenScreenKeyboard(string text, int limit)
+        {
+            keyboard = TouchScreenKeyboard.Open(text, TouchScreenKeyboardType.Default, false, false, false, false, string.Empty, limit);
+        }
+
+        /// <inheritdoc />
+        public void CloseScreenKeyboard()
+        {
+            if (keyboard != null) keyboard.active = false;
+            keyboard = null;
+        }
+
+        /// <inheritdoc />
+        public ScreenKeyboardState ReadScreenKeyboard(out string text)
+        {
+            text = keyboard?.text;
+            if (keyboard == null) return ScreenKeyboardState.Done;
+            switch (keyboard.status)
+            {
+                case TouchScreenKeyboard.Status.Visible: return ScreenKeyboardState.Open;
+                case TouchScreenKeyboard.Status.Canceled: return ScreenKeyboardState.Canceled;
+                default: return ScreenKeyboardState.Done;
+            }
+        }
     }
 }

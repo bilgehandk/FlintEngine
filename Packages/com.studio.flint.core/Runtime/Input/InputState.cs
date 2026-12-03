@@ -47,6 +47,8 @@ namespace Flint.Core
         public float2 Pointer;
         /// <summary>How far the mouse wheel or trackpad scrolled since the last poll, in notches; y is positive upwards.</summary>
         public float2 Scroll;
+        /// <summary>What was typed since the last poll; sources only report it while an app edits text.</summary>
+        public TypedText Typed;
 
         /// <summary>The mask bit of a button.</summary>
         public static ulong Bit(InputButton button) => 1UL << (int)button;
@@ -72,6 +74,8 @@ namespace Flint.Core
         public float2 PointerWorld;
         /// <summary>How far the wheel scrolled since the previous consumer saw input, in notches; y is positive upwards.</summary>
         public float2 Scroll;
+        /// <summary>What was typed since the previous consumer saw input.</summary>
+        public TypedText Typed;
 
         /// <summary>Whether the button is down.</summary>
         public bool IsHeld(InputButton button) => (Held & RawInput.Bit(button)) != 0;

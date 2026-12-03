@@ -197,13 +197,18 @@ namespace Flint.Host
         }
 
         // Live input, remembered as it passes; or a remembered one handed out again.
-        private sealed class Source : IInputSource
+        private sealed class Source : ITextInputSource
         {
             private readonly IInputSource live;
             public RawInput Last;
             public bool Replaying;
 
             public Source(IInputSource live) => this.live = live;
+
+            public void Edit(TextBuffer text)
+            {
+                if (!Replaying) (live as ITextInputSource)?.Edit(text);
+            }
 
             public void Poll(ref RawInput input)
             {

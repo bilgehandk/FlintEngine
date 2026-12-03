@@ -69,6 +69,51 @@ namespace Flint.Host.EditorTests
             }
         }
 
+        private sealed class TypingApp : IFlintApp, ITextApp
+        {
+            public TextBuffer EditedText { get; set; }
+            public void Initialize(World world) { }
+            public void FixedStep(World world, in InputState input, float deltaTime) { }
+            public void Render(World world, RenderFrame frame) { }
+        }
+
+        private sealed class TypingInput : ITextInputSource
+        {
+            public TextBuffer Edited;
+            public void Edit(TextBuffer text) => Edited = text;
+            public void Poll(ref RawInput input) { }
+        }
+
+        [Test]
+        public void HostLoop_Frame_TellsTheSourceWhatTheAppEdits()
+        {
+            var app = new TypingApp { EditedText = new TextBuffer(4) };
+            var input = new TypingInput();
+            using var loop = new HostLoop(app, 16, input: input);
+            loop.Frame(1.0 / 60);
+            Assert.AreSame(app.EditedText, input.Edited);
+            loop.Paused = true;
+            loop.Frame(1.0 / 60);
+            Assert.IsNull(input.Edited, "a game stopped for inspection takes no typing");
+            loop.Paused = false;
+            app.EditedText = null;
+            loop.Frame(1.0 / 60);
+            Assert.IsNull(input.Edited);
+        }
+
+        [Test]
+        public void Rewind_PassesWhatIsEditedOn()
+        {
+            var app = new TypingApp { EditedText = new TextBuffer(4) };
+            var input = new TypingInput();
+            using var history = new FlintRewind(save => app, new MemorySaveStore(), new RewindSettings { Input = input, Capacity = 8 });
+            history.Frame(1.0 / 60);
+            Assert.AreSame(app.EditedText, input.Edited);
+            input.Edited = null;
+            history.Seek(1);
+            Assert.IsNull(input.Edited, "playing recorded frames again opens no keyboard");
+        }
+
         private const double Step = 1.0 / 60;
         private static readonly ulong Fire = RawInput.Bit(InputButton.Primary);
 

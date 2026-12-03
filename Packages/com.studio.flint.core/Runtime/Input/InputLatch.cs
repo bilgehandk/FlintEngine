@@ -3,7 +3,7 @@ using Unity.Mathematics;
 namespace Flint.Core
 {
     /// <summary>
-    /// Bridges frame-rate input polling and the fixed timestep: button edges and wheel movement are kept until a step consumes them,
+    /// Bridges frame-rate input polling and the fixed timestep: button edges, wheel movement and typing are kept until a step consumes them,
     /// so a tap is never lost in a frame without steps and never repeated in a frame with several.
     /// A mutable value type: keep one instance in a field.
     /// </summary>
@@ -13,6 +13,7 @@ namespace Flint.Core
         private ulong pendingPressed;
         private ulong pendingReleased;
         private float2 pendingScroll;
+        private TypedText pendingTyped;
 
         /// <summary>
         /// Adds the observations of one frame and returns the state that frame sees.
@@ -27,6 +28,8 @@ namespace Flint.Core
             latest.Held = raw.Held;
             latest.Scroll = math.all(math.isfinite(raw.Scroll)) ? raw.Scroll : float2.zero;
             pendingScroll += latest.Scroll;
+            latest.Typed = raw.Typed;
+            pendingTyped.Append(raw.Typed);
             pendingPressed |= latest.Pressed;
             pendingReleased |= latest.Released;
 
@@ -48,16 +51,18 @@ namespace Flint.Core
             step.Pressed = pendingPressed;
             step.Released = pendingReleased;
             step.Scroll = pendingScroll;
+            step.Typed = pendingTyped;
             DiscardEdges();
             return step;
         }
 
-        /// <summary>Drops pending edges and wheel movement, for example while the simulation is paused. Held buttons stay held.</summary>
+        /// <summary>Drops pending edges, wheel movement and typing, for example while the simulation is paused. Held buttons stay held.</summary>
         public void DiscardEdges()
         {
             pendingPressed = 0;
             pendingReleased = 0;
             pendingScroll = 0;
+            pendingTyped = default;
         }
 
         private static float Axis(ulong held, InputButton positive, InputButton negative) =>
