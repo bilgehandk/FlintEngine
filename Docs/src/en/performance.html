@@ -55,7 +55,7 @@
 <tr><td>C SpriteRenderer</td><td>100k</td><td>—</td><td>0.72</td><td>5.45</td><td>1.30</td><td>79.20</td></tr>
 </tbody></table></div>
 <ul>
-<li>C's “render CPU” is only the transform copy job; its real cost is Unity's own culling and batching, visible in the frame time. Flint draws the same scene 35–42 times faster.</li>
+<li>C's “render CPU” is only the transform copy job; its real cost is Unity's own culling and batching, visible in the frame time. Flint draws the same scene 35–42 times faster <strong>than this naive setup only</strong> (one GameObject and SpriteRenderer per sprite). It has not been compared with optimized Unity code yet.</li>
 <li>B shortens the 50k frame by 20%; the decision threshold was 30% and A is far inside the budget. B does not exist on WebGL. Decision: A by default, B a prototype (<a href="decisions.html">decision 19</a>).</li>
 <li>The 10k rows and the first run's 50k A row were noisy (p95 above 10 ms); the table therefore shows the second run.</li>
 </ul>

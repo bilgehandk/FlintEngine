@@ -27,7 +27,7 @@ Pencereyi açmak, girdiyi okumak, ses çalmak, ekran kartıyla konuşmak ve uygu
 
 Ekranda çok sayıda nesne olan 2D oyunlar yapıyor ve kodunun tam olarak ne kadar zaman harcadığını bilmek istiyorsan sana göre.
 
-- **Hızlı:** Apple M2 Pro'da 50.000 hareketli sprite, kare başına yaklaşık 1 ms sürer.
+- **Masaüstünde hızlı:** Apple M2 Pro'da (macOS Mono player) 50.000 hareketli sprite, kare başına yaklaşık 1 ms sürer. Yalnızca masaüstünde ölçüldü; telefon ölçümü bekleniyor.
 - **Çöp üretmez:** oyun döngüsü kare başına 0 bayt bellek ayırır; testler bunu denetler.
 - **Testli:** 1.000'den fazla test; yavaşlamada kırmızıya dönen performans testleri dahil.
 - **Belgeli:** akış şemaları ve etkileşimli gösterimler, Türkçe ve İngilizce.
@@ -132,7 +132,7 @@ Apple M2 Pro, Burst açık, medyan değerler; aksi yazmıyorsa Unity editöründ
 | 100.000 sprite'ı canlandırmak | 0,50 ms | 1 ms |
 | 100.000 parçacığı hareket ettirip sprite yapmak | 0,42 ms | 2 ms |
 | 50.000 hareketli sprite, tam kare (macOS player) | 1,0 ms | 4 ms |
-| Aynı sahne Unity SpriteRenderer ile | 35 ms | — |
+| Aynı sahne saf kurulumla (sprite başına GameObject + SpriteRenderer; optimize Unity değil) | 35 ms | — |
 
 ## Testleri çalıştır
 

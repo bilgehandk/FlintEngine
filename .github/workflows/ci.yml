@@ -25,6 +25,7 @@ jobs:
       - run: node tools/test_demos.js
       - run: python3 tools/test_perf_gate.py
       - run: python3 tools/test_measure.py
+      - run: python3 tools/test_perf_report.py
 
   license:
     runs-on: ubuntu-latest

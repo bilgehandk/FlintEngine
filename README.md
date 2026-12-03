@@ -27,7 +27,7 @@ Unity opens the window, reads input, plays sound, talks to the GPU and builds yo
 
 Use it if you make 2D games with many things on screen and want to know exactly what your code costs.
 
-- **Fast:** 50,000 moving sprites take about 1 ms per frame on an Apple M2 Pro.
+- **Fast on a desktop:** 50,000 moving sprites take about 1 ms per frame on an Apple M2 Pro (macOS Mono player). Measured on a desktop only; phone measurements are pending.
 - **No garbage:** the game loop allocates 0 bytes per frame, and tests check it.
 - **Tested:** more than 1,000 tests, including performance tests that fail on a slowdown.
 - **Documented:** flowcharts and interactive demos, in English and Turkish.
@@ -138,7 +138,7 @@ Medians on an Apple M2 Pro with Burst on, measured in the Unity editor unless no
 | Animate 100,000 sprites | 0.50 ms | 1 ms |
 | Move 100,000 particles and make sprites of them | 0.42 ms | 2 ms |
 | 50,000 moving sprites, whole frame (macOS player) | 1.0 ms | 4 ms |
-| The same scene with Unity's SpriteRenderer | 35 ms | — |
+| The same scene, naive setup (a GameObject + SpriteRenderer per sprite; not optimized Unity) | 35 ms | — |
 
 ## Run the tests
 

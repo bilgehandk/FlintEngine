@@ -55,7 +55,7 @@
 <tr><td>C SpriteRenderer</td><td>100k</td><td>—</td><td>0,72</td><td>5,45</td><td>1,30</td><td>79,20</td></tr>
 </tbody></table></div>
 <ul>
-<li>C'nin "render CPU" değeri yalnızca transform kopyalama job'ıdır; asıl maliyeti Unity'nin kendi culling/batching'inde, kare süresinde görünür. Flint, aynı sahneyi 35–42 kat hızlı çiziyor.</li>
+<li>C'nin "render CPU" değeri yalnızca transform kopyalama job'ıdır; asıl maliyeti Unity'nin kendi culling/batching'inde, kare süresinde görünür. Flint aynı sahneyi <strong>yalnızca bu saf kuruluma göre</strong> (sprite başına bir GameObject ve SpriteRenderer) 35–42 kat hızlı çiziyor. Optimize edilmiş Unity koduyla henüz karşılaştırılmadı.</li>
 <li>B, 50k'da kareyi %20 kısaltıyor; karar eşiği %30'du ve A bütçenin çok altında. B WebGL'de yok. Karar: A varsayılan, B prototip (bkz. <a href="decisions.html">karar 19</a>).</li>
 <li>10k satırları ve ilk koşunun 50k A satırı gürültülüydü (p95 10 ms'yi aştı); koşular arası fark bu yüzden tabloda ikinci koşudur.</li>
 </ul>
