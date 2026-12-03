@@ -34,6 +34,7 @@ namespace Flint.Host.EditorTests
             public bool MouseHeld { get; set; }
             public bool MouseDown { get; set; }
             public bool MouseUp { get; set; }
+            public float2 MouseScroll { get; set; }
         }
 
         private FakeBackend backend;
@@ -57,6 +58,18 @@ namespace Flint.Host.EditorTests
         private static ulong Bit(InputButton button) => RawInput.Bit(button);
         private static Touch Finger(int id, TouchPhase phase, float x = 0, float y = 0) =>
             new Touch { fingerId = id, phase = phase, position = new Vector2(x, y) };
+
+        [Test]
+        public void Mouse_Wheel_IsReported_WhileFocused()
+        {
+            backend.MouseScroll = new float2(0, -2);
+            Assert.AreEqual(new float2(0, -2), Poll().Scroll);
+            backend.HasFocus = false;
+            Assert.AreEqual(float2.zero, Poll().Scroll);
+            backend.HasFocus = true;
+            backend.HasMouse = false;
+            Assert.AreEqual(float2.zero, Poll().Scroll);
+        }
 
         [TestCase(KeyCode.UpArrow, InputButton.Up)]
         [TestCase(KeyCode.W, InputButton.Up)]

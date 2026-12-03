@@ -32,5 +32,7 @@ namespace Flint.Host
         bool MouseDown { get; }
         /// <summary>Whether it went up this frame.</summary>
         bool MouseUp { get; }
+        /// <summary>How far the wheel scrolled this frame, in notches; y is positive upwards.</summary>
+        float2 MouseScroll { get; }
     }
 }

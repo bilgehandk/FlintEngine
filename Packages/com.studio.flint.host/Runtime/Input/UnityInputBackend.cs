@@ -36,5 +36,7 @@ namespace Flint.Host
         public bool MouseDown => Input.GetMouseButtonDown(0);
         /// <inheritdoc />
         public bool MouseUp => Input.GetMouseButtonUp(0);
+        /// <inheritdoc />
+        public float2 MouseScroll => new float2(Input.mouseScrollDelta.x, Input.mouseScrollDelta.y);
     }
 }

@@ -194,6 +194,7 @@ namespace Flint.Host
             if (backend.MouseHeld) result.Held |= button;
             if (backend.MouseDown) result.Pressed |= button;
             if (backend.MouseUp) result.Released |= button;
+            result.Scroll = backend.MouseScroll;
         }
 
         private void SetPointer(float2 pixels, ref RawInput result)

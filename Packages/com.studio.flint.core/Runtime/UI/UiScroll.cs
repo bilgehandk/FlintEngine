@@ -51,6 +51,8 @@ namespace Flint.Core
         // Units a second below which a gliding area stands still, and the speed it keeps after one second.
         private const float RestSpeed = 2;
         private const float Glide = 0.135f;
+        // Interface units one notch of the mouse wheel moves an area.
+        private const float WheelStep = 6;
 
         private bool scrolling;
         private bool pressTaken;
@@ -65,7 +67,7 @@ namespace Flint.Core
 
         /// <summary>
         /// Starts an area whose content of <paramref name="length"/> units is moved through <paramref name="rect"/> by
-        /// dragging, with a glide after a flick; what is drawn until <see cref="EndScroll"/> is cut to the rectangle.
+        /// dragging, with a glide after a flick, or the mouse wheel; what is drawn until <see cref="EndScroll"/> is cut to the rectangle.
         /// Returns the rectangle of the whole content, in world units: place the widgets in it. <paramref name="step"/> is
         /// the seconds of this frame. Areas do not nest.
         /// </summary>
@@ -83,6 +85,14 @@ namespace Flint.Core
                 state.Offset += revealBy;
                 state.Velocity = 0;
                 revealId = 0;
+            }
+
+            // A sideways area follows a sideways wheel, and the ordinary one too, since most mice have no other.
+            var notches = vertical || input.Scroll.x == 0 ? -input.Scroll.y : input.Scroll.x;
+            if (inside && notches != 0)
+            {
+                state.Offset += notches * WheelStep;
+                state.Velocity = 0;
             }
 
             // Pulling the content up or to the left moves further into it.

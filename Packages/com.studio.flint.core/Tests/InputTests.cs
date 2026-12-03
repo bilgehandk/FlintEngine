@@ -20,6 +20,27 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void InputLatch_Wheel_ReachesTheFrameAndTheNextStepOnce()
+        {
+            var latch = new InputLatch();
+            Assert.AreEqual(new float2(0, 1), latch.Sample(new RawInput { Scroll = new float2(0, 1) }).Scroll);
+            Assert.AreEqual(new float2(1, 2), latch.Sample(new RawInput { Scroll = new float2(1, 2) }).Scroll);
+            Assert.AreEqual(new float2(1, 3), latch.Consume().Scroll, "frames without a step add up");
+            Assert.AreEqual(float2.zero, latch.Consume().Scroll);
+            latch.Sample(new RawInput { Scroll = new float2(0, 1) });
+            latch.DiscardEdges();
+            Assert.AreEqual(float2.zero, latch.Consume().Scroll);
+        }
+
+        [Test]
+        public void InputLatch_Wheel_IgnoresWhatIsNotANumber()
+        {
+            var latch = new InputLatch();
+            Assert.AreEqual(float2.zero, latch.Sample(new RawInput { Scroll = new float2(float.NaN, 1) }).Scroll);
+            Assert.AreEqual(float2.zero, latch.Consume().Scroll);
+        }
+
+        [Test]
         public void InputState_Queries_ReadTheirOwnMask()
         {
             var state = new InputState

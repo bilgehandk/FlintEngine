@@ -3,7 +3,7 @@ using Unity.Mathematics;
 namespace Flint.Core
 {
     /// <summary>
-    /// Bridges frame-rate input polling and the fixed timestep: button edges are kept until a step consumes them,
+    /// Bridges frame-rate input polling and the fixed timestep: button edges and wheel movement are kept until a step consumes them,
     /// so a tap is never lost in a frame without steps and never repeated in a frame with several.
     /// A mutable value type: keep one instance in a field.
     /// </summary>
@@ -12,6 +12,7 @@ namespace Flint.Core
         private InputState latest;
         private ulong pendingPressed;
         private ulong pendingReleased;
+        private float2 pendingScroll;
 
         /// <summary>
         /// Adds the observations of one frame and returns the state that frame sees.
@@ -24,6 +25,8 @@ namespace Flint.Core
             latest.Pressed = (raw.Held | raw.Pressed) & ~before;
             latest.Released = (before | raw.Released) & ~raw.Held;
             latest.Held = raw.Held;
+            latest.Scroll = math.all(math.isfinite(raw.Scroll)) ? raw.Scroll : float2.zero;
+            pendingScroll += latest.Scroll;
             pendingPressed |= latest.Pressed;
             pendingReleased |= latest.Released;
 
@@ -44,15 +47,17 @@ namespace Flint.Core
             var step = latest;
             step.Pressed = pendingPressed;
             step.Released = pendingReleased;
+            step.Scroll = pendingScroll;
             DiscardEdges();
             return step;
         }
 
-        /// <summary>Drops pending edges, for example while the simulation is paused. Held buttons stay held.</summary>
+        /// <summary>Drops pending edges and wheel movement, for example while the simulation is paused. Held buttons stay held.</summary>
         public void DiscardEdges()
         {
             pendingPressed = 0;
             pendingReleased = 0;
+            pendingScroll = 0;
         }
 
         private static float Axis(ulong held, InputButton positive, InputButton negative) =>

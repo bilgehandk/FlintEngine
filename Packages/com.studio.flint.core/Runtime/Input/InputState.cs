@@ -45,6 +45,8 @@ namespace Flint.Core
         public float2 Axis;
         /// <summary>Pointer position in normalized screen space: (0,0) bottom left, (1,1) top right.</summary>
         public float2 Pointer;
+        /// <summary>How far the mouse wheel or trackpad scrolled since the last poll, in notches; y is positive upwards.</summary>
+        public float2 Scroll;
 
         /// <summary>The mask bit of a button.</summary>
         public static ulong Bit(InputButton button) => 1UL << (int)button;
@@ -68,6 +70,8 @@ namespace Flint.Core
         public float2 Pointer;
         /// <summary>Pointer in world space, as seen through the camera of the last rendered frame.</summary>
         public float2 PointerWorld;
+        /// <summary>How far the wheel scrolled since the previous consumer saw input, in notches; y is positive upwards.</summary>
+        public float2 Scroll;
 
         /// <summary>Whether the button is down.</summary>
         public bool IsHeld(InputButton button) => (Held & RawInput.Bit(button)) != 0;

@@ -20,7 +20,7 @@
 <h2 id="layout">Yerleşim</h2>
 <p><code>Place</code> bir dikdörtgeni güvenli alanın dokuz çapasından birine bağlar. Boyut ve kaydırma <strong>görünüm yüksekliğinin yüzde biri</strong> birimindedir; ekran telefonda ve monitörde benzer görünür, hiçbir şey çentiğin altında kalmaz.</p>
 <h2 id="scroll">Kaydırma ve listeler</h2>
-<p><code>BeginScroll</code> tüm içeriğin dikdörtgenini döndürür; widget'ları içine yerleştirip <code>EndScroll</code> ile bitirin. Alan parmağı izler, fiskeden sonra süzülür, tutulunca durur ve dışına taşanı CPU'da kırpar; ek draw call ve shader gerekmez. Butonun üstünde başlayan sürükleme butona basmaz, kaydırır. Ok tuşları odaktaki widget'ı görünür yapar. Alanlar iç içe konamaz, fare tekerleği henüz kaydırmıyor.</p>
+<p><code>BeginScroll</code> tüm içeriğin dikdörtgenini döndürür; widget'ları içine yerleştirip <code>EndScroll</code> ile bitirin. Alan parmağı ve fare tekerleğini (her çentikte altı birim) izler, fiskeden sonra süzülür, tutulunca durur ve dışına taşanı CPU'da kırpar; ek draw call ve shader gerekmez. Butonun üstünde başlayan sürükleme butona basmaz, kaydırır. Ok tuşları odaktaki widget'ı görünür yapar. Alanlar iç içe konamaz. Bir behaviour tekerleği <code>Input.mouseScrollDelta</code> ile okur.</p>
 <!-- snippet:ui-scroll -->
 <h2 id="canvas">Unity'de tasarla, Flint ile çiz</h2>
 <p>Ekranı RectTransform, CanvasScaler ve layout gruplarıyla bir Canvas olarak tasarlayın. Bake işlemi onu küçük bir ikili dosyaya ve widget'ları adlandıran bir C# sınıfına çevirir. Oyun onu yukarıdaki widget'larla çizer: çalışırken Canvas, GameObject ve bellek ayırma yoktur.</p>
@@ -56,7 +56,7 @@
 <li><code>PointerOverUi</code>, arayüzün üstündeki işaretçiyi oyunun yok saymasını söyler.</li>
 <li>Her bileşene sıfır olmayan kendi id'sini verin. Bileşenler üst üste binmemeli: sonraki üstte çizilir ama ikisi de tepki verir. Diyalog altındakileri devre dışı bırakın.</li>
 </ul>
-<div class="note"><strong>Henüz yok:</strong> metin girişi, fare tekerleğiyle kaydırma, ekran geçişleri ve çeviri tabloları.</div>
+<div class="note"><strong>Henüz yok:</strong> metin girişi, ekran geçişleri ve çeviri tabloları.</div>
 <h2 id="tween">Tween</h2>
 <p><code>Tween2D</code> bir konumu ya da sprite ölçeğini bir değerden diğerine yumuşatma eğrisiyle taşır: bir kez, döngüyle ya da ileri geri. <code>TweenJob</code> hepsini sabit adımda ilerletir; içerikteki anahtarı <code>flint.tween</code>'dir.</p>
 <!-- demo:easing -->

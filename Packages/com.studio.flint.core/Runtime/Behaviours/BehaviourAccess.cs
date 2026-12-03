@@ -43,6 +43,9 @@ namespace Flint.Core
         /// <summary>Pointer or finger position as parts of the screen, from 0 to 1, like a viewport position.</summary>
         public float2 viewportPosition => state.Pointer;
 
+        /// <summary>How far the mouse wheel scrolled for this step, in notches; y is positive upwards.</summary>
+        public float2 mouseScrollDelta => state.Scroll;
+
         /// <summary>The tap, swipe or other gesture recognised in this step, if there is one.</summary>
         public bool TryGetGesture(out Gesture recognised)
         {

@@ -69,6 +69,68 @@ namespace Flint.Core.Tests
             Frame(Input(new float2(20, to), released: true));
         }
 
+        private static InputState Wheel(float2 at, float x, float y)
+        {
+            var input = Input(at);
+            input.Scroll = new float2(x, y);
+            return input;
+        }
+
+        [Test]
+        public void Wheel_OverTheArea_MovesIt()
+        {
+            Frame(Wheel(new float2(20, 20), 0, -1));
+            Assert.AreEqual(6, scroll.Offset, "down moves further into the content");
+            Frame(Wheel(new float2(20, 20), 0, 0.5f));
+            Assert.AreEqual(3, scroll.Offset);
+            Frame(Wheel(new float2(20, 20), 0, 100));
+            Assert.AreEqual(0, scroll.Offset, "it stops at the start");
+            Frame(Wheel(new float2(20, 20), 0, -100));
+            Assert.AreEqual(160, scroll.Offset, "and at the end");
+        }
+
+        [Test]
+        public void Wheel_Elsewhere_LeavesItAlone()
+        {
+            Frame(Wheel(new float2(90, 40), 0, -1));
+            Assert.AreEqual(0, scroll.Offset);
+        }
+
+        [Test]
+        public void Wheel_StopsAGlide()
+        {
+            Drag(5, 35, 3);
+            var at = scroll.Offset;
+            Frame(Wheel(new float2(20, 20), 0, 1));
+            Assert.AreEqual(at - 6, scroll.Offset, 1e-4f);
+            Frame(Away);
+            Assert.AreEqual(at - 6, scroll.Offset, 1e-4f);
+        }
+
+        [TestCase(0, -1)]
+        [TestCase(1, 0)]
+        public void Wheel_MovesASidewaysArea_WithEitherAxis(float x, float y)
+        {
+            ui.Begin(View, View, Wheel(new float2(20, 20), x, y));
+            ui.BeginScroll(1, List, 100, ref scroll, Step, UiAxis.Horizontal);
+            ui.EndScroll();
+            ui.End();
+            Assert.AreEqual(6, scroll.Offset);
+        }
+
+        [Test]
+        public void Wheel_ScrollingAllocatesNothing()
+        {
+            var down = Wheel(new float2(20, 20), 0, -1);
+            var up = Wheel(new float2(20, 20), 0, 1);
+            Action twice = () =>
+            {
+                Frame(down);
+                Frame(up);
+            };
+            AllocAssert.Zero(twice, 100);
+        }
+
         [Test]
         public void List_ShowsOnlyTheRowsInView()
         {

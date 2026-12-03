@@ -301,6 +301,16 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void Input_MouseScrollDelta_IsTheWheelOfTheStep()
+        {
+            var script = Add();
+            var seen = 0f;
+            script.OnUpdate = s => seen = s.I.mouseScrollDelta.y;
+            Run(1, new InputState { Scroll = new float2(0, -2) });
+            Assert.AreEqual(-2, seen);
+        }
+
+        [Test]
         public void Triggers_EnterStayAndExit_OnBothSides()
         {
             var a = Add(0);
