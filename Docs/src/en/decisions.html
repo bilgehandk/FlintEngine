@@ -282,3 +282,11 @@
 <tr><td>182</td><td>Where do talk flags live?</td><td>In SaveData, so saving the game saves the story.</td></tr>
 <tr><td>183</td><td>Scripts in talks?</td><td>No: conditions and changes on whole-number flags, as data.</td></tr>
 </tbody></table></div>
+<h2 id="round-34">Round 34: measuring against Unity</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>184</td><td>Which baselines?</td><td>C0 naive SpriteRenderers, C1 the same spread over 64 transform roots with no script per object, C2 one Burst job writing a mesh by hand. Entities Graphics is left out: it is outside the scope.</td></tr>
+<tr><td>185</td><td>When is going on justified?</td><td>At least 30% shorter than C1 on a mid-range Android phone, at most 10% behind C2 in a mixed game scene, budgets met. Asking Flint to beat hand-written code made for one scene would reward doing less work.</td></tr>
+<tr><td>186</td><td>One root per sprite for C1?</td><td>No: it was no faster than C0. Sixty four roots let Unity move transforms in parallel without drowning in roots.</td></tr>
+<tr><td>187</td><td>Why does the player wait before measuring?</td><td>A new window was still settling and the first case showed p99 times near a display refresh; it now waits five seconds. The old rows stay in the data, marked invalid.</td></tr>
+<tr><td>188</td><td>Which tool draws the charts?</td><td>A standard-library Python script writing SVG: the same data gives the same bytes and the project gains no dependency.</td></tr>
+</tbody></table></div>

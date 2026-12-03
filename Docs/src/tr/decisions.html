@@ -282,3 +282,11 @@
 <tr><td>182</td><td>Konuşma bayrakları nerede durur?</td><td>SaveData'da; oyun kaydedilince hikâye de kaydedilir.</td></tr>
 <tr><td>183</td><td>Konuşmalarda script?</td><td>Yok: tam sayı bayraklar üzerinde koşul ve değişiklik, veri olarak.</td></tr>
 </tbody></table></div>
+<h2 id="round-34">Tur 34: Unity'ye karşı ölçüm</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>184</td><td>Hangi taban çizgileri?</td><td>C0 saf SpriteRenderer; C1 aynıları 64 transform köküne dağıtılmış, nesne başına script yok; C2 mesh'i elle yazan tek bir Burst job'ı. Entities Graphics dışarıda: kapsam dışı.</td></tr>
+<tr><td>185</td><td>Devam etmek ne zaman haklı?</td><td>Orta seviye bir Android telefonda C1'den en az %30 kısa, karma oyun sahnesinde C2'nin en çok %10 gerisinde, bütçeler tutmuş. Flint'ten tek sahne için elle yazılmış kodu geçmesini istemek, daha az iş yapanı ödüllendirirdi.</td></tr>
+<tr><td>186</td><td>C1 için sprite başına bir kök mü?</td><td>Hayır: C0'dan hızlı olmadı. 64 kök, Unity'nin transform'ları köklerde boğulmadan paralel taşımasını sağlıyor.</td></tr>
+<tr><td>187</td><td>Player ölçmeden önce neden bekliyor?</td><td>Yeni pencere henüz oturuyordu ve ilk durum ekran yenilemesine yakın p99 süreleri gösteriyordu; artık beş saniye bekliyor. Eski satırlar veride, geçersiz işaretli olarak duruyor.</td></tr>
+<tr><td>188</td><td>Grafikleri hangi araç çiziyor?</td><td>SVG yazan, yalnızca standart kütüphaneli bir Python betiği: aynı veri aynı baytları verir ve projeye bağımlılık eklenmez.</td></tr>
+</tbody></table></div>

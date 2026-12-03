@@ -111,3 +111,6 @@ pre.pseudo { line-height: 1.55; font-size: 13.5px; }
 .shots figure.phone { flex: 0 1 220px; }
 .shots img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid rgba(128, 128, 128, .35); }
 .shots figcaption { font-size: .85em; opacity: .75; margin-top: 6px; }
+
+/* Charts drawn from the measurement data. */
+img.wide { display: block; max-width: 100%; height: auto; margin: 14px 0; border-radius: 8px; border: 1px solid rgba(128, 128, 128, .35); }

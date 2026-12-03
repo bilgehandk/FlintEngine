@@ -16,6 +16,56 @@
   <a href="https://bilgehandk.github.io/FlintEngine/tr/roadmap.html">Yol haritası</a>
 </p>
 
+## Performans
+
+**Yalnızca masaüstünde ölçüldü; telefon ölçümü bekleniyor.** Apple M2 Pro'da (macOS Mono player) 50.000 hareketli sprite'ın bir karesi Flint'in varsayılan mesh yoluyla **1,0 ms**, bu tek sahne için elle yazılmış Burst job ve mesh ile (C2) **0,70 ms**, optimize edilmiş SpriteRenderer'larla (C1) **32 ms** sürüyor.
+
+Yani bu makinede Flint, SpriteRenderer kurulumlarının çok önünde ve düz sprite çiziminde **elle yazılmış kodun gerisinde**. Elle yazılan yol her karede culling ve sıralama yapmıyor; Flint yapıyor.
+
+<p align="center">
+  <img src="Docs/src/assets/perf/macos-mac14-10-mono-frame-log-tr.svg" alt="C0, C1, C2, Flint A ve Flint B için sprite sayısına göre medyan kare süresi, log ölçek" width="760">
+</p>
+<p align="center">
+  <img src="Docs/src/assets/perf/macos-mac14-10-mono-threads-tr.svg" alt="100.000 sprite'ta ana thread, render thread ve GPU süresi" width="760">
+</p>
+
+Kanıt: [`Perf/evidence/2026-12-03-macos-sprites-73e9537`](Perf/evidence/2026-12-03-macos-sprites-73e9537) · ham veri: [`Perf/data/results.csv`](Perf/data/results.csv)
+
+Milisaniye cinsinden medyan kare süresi, üç çalıştırma, Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, Mono player, Burst açık, commit `73e9537`. ⚠: çalıştırmalar arasında %10'dan fazla fark var.
+
+| Sprite | C1: optimize Unity | C2: elle yazılmış job + mesh | Flint A (mesh) | Flint B (instancing) |
+|---|---|---|---|---|
+| 1.000 | 0,60 | 0,14 | 0,19 | 0,12 |
+| 5.000 | 2,29 | 0,20 | 0,20 | 0,20 |
+| 10.000 | 4,51 | 0,20 | 0,30 | 0,28 ⚠ |
+| 50.000 | 32,2 | 0,70 | 1,00 | 0,71 ⚠ |
+| 100.000 | 72,5 | 1,79 | 1,90 | 1,40 |
+| Karma oyun sahnesi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
+| Herhangi bir telefon | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
+
+Çöp: bu ölçümde her yol kare başına 0 B ayırdı; geliştirme player'ında ölçüldü ([kanıt](Perf/evidence/2026-12-03-macos-sprites-development-7817eb3)).
+
+**Kendin yeniden üret**
+
+```bash
+tools/test.sh all
+```
+
+```bash
+tools/bench.sh macos 3
+```
+
+Ölçüm betiği player'ı paketler, her yolu ayrı bir süreçte çalıştırır, veri dosyasına satır ekler ve grafikleri yeniden çizer.
+
+> **Sınırlamalar**
+> - Telefon, tablet, Web veya Windows ölçümü yok. Bu sayılar telefonlar hakkında bir şey söylemez.
+> - Tek bilgisayar, Unity `6000.3.7f1`, Mono player (IL2CPP değil), Built-in render pipeline (C1'in URP sürümü henüz yok), vSync kapalı, 1280×720 pencere.
+> - Yalnızca hareketli ve hepsi görünür sprite'lar. Karma oyun sahnesi, açılış süresi, paket boyutu, ısınma ve pil ölçülmedi.
+> - 2 ms altındaki birçok medyan yaklaşık 0,1–0,2 ms'lik basamaklara oturuyor. Nedeni belirlenmedi; bu kadar küçük farklar az şey söyler.
+> - Henüz cihaz fotoğrafı veya Profiler görüntüsü yok; kanıt, ham raporlar ve player günlük satırlarıdır.
+
+[Tüm sayılar ve yöntem](https://bilgehandk.github.io/FlintEngine/tr/performance.html#comparison)
+
 <p align="center">
   <img src="Docs/src/assets/game-run.gif" alt="Örnek oyun Ember Run, yatay ekranda" width="560">
   <img src="Docs/src/assets/game-phone.gif" alt="Aynı oyun dik tutulan telefonda" width="146">
@@ -27,7 +77,7 @@ Pencereyi açmak, girdiyi okumak, ses çalmak, ekran kartıyla konuşmak ve uygu
 
 Ekranda çok sayıda nesne olan 2D oyunlar yapıyor ve kodunun tam olarak ne kadar zaman harcadığını bilmek istiyorsan sana göre.
 
-- **Masaüstünde hızlı:** Apple M2 Pro'da (macOS Mono player) 50.000 hareketli sprite, kare başına yaklaşık 1 ms sürer. Yalnızca masaüstünde ölçüldü; telefon ölçümü bekleniyor.
+- **Masaüstünde hızlı:** Apple M2 Pro'da 50.000 hareketli sprite, kare başına yaklaşık 1 ms sürer; neyle karşılaştırıldığı için [Performans](#performans) bölümüne bak.
 - **Çöp üretmez:** oyun döngüsü kare başına 0 bayt bellek ayırır; testler bunu denetler.
 - **Testli:** 1.000'den fazla test; yavaşlamada kırmızıya dönen performans testleri dahil.
 - **Belgeli:** akış şemaları ve etkileşimli gösterimler, Türkçe ve İngilizce.
@@ -119,9 +169,9 @@ Yaygın oyun türleri için hazır başlangıç düzenleri gelir:
 
 Şablonlar yer tutucu çizimli seviye düzenleridir; hazır oyun kuralı içermez.
 
-## Performans
+## Editör mikro ölçümleri
 
-Apple M2 Pro, Burst açık, medyan değerler; aksi yazmıyorsa Unity editöründe ölçüldü. Henüz telefon ölçümü yok. [Yöntem ve tüm sayılar](https://bilgehandk.github.io/FlintEngine/tr/performance.html).
+Apple M2 Pro, Burst açık, medyan değerler; player'da değil Unity editöründe ölçüldü. [Yöntem ve tüm sayılar](https://bilgehandk.github.io/FlintEngine/tr/performance.html#measurements).
 
 | Ölçülen | Süre | Bütçe |
 |---|---|---|
@@ -131,8 +181,6 @@ Apple M2 Pro, Burst açık, medyan değerler; aksi yazmıyorsa Unity editöründ
 | 5.000 hareketli cismin çarpışması | 0,53 ms | 2 ms |
 | 100.000 sprite'ı canlandırmak | 0,50 ms | 1 ms |
 | 100.000 parçacığı hareket ettirip sprite yapmak | 0,42 ms | 2 ms |
-| 50.000 hareketli sprite, tam kare (macOS player) | 1,0 ms | 4 ms |
-| Aynı sahne saf kurulumla (sprite başına GameObject + SpriteRenderer; optimize Unity değil) | 35 ms | — |
 
 ## Testleri çalıştır
 

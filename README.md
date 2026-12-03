@@ -16,6 +16,56 @@
   <a href="https://bilgehandk.github.io/FlintEngine/roadmap.html">Roadmap</a>
 </p>
 
+## Performance
+
+**Measured on a desktop only; phone measurements are pending.** On an Apple M2 Pro (macOS Mono player), 50,000 moving sprites take **1.0 ms** a frame with Flint's default mesh path, **0.70 ms** with a Burst job and mesh written by hand for this one scene (C2), and **32 ms** with optimized SpriteRenderers (C1).
+
+So on this machine Flint is far ahead of SpriteRenderer setups and **behind hand-written code** for plain sprites. The hand-written path does not cull or sort every frame; Flint does.
+
+<p align="center">
+  <img src="Docs/src/assets/perf/macos-mac14-10-mono-frame-log.svg" alt="Median frame time by sprite count for C0, C1, C2, Flint A and Flint B, log scale" width="760">
+</p>
+<p align="center">
+  <img src="Docs/src/assets/perf/macos-mac14-10-mono-threads.svg" alt="Main thread, render thread and GPU time at 100,000 sprites" width="760">
+</p>
+
+Evidence: [`Perf/evidence/2026-12-03-macos-sprites-73e9537`](Perf/evidence/2026-12-03-macos-sprites-73e9537) · raw data: [`Perf/data/results.csv`](Perf/data/results.csv)
+
+Median frame time in milliseconds, three runs, Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, Mono player, Burst on, commit `73e9537`. ⚠ marks runs that differ by more than 10%.
+
+| Sprites | C1: optimized Unity | C2: hand-written job + mesh | Flint A (mesh) | Flint B (instancing) |
+|---|---|---|---|---|
+| 1,000 | 0.60 | 0.14 | 0.19 | 0.12 |
+| 5,000 | 2.29 | 0.20 | 0.20 | 0.20 |
+| 10,000 | 4.51 | 0.20 | 0.30 | 0.28 ⚠ |
+| 50,000 | 32.2 | 0.70 | 1.00 | 0.71 ⚠ |
+| 100,000 | 72.5 | 1.79 | 1.90 | 1.40 |
+| Mixed game scene | not measured | not measured | not measured | not measured |
+| Any phone | not measured | not measured | not measured | not measured |
+
+Garbage: every path allocated 0 B a frame in this benchmark, measured in a development player ([evidence](Perf/evidence/2026-12-03-macos-sprites-development-7817eb3)).
+
+**Reproduce it**
+
+```bash
+tools/test.sh all
+```
+
+```bash
+tools/bench.sh macos 3
+```
+
+The benchmark script builds the player, runs every path in its own process, adds rows to the data file and redraws the charts.
+
+> **Limitations**
+> - No phone, tablet, Web or Windows measurement. These numbers say nothing about phones.
+> - One computer, Unity `6000.3.7f1`, a Mono player (not IL2CPP), the Built-in render pipeline (no URP variant of C1 yet), vSync off, a 1280×720 window.
+> - Only moving sprites, all of them visible. A mixed game scene, startup time, build size, heat and battery are not measured.
+> - Many medians under 2 ms fall on steps of about 0.1–0.2 ms. The cause is not established, so differences that small mean little.
+> - There are no device photos or Profiler captures yet; the evidence is the raw reports and player log lines.
+
+[All numbers and the method](https://bilgehandk.github.io/FlintEngine/performance.html#comparison)
+
 <p align="center">
   <img src="Docs/src/assets/game-run.gif" alt="Ember Run, the sample game, on a wide screen" width="560">
   <img src="Docs/src/assets/game-phone.gif" alt="The same game on an upright phone" width="146">
@@ -27,7 +77,7 @@ Unity opens the window, reads input, plays sound, talks to the GPU and builds yo
 
 Use it if you make 2D games with many things on screen and want to know exactly what your code costs.
 
-- **Fast on a desktop:** 50,000 moving sprites take about 1 ms per frame on an Apple M2 Pro (macOS Mono player). Measured on a desktop only; phone measurements are pending.
+- **Fast on a desktop:** 50,000 moving sprites take about 1 ms per frame on an Apple M2 Pro; see [Performance](#performance) for what that is compared with.
 - **No garbage:** the game loop allocates 0 bytes per frame, and tests check it.
 - **Tested:** more than 1,000 tests, including performance tests that fail on a slowdown.
 - **Documented:** flowcharts and interactive demos, in English and Turkish.
@@ -125,9 +175,9 @@ It starts you off with layouts for common genres:
 
 The templates are level layouts with placeholder art, not finished game rules.
 
-## Performance
+## Editor microbenchmarks
 
-Medians on an Apple M2 Pro with Burst on, measured in the Unity editor unless noted. There are no phone measurements yet. [Method and all numbers](https://bilgehandk.github.io/FlintEngine/performance.html).
+Medians on an Apple M2 Pro with Burst on, measured in the Unity editor, not in a player. [Method and all numbers](https://bilgehandk.github.io/FlintEngine/performance.html#measurements).
 
 | What is measured | Time | Budget |
 |---|---|---|
@@ -137,8 +187,6 @@ Medians on an Apple M2 Pro with Burst on, measured in the Unity editor unless no
 | Collision of 5,000 moving bodies | 0.53 ms | 2 ms |
 | Animate 100,000 sprites | 0.50 ms | 1 ms |
 | Move 100,000 particles and make sprites of them | 0.42 ms | 2 ms |
-| 50,000 moving sprites, whole frame (macOS player) | 1.0 ms | 4 ms |
-| The same scene, naive setup (a GameObject + SpriteRenderer per sprite; not optimized Unity) | 35 ms | — |
 
 ## Run the tests
 

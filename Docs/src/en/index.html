@@ -6,6 +6,19 @@
 <figure class="phone"><img src="{assets}game-phone.gif" alt="The same game on an upright phone" loading="lazy"><figcaption>The same game on an upright phone</figcaption></figure>
 </div>
 <div class="note"><strong>Status:</strong> early development. The core, rendering, input, content, collision, animation, text, audio, a scene editor, an in-game UI and a sample game work. They are tested on one computer (Apple M2 Pro) and in the iOS Simulator; nothing has been measured on a phone. See the <a href="roadmap.html">roadmap</a>.</div>
+<h2 id="performance-summary">Performance at a glance</h2>
+<div class="note">Measured on one desktop (Apple M2 Pro). <strong>No phone has been measured.</strong></div>
+<div class="table"><table><thead><tr><th>Budget</th><th>Target</th><th>Measured</th><th>Environment</th><th>Status</th></tr></thead><tbody>
+<tr><td>Simple system over 100k entities</td><td>&lt; 0.5 ms</td><td>0.14 ms</td><td>editor</td><td><span class="ok">Met</span></td></tr>
+<tr><td>50k moving sprites, desktop</td><td>&lt; 4 ms</td><td>1.0 ms (hand-written code: 0.70; optimized SpriteRenderers: 32)</td><td>Mono player</td><td><span class="ok">Met</span></td></tr>
+<tr><td>10k sprites, mid-range Android</td><td>&lt; 8 ms</td><td>—</td><td>device</td><td><span class="todo">Not measured</span></td></tr>
+<tr><td>Draw calls</td><td>≤ 10</td><td>4 at 50k, 7 at 100k</td><td>Mono player</td><td><span class="ok">Met</span></td></tr>
+<tr><td>Collision of 5k dynamic bodies</td><td>&lt; 2 ms</td><td>0.53 ms</td><td>editor</td><td><span class="partial">Met in the editor only</span></td></tr>
+<tr><td>Garbage per frame</td><td>0 B</td><td>0 B in the sprite benchmark</td><td>Mono development player</td><td><span class="partial">Met there; a whole game is tested in the editor only</span></td></tr>
+<tr><td>Startup time, build size against Unity</td><td>—</td><td>—</td><td>player</td><td><span class="todo">Not measured</span></td></tr>
+</tbody></table></div>
+<img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-log.svg" alt="Median frame time by sprite count, Unity baselines and Flint, log scale" loading="lazy">
+<p><a href="performance.html#comparison">The comparison, its method and its limits</a> · <a href="build-ci.html#headless">Run tests, builds and benchmarks without the editor window</a></p>
 <div class="cards">
 <a href="getting-started.html"><strong>Setup</strong>Open the project, run the tests, start the playground.</a>
 <a href="sample-game.html"><strong>Sample game</strong>Ember Run, from art to tests.</a>

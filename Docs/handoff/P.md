@@ -1,0 +1,19 @@
+# P — Performans doğrulama (sürüyor)
+
+Kaynak plan: kullanıcının "Flint Performance Validation" metni; kararlar: Docs/src/*/decisions.html tur 34.
+
+Bitti
+- Player ölçüm koşucusu (c0, c1, c2, flintA, flintB), JSON rapor, `tools/bench.sh macos`, `tools/perf_report.py`
+  (veri `Perf/data/results.csv`, grafikler `Docs/src/assets/perf/`, kanıt `Perf/evidence/`).
+- macOS Mono player: üç çalıştırmalı karşılaştırma; geliştirme player'ında 0 B çöp (sayaç kanıtlı).
+- README(.tr), Genel Bakış, Performans sayfaları; "Editör penceresi olmadan" bölümü.
+- Android APK ve iOS Xcode projesi paketleniyor.
+
+Açık
+- Cihaz ölçümü: orta (ve düşük) seviye Android, iPhone 16e (imza kullanıcıda). Isınma ve pil.
+- WebGL ve Mac IL2CPP modülleri indirilmedi (kullanıcı onayı: ad ve boyutla). Windows makinesi yok.
+- Karma iş yükü (Ember Run), 500 ölçeği, açılış süresi ve paket boyutu (boş Unity ve C1'e karşı).
+- C1'in URP/SRP Batcher sürümü. 2 ms altı sürelerdeki 0,1–0,2 ms basamaklarının nedeni.
+- Masaüstünde C2, Flint A'dan hızlı; fark hazırlık (culling + sıralama + quad yazımı). Telefonda darboğaz
+  ölçülmeden optimize edilmez.
+- Linux CI baseline'ı (P7).
