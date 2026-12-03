@@ -4,9 +4,9 @@ namespace Flint.Core
 {
     /// <summary>
     /// A node of a <see cref="UiScreen"/> as game code holds it: ask whether it was clicked, change its text or hide it.
-    /// Keep the value; finding it again by name every frame is wasted work.
+    /// A screen has one for every node; keep it, because finding it again by name every frame is wasted work.
     /// </summary>
-    public readonly struct UiElementRef
+    public sealed class UiElementRef
     {
         private readonly UiScreen screen;
         private readonly int index;
@@ -76,6 +76,6 @@ namespace Flint.Core
             state.Numbered = true;
         }
 
-        private UiScreen Screen => screen ?? throw new InvalidOperationException("This reference points at no element.");
+        private UiScreen Screen => screen;
     }
 }

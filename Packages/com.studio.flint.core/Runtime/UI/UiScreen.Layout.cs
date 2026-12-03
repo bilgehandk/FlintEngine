@@ -2,7 +2,7 @@ using Unity.Mathematics;
 
 namespace Flint.Core
 {
-    // The layout groups, following the algorithms of Unity's HorizontalOrVerticalLayoutGroup and GridLayoutGroup.
+    /// <content>The layout groups, following the algorithms of Unity's HorizontalOrVerticalLayoutGroup and GridLayoutGroup.</content>
     public sealed partial class UiScreen
     {
         private struct Totals

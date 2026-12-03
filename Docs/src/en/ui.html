@@ -10,6 +10,8 @@
 <tr><td><code>Toggle</code></td><td>switches a <code>bool</code></td></tr>
 <tr><td><code>Slider</code></td><td>sets a value from 0 to 1 by dragging</td></tr>
 <tr><td><code>Bar</code></td><td>health or progress</td></tr>
+<tr><td><code>Image</code></td><td>a sprite or a nine-slice frame; does not block the pointer</td></tr>
+<tr><td><code>BeginScroll</code>, <code>BeginList</code></td><td>a dragged area, or a list that draws only its visible rows</td></tr>
 </tbody></table></div>
 <div class="shots">
 <figure><img src="{assets}game-menu.png" alt="The sample game's menu, drawn by these widgets" loading="lazy"><figcaption>The sample game's menu, drawn by these widgets</figcaption></figure>
@@ -17,6 +19,33 @@
 </div>
 <h2 id="layout">Layout</h2>
 <p><code>Place</code> attaches a rectangle to one of nine anchors of the safe area. Sizes and offsets are in <strong>units of a hundredth of the view height</strong>, so a screen looks alike on a phone and a monitor, and nothing hides under a notch.</p>
+<h2 id="scroll">Scrolling and lists</h2>
+<p><code>BeginScroll</code> returns the rectangle of the whole content; place widgets in it and end with <code>EndScroll</code>. The area follows the finger, glides after a flick, stops when caught, and cuts what leaves it on the CPU, so it costs no extra draw call and no shader. A drag that starts on a button scrolls instead of pressing it. Arrow keys bring the focused widget into view. Areas do not nest, and the mouse wheel does not scroll yet.</p>
+<!-- snippet:ui-scroll -->
+<h2 id="canvas">Design in Unity, draw with Flint</h2>
+<p>Design a screen as a Canvas, with RectTransforms, a CanvasScaler and layout groups. Baking turns it into a small binary file and a C# class that names the widgets. The game draws it through the same widgets as above: no Canvas, no GameObject and no allocation at run time.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}pisti-menu.png" alt="The menu of Pisti, designed as a Canvas and drawn by Flint" loading="lazy"><figcaption>The menu of Pisti, designed as a Canvas and drawn by Flint</figcaption></figure>
+</div>
+<ol>
+<li>Select the Canvas and choose <b>GameObject → Flint → Bake UI Screen</b>, or call the baker from an editor script:</li>
+</ol>
+<!-- snippet:ui-bake -->
+<ol start="2">
+<li>Load the file and use the widgets by name. Rename or remove one and the class stops compiling where it was used.</li>
+</ol>
+<!-- snippet:ui-screen -->
+<p>In a <a href="behaviours.html">behaviour game</a>, list the files in <code>GameFiles.Screens</code>, fetch each with <code>GetScreen</code> and draw it in <code>OnGUI</code> with <code>screen.Draw(ui)</code>.</p>
+<div class="table"><table><thead><tr><th>Unity</th><th>Flint</th></tr></thead><tbody>
+<tr><td>RectTransform: anchors, pivot, position, size delta</td><td>the same five values and the same result (<code>UiRect</code>, compared with Unity in tests)</td></tr>
+<tr><td>CanvasScaler</td><td>constant pixel size, match width or height, expand, shrink (<code>UiScaler</code>)</td></tr>
+<tr><td>Image (simple, sliced)</td><td>sprites of the atlas, nine-slice; Unity's built-in skin becomes a plain rectangle</td></tr>
+<tr><td>Text, TextMeshPro</td><td>drawn with the game's Flint font; size, colour and alignment kept</td></tr>
+<tr><td>Button, Toggle, Slider</td><td>with colour tints for hover, pressed and disabled</td></tr>
+<tr><td>ScrollRect</td><td>dragging and glide; scrollbars are left out</td></tr>
+<tr><td>Horizontal, vertical and grid layout groups, LayoutElement, ContentSizeFitter (preferred)</td><td>the same arithmetic, compared with Unity on random layouts; grids start upper left and fill rows</td></tr>
+</tbody></table></div>
+<div class="note"><strong>The bake refuses</strong>, naming the object: rotated or scaled rectangles, masks outside a ScrollRect, rich text, toggle groups, other components (Outline, InputField, Dropdown, your own scripts) and a ContentSizeFitter without a layout group. Sprite swap and animator transitions are not read.</div>
 <h2 id="files">Layout files</h2>
 <p>A screen can also be designed ahead in the <a href="studio.html#designer">UI designer</a>. It writes <code>name.ui.json</code>, the content compiler turns it into <code>name.ui.bytes</code>, and <code>UiLayout</code> draws it through the same widgets, still without allocating. The layout never changes; scores and switch states live in an array the game owns. Anchors, sizes and text height work as above.</p>
 <!-- snippet:ui-layout -->
@@ -27,7 +56,7 @@
 <li><code>PointerOverUi</code> tells the game to ignore a pointer that was on the interface.</li>
 <li>Give every widget its own non-zero id. Widgets should not overlap: the later one is drawn on top, but both react. Disable the ones under a dialog.</li>
 </ul>
-<div class="note"><strong>Not there yet:</strong> text input, scrolling lists, nine-slice frames, automatic rows and columns.</div>
+<div class="note"><strong>Not there yet:</strong> text input, mouse wheel scrolling, screen transitions and translation tables.</div>
 <h2 id="tween">Tweens</h2>
 <p><code>Tween2D</code> moves a position or a sprite's scale from one value to another with an easing curve, once, looping or back and forth. <code>TweenJob</code> advances all of them in the fixed step; in content the key is <code>flint.tween</code>.</p>
 <!-- demo:easing -->
@@ -43,4 +72,4 @@
 </tbody></table></div>
 <p>One pointer only: there is no pinch or rotation. The thresholds have not been tried on a phone.</p>
 <h2 id="cost">Cost</h2>
-<p>100,000 tweens take 0.47 ms; a screen of 60 labelled buttons takes 0.07 ms (Apple M2 Pro, editor, Burst for the tweens and glyphs).</p>
+<p>100,000 tweens take 0.47 ms; a screen of 60 labelled buttons takes 0.05 ms, a baked screen of 200 elements 0.08 ms (Apple M2 Pro, editor, Burst for the tweens and glyphs).</p>

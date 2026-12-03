@@ -10,6 +10,8 @@
 <tr><td><code>Toggle</code></td><td>bir <code>bool</code> değiştirir</td></tr>
 <tr><td><code>Slider</code></td><td>sürükleyerek 0–1 arası değer</td></tr>
 <tr><td><code>Bar</code></td><td>can ya da ilerleme çubuğu</td></tr>
+<tr><td><code>Image</code></td><td>sprite veya nine-slice çerçeve; işaretçiyi engellemez</td></tr>
+<tr><td><code>BeginScroll</code>, <code>BeginList</code></td><td>sürüklenen alan ya da yalnız görünen satırlarını çizen liste</td></tr>
 </tbody></table></div>
 <div class="shots">
 <figure><img src="{assets}game-menu.png" alt="Bu bileşenlerle çizilen örnek oyun menüsü" loading="lazy"><figcaption>Bu bileşenlerle çizilen örnek oyun menüsü</figcaption></figure>
@@ -17,6 +19,33 @@
 </div>
 <h2 id="layout">Yerleşim</h2>
 <p><code>Place</code> bir dikdörtgeni güvenli alanın dokuz çapasından birine bağlar. Boyut ve kaydırma <strong>görünüm yüksekliğinin yüzde biri</strong> birimindedir; ekran telefonda ve monitörde benzer görünür, hiçbir şey çentiğin altında kalmaz.</p>
+<h2 id="scroll">Kaydırma ve listeler</h2>
+<p><code>BeginScroll</code> tüm içeriğin dikdörtgenini döndürür; widget'ları içine yerleştirip <code>EndScroll</code> ile bitirin. Alan parmağı izler, fiskeden sonra süzülür, tutulunca durur ve dışına taşanı CPU'da kırpar; ek draw call ve shader gerekmez. Butonun üstünde başlayan sürükleme butona basmaz, kaydırır. Ok tuşları odaktaki widget'ı görünür yapar. Alanlar iç içe konamaz, fare tekerleği henüz kaydırmıyor.</p>
+<!-- snippet:ui-scroll -->
+<h2 id="canvas">Unity'de tasarla, Flint ile çiz</h2>
+<p>Ekranı RectTransform, CanvasScaler ve layout gruplarıyla bir Canvas olarak tasarlayın. Bake işlemi onu küçük bir ikili dosyaya ve widget'ları adlandıran bir C# sınıfına çevirir. Oyun onu yukarıdaki widget'larla çizer: çalışırken Canvas, GameObject ve bellek ayırma yoktur.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}pisti-menu.png" alt="Pişti'nin Canvas olarak tasarlanıp Flint ile çizilen menüsü" loading="lazy"><figcaption>Pişti'nin Canvas olarak tasarlanıp Flint ile çizilen menüsü</figcaption></figure>
+</div>
+<ol>
+<li>Canvas'ı seçip <b>GameObject → Flint → Bake UI Screen</b> deyin ya da baker'ı bir editör script'inden çağırın:</li>
+</ol>
+<!-- snippet:ui-bake -->
+<ol start="2">
+<li>Dosyayı yükleyip widget'ları adlarıyla kullanın. Birini yeniden adlandırır veya silerseniz sınıf kullanıldığı yerde derlenmez olur.</li>
+</ol>
+<!-- snippet:ui-screen -->
+<p>Bir <a href="behaviours.html">behaviour oyununda</a> dosyaları <code>GameFiles.Screens</code> içine yazın, her birini <code>GetScreen</code> ile alıp <code>OnGUI</code> içinde <code>screen.Draw(ui)</code> ile çizin.</p>
+<div class="table"><table><thead><tr><th>Unity</th><th>Flint</th></tr></thead><tbody>
+<tr><td>RectTransform: anchor'lar, pivot, konum, size delta</td><td>aynı beş değer ve aynı sonuç (<code>UiRect</code>, testlerde Unity ile karşılaştırılır)</td></tr>
+<tr><td>CanvasScaler</td><td>sabit piksel boyu, genişliğe veya yüksekliğe uyma, expand, shrink (<code>UiScaler</code>)</td></tr>
+<tr><td>Image (simple, sliced)</td><td>atlas sprite'ları, nine-slice; Unity'nin yerleşik görünümü düz dikdörtgen olur</td></tr>
+<tr><td>Text, TextMeshPro</td><td>oyunun Flint fontuyla çizilir; boyut, renk ve hizalama korunur</td></tr>
+<tr><td>Button, Toggle, Slider</td><td>üzerine gelme, basılı ve kapalı renk tonlarıyla</td></tr>
+<tr><td>ScrollRect</td><td>sürükleme ve süzülme; kaydırma çubukları alınmaz</td></tr>
+<tr><td>Yatay, dikey ve ızgara layout grupları, LayoutElement, ContentSizeFitter (preferred)</td><td>aynı hesap, rastgele yerleşimlerde Unity ile karşılaştırılır; ızgara sol üstten başlar ve satır doldurur</td></tr>
+</tbody></table></div>
+<div class="note"><strong>Bake şunları</strong> nesnenin adını söyleyerek reddeder: döndürülmüş veya ölçeklenmiş dikdörtgenler, ScrollRect dışındaki maskeler, rich text, toggle grupları, diğer bileşenler (Outline, InputField, Dropdown, kendi script'leriniz) ve layout grubu olmayan ContentSizeFitter. Sprite swap ve animator geçişleri okunmaz.</div>
 <h2 id="files">Yerleşim dosyaları</h2>
 <p>Bir ekran <a href="studio.html#designer">UI tasarımcısında</a> önceden de çizilebilir. Tasarımcı <code>ad.ui.json</code> yazar, içerik derleyicisi <code>ad.ui.bytes</code> üretir, <code>UiLayout</code> da aynı bileşenlerle, yine bellek ayırmadan çizer. Yerleşim değişmez; skor ve anahtar durumları oyunun kendi dizisinde durur. Çapa, boyut ve yazı yüksekliği yukarıdaki gibidir.</p>
 <!-- snippet:ui-layout -->
@@ -27,7 +56,7 @@
 <li><code>PointerOverUi</code>, arayüzün üstündeki işaretçiyi oyunun yok saymasını söyler.</li>
 <li>Her bileşene sıfır olmayan kendi id'sini verin. Bileşenler üst üste binmemeli: sonraki üstte çizilir ama ikisi de tepki verir. Diyalog altındakileri devre dışı bırakın.</li>
 </ul>
-<div class="note"><strong>Henüz yok:</strong> metin girişi, kaydırılabilir liste, nine-slice çerçeve, otomatik satır ve sütun.</div>
+<div class="note"><strong>Henüz yok:</strong> metin girişi, fare tekerleğiyle kaydırma, ekran geçişleri ve çeviri tabloları.</div>
 <h2 id="tween">Tween</h2>
 <p><code>Tween2D</code> bir konumu ya da sprite ölçeğini bir değerden diğerine yumuşatma eğrisiyle taşır: bir kez, döngüyle ya da ileri geri. <code>TweenJob</code> hepsini sabit adımda ilerletir; içerikteki anahtarı <code>flint.tween</code>'dir.</p>
 <!-- demo:easing -->
@@ -43,4 +72,4 @@
 </tbody></table></div>
 <p>Tek işaretçi vardır: kıstırma ve döndürme yoktur. Eşikler telefonda denenmedi.</p>
 <h2 id="cost">Maliyet</h2>
-<p>100.000 tween 0,47 ms; 60 yazılı düğmelik ekran 0,07 ms (Apple M2 Pro, editör, tween ve glifler Burst ile).</p>
+<p>100.000 tween 0,47 ms; 60 yazılı düğmelik ekran 0,05 ms, bake edilmiş 200 elemanlı ekran 0,08 ms (Apple M2 Pro, editör, tween ve glifler Burst ile).</p>

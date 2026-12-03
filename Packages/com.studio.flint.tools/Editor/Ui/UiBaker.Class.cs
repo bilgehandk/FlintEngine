@@ -6,7 +6,7 @@ using Flint.Core;
 
 namespace Flint.Tools
 {
-    // The class that names the widgets of a screen, so that a renamed button is a compile error and not a silent null.
+    /// <content>The class that names the widgets of a screen, so that a renamed button is a compile error and not a silent null.</content>
     public static partial class UiBaker
     {
         private static readonly Regex Name = new Regex("^[A-Za-z_][A-Za-z0-9_]*$");

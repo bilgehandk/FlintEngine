@@ -101,6 +101,23 @@ namespace Flint.Core.Tests
             Assert.AreEqual("Play", screen.Element("Play").Name);
         }
 
+        // The generated class hands elements out through properties; what they return must be settable.
+        private sealed class Typed
+        {
+            public Typed(UiScreen screen) => Volume = screen.Element("Volume");
+            public UiElementRef Volume { get; }
+        }
+
+        [Test]
+        public void AnElementCanBeChangedThroughAProperty()
+        {
+            var screen = new UiScreen(Menu(), Scaler);
+            var typed = new Typed(screen);
+            typed.Volume.Value = 3;
+            Assert.AreEqual(3, screen.Element("Volume").Value);
+            Assert.AreSame(typed.Volume, screen.Element("Volume"));
+        }
+
         [Test]
         public void AButtonReportsItsClick_ForOneFrame()
         {

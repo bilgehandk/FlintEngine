@@ -43,6 +43,7 @@ namespace Flint.Core
         public int End { get; }
     }
 
+    /// <content>Scrolled areas and lists.</content>
     public sealed partial class Ui
     {
         // How far a finger travels before it scrolls instead of pressing, in interface units.

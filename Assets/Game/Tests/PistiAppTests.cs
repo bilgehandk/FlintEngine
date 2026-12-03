@@ -69,6 +69,27 @@ namespace Game.Tests
             Assert.AreEqual(phase, app.Phase);
         }
 
+        // Editing the prefab without baking it again would ship the old menu.
+        [Test]
+        public void Pisti_TheCommittedMenuIsTheBakedPrefab()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(Game.Editor.PistiMenuSetup.PrefabPath);
+            var screen = Flint.Tools.UiBaker.Bake(prefab.GetComponent<UnityEngine.Canvas>());
+            CollectionAssert.AreEqual(screen.ToBytes(), File.ReadAllBytes(Game.Editor.PistiMenuSetup.ScreenPath));
+            Assert.AreEqual(Flint.Tools.UiBaker.GenerateClass(screen, "PistiMenuUi", "Game.Pisti"),
+                File.ReadAllText(Game.Editor.PistiMenuSetup.ClassPath));
+        }
+
+        [Test]
+        public void Pisti_TheMenuSwitchesTheSoundOff()
+        {
+            Assert.IsTrue(app.SoundOn);
+            // The toggle sits below the middle of the 760 x 1000 design, which fills the height of this tall screen less.
+            Click(new float2(0.5f, 0.5f - 160 * (540f / 760) / 960));
+            Assert.IsFalse(app.SoundOn);
+            Assert.AreEqual(PistiPhase.Menu, app.Phase);
+        }
+
         [Test]
         public void Pisti_OpensWithTheMenu_AndPlayShufflesAndDeals()
         {

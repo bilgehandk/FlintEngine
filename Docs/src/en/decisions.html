@@ -219,3 +219,11 @@
 <tr><td>143</td><td>Which characters?</td><td>Western European and Turkish by default; a game lists its own set when it needs more. A missing glyph stops the build.</td></tr>
 <tr><td>144</td><td>Which font ships?</td><td>Noto Sans Regular, SIL Open Font License 1.1: free in commercial games.</td></tr>
 </tbody></table></div>
+<h2 id="round-26">Round 26: a screen designed in Unity</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>145</td><td>What is designed with?</td><td>uGUI, the tool Unity users know; it stays in the editor and nothing of it ships.</td></tr>
+<tr><td>146</td><td>How does the game reach a widget?</td><td>Through a generated class, so a renamed object is a compile error and not a silent miss.</td></tr>
+<tr><td>147</td><td>What about unsupported components?</td><td>The bake stops and names the object; a screen never looks different without saying so.</td></tr>
+<tr><td>148</td><td>How is a scrolled area cut?</td><td>Quads are clipped on the CPU: no shader, no stencil, still one draw call.</td></tr>
+<tr><td>149</td><td>How do we know the layout matches?</td><td>Unity computes the same random hierarchies in tests and the corners are compared.</td></tr>
+</tbody></table></div>

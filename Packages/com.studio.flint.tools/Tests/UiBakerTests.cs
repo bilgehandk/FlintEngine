@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Collections.Generic;
 using Flint.Core;
 using NUnit.Framework;
@@ -302,9 +303,24 @@ namespace Flint.Tools.Tests
             UnityEngine.Object.DestroyImmediate(sprite);
         }
 
+        // A project without TextMesh Pro's resources opens their importer window a second after the first text asks for
+        // the settings, and without a graphics device that window fails whichever test runs then. A window that counts as
+        // already there, and is never shown, keeps it shut.
+        private static void KeepTheImporterShut()
+        {
+            var open = typeof(TMPro.TMP_PackageResourceImporterWindow)
+                .GetField("m_ImporterWindow", BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.NotNull(open, "TextMesh Pro keeps its importer window elsewhere now.");
+            if ((UnityEngine.Object)open.GetValue(null) != null) return;
+            var unseen = ScriptableObject.CreateInstance<TMPro.TMP_PackageResourceImporterWindow>();
+            unseen.hideFlags = HideFlags.HideAndDontSave;
+            open.SetValue(null, unseen);
+        }
+
         [Test]
         public void TextMeshProTexts_AreTakenOver()
         {
+            KeepTheImporterShut();
             var canvas = Canvas();
             var title = Child(canvas, "Title", 150, 40).gameObject.AddComponent<TMPro.TextMeshProUGUI>();
             title.text = "ABC";

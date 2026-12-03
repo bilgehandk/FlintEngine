@@ -29,6 +29,7 @@ namespace Flint.Core
 
         private readonly UiNode[] nodes;
         private readonly NodeState[] states;
+        private readonly UiElementRef[] elements;
         // One past the last descendant of every node.
         private readonly int[] ends;
         private readonly SpriteId[] sprites;
@@ -49,6 +50,8 @@ namespace Flint.Core
             Scaler = scaler;
             this.nodes = new UiNode[nodes.Count];
             states = new NodeState[nodes.Count];
+            elements = new UiElementRef[nodes.Count];
+            for (var i = 0; i < nodes.Count; i++) elements[i] = new UiElementRef(this, i);
             ends = new int[nodes.Count];
             sprites = new SpriteId[nodes.Count];
             slices = new NineSlice[nodes.Count];
@@ -132,14 +135,14 @@ namespace Flint.Core
         {
             var index = IndexOf(path);
             if (index < 0) throw new ArgumentException($"The screen has no element '{path}'.", nameof(path));
-            return new UiElementRef(this, index);
+            return elements[index];
         }
 
         /// <summary>The node at a position.</summary>
         public UiElementRef Element(int index)
         {
             if ((uint)index >= (uint)nodes.Length) throw new ArgumentOutOfRangeException(nameof(index));
-            return new UiElementRef(this, index);
+            return elements[index];
         }
 
         /// <summary>Puts every node back to its designed state.</summary>

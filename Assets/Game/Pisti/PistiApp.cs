@@ -30,8 +30,8 @@ namespace Game.Pisti
         public const string AtlasFile = "pisti.atlas.bytes";
         /// <summary>The compiled font.</summary>
         public const string FontFile = "pisti.font.bytes";
-        /// <summary>The compiled menu.</summary>
-        public const string MenuFile = "pisti-menu.ui.bytes";
+        /// <summary>The menu baked from its Canvas.</summary>
+        public const string MenuFile = "pisti-menu.screen.bytes";
         /// <summary>The compiled particle effects.</summary>
         public const string EffectFile = "pisti.fx.bytes";
         /// <summary>Save key of the games won.</summary>
@@ -71,8 +71,7 @@ namespace Game.Pisti
         private SpriteLibrary library;
         private BitmapFont font;
         private Ui ui;
-        private UiLayout menu;
-        private float[] menuValues;
+        private PistiMenuUi menu;
         private ParticlePool particles;
         private EffectId pistiEffect, captureEffect;
         private AudioQueue audio;
@@ -215,7 +214,7 @@ namespace Game.Pisti
             switch (phase)
             {
                 case PistiPhase.Menu:
-                    DrawMenu();
+                    DrawMenu(frame);
                     break;
                 case PistiPhase.Over:
                     DrawOver(view);
@@ -260,8 +259,7 @@ namespace Game.Pisti
             library.AddAtlas(SpriteAtlas.Load(atlasRequest.GetBytes()));
             font = BitmapFont.Load(fontRequest.GetBytes(), library, "pisti");
             ui = new Ui(font, library, "pisti-pixel", 512);
-            menu = UiLayout.Load(menuRequest.GetBytes());
-            menuValues = menu.CreateValues();
+            menu = new PistiMenuUi(UiScreen.Load(menuRequest.GetBytes()));
             particles = new ParticlePool(256);
             particles.Add(EffectAsset.Load(effectRequest.GetBytes()), library);
             pistiEffect = particles.Find("pisti");
@@ -721,19 +719,19 @@ namespace Game.Pisti
             return input;
         }
 
-        private void DrawMenu()
+        // snippet:ui-screen
+        // menu = new PistiMenuUi(UiScreen.Load(bytes)); called between ui.Begin and ui.End.
+        private void DrawMenu(RenderFrame frame)
         {
-            menuValues[menu.IndexOf("wins")] = Wins;
-            menuValues[menu.IndexOf("sound")] = SoundOn ? 1 : 0;
-            var acted = menu.Draw(ui, menuValues);
-            if (acted < 0) return;
-            if (acted == menu.IndexOf("play")) command = Command.Start;
-            else if (acted == menu.IndexOf("sound"))
-            {
-                SoundOn = menuValues[acted] > 0.5f;
-                store.Write(SoundKey, SoundOn ? 1 : 0);
-            }
+            menu.Wins.SetNumber(Wins);
+            menu.Sound.Value = SoundOn ? 1 : 0;
+            menu.Screen.Draw(ui, frame.Screen.Size, frame.DeltaTime);
+            if (menu.Play.Clicked) command = Command.Start;
+            if (!menu.Sound.Changed) return;
+            SoundOn = menu.Sound.Value > 0.5f;
+            store.Write(SoundKey, SoundOn ? 1 : 0);
         }
+        // endsnippet
 
         private void DrawTable(in Rect2D view)
         {

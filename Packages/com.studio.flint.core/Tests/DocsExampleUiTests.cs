@@ -76,6 +76,46 @@ namespace Flint.Core.Tests
             Assert.IsTrue(DrawMenu(ui, layout, layout.CreateValues(), layout.IndexOf("play"), view, view, tap));
         }
 
+        // snippet:ui-scroll
+        // A field of the screen: how far the list has moved.
+        private ScrollState scroll;
+
+        // Between Begin and End. Only the rows in view are drawn, so a thousand cost what ten do.
+        private int Scores(Ui ui, in Rect2D window, int[] scores, float deltaTime)
+        {
+            var clicked = -1;
+            var rows = ui.BeginList(100, window, scores.Length, rowHeight: 10, ref scroll, deltaTime);
+            for (var i = rows.First; i < rows.End; i++)
+            {
+                var row = ui.Row(i);
+                if (ui.Button(101 + i, row, "")) clicked = i;
+                ui.Number(row, scores[i], 4, TextAlign.Right);
+            }
+
+            ui.EndList();
+            return clicked;
+        }
+        // endsnippet
+
+        [Test]
+        public void Docs_ScrollExample_ReportsTheTappedRow()
+        {
+            using var library = new SpriteLibrary();
+            library.Add("white", new SpriteInfo { Size = 1 });
+            library.Add("sheet", new SpriteInfo { Size = new float2(10, 1) });
+            using var font = BitmapFont.Create(new FontAsset("sheet", new[] { "0123456789" }), library, "font");
+            using var ui = new Ui(font, library, "white", 512);
+            var view = new Rect2D(-50, 50);
+            var tap = new InputState
+            {
+                Pointer = 0.5f, Pressed = RawInput.Bit(InputButton.Pointer), Released = RawInput.Bit(InputButton.Pointer),
+            };
+            ui.Begin(view, view, tap);
+            var clicked = Scores(ui, new Rect2D(new float2(-20, -25), new float2(20, 25)), new int[1000], 1f / 60);
+            ui.End();
+            Assert.AreEqual(2, clicked);
+        }
+
         [Test]
         public void Docs_TweenAndGestureExample_Works()
         {

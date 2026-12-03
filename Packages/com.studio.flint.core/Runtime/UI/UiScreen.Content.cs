@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace Flint.Core
 {
-    // The binary form of a screen.
+    /// <content>The binary form of a screen.</content>
     public sealed partial class UiScreen
     {
         // Three string lengths, the fixed integers and the numbers of a node.

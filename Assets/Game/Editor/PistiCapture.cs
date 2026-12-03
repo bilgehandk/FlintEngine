@@ -35,6 +35,8 @@ namespace Game.Editor
                 throw new InvalidOperationException("Taking pictures needs a graphics device: leave out -nographics.");
             Directory.CreateDirectory(folder);
             using var session = new Session(540, 960);
+            // The cards fly off the screen when the game starts; the picture shows the menu at rest.
+            session.Run(60);
             session.Save(folder, "pisti-menu");
             session.Click(new float2(0.5f, 0.5f));
             session.WaitFor(PistiPhase.Shuffling);
