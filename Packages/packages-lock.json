@@ -16,7 +16,8 @@
       "source": "embedded",
       "dependencies": {
         "com.studio.flint.core": "0.1.0",
-        "com.unity.modules.audio": "1.0.0"
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
       }
     },
     "com.studio.flint.tools": {
@@ -25,7 +26,9 @@
       "source": "embedded",
       "dependencies": {
         "com.studio.flint.host": "0.1.0",
-        "com.unity.ugui": "2.0.0"
+        "com.unity.ugui": "2.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0"
       }
     },
     "com.unity.burst": {

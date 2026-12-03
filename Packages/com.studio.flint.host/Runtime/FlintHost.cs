@@ -100,6 +100,9 @@ namespace Flint.Host
             spriteRenderer = spriteMaterial != null ? new SpriteMeshRenderer(PageMaterials(), gameObject.layer) : null;
             try
             {
+#if !ENABLE_LEGACY_INPUT_MANAGER
+                if (InputSource == null) throw new InvalidOperationException(UnityInputBackend.Switched);
+#endif
                 var source = InputSource ?? new UnityInputSource(new UnityInputBackend());
                 if (sounds != null && sounds.Length > 0) audioOutput = new UnityAudioOutput(gameObject, sounds, voices);
                 Loop = new HostLoop(app, entityCapacity, spriteRenderer, spriteCapacity, source,

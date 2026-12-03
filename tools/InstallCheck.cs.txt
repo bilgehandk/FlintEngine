@@ -1,0 +1,127 @@
+// Copied into the empty project by tools/install_check.sh.
+using System;
+using System.IO;
+using Flint.Core;
+using Flint.Host;
+using Flint.Tools;
+using System.Collections.Generic;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using CommandBuffer = UnityEngine.Rendering.CommandBuffer;
+
+public static class InstallCheck
+{
+    private sealed class HoldRight : IInputSource
+    {
+        public void Poll(ref RawInput input) => input = new RawInput { Axis = new float2(1, 0), Pointer = 0.5f };
+    }
+
+    private const string Waiting = "InstallCheck.Menu";
+
+    // The menu as a user chooses it: the scripts are written, Unity compiles and reloads, and then the scene appears.
+    // Run without -quit; it leaves on its own.
+    public static void Menu()
+    {
+        Require(EditorApplication.ExecuteMenuItem("Flint/New 2D Game"), "there is no menu item");
+        SessionState.SetFloat(Waiting, (float)EditorApplication.timeSinceStartup + 240);
+        Watch();
+    }
+
+    [InitializeOnLoadMethod]
+    private static void Watch()
+    {
+        if (SessionState.GetFloat(Waiting, 0) > 0) EditorApplication.update += Look;
+    }
+
+    private static void Look()
+    {
+        var made = File.Exists(NewGame.ScenePath) && EditorBuildSettings.scenes.Length == 1;
+        if (!made && EditorApplication.timeSinceStartup < SessionState.GetFloat(Waiting, 0)) return;
+        SessionState.EraseFloat(Waiting);
+        EditorApplication.update -= Look;
+        Debug.Log(made ? "FLINT_INSTALL menu: the scene was made after the scripts compiled" : "FLINT_INSTALL menu: no scene");
+        EditorApplication.Exit(made ? 0 : 1);
+    }
+
+    public static void Play()
+    {
+        var scene = EditorSceneManager.OpenScene(NewGame.ScenePath);
+        FlintBaker.BakeScene(scene);
+        var root = UnityEngine.Object.FindAnyObjectByType<FlintSceneRoot>();
+        var assets = new MemoryAssetProvider();
+        foreach (var file in Directory.GetFiles("Assets/StreamingAssets/Flint", "*.bytes"))
+            assets.Add(Path.GetFileName(file), File.ReadAllBytes(file));
+        using var app = root.CreateApp(assets, new MemorySaveStore());
+        using var loop = new HostLoop(app, 512, spriteCapacity: 1024, input: new HoldRight())
+            { Screen = ScreenInfo.FromPixels(1280, 720) };
+        for (var i = 0; i < 30; i++) loop.Frame(1.0 / 60);
+        Require(app.IsLoaded, "the game did not load");
+        var player = app.Scene.FindWithTag("player");
+        var before = loop.World.Store<Position2D>().Get(player).Value.x;
+        for (var i = 0; i < 30; i++) loop.Frame(1.0 / 60);
+        var after = loop.World.Store<Position2D>().Get(player).Value.x;
+        Require(after > before + 1, $"the hero did not walk: {before} to {after}");
+        Require(app.Scene.FindWithTag("coin") != default, "there is no coin");
+        Require(loop.Sprites.QuadCount > 5, "nothing is drawn");
+        Debug.Log($"FLINT_INSTALL play: hero walked to x {after:0.0}, {loop.Sprites.QuadCount} quads");
+        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+        Picture(loop, root.GetComponent<FlintHost>().SpriteMaterial, root.viewCamera.backgroundColor, "new-game.png");
+    }
+
+    // The last frame, drawn with the scene's material, for the documentation.
+    private static unsafe void Picture(HostLoop loop, Material material, Color background, string file)
+    {
+        var queue = loop.Sprites;
+        var vertices = new Vector3[queue.QuadCount * 4];
+        var colors = new Color32[vertices.Length];
+        var uvs = new Vector2[vertices.Length];
+        var indices = new List<int>(queue.QuadCount * 6);
+        for (var i = 0; i < vertices.Length; i++)
+        {
+            var vertex = queue.Vertices[i];
+            vertices[i] = new Vector3(vertex.Position.x, vertex.Position.y, 0);
+            var c = vertex.Color;
+            colors[i] = new Color32((byte)c, (byte)(c >> 8), (byte)(c >> 16), (byte)(c >> 24));
+            uvs[i] = new Vector2(vertex.Uv.x, vertex.Uv.y);
+        }
+
+        for (var quad = 0; quad < queue.QuadCount; quad++)
+        foreach (var corner in new[] { 0, 1, 2, 2, 3, 0 })
+            indices.Add(quad * 4 + corner);
+        var mesh = new Mesh { vertices = vertices, colors32 = colors, uv = uvs };
+        mesh.SetTriangles(indices, 0);
+        var target = new RenderTexture(1280, 720, 0, RenderTextureFormat.ARGB32);
+        var commands = new CommandBuffer();
+        commands.SetRenderTarget(target);
+        commands.ClearRenderTarget(true, true, background);
+        commands.SetViewProjectionMatrices(Matrix4x4.identity,
+            Matrix4x4.Ortho(queue.View.Min.x, queue.View.Max.x, queue.View.Min.y, queue.View.Max.y, -1, 1));
+        commands.DrawMesh(mesh, Matrix4x4.identity, material);
+        Graphics.ExecuteCommandBuffer(commands);
+        RenderTexture.active = target;
+        var picture = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false);
+        picture.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+        File.WriteAllBytes(file, picture.EncodeToPNG());
+        RenderTexture.active = null;
+    }
+
+    public static void Build()
+    {
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { NewGame.ScenePath },
+            locationPathName = "Builds/Game.app",
+            target = BuildTarget.StandaloneOSX,
+        });
+        Require(report.summary.result == BuildResult.Succeeded, "the player did not build");
+        Debug.Log($"FLINT_INSTALL build: macOS player, {report.summary.totalSize / 1024} KiB");
+    }
+
+    private static void Require(bool condition, string what)
+    {
+        if (!condition) throw new InvalidOperationException("FLINT_INSTALL " + what);
+    }
+}

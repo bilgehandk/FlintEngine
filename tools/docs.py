@@ -26,7 +26,7 @@ PACKAGES = ["com.studio.flint.core", "com.studio.flint.host", "com.studio.flint.
 LANGUAGES = ["en", "tr"]
 
 NAV = [
-    ("start", ["index", "getting-started", "behaviours", "authoring", "sample-game"]),
+    ("start", ["index", "getting-started", "from-unity", "behaviours", "authoring", "sample-game"]),
     ("editor", ["studio"]),
     ("engine", ["architecture", "ecs", "simulation", "states", "input", "camera", "content", "rendering", "collision", "animation", "particles", "text", "audio", "ui", "new-system"]),
     ("algorithms", ["algorithms"]),
@@ -37,7 +37,7 @@ NAV = [
 TEXT = {
     "en": {
         "name": "English", "start": "Start", "engine": "Engine", "editor": "Editor", "studio": "Flint Studio", "algorithms": "Algorithms", "quality": "Quality",
-        "project": "Project", "index": "Overview", "getting-started": "Setup and first steps", "behaviours": "Behaviours: coming from Unity", "authoring": "Scenes in the Unity editor", "sample-game": "Sample game: Ember Run",
+        "project": "Project", "index": "Overview", "getting-started": "Setup and first steps", "from-unity": "Coming from Unity", "behaviours": "Behaviours: coming from Unity", "authoring": "Scenes in the Unity editor", "sample-game": "Sample game: Ember Run",
         "architecture": "Architecture", "ecs": "ECS: entities and components", "simulation": "Time and determinism", "states": "States and scenes",
         "input": "Input", "camera": "Camera", "content": "Content and loading", "rendering": "Rendering", "collision": "Collision", "animation": "Animation", "particles": "Particles", "text": "Text", "audio": "Audio", "ui": "UI and gestures", "new-system": "Adding a system",
         "algorithms-page": "Algorithm atlas", "testing": "Testing rules", "performance": "Performance",
@@ -52,7 +52,7 @@ TEXT = {
     },
     "tr": {
         "name": "Türkçe", "start": "Başlangıç", "engine": "Motor", "editor": "Editör", "studio": "Flint Studio", "algorithms": "Algoritmalar", "quality": "Kalite",
-        "project": "Proje", "index": "Genel bakış", "getting-started": "Kurulum ve ilk adımlar", "behaviours": "Behaviour'lar: Unity'den gelenler", "authoring": "Unity editöründe sahne", "sample-game": "Örnek oyun: Ember Run",
+        "project": "Proje", "index": "Genel bakış", "getting-started": "Kurulum ve ilk adımlar", "from-unity": "Unity'den geliyorsan", "behaviours": "Behaviour'lar: Unity'den gelenler", "authoring": "Unity editöründe sahne", "sample-game": "Örnek oyun: Ember Run",
         "architecture": "Mimari", "ecs": "ECS: entity ve component", "simulation": "Zaman ve determinizm", "states": "Durumlar ve sahneler",
         "input": "Input", "camera": "Kamera", "content": "İçerik ve yükleme", "rendering": "Render", "collision": "Çarpışma", "animation": "Animasyon", "particles": "Parçacıklar", "text": "Metin", "audio": "Ses", "ui": "Arayüz ve dokunma", "new-system": "Yeni sistem ekleme",
         "algorithms-page": "Algoritma atlası", "testing": "Test kuralları", "performance": "Performans",

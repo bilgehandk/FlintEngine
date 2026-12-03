@@ -1,5 +1,27 @@
 <h1>Kurulum ve ilk adımlar</h1>
-<p class="lead">Depoyu klonlayın, tüm testleri koşturun ve oyun alanını başlatın.</p>
+<p class="lead">Flint'i bir projeye ekleyip birkaç dakikada oyun kur ya da depoyu klonlayıp her şeyi çalıştır.</p>
+<h2 id="install">Flint'i kendi projene ekle</h2>
+<p>Unity 6.3 (<code>6000.3</code> veya sonrası) ve git gerekir. Elle hiçbir şey klonlanmaz.</p>
+<ol>
+<li><em>Window → Package Manager → + → Add package from git URL</em> ile şu üçünü <strong>bu sırayla</strong> ekle:</li>
+</ol>
+<pre><code>https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.tools</code></pre>
+<ol start="2">
+<li>Projen yalnız yeni Input System kullanıyorsa <em>Edit → Project Settings → Player → Active Input Handling</em> ayarını <strong>Both</strong> yap. Flint, Unity'nin Input Manager'ını okur.</li>
+<li><em>Flint → New 2D Game</em> seç. İki script, fontlu küçük bir atlas ve bir sahne yazar, içeriği derler ve sahneyi açar. Hiçbir dosyanın üstüne yazmaz.</li>
+<li><strong>Play</strong>'e bas: oklarla, WASD ile veya basılı işaretçiyle yürü, paraları topla.</li>
+</ol>
+<div class="shots">
+<figure><img src="{assets}new-game.png" alt="New 2D Game'in kurduğu oyun" loading="lazy"><figcaption><em>New 2D Game</em>'in kurduğu oyun</figcaption></figure>
+</div>
+<ul>
+<li><em>Hero</em> script'inin bir sayısını Inspector'da değiştir veya sahneye yeni entity'ler sürükle.</li>
+<li><em>Assets → Create → Flint → Behaviour</em> yeni bir script oluşturur.</li>
+<li><code>Assets/Game/Source</code> altında kaydedilen kaynaklar hemen derlenir (<em>Flint → Compile Content On Save</em> bunu kapatır).</li>
+</ul>
+<p><code>tools/install_check.sh</code> bu adımları boş bir projede tekrarlar: oyunu menüden oluşturur, penceresiz oynatır ve bir macOS player build'i alır.</p>
 <h2 id="requirements">Gereksinimler</h2>
 <div class="table"><table><thead><tr><th>Araç</th><th>Sürüm / not</th></tr></thead><tbody>
 <tr><td>Unity</td><td><code>6000.3.7f1</code> (Unity 6.3 LTS)</td></tr>

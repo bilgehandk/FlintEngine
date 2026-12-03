@@ -1,0 +1,36 @@
+<h1>Coming from Unity</h1>
+<p class="lead">Where the things you know are, what works differently and what is not there.</p>
+<h2 id="scene">Editor and scenes</h2>
+<div class="table"><table><thead><tr><th>In Unity</th><th>In Flint</th></tr></thead><tbody>
+<tr><td>Scene view and Hierarchy</td><td>the same: <a href="authoring.html">GameObjects with a Flint Entity</a>, baked into data when you play or build</td></tr>
+<tr><td>Inspector fields</td><td>public fields of your behaviours</td></tr>
+<tr><td>Prefab</td><td>the same prefab asset, referred to by a <code>FlintPrefabRef</code> field</td></tr>
+<tr><td><code>SpriteRenderer</code></td><td>sprite, tint and sorting order on the Flint Entity</td></tr>
+<tr><td><code>BoxCollider2D</code>, <code>CircleCollider2D</code>, trigger</td><td>the collider of the Flint Entity, with layers and a mask</td></tr>
+<tr><td><code>Rigidbody2D</code></td><td>a velocity and, for walls, a tile body; there are no forces</td></tr>
+</tbody></table></div>
+<h2 id="code">Code</h2>
+<div class="table"><table><thead><tr><th>In Unity</th><th>In Flint</th></tr></thead><tbody>
+<tr><td><code>MonoBehaviour</code>, <code>Update</code>, <code>Instantiate</code>, <code>OnTriggerEnter2D</code></td><td><a href="behaviours.html#unity">the full table</a></td></tr>
+<tr><td>DOTS jobs, Burst</td><td><a href="ecs.html">components and jobs</a> for crowds</td></tr>
+<tr><td><code>Create → C# Script</code></td><td><code>Create → Flint → Behaviour</code></td></tr>
+</tbody></table></div>
+<h2 id="assets">Assets</h2>
+<div class="table"><table><thead><tr><th>In Unity</th><th>In Flint</th></tr></thead><tbody>
+<tr><td>Sprite Atlas</td><td>a folder <code>name.atlas</code> of PNG files, <a href="content.html">compiled when saved</a></td></tr>
+<tr><td>TextMeshPro font asset</td><td>a TrueType file <a href="text.html">listed in the atlas</a></td></tr>
+<tr><td>Animator and Animation window</td><td><a href="animation.html">sprite clips</a> and the animation editor; no state machine</td></tr>
+<tr><td>Particle System</td><td><a href="particles.html">effect files</a> and their editor</td></tr>
+<tr><td>Tilemap</td><td><a href="studio.html">tile maps painted in Flint Studio</a></td></tr>
+<tr><td><code>StreamingAssets</code></td><td>where compiled content goes</td></tr>
+</tbody></table></div>
+<h2 id="ui">Interface, sound, saving</h2>
+<div class="table"><table><thead><tr><th>In Unity</th><th>In Flint</th></tr></thead><tbody>
+<tr><td>Canvas (uGUI)</td><td><a href="ui.html#canvas">design as always and bake</a></td></tr>
+<tr><td><code>OnGUI</code> or immediate GUI</td><td><a href="ui.html">the Flint interface</a></td></tr>
+<tr><td><code>AudioSource.PlayOneShot</code></td><td><code>PlaySound("name")</code> with clips listed on the host</td></tr>
+<tr><td><code>PlayerPrefs</code></td><td><code>ISaveStore</code>, whole numbers by key</td></tr>
+<tr><td><code>Camera.main</code>, Cinemachine follow</td><td><a href="camera.html">the scene camera and the camera rig</a></td></tr>
+</tbody></table></div>
+<h2 id="missing">What is not there</h2>
+<div class="note">3D, Unity physics, the Animator, coroutines, per object UI components, networking, and shaders of your own on sprites. Input comes from the old Input Manager. Text input, 2D lights and path finding do not exist yet; see the <a href="roadmap.html">roadmap</a>.</div>

@@ -34,6 +34,18 @@ Ekranda çok sayıda nesne olan 2D oyunlar yapıyor ve kodunun tam olarak ne kad
 
 > **Durum: erken aşama.** Tek bir bilgisayarda (Apple M2 Pro) ve iOS Simulator'da test edildi. Telefonda ölçülmedi; Web ve Windows paketleri denenmedi.
 
+## Kendi projene ekle
+
+*Window → Package Manager → + → Add package from git URL* ile şu üçünü sırayla ekle, sonra *Flint → New 2D Game* seçip **Play**'e bas.
+
+```text
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.tools
+```
+
+[Ayrıntılar](https://bilgehandk.github.io/FlintEngine/tr/getting-started.html#install) · [Unity'den geliyorsan](https://bilgehandk.github.io/FlintEngine/tr/from-unity.html)
+
 ## Üç adımda dene
 
 Unity `6000.3.7f1` gerekir.

@@ -1,0 +1,36 @@
+<h1>Unity'den geliyorsan</h1>
+<p class="lead">Bildiğin şeyler nerede, ne farklı çalışıyor ve ne yok.</p>
+<h2 id="scene">Editör ve sahne</h2>
+<div class="table"><table><thead><tr><th>Unity'de</th><th>Flint'te</th></tr></thead><tbody>
+<tr><td>Scene görünümü ve Hierarchy</td><td>aynısı: <a href="authoring.html">Flint Entity taşıyan GameObject'ler</a>; Play veya build sırasında veriye bake edilir</td></tr>
+<tr><td>Inspector alanları</td><td>behaviour'larının public alanları</td></tr>
+<tr><td>Prefab</td><td>aynı prefab asset'i; <code>FlintPrefabRef</code> alanıyla gösterilir</td></tr>
+<tr><td><code>SpriteRenderer</code></td><td>Flint Entity üstünde sprite, renk ve sıralama</td></tr>
+<tr><td><code>BoxCollider2D</code>, <code>CircleCollider2D</code>, trigger</td><td>Flint Entity'nin çarpışma şekli; katman ve maske ile</td></tr>
+<tr><td><code>Rigidbody2D</code></td><td>bir hız ve duvarlar için tile body; kuvvet yoktur</td></tr>
+</tbody></table></div>
+<h2 id="code">Kod</h2>
+<div class="table"><table><thead><tr><th>Unity'de</th><th>Flint'te</th></tr></thead><tbody>
+<tr><td><code>MonoBehaviour</code>, <code>Update</code>, <code>Instantiate</code>, <code>OnTriggerEnter2D</code></td><td><a href="behaviours.html#unity">tam tablo</a></td></tr>
+<tr><td>DOTS job'ları, Burst</td><td>kalabalıklar için <a href="ecs.html">component ve job</a></td></tr>
+<tr><td><code>Create → C# Script</code></td><td><code>Create → Flint → Behaviour</code></td></tr>
+</tbody></table></div>
+<h2 id="assets">Asset'ler</h2>
+<div class="table"><table><thead><tr><th>Unity'de</th><th>Flint'te</th></tr></thead><tbody>
+<tr><td>Sprite Atlas</td><td>PNG dosyalarından oluşan <code>ad.atlas</code> klasörü; <a href="content.html">kaydedince derlenir</a></td></tr>
+<tr><td>TextMeshPro font asset</td><td><a href="text.html">atlasta adı verilen</a> bir TrueType dosyası</td></tr>
+<tr><td>Animator ve Animation penceresi</td><td><a href="animation.html">sprite klipleri</a> ve animasyon editörü; durum makinesi yok</td></tr>
+<tr><td>Particle System</td><td><a href="particles.html">efekt dosyaları</a> ve editörü</td></tr>
+<tr><td>Tilemap</td><td><a href="studio.html">Flint Studio'da boyanan tile haritaları</a></td></tr>
+<tr><td><code>StreamingAssets</code></td><td>derlenen içeriğin gittiği yer</td></tr>
+</tbody></table></div>
+<h2 id="ui">Arayüz, ses, kayıt</h2>
+<div class="table"><table><thead><tr><th>Unity'de</th><th>Flint'te</th></tr></thead><tbody>
+<tr><td>Canvas (uGUI)</td><td><a href="ui.html#canvas">her zamanki gibi tasarla ve bake et</a></td></tr>
+<tr><td><code>OnGUI</code> veya anlık arayüz</td><td><a href="ui.html">Flint arayüzü</a></td></tr>
+<tr><td><code>AudioSource.PlayOneShot</code></td><td>host'ta listelenen kliplerle <code>PlaySound("ad")</code></td></tr>
+<tr><td><code>PlayerPrefs</code></td><td><code>ISaveStore</code>: anahtara göre tam sayı</td></tr>
+<tr><td><code>Camera.main</code>, Cinemachine takibi</td><td><a href="camera.html">sahne kamerası ve kamera rig'i</a></td></tr>
+</tbody></table></div>
+<h2 id="missing">Olmayanlar</h2>
+<div class="note">3D, Unity fiziği, Animator, coroutine, nesne başına UI bileşeni, ağ ve sprite'lara kendi shader'ın yok. Input eski Input Manager'dan gelir. Metin girişi, 2D ışık ve yol bulma henüz yok; <a href="roadmap.html">yol haritasına</a> bak.</div>

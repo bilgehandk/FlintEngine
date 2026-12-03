@@ -1,5 +1,27 @@
 <h1>Setup and first steps</h1>
-<p class="lead">Clone the repository, run every test and start the playground.</p>
+<p class="lead">Add Flint to a project and make a game in a few minutes, or clone the repository and run everything.</p>
+<h2 id="install">Add Flint to your own project</h2>
+<p>You need Unity <code>6000.3</code> or later of Unity 6.3, and git. Nothing has to be cloned by hand.</p>
+<ol>
+<li>Open <em>Window → Package Manager → + → Add package from git URL</em> and add these three, <strong>in this order</strong>:</li>
+</ol>
+<pre><code>https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.tools</code></pre>
+<ol start="2">
+<li>If your project uses only the new Input System, set <em>Edit → Project Settings → Player → Active Input Handling</em> to <strong>Both</strong>. Flint reads Unity's Input Manager.</li>
+<li>Choose <em>Flint → New 2D Game</em>. It writes two scripts, a small atlas with a font and a scene, compiles the content and opens the scene. It never overwrites a file.</li>
+<li>Press <strong>Play</strong>: walk with the arrows, WASD or a held pointer and collect coins.</li>
+</ol>
+<div class="shots">
+<figure><img src="{assets}new-game.png" alt="The game that New 2D Game makes" loading="lazy"><figcaption>The game that <em>New 2D Game</em> makes</figcaption></figure>
+</div>
+<ul>
+<li>Change a number of the <em>Hero</em> script in the Inspector, or drag more entities into the scene.</li>
+<li><em>Assets → Create → Flint → Behaviour</em> makes a new script.</li>
+<li>Sources saved under <code>Assets/Game/Source</code> are compiled at once (<em>Flint → Compile Content On Save</em> switches this off).</li>
+</ul>
+<p><code>tools/install_check.sh</code> repeats these steps on an empty project: it creates the game through the menu, plays it without a window and builds a macOS player.</p>
 <h2 id="requirements">Requirements</h2>
 <div class="table"><table><thead><tr><th>Tool</th><th>Version / note</th></tr></thead><tbody>
 <tr><td>Unity</td><td><code>6000.3.7f1</code> (Unity 6.3 LTS)</td></tr>

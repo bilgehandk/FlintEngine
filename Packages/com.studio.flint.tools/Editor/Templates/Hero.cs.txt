@@ -1,0 +1,35 @@
+using System;
+using Flint.Core;
+using Unity.Mathematics;
+
+namespace Game
+{
+    /// <summary>Walks with the arrow keys, WASD, a stick or towards a held finger.</summary>
+    [Serializable]
+    public sealed class Hero : FlintBehaviour
+    {
+        /// <summary>World units walked in a second.</summary>
+        public float speed = 6;
+        /// <summary>Half the size of the field the hero stays in.</summary>
+        public float2 field = new float2(4, 4.5f);
+
+        protected override void Update()
+        {
+            var move = Input.Move;
+            if (math.all(move == 0) && Input.GetButton(InputButton.Pointer))
+            {
+                var pull = Input.mousePosition - Position;
+                if (math.length(pull) > 0.2f) move = math.normalize(pull);
+            }
+
+            Velocity = move * speed;
+        }
+
+        protected override void LateUpdate() => Position = math.clamp(Position, -field, field);
+
+        protected override void OnTriggerEnter2D(Entity other)
+        {
+            if (Scene.CompareTag(other, "coin")) Scene.GetBehaviour<Keeper>(Scene.FindWithTag("keeper")).Take(other);
+        }
+    }
+}

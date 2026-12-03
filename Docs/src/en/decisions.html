@@ -227,3 +227,11 @@
 <tr><td>148</td><td>How is a scrolled area cut?</td><td>Quads are clipped on the CPU: no shader, no stencil, still one draw call.</td></tr>
 <tr><td>149</td><td>How do we know the layout matches?</td><td>Unity computes the same random hierarchies in tests and the corners are compared.</td></tr>
 </tbody></table></div>
+<h2 id="round-27">Round 27: a project of your own</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>150</td><td>How is Flint installed?</td><td>Three Git URLs; no registry of our own and nothing copied by hand.</td></tr>
+<tr><td>151</td><td>How does a game start?</td><td>A menu item that writes scripts, art and a scene; a package sample could not compile content or wire the scene.</td></tr>
+<tr><td>152</td><td>When is content compiled?</td><td>When a source is saved, in the editor only; scripts that run Unity compile when they choose.</td></tr>
+<tr><td>153</td><td>A project with only the new Input System?</td><td>It is told what to switch. A backend for the Input System would add a dependency and waits.</td></tr>
+<tr><td>154</td><td>How do we know it installs?</td><td>A script makes an empty project, installs, creates the game, plays and builds it; it found two missing module dependencies.</td></tr>
+</tbody></table></div>

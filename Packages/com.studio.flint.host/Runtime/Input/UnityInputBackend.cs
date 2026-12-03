@@ -6,6 +6,10 @@ namespace Flint.Host
     /// <summary>Unity's built-in Input Manager. None of these calls allocates; <c>Input.touches</c> would.</summary>
     public sealed class UnityInputBackend : IInputBackend
     {
+        /// <summary>What to do in a project that has the Input Manager switched off.</summary>
+        public const string Switched = "Flint reads Unity's Input Manager, which this project has switched off: set "
+            + "Edit > Project Settings > Player > Active Input Handling to Both, and let the editor restart.";
+
         /// <inheritdoc />
         public bool HasFocus => Application.isFocused;
         /// <inheritdoc />

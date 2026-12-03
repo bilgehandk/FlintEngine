@@ -34,6 +34,18 @@ Use it if you make 2D games with many things on screen and want to know exactly 
 
 > **Status: early.** Tested on one computer (Apple M2 Pro) and in the iOS Simulator. It has not been measured on a phone, and the Web and Windows builds have not been tried.
 
+## Add it to your own project
+
+In *Window → Package Manager → + → Add package from git URL*, add these three in order, then choose *Flint → New 2D Game* and press **Play**.
+
+```text
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.tools
+```
+
+[Details](https://bilgehandk.github.io/FlintEngine/getting-started.html#install) · [Coming from Unity](https://bilgehandk.github.io/FlintEngine/from-unity.html)
+
 ## Try it in three steps
 
 You need Unity `6000.3.7f1`.

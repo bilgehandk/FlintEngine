@@ -1,0 +1,42 @@
+using System;
+using Flint.Core;
+using Unity.Mathematics;
+
+namespace Game
+{
+    /// <summary>Puts coins on the field from the prefab chosen in the Inspector and counts the ones taken.</summary>
+    [Serializable]
+    public sealed class Keeper : FlintBehaviour
+    {
+        /// <summary>The prefab of a coin.</summary>
+        public FlintPrefabRef coin;
+        /// <summary>Coins on the field at the same time.</summary>
+        public int coinsAtOnce = 3;
+        /// <summary>Half the size of the rectangle coins appear in.</summary>
+        public float2 area = new float2(3.5f, 3.5f);
+        /// <summary>Coins taken so far.</summary>
+        [NonSerialized] public int score;
+
+        protected override void Start()
+        {
+            Scene.Prewarm(coin, coinsAtOnce + 1);
+            for (var i = 0; i < coinsAtOnce; i++) Spawn();
+        }
+
+        /// <summary>Counts a coin that was picked up and puts a new one down.</summary>
+        public void Take(Entity taken)
+        {
+            score++;
+            Destroy(taken);
+            Spawn();
+        }
+
+        private void Spawn() => Instantiate(coin, new float2(Random.Range(-area.x, area.x), Random.Range(-area.y, area.y)));
+
+        protected override void OnGUI(Ui ui)
+        {
+            ui.Label(ui.Place(UiAnchor.TopLeft, new float2(18, 5), new float2(2, -2)), "SCORE", 4.5f, TextAlign.Left);
+            ui.Number(ui.Place(UiAnchor.TopLeft, new float2(10, 5), new float2(20, -2)), score, 4.5f, TextAlign.Left);
+        }
+    }
+}

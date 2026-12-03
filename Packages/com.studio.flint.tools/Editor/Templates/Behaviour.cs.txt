@@ -1,0 +1,16 @@
+using System;
+using Flint.Core;
+using Unity.Mathematics;
+
+/// <summary>Put it on a Flint Entity; public fields show in the Inspector.</summary>
+[Serializable]
+public sealed class #SCRIPTNAME# : FlintBehaviour
+{
+    protected override void Start()
+    {
+    }
+
+    protected override void Update()
+    {
+    }
+}
