@@ -11,7 +11,8 @@ namespace Flint.Benchmarks.Editor
 {
     /// <summary>
     /// Generates the render benchmark scene and builds players that run it: <c>BuildMacOS</c> (Mono),
-    /// <c>BuildAndroid</c> (an APK, IL2CPP, ARM64) and <c>BuildIOS</c> (an Xcode project, IL2CPP). The argument
+    /// <c>BuildAndroid</c> (an APK, IL2CPP, ARM64) and <c>BuildIOS</c> (an Xcode project, IL2CPP), and the sample game
+    /// as a macOS Mono player for start-up and size (<c>BuildGameMacOS</c>). The argument
     /// <c>-flintDevelopment</c> makes a development build, which alone can count garbage. Player settings touched by a
     /// build are restored afterwards.
     /// </summary>
@@ -56,8 +57,12 @@ namespace Flint.Benchmarks.Editor
         public static void BuildIOS() => Build(BuildTarget.iOS, BuildTargetGroup.iOS, NamedBuildTarget.iOS,
             ScriptingImplementation.IL2CPP, "Builds/BenchIOS");
 
+        /// <summary>Builds the sample game as a release macOS Mono player, to hold next to an empty project.</summary>
+        public static void BuildGameMacOS() => Build(BuildTarget.StandaloneOSX, BuildTargetGroup.Standalone, NamedBuildTarget.Standalone,
+            ScriptingImplementation.Mono2x, "Builds/Startup/Flint.app", game: true);
+
         private static void Build(BuildTarget target, BuildTargetGroup group, NamedBuildTarget named,
-            ScriptingImplementation scripting, string output)
+            ScriptingImplementation scripting, string output, bool game = false)
         {
             if (!BuildPipeline.IsBuildTargetSupported(group, target))
             {
@@ -82,12 +87,19 @@ namespace Flint.Benchmarks.Editor
             var development = EditorUserBuildSettings.development;
             try
             {
-                CreateScene();
+                if (!game) CreateScene();
                 PlayerSettings.SetScriptingBackend(named, scripting);
-                PlayerSettings.SetApplicationIdentifier(named, BundleId);
-                PlayerSettings.productName = "FlintBench";
-                PlayerSettings.enableFrameTimingStats = true;
-                PlayerSettings.runInBackground = true;
+                if (game)
+                {
+                    PlayerSettings.SetManagedStrippingLevel(named, ManagedStrippingLevel.High);
+                }
+                else
+                {
+                    PlayerSettings.SetApplicationIdentifier(named, BundleId);
+                    PlayerSettings.productName = "FlintBench";
+                    PlayerSettings.enableFrameTimingStats = true;
+                    PlayerSettings.runInBackground = true;
+                }
                 var stripped = Array.IndexOf(arguments, "-flintStripping");
                 if (stripped >= 0)
                     PlayerSettings.SetManagedStrippingLevel(named, (ManagedStrippingLevel)Enum.Parse(typeof(ManagedStrippingLevel), arguments[stripped + 1]));
@@ -104,7 +116,9 @@ namespace Flint.Benchmarks.Editor
                 EditorUserBuildSettings.development = developing;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { ScenePath },
+                    scenes = game
+                        ? Array.ConvertAll(Array.FindAll(EditorBuildSettings.scenes, one => one.enabled), one => one.path)
+                        : new[] { ScenePath },
                     locationPathName = output,
                     target = target,
                     targetGroup = group,
