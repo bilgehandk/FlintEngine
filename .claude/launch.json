@@ -1,6 +1,43 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "docs", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8765", "--directory", "Docs/site"], "port": 8765 }
+    {
+      "name": "docs",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--directory",
+        "Docs/site"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "bench-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "tools/serve_web.py",
+        "Builds/BenchWeb",
+        "--results",
+        "Artifacts/bench/web",
+        "--port",
+        "8766"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "game-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "tools/serve_web.py",
+        "Builds/Web",
+        "--results",
+        "Artifacts/bench/web-game",
+        "--port",
+        "8767"
+      ],
+      "port": 8767
+    }
   ]
 }
