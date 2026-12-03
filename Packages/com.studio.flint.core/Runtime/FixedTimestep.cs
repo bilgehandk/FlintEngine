@@ -52,5 +52,20 @@ namespace Flint.Core
             Tick += steps;
             return steps;
         }
+
+        /// <summary>Hands out one step although no time passed, for stepping a stopped game by hand.</summary>
+        public int Force()
+        {
+            Tick++;
+            return 1;
+        }
+
+        /// <summary>Takes back the last <paramref name="steps"/> steps handed out, which will not be simulated.</summary>
+        public void Drop(int steps)
+        {
+            if (steps < 0 || steps > Tick) throw new ArgumentOutOfRangeException(nameof(steps));
+            Tick -= steps;
+            DroppedTime += steps * Step;
+        }
     }
 }

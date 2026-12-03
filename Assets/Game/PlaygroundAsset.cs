@@ -8,5 +8,7 @@ namespace Game
     public sealed class PlaygroundAsset : FlintAppAsset
     {
         public override IFlintApp CreateApp() => new PlaygroundApp(new StreamingAssetProvider());
+
+        public override IFlintApp CreateApp(IAssetProvider assets, ISaveStore save) => new PlaygroundApp(assets);
     }
 }

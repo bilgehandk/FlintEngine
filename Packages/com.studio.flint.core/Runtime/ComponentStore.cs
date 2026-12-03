@@ -94,6 +94,15 @@ namespace Flint.Core
             hasher.Append(data->Values, (long)data->Count * sizeof(T));
         }
 
+        object IComponentStore.Copy(Entity entity) => TryGet(entity, out var value) ? (object)value : null;
+
+        bool IComponentStore.Write(Entity entity, object component)
+        {
+            if (!(component is T value) || !Has(entity)) return false;
+            Get(entity) = value;
+            return true;
+        }
+
         void IDisposable.Dispose()
         {
             if (data == null) return;

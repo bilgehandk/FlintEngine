@@ -34,7 +34,7 @@ namespace Flint.Host
     /// sprites, the particles and the interface, and applies camera, shake, time scale, sound and music. A subclass
     /// names its files and builds the first scene in <see cref="OnLoad"/>.
     /// </summary>
-    public abstract class FlintGame : IFlintApp, IAudioApp, IMusicApp, IDisposable
+    public abstract class FlintGame : IFlintApp, IAudioApp, IMusicApp, ILoadingApp, ISceneApp, IDisposable
     {
         private static readonly ulong GameKeys =
             RawInput.Bit(InputButton.Up) | RawInput.Bit(InputButton.Down) | RawInput.Bit(InputButton.Primary);

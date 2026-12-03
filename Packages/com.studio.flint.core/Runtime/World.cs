@@ -94,6 +94,36 @@ namespace Flint.Core
             }
         }
 
+        /// <summary>
+        /// Replaces the contents of a list by a copy of every component of an entity, in the order the types were
+        /// registered. For inspectors and logs: every copy is a new object, so it is not for use while playing.
+        /// </summary>
+        public void CopyComponents(Entity entity, List<object> into)
+        {
+            ThrowIfDisposed();
+            if (into == null) throw new ArgumentNullException(nameof(into));
+            into.Clear();
+            if (!IsAlive(entity)) return;
+            for (var i = 0; i < stores.Count; i++)
+            {
+                var copy = stores[i].Copy(entity);
+                if (copy != null) into.Add(copy);
+            }
+        }
+
+        /// <summary>
+        /// Writes a component such as <see cref="CopyComponents"/> gives back to an entity. False when the entity is not
+        /// alive or has no component of that type.
+        /// </summary>
+        public bool WriteComponent(Entity entity, object component)
+        {
+            ThrowIfDisposed();
+            if (!IsAlive(entity)) return false;
+            for (var i = 0; i < stores.Count; i++)
+                if (stores[i].Write(entity, component)) return true;
+            return false;
+        }
+
         /// <summary>Whether the handle refers to a live entity.</summary>
         public bool IsAlive(Entity entity) => !disposed && registry.IsAlive(entity);
 

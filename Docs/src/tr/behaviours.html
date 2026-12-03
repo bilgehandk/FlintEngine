@@ -54,6 +54,22 @@
 <h2 id="gui">Arayüz</h2>
 <p><code>OnGUI</code>, Flint'in geri kalanıyla aynı anlık <a href="ui.html">arayüzle</a> çizer. Menü tuşlarını orada okuyun: <code>Input</code> karenin girdisidir, duraklatılmışken de çalışır. Ok tuşları ve birincil düğme oyuna aitken <code>Scene.GuiTakesKeys = false</code> yapın. <code>Restart()</code> sahneyi baştan başlatır ve onu isteyen basışı tüketir.</p>
 <!-- snippet:ember-behaviour-gui -->
+<h2 id="inspect">Çalışan oyunun içine bakmak</h2>
+<p>Unity'de oynarken bir nesneye tıklarsınız. Flint'te <strong>Flint → Play Inspector</strong> penceresini açın: entity'leri etiketleri ve script'leriyle listeler, seçilenin bileşenlerini ve alanlarını gösterir ve değiştirmenize izin verir. <em>Pause</em> oyunu dışarıdan durdurur, <em>Step</em> tek bir sabit adım yürütür; çarpışma şekilleri Scene görünümünde çizilir, seçili olan sarıdır.</p>
+<div class="shots">
+<figure><img src="{assets}play-inspector.png" alt="Ember Run'ın içine bakan Play Inspector" loading="lazy"><figcaption>Ember Run'ın içine bakan Play Inspector</figcaption></figure>
+</div>
+<h3 id="rewind">Geri gitmek</h3>
+<p>Bir Flint oyunu yalnız girdisine, karelerinin süresine ve ekrana bağlıdır. Editörde host bunları hatırlar (Flint Host üzerindeki <em>Keep History</em>); böylece <em>Frame</em> kaydırıcısı oyunu geri götürür: oyun yeniden kurulur ve kareler sessizce yeniden oynatılır. Editörde tasarlanan sahne bunu her zaman yapabilir. Bir app asset ise verilen içerik ve kayıtla nasıl kurulacağını söyler:</p>
+<!-- snippet:rewind-asset -->
+<p>Koddan, <code>FlintRewind</code> aynı işi host olmadan yapar:</p>
+<!-- snippet:rewind -->
+<ul>
+<li>Geçmiş saniyede 60 karede on dakika tutar; duraklatılmış beklemek yer kaplamaz. Oyuncu build'leri geçmiş tutmaz.</li>
+<li>Bir kareyi kaydetmek bellek ayırmaz. 200 behaviour'lu bir oyunda on saniye geri gitmek 7 ms sürer (Apple M2 Pro, editör).</li>
+<li>Kayıtlı değerler de geri döner. O anda var olmayan bir anahtar, yeniden yazılana kadar gerçek depoda kalır; oyun onu görmez.</li>
+<li><strong>Hatırlanmayanlar:</strong> inspector'da değiştirdiğiniz değerler, statik alanlar ve dışarıdan okunan her şey, örneğin <code>UnityEngine.Random</code> veya saat. Bunları kullanan oyun başka bir yere varır.</li>
+</ul>
 <h2 id="differences">Unity'den farkları</h2>
 <ul>
 <li>Coroutine yok: her çağrıda bellek ayırır. Zamanlayıcı, <a href="ui.html#tween">tween sırası</a> ya da sayan bir alan kullanın.</li>

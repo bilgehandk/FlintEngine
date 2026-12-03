@@ -58,6 +58,22 @@ namespace Flint.Host.EditorTests
         }
 
         [Test]
+        public void ARememberedGameCanGoBack()
+        {
+            // snippet:rewind
+            using var history = new FlintRewind(save => new PlayerApp(), new MemorySaveStore(), new RewindSettings());
+            for (var frame = 0; frame < 120; frame++) history.Frame(1.0 / 60);
+
+            history.Seek(60);                // the game as it was after one second
+            history.Loop.Paused = true;      // stands still, still drawn
+            history.Loop.StepOnce();         // the next Frame simulates exactly one step
+            history.Frame(1.0 / 60);
+            // endsnippet
+
+            Assert.AreEqual(61, history.Loop.Tick);
+        }
+
+        [Test]
         public void Docs_AppExample_MovesDrawsAndPauses()
         {
             using var app = new PlayerApp();

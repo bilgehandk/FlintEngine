@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Flint.Core;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -269,6 +270,89 @@ namespace Flint.Host.Tests
             public override IFlintApp CreateApp() => Created = new FollowApp();
         }
 
+        private sealed class RememberedAsset : FlintAppAsset
+        {
+            public readonly List<FollowApp> Made = new List<FollowApp>();
+            public override IFlintApp CreateApp() => throw new InvalidOperationException("The history makes the apps.");
+
+            public override IFlintApp CreateApp(IAssetProvider assets, ISaveStore save)
+            {
+                Made.Add(new FollowApp());
+                return Made[Made.Count - 1];
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FlintHost_InTheEditor_RemembersTheFrames_AndGoesBack()
+        {
+            var asset = ScriptableObject.CreateInstance<RememberedAsset>();
+            var go = new GameObject("Host");
+            var host = go.AddComponent<FlintHost>();
+            host.AppAsset = asset;
+            host.InputSource = new HoldRight();
+            try
+            {
+                for (var i = 0; i < 20; i++) yield return null;
+                Assert.IsNotNull(host.History);
+                var all = host.History.Count;
+                Assert.Greater(all, 5);
+                var running = asset.Made[asset.Made.Count - 1];
+                var far = running.Positions.Get(running.Player).Value.x;
+
+                host.History.Seek(all / 2);
+
+                var again = asset.Made[asset.Made.Count - 1];
+                Assert.IsTrue(running.Disposed);
+                Assert.AreSame(again, host.Loop.App);
+                Assert.Less(again.Positions.Get(again.Player).Value.x, far);
+                yield return null;
+                yield return null;
+                Assert.Greater(host.History.Count, all / 2, "the game goes on");
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(go);
+            }
+
+            yield return null;
+            Assert.IsTrue(asset.Made[asset.Made.Count - 1].Disposed, "the history disposes what it made");
+            UnityEngine.Object.Destroy(asset);
+        }
+
+        [UnityTest]
+        public IEnumerator FlintHost_WithAnAuthoredScene_RemembersIt_UnlessToldNotTo()
+        {
+            foreach (var keep in new[] { true, false })
+            {
+                var go = new GameObject("Host");
+                var root = go.AddComponent<FlintSceneRoot>();
+                root.atlas = "arcade.atlas.bytes";
+                var host = go.AddComponent<FlintHost>();
+                host.SceneRoot = root;
+                host.KeepHistory = keep;
+                host.InputSource = new HoldRight();
+                try
+                {
+                    // Without a history the content comes over several frames.
+                    for (var i = 0; i < 300 && !(host.Loop?.App is ILoadingApp { IsLoaded: true } && (!keep || host.History.Count > 3)); i++)
+                        yield return null;
+                    Assert.IsTrue(((ILoadingApp)host.Loop.App).IsLoaded);
+                    Assert.AreEqual(keep, host.History != null);
+                    if (keep)
+                    {
+                        host.History.Seek(2);
+                        Assert.IsTrue(((ILoadingApp)host.Loop.App).IsLoaded, "the game is there again at once");
+                    }
+                }
+                finally
+                {
+                    UnityEngine.Object.Destroy(go);
+                }
+
+                yield return null;
+            }
+        }
+
         [UnityTest]
         public IEnumerator FlintHost_InputMovesThePlayer_AndTheCameraFollowsOnScreen()
         {
@@ -449,8 +533,18 @@ namespace Flint.Host.Tests
                 var provider = new StreamingAssetProvider("FlintTest");
                 using var request = provider.Load("a file #1.bytes");
                 using var missing = provider.Load("missing.bytes");
-                // A request cannot have finished before the first frame passed.
-                if (!request.IsDone) Assert.Throws<InvalidOperationException>(() => request.GetBytes());
+                // No bytes before the load finished. It runs beside the game and may finish between any two lines.
+                if (!request.IsDone)
+                {
+                    try
+                    {
+                        request.GetBytes();
+                        Assert.IsTrue(request.IsDone, "bytes were given before the load finished");
+                    }
+                    catch (InvalidOperationException)
+                    {
+                    }
+                }
                 for (var i = 0; i < 600 && !(request.IsDone && missing.IsDone); i++) yield return null;
 
                 Assert.IsTrue(request.Succeeded, request.Error);

@@ -244,6 +244,17 @@ namespace Flint.Core
             return null;
         }
 
+        /// <summary>Replaces the contents of a list by the behaviours of a living entity, in the order they run.</summary>
+        public void ScriptsOf(Entity entity, List<FlintBehaviour> into)
+        {
+            ThrowIfDisposed();
+            if (into == null) throw new ArgumentNullException(nameof(into));
+            into.Clear();
+            if (!World.IsAlive(entity)) return;
+            for (var behaviour = HeadOf(entity); behaviour != null; behaviour = behaviour.nextOnEntity)
+                if (!behaviour.removed) into.Add(behaviour);
+        }
+
         /// <summary>The tag of a living entity, or null.</summary>
         public string TagOf(Entity entity) =>
             World.IsAlive(entity) && (uint)entity.Index < (uint)slots.Length && slots[entity.Index].Owner == entity

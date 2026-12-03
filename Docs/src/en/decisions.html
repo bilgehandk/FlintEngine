@@ -235,3 +235,11 @@
 <tr><td>153</td><td>A project with only the new Input System?</td><td>It is told what to switch. A backend for the Input System would add a dependency and waits.</td></tr>
 <tr><td>154</td><td>How do we know it installs?</td><td>A script makes an empty project, installs, creates the game, plays and builds it; it found two missing module dependencies.</td></tr>
 </tbody></table></div>
+<h2 id="round-28">Round 28: looking into a running game</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>155</td><td>How does one go back in time?</td><td>The game is made again and its frames are played again. No snapshot of scripts or native memory, so nothing a game has to implement.</td></tr>
+<tr><td>156</td><td>What does a frame cost to remember?</td><td>Its raw input, length and screen in an array made beforehand; no allocation.</td></tr>
+<tr><td>157</td><td>What about loading, which takes a different time each run?</td><td>The step that finishes loading ends its frame, and recording starts after it.</td></tr>
+<tr><td>158</td><td>Is pausing the same as a time scale of 0?</td><td>No: the tool pauses from outside, where the game cannot undo it, and gives it no input.</td></tr>
+<tr><td>159</td><td>Is rewinding in players?</td><td>Only the editor keeps a history by itself; code may use <code>FlintRewind</code> anywhere.</td></tr>
+</tbody></table></div>

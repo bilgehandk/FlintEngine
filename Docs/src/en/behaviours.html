@@ -54,6 +54,22 @@
 <h2 id="gui">Interface</h2>
 <p><code>OnGUI</code> draws with the same immediate mode <a href="ui.html">interface</a> as the rest of Flint. Read keys there for menus: <code>Input</code> is the frame's input, so it works while paused. Set <code>Scene.GuiTakesKeys = false</code> while the arrow keys and the primary button belong to the game. <code>Restart()</code> starts the scene over and uses up the press that asked for it.</p>
 <!-- snippet:ember-behaviour-gui -->
+<h2 id="inspect">Looking into a running game</h2>
+<p>In Unity you click an object while playing. In Flint open <strong>Flint → Play Inspector</strong>: it lists the entities with their tags and scripts, shows the components and the fields of the selected one, and lets you change them. <em>Pause</em> stops the game from outside, <em>Step</em> simulates one fixed step, and the colliders are drawn in the Scene view, the selected one in yellow.</p>
+<div class="shots">
+<figure><img src="{assets}play-inspector.png" alt="The Play Inspector looking into Ember Run" loading="lazy"><figcaption>The Play Inspector looking into Ember Run</figcaption></figure>
+</div>
+<h3 id="rewind">Going back</h3>
+<p>A Flint game depends only on its input, the length of its frames and the screen. In the editor the host remembers those (<em>Keep History</em> on the Flint Host), so the <em>Frame</em> slider takes the game back: it is made again and the frames are played again, in silence. A scene authored in the editor can always do this. An app asset says how to be made from given content and saves:</p>
+<!-- snippet:rewind-asset -->
+<p>From code, <code>FlintRewind</code> does the same without a host:</p>
+<!-- snippet:rewind -->
+<ul>
+<li>The history holds ten minutes at 60 frames a second; waiting while paused takes no room. Players keep none.</li>
+<li>Recording a frame allocates nothing. Going back ten seconds in a game of 200 behaviours takes 7 ms (Apple M2 Pro, editor).</li>
+<li>Saved values go back too. A key that did not exist at that moment stays in the real store until it is written again; the game does not see it.</li>
+<li><strong>Not remembered:</strong> values you change in the inspector, static fields, and anything read from outside, such as <code>UnityEngine.Random</code> or the clock. A game that uses those arrives somewhere else.</li>
+</ul>
 <h2 id="differences">What is different from Unity</h2>
 <ul>
 <li>No coroutines: they allocate on every call. Use timers, <a href="ui.html#tween">tween sequences</a> or a field that counts.</li>

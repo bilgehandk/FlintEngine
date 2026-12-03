@@ -27,6 +27,7 @@ namespace Flint.Host
         private readonly IMusicOutput musicOutput;
         // Real time, which keeps running while the simulation is paused.
         private double audioClock;
+        private bool stepAsked;
 
         /// <summary>
         /// Creates the world and the sprite queue and initializes the app.
@@ -65,6 +66,23 @@ namespace Flint.Host
                 throw;
             }
         }
+
+        /// <summary>The app that runs.</summary>
+        public IFlintApp App => app;
+
+        /// <summary>
+        /// Stops the game from outside, for inspecting it: frames are still drawn, but no step runs and the app gets no
+        /// input and no time. Unlike a <see cref="TimeScale"/> of 0 it is not something the game can undo.
+        /// </summary>
+        public bool Paused { get; set; }
+
+        /// <summary>Lets the next frame of a <see cref="Paused"/> loop simulate one step.</summary>
+        public void StepOnce() => stepAsked = Paused;
+
+        internal bool StepPending => stepAsked;
+
+        // Nothing is drawn or heard, for playing recorded frames again.
+        internal bool Muted { get; set; }
 
         /// <summary>The simulated world.</summary>
         public World World { get; }
@@ -120,25 +138,50 @@ namespace Flint.Host
             var pointer = camera.ScreenToWorld(frameInput.Pointer, frame.Screen.Aspect);
             frameInput.PointerWorld = pointer;
 
-            var steps = time.Advance(deltaTime * frame.TimeScale);
-            // A press made while paused belongs to the menu, not to the first step after resuming.
-            if (frame.TimeScale == 0) latch.DiscardEdges();
+            int steps;
+            if (Paused)
+            {
+                latch.DiscardEdges();
+                steps = stepAsked ? time.Force() : 0;
+                stepAsked = false;
+                frameInput = default;
+                deltaTime = steps * time.Step;
+            }
+            else
+            {
+                steps = time.Advance(deltaTime * frame.TimeScale);
+                // A press made while paused belongs to the menu, not to the first step after resuming.
+                if (frame.TimeScale == 0) latch.DiscardEdges();
+            }
 
+            var loading = app as ILoadingApp;
+            var wasLoading = loading != null && !loading.IsLoaded;
             var step = (float)time.Step;
             for (var i = 0; i < steps; i++)
             {
                 var stepInput = latch.Consume();
                 stepInput.PointerWorld = pointer;
                 using (StepMarker.Auto()) app.FixedStep(World, stepInput, step);
+                if (!wasLoading || !loading.IsLoaded) continue;
+                time.Drop(steps - i - 1);
+                steps = i + 1;
+            }
+
+            if (wasLoading && loading.IsLoaded)
+            {
+                latch.DiscardEdges();
+                frameInput = default;
+                deltaTime = 0;
             }
 
             frame.Input = frameInput;
             frame.DeltaTime = (float)deltaTime;
-            frame.Alpha = time.Alpha;
+            // A stopped game shows where it is, not a moment between two steps.
+            frame.Alpha = Paused ? 0.999999f : time.Alpha;
             using (RenderMarker.Auto()) app.Render(World, frame);
             camera = frame.ResolvedCamera;
             using (AudioMarker.Auto()) PlaySounds(deltaTime);
-            if (drawer != null)
+            if (drawer != null && !Muted)
             {
                 using (DrawMarker.Auto()) drawer.Draw(Sprites);
             }
@@ -153,13 +196,39 @@ namespace Flint.Host
             {
                 var request = Audio[i];
                 var voice = voices.Acquire(request, audioClock, sounds.Length(request.Sound));
-                if (voice >= 0) audioOutput?.Play(voice, request.Sound, request.Volume, request.Pitch);
+                if (voice >= 0 && !Muted) audioOutput?.Play(voice, request.Sound, request.Volume, request.Pitch);
             }
 
             Audio.Clear();
             Music.Update((float)deltaTime);
-            if (musicOutput == null) return;
+            if (musicOutput == null || Muted) return;
             for (var deck = 0; deck < MusicPlayer.Decks; deck++) musicOutput.Music(deck, Music.Deck(deck));
+        }
+
+        // What the loop itself remembers between frames.
+        internal LoopState Capture() => new LoopState
+        {
+            Time = time, Latch = latch, Raw = raw, Camera = camera, TimeScale = frame.TimeScale, Screen = frame.Screen,
+        };
+
+        internal void Restore(in LoopState state)
+        {
+            time = state.Time;
+            latch = state.Latch;
+            raw = state.Raw;
+            camera = state.Camera;
+            frame.TimeScale = state.TimeScale;
+            frame.Screen = state.Screen;
+        }
+
+        internal struct LoopState
+        {
+            public FixedTimestep Time;
+            public InputLatch Latch;
+            public RawInput Raw;
+            public Camera2D Camera;
+            public float TimeScale;
+            public ScreenInfo Screen;
         }
 
         /// <inheritdoc />

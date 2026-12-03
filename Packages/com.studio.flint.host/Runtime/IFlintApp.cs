@@ -2,6 +2,23 @@ using Flint.Core;
 
 namespace Flint.Host
 {
+    /// <summary>
+    /// An app that spends its first frames loading. The loop simulates nothing past the step that finishes loading, and
+    /// that frame's input and time are not given to the game, so a game starts the same however long its content took.
+    /// </summary>
+    public interface ILoadingApp
+    {
+        /// <summary>Whether the content is there.</summary>
+        bool IsLoaded { get; }
+    }
+
+    /// <summary>An app whose game is a <see cref="BehaviourScene"/>, so that tools can show its tags and scripts.</summary>
+    public interface ISceneApp
+    {
+        /// <summary>The scene, or null before the world exists.</summary>
+        BehaviourScene Scene { get; }
+    }
+
     /// <summary>The game side of the host loop. Implementations only see Flint.Core types and <see cref="RenderFrame"/>.</summary>
     public interface IFlintApp
     {

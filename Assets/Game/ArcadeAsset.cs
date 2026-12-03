@@ -8,5 +8,7 @@ namespace Game.Arcade
     public sealed class ArcadeAsset : FlintAppAsset
     {
         public override IFlintApp CreateApp() => new ArcadeApp(new StreamingAssetProvider(), new PlayerPrefsSaveStore());
+
+        public override IFlintApp CreateApp(IAssetProvider assets, ISaveStore save) => new ArcadeApp(assets, save);
     }
 }

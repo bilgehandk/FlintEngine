@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Flint.Core;
 using Unity.Mathematics;
 using UnityEngine;
@@ -27,6 +28,8 @@ namespace Flint.Host
         private FlintAppAsset appAsset;
         [SerializeField, Tooltip("A scene authored in the editor. Used when no app asset is set.")]
         private FlintSceneRoot sceneRoot;
+        [SerializeField, Tooltip("Remember the frames while playing in the editor, so that the Play Inspector can go back.")]
+        private bool keepHistory = true;
 
         private SpriteMeshRenderer spriteRenderer;
         private IDisposable ownedApp;
@@ -35,8 +38,26 @@ namespace Flint.Host
         private int? previousVSync;
         private int previousFrameRate;
 
-        /// <summary>The running loop, or null before <see cref="Run"/> and after destruction.</summary>
-        public HostLoop Loop { get; private set; }
+        private HostLoop plainLoop;
+
+        /// <summary>
+        /// The running loop, or null before <see cref="Run"/> and after destruction. With a <see cref="History"/>, going
+        /// back replaces it.
+        /// </summary>
+        public HostLoop Loop => History != null ? History.Loop : plainLoop;
+
+        /// <summary>The remembered frames, or null when the host runs without remembering.</summary>
+        public FlintRewind History { get; private set; }
+
+        /// <summary>
+        /// Whether a scene or asset started by the host remembers its frames in the editor. Players never do. Set it
+        /// before <c>Start</c>.
+        /// </summary>
+        public bool KeepHistory
+        {
+            get => keepHistory;
+            set => keepHistory = value;
+        }
 
         /// <summary>Material used for sprites. Changing it only takes effect before <see cref="Run"/>.</summary>
         public Material SpriteMaterial
@@ -91,6 +112,29 @@ namespace Flint.Host
         /// <summary>Starts driving <paramref name="app"/>. May be called once. The caller keeps ownership of the app.</summary>
         public void Run(IFlintApp app)
         {
+            if (app == null) throw new ArgumentNullException(nameof(app));
+            Begin(source => plainLoop = new HostLoop(app, entityCapacity, spriteRenderer, spriteCapacity, source,
+                audioOutput?.Catalog, audioOutput, voices));
+        }
+
+        /// <summary>
+        /// Starts driving the app that <paramref name="create"/> makes and remembers its frames in <see cref="History"/>.
+        /// May be called once, instead of <see cref="Run"/>. The history owns and disposes the apps; see
+        /// <see cref="FlintRewind"/> for what <paramref name="create"/> has to do.
+        /// </summary>
+        public void RunWithHistory(Func<ISaveStore, IFlintApp> create, ISaveStore save)
+        {
+            if (create == null) throw new ArgumentNullException(nameof(create));
+            if (save == null) throw new ArgumentNullException(nameof(save));
+            Begin(source => History = new FlintRewind(create, save, new RewindSettings
+            {
+                EntityCapacity = entityCapacity, SpriteCapacity = spriteCapacity, Drawer = spriteRenderer, Input = source,
+                Sounds = audioOutput?.Catalog, Audio = audioOutput, Voices = voices,
+            }));
+        }
+
+        private void Begin(Action<IInputSource> open)
+        {
             if (Loop != null) throw new InvalidOperationException("The host is already running.");
             // vSync overrides targetFrameRate on desktop, so it is switched off deliberately.
             previousVSync = QualitySettings.vSyncCount;
@@ -105,8 +149,7 @@ namespace Flint.Host
 #endif
                 var source = InputSource ?? new UnityInputSource(new UnityInputBackend());
                 if (sounds != null && sounds.Length > 0) audioOutput = new UnityAudioOutput(gameObject, sounds, voices);
-                Loop = new HostLoop(app, entityCapacity, spriteRenderer, spriteCapacity, source,
-                    audioOutput?.Catalog, audioOutput, voices);
+                open(source);
                 Loop.Screen = ReadScreen();
             }
             catch
@@ -122,25 +165,45 @@ namespace Flint.Host
         private void Start()
         {
             if (Loop != null || appAsset == null && sceneRoot == null) return;
+            if (keepHistory && Application.isEditor && StartRemembering()) return;
             var app = appAsset != null ? appAsset.CreateApp() : sceneRoot.CreateApp();
             // Remembered before Run so that a failing start does not leak it.
             ownedApp = app as IDisposable;
             Run(app);
         }
 
+        // False when the asset cannot make an app from given content and saves.
+        private bool StartRemembering()
+        {
+            // Read at once: going back in time cannot wait for the frames of the engine.
+            var files = new FileAssetProvider(Path.Combine(Application.streamingAssetsPath, "Flint"));
+            var store = new PlayerPrefsSaveStore();
+            Func<ISaveStore, IFlintApp> create;
+            if (appAsset == null) create = save => sceneRoot.CreateApp(files, save);
+            else create = save => appAsset.CreateApp(files, save);
+            var first = create(new MemorySaveStore());
+            if (first == null) return false;
+            (first as IDisposable)?.Dispose();
+            RunWithHistory(create, store);
+            return true;
+        }
+
         private void Update()
         {
             if (Loop == null) return;
             Loop.Screen = ReadScreen();
-            Loop.Frame(Time.unscaledDeltaTime);
+            if (History != null) History.Frame(Time.unscaledDeltaTime);
+            else plainLoop.Frame(Time.unscaledDeltaTime);
             if (!startupLogged && Loop.Sprites.QuadCount > 0) LogStartup();
             if (viewCamera != null) CameraDriver.Apply(viewCamera, Loop.Camera);
         }
 
         private void OnDestroy()
         {
-            Loop?.Dispose();
-            Loop = null;
+            History?.Dispose();
+            History = null;
+            plainLoop?.Dispose();
+            plainLoop = null;
             spriteRenderer?.Dispose();
             spriteRenderer = null;
             audioOutput?.Dispose();
