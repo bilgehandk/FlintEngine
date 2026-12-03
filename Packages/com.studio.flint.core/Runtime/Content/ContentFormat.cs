@@ -27,6 +27,8 @@ namespace Flint.Core
         public const ushort ScreenKind = 9;
         /// <summary>Kind of a saved game.</summary>
         public const ushort SaveKind = 10;
+        /// <summary>Kind of a table of texts in several languages.</summary>
+        public const ushort TextKind = 11;
         private const uint Magic = 0x544E4C46; // "FLNT"
 
         public static byte[] Pack(ushort kind, Action<ContentWriter> write)

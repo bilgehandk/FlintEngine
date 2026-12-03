@@ -29,6 +29,8 @@ namespace Flint.Core
             public UiTransition Transition;
             public float Visible;
             public float Rate;
+            // The game assigned the text, so translating leaves it alone.
+            public bool Written;
         }
 
         private readonly UiNode[] nodes;
@@ -95,6 +97,13 @@ namespace Flint.Core
 
             totals = new Totals[nodes.Count];
             moving = new Moving[nodes.Count];
+            textKeys = new string[nodes.Count];
+            for (var i = 0; i < nodes.Count; i++)
+            {
+                var text = this.nodes[i].Text;
+                if (text.Length > 1 && text[0] == '@') textKeys[i] = text.Substring(1);
+            }
+
             Reset();
         }
 
@@ -167,6 +176,8 @@ namespace Flint.Core
                 };
                 SetValue(i, node.Value);
             }
+
+            if (translation != null) Retranslate();
         }
 
         /// <summary>
@@ -179,6 +190,7 @@ namespace Flint.Core
             if (ui == null) throw new ArgumentNullException(nameof(ui));
             if (firstId <= 0) throw new ArgumentOutOfRangeException(nameof(firstId));
             Bind(ui.Library);
+            if (translation != null && translated != translation.Version) Retranslate();
             var view = ui.View;
             var unit = Scaler.Unit(screenPixels, view.Max.y - view.Min.y);
             for (var i = 0; i < nodes.Length; i++)

@@ -63,6 +63,19 @@
 <li>Hareket eden öğe imleci engeller ama kullanılamaz. Yerleşim onunla oynamaz; gizlenen öğe gidene kadar layout grubundaki yerini korur.</li>
 <li>Süre <code>Draw</code>'ın kare süresidir; oyun duraklatılmışken menüler oynar. Çizim bellek ayırmaz; 200 öğelik bir ekranı hareket ettirmek 0,1 ms'den belirgin az ek getirir (Apple M2 Pro, editör).</li>
 </ul>
+<h2 id="languages">Diller</h2>
+<p>Metinler <code>Source/ad.strings.json</code> dosyasında durur. Bir anahtar her dil için bir metin taşır; <code>""</code> henüz çevrilmemiş demektir ve ilk dil okunur, bilinmeyen anahtar fark edilsin diye kendisi olarak okunur.</p>
+<pre><code>{ "format": "flint.strings", "version": 1,
+  "languages": ["en", "tr"],
+  "strings": { "menu.play": ["PLAY", "OYNA"], "menu.score": ["SCORE", "PUAN"] } }</code></pre>
+<p>Dosyayı <code>GameFiles.Strings</code> içinde adlandırın. Tasarlanan Canvas'ta etiket metnini <code>@menu.play</code> yazın: <code>FlintGame</code> doldurur ve <code>Texts.Language</code> değişince değiştirir. Kodunuzun atadığı metin size aittir.</p>
+<!-- snippet:ui-language -->
+<ul>
+<li><code>FlintGame</code> olmadan: <code>TextTable.Load(bytes)</code> ve <code>screen.Translate(table)</code>.</li>
+<li>Sistem dili Unity'dendir: <code>texts.TrySetLanguage(Application.systemLanguage == SystemLanguage.Turkish ? "tr" : "en")</code>.</li>
+<li>Yazı tipinde harfler bulunmalıdır. Atlasın TrueType yazı tipi, siz kendi listenizi vermedikçe batı Avrupa ve Türkçe harfleri içerir.</li>
+<li><strong>Sınırlar:</strong> çoğul kuralları ve metin içinde yer tutucu yoktur; sayıyı etiketin yanına <code>ui.Number</code> ile çizin. Sağdan sola yazı desteklenmez.</li>
+</ul>
 <h2 id="files">Yerleşim dosyaları</h2>
 <p>Bir ekran <a href="studio.html#designer">UI tasarımcısında</a> önceden de çizilebilir. Tasarımcı <code>ad.ui.json</code> yazar, içerik derleyicisi <code>ad.ui.bytes</code> üretir, <code>UiLayout</code> da aynı bileşenlerle, yine bellek ayırmadan çizer. Yerleşim değişmez; skor ve anahtar durumları oyunun kendi dizisinde durur. Çapa, boyut ve yazı yüksekliği yukarıdaki gibidir.</p>
 <!-- snippet:ui-layout -->
@@ -73,7 +86,6 @@
 <li><code>PointerOverUi</code>, arayüzün üstündeki işaretçiyi oyunun yok saymasını söyler.</li>
 <li>Her bileşene sıfır olmayan kendi id'sini verin. Bileşenler üst üste binmemeli: sonraki üstte çizilir ama ikisi de tepki verir. Diyalog altındakileri devre dışı bırakın.</li>
 </ul>
-<div class="note"><strong>Henüz yok:</strong> çeviri tabloları.</div>
 <h2 id="tween">Tween</h2>
 <p><code>Tween2D</code> bir konumu ya da sprite ölçeğini bir değerden diğerine yumuşatma eğrisiyle taşır: bir kez, döngüyle ya da ileri geri. <code>TweenJob</code> hepsini sabit adımda ilerletir; içerikteki anahtarı <code>flint.tween</code>'dir.</p>
 <!-- demo:easing -->

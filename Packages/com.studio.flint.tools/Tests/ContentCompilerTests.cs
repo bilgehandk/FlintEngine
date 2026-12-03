@@ -160,6 +160,16 @@ namespace Flint.Tools.Tests
         }
 
         [Test]
+        public void CompileFolder_CompilesTexts()
+        {
+            Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, "game.strings.json"),
+                "{ \"format\": \"flint.strings\", \"version\": 1, \"languages\": [\"tr\"], \"strings\": { \"a\": [\"ş\"] } }");
+            Compile();
+            Assert.AreEqual("ş", TextTable.Load(File.ReadAllBytes(Path.Combine(binaries, "game.strings.bytes")))["a"]);
+        }
+
+        [Test]
         public void CompileFolder_CompilesEffects()
         {
             Directory.CreateDirectory(source);

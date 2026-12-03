@@ -178,6 +178,41 @@ namespace Flint.Core.Tests
             Assert.IsTrue(screen.Element("Settings").Active);
         }
 
+        private const string Strings = @"{ ""format"": ""flint.strings"", ""version"": 1,
+            ""languages"": [""en"", ""tr""],
+            ""strings"": { ""menu.play"": [""PLAY"", ""OYNA""], ""menu.score"": [""SCORE"", ""PUAN""] } }";
+
+        // snippet:ui-language
+        // In OnLoad: the saved choice, else English. Screens follow whenever the language changes.
+        private static void ChooseLanguage(TextTable texts, SaveData save)
+        {
+            texts.TrySetLanguage(save.GetString("language", "en"));
+        }
+
+        // Immediate widgets ask the table; looking a text up allocates nothing.
+        private static void Heading(Ui ui, TextTable texts) =>
+            ui.Label(ui.Place(UiAnchor.Top, new float2(60, 10)), texts["menu.score"], 8);
+        // endsnippet
+
+        [Test]
+        public void Docs_LanguageExample_ReadsTheSavedChoice()
+        {
+            var texts = TextJson.Parse(Strings);
+            var save = new SaveData();
+            save.SetString("language", "tr");
+            ChooseLanguage(texts, save);
+            Assert.AreEqual("OYNA", texts["menu.play"]);
+            using var library = new SpriteLibrary();
+            library.Add("white", new SpriteInfo { Size = 1 });
+            library.Add("sheet", new SpriteInfo { Size = new float2(10, 1) });
+            using var font = BitmapFont.Create(new FontAsset("sheet", new[] { "PUAN" }), library, "font");
+            using var ui = new Ui(font, library, "white");
+            ui.Begin(new Rect2D(-50, 50), new Rect2D(-50, 50), default);
+            Heading(ui, texts);
+            ui.End();
+            Assert.AreEqual(4, ui.Stream.Count);
+        }
+
         [Test]
         public void Docs_TweenAndGestureExample_Works()
         {

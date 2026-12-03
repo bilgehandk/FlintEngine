@@ -78,10 +78,15 @@ namespace Flint.Tools.Tests
         {
             var assets = Assets();
             var button = UiNode.Create("Play", UiNodeKind.Button);
+            assets.Add("t.strings.bytes", new TextTable(new[] { "en", "tr" }, new[] { "play" }, new[] { new[] { "1", "2" } }).ToBytes());
+            var label = UiNode.Create("Title", UiNodeKind.Text);
+            label.Text = "@play";
+            assets.Add("title.screen.bytes", new UiScreen(new[] { label }, new UiScaler { Mode = UiScaleMode.ConstantPixelSize, ConstantFactor = 1 }).ToBytes());
             assets.Add("menu.screen.bytes", new UiScreen(new[] { button }, new UiScaler { Mode = UiScaleMode.ConstantPixelSize, ConstantFactor = 1 }).ToBytes());
             game = new Game(assets, new GameFiles
             {
                 Screens = screen == null ? null : new[] { screen },
+                Strings = screen == "title.screen.bytes" ? "t.strings.bytes" : null,
                 Atlas = "t.atlas.bytes", Font = "t.font.bytes", FontName = fontName,
                 Effects = effects ? "t.fx.bytes" : null, Capacity = 32,
             }) { Build = build };
@@ -122,6 +127,27 @@ namespace Flint.Tools.Tests
         {
             public RawInput Next;
             public void Poll(ref RawInput input) => input = Next;
+        }
+
+        [Test]
+        public void TheTextsOfTheGame_TranslateItsScreens()
+        {
+            string loaded = null;
+            Start(g => loaded = g.Texts["play"], screen: "title.screen.bytes");
+            Assert.AreEqual("1", loaded, "they are there when the scene is built");
+            var title = game.GetScreen("title.screen.bytes").Element("Title");
+            Assert.AreEqual("1", title.Text);
+            game.Texts.Language = "tr";
+            game.Restart();
+            Frames(2);
+            Assert.AreEqual("2", title.Text);
+        }
+
+        [Test]
+        public void AGameWithoutTexts_HasNone()
+        {
+            Start(g => { });
+            Assert.IsNull(game.Texts);
         }
 
         [Test]

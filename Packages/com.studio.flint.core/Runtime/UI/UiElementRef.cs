@@ -82,6 +82,7 @@ namespace Flint.Core
                 ref var state = ref Screen.State(index);
                 state.Text = value ?? string.Empty;
                 state.Numbered = false;
+                state.Written = true;
             }
         }
 

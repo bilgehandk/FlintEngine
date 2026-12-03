@@ -27,6 +27,8 @@ namespace Flint.Host
         public int ParticleCapacity = 512;
         /// <summary>Screens baked from canvases; they need the font. Fetch them with <see cref="FlintGame.GetScreen"/>.</summary>
         public string[] Screens;
+        /// <summary>The texts of the game in its languages; designed texts that begin with <c>@</c> name its keys.</summary>
+        public string Strings;
     }
 
     /// <summary>
@@ -47,6 +49,7 @@ namespace Flint.Host
         private AssetRequest font;
         private AssetRequest tilemap;
         private AssetRequest effects;
+        private AssetRequest strings;
         private AudioQueue audio;
         private SoundCatalog sounds;
         private MusicPlayer music;
@@ -110,6 +113,12 @@ namespace Flint.Host
             return screens[index];
         }
 
+        /// <summary>
+        /// The texts of <see cref="GameFiles.Strings"/>, or null; from <see cref="OnLoad"/> on. Setting its language
+        /// changes the baked screens at once.
+        /// </summary>
+        public TextTable Texts { get; private set; }
+
         /// <inheritdoc />
         public TextBuffer EditedText => ui?.EditedText;
 
@@ -142,6 +151,7 @@ namespace Flint.Host
             font = Request(files.Font);
             tilemap = Request(files.Tilemap);
             effects = Request(files.Effects);
+            strings = Request(files.Strings);
             screenRequests = new AssetRequest[files.Screens?.Length ?? 0];
             for (var i = 0; i < screenRequests.Length; i++) screenRequests[i] = Request(files.Screens[i]);
         }
@@ -244,6 +254,7 @@ namespace Flint.Host
             ui = null;
             particles = null;
             level = null;
+            Texts = null;
             glyphs = null;
             clips = null;
             library = null;
@@ -293,7 +304,12 @@ namespace Flint.Host
             }
 
             screens = new UiScreen[screenRequests.Length];
-            for (var i = 0; i < screens.Length; i++) screens[i] = UiScreen.Load(screenRequests[i].GetBytes());
+            Texts = strings == null ? null : TextTable.Load(strings.GetBytes());
+            for (var i = 0; i < screens.Length; i++)
+            {
+                screens[i] = UiScreen.Load(screenRequests[i].GetBytes());
+                screens[i].Translate(Texts);
+            }
             if (ui == null && (level != null || particles != null || screens.Length > 0))
                 throw new InvalidOperationException("A level, particles or screens need a font for the stream that draws them.");
             IsLoaded = true;
