@@ -1,0 +1,4 @@
+{"format": "flint.effects", "version": 1, "effects": [
+  {"name": "dash-pickup", "sprite": "dash-pixel", "burst": 20, "lifetime": [0.3, 0.6], "speed": [2, 6], "drag": 4, "size": [0.35, 0.1], "colorStart": "#FFD65AFF", "colorEnd": "#FF8C2D00"},
+  {"name": "dash-hit", "sprite": "dash-pixel", "burst": 24, "lifetime": [0.3, 0.6], "speed": [3, 8], "drag": 3, "size": [0.45, 0.1], "colorStart": "#FF6040FF", "colorEnd": "#D6462800"}
+]}

@@ -1,0 +1,4 @@
+{"format": "flint.animations", "version": 1, "clips": [
+  {"name": "dash-hero", "loop": true, "fps": 6, "frames": ["dash-hero", "dash-hero1"]},
+  {"name": "dash-coin", "loop": true, "fps": 8, "frames": ["dash-coin", "dash-coin1", "dash-coin2", "dash-coin3"]}
+]}

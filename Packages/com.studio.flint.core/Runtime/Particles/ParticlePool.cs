@@ -34,6 +34,16 @@ namespace Flint.Core
             *random = new FlintRandom(seed);
             count = (int*)UnsafeUtility.Malloc(sizeof(int), sizeof(int), Allocator.Persistent);
             *count = 0;
+            Prepare();
+        }
+
+        // Unity prepares a kind of job on its first run, which the editor pays for with garbage and a hitch. Empty
+        // runs pay it while the game loads and not at its first burst.
+        private void Prepare()
+        {
+            new EmitParticlesJob { Particles = particles, Random = random }.Run();
+            new UpdateParticlesJob { Particles = particles, Effects = effects.Ptr, Count = count }.Run();
+            new DrawParticlesJob { Particles = particles, Effects = effects.Ptr }.Run();
         }
 
         /// <summary>Most particles alive at once.</summary>

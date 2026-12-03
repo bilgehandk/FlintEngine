@@ -48,6 +48,19 @@
 <figure><img src="{assets}pisti-over.png" alt="Scores at the end of a game" loading="lazy"><figcaption>The end</figcaption></figure>
 </div>
 <p><strong>Opening it.</strong> In Unity choose <em>Flint → Play Pisti</em>: it opens <code>Assets/Game/Scenes/Pisti.unity</code> and starts Play Mode. For a program you open with a double click, run <code>tools/pisti.sh open</code> (or <em>Flint → Build Pisti App (macOS)</em>), which writes <code>Builds/Pisti/Pisti.app</code>. Tested on the engine only: not played on a phone yet.</p>
+<h2 id="dash">Third sample: Lane Dash</h2>
+<p>The hyper casual sample: one finger, three lanes. Tap the left or right half of the screen (or press the arrow keys) to change lanes, dodge the walls, collect the coins. Every twelve seconds the next level makes the road faster. The score is the distance plus 25 a coin; the best score, the language (English or Turkish) and the sound switch are <a href="saving.html">saved</a>. A crash <a href="camera.html">shakes the camera</a> and the device. Choose <em>Flint → Play Lane Dash</em>. In <a href="studio.html">Flint Studio</a> the <em>Hyper casual lane</em> scene template is a starting layout for a game like it.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}dash-menu-en.png" alt="Lane Dash menu in English" loading="lazy"><figcaption>Menu</figcaption></figure>
+<figure class="phone"><img src="{assets}dash-menu-tr.png" alt="Lane Dash menu in Turkish" loading="lazy"><figcaption>The same menu in Turkish</figcaption></figure>
+<figure class="phone"><img src="{assets}dash-play.png" alt="Running down three lanes" loading="lazy"><figcaption>A run</figcaption></figure>
+<figure class="phone"><img src="{assets}dash-over.png" alt="Crash: score, record, again" loading="lazy"><figcaption>The end</figcaption></figure>
+</div>
+<p>The rules (<code>DashRules</code>) are plain data: they decide when the next row comes and which lanes it blocks, and a test walks ten minutes of road to prove that there is always a way through. The director turns rows into pooled prefabs and keeps score:</p>
+<!-- snippet:dash-director -->
+<p>The runner reads the input and reacts to what it runs into:</p>
+<!-- snippet:dash-runner -->
+<p>The tests also play it headless: a runner that looks ahead survives 45 seconds, and a run with coins, bursts and rows allocates nothing. Not tried on a phone yet.</p>
 <h2 id="save">Saving</h2>
 <p><code>ISaveStore</code> reads and writes whole numbers by key. The game receives one: <code>PlayerPrefsSaveStore</code> in the player, <code>MemorySaveStore</code> in tests. It is written only when something happens.</p>
 <h2 id="verified">What was checked</h2>

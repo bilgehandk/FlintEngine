@@ -48,6 +48,19 @@
 <figure><img src="{assets}pisti-over.png" alt="Oyun sonu skorları" loading="lazy"><figcaption>Oyun sonu</figcaption></figure>
 </div>
 <p><strong>Açmak için.</strong> Unity'de <em>Flint → Play Pisti</em> seç: <code>Assets/Game/Scenes/Pisti.unity</code> açılır ve Play Mode başlar. Çift tıklayınca açılan bir program için <code>tools/pisti.sh open</code> (ya da <em>Flint → Build Pisti App (macOS)</em>) çalıştır; <code>Builds/Pisti/Pisti.app</code> oluşur. Yalnızca motor üzerinde denendi: telefonda henüz oynanmadı.</p>
+<h2 id="dash">Üçüncü örnek: Şerit Kaçışı</h2>
+<p>Hyper casual örnek: tek parmak, üç şerit. Şerit değiştirmek için ekranın sol ya da sağ yarısına dokun (ya da ok tuşlarına bas), duvarlardan kaç, paraları topla. Her on iki saniyede yeni bölüm yolu hızlandırır. Skor, mesafe ve para başına 25 puandır; en iyi skor, dil (İngilizce ya da Türkçe) ve ses ayarı <a href="saving.html">kaydedilir</a>. Çarpışma <a href="camera.html">kamerayı</a> ve cihazı titretir. <em>Flint → Play Lane Dash</em> seç. <a href="studio.html">Flint Studio</a>'daki <em>Hyper casual lane</em> sahne şablonu bunun gibi bir oyun için başlangıç yerleşimidir.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}dash-menu-en.png" alt="İngilizce Şerit Kaçışı menüsü" loading="lazy"><figcaption>Menü</figcaption></figure>
+<figure class="phone"><img src="{assets}dash-menu-tr.png" alt="Türkçe Şerit Kaçışı menüsü" loading="lazy"><figcaption>Aynı menü Türkçe</figcaption></figure>
+<figure class="phone"><img src="{assets}dash-play.png" alt="Üç şeritli yolda koşu" loading="lazy"><figcaption>Koşu</figcaption></figure>
+<figure class="phone"><img src="{assets}dash-over.png" alt="Çarpışma: skor, rekor, tekrar" loading="lazy"><figcaption>Oyun sonu</figcaption></figure>
+</div>
+<p>Kurallar (<code>DashRules</code>) düz veridir: sıradaki dizinin ne zaman geleceğine ve hangi şeritleri kapatacağına karar verir; bir test on dakikalık yolu gezip her zaman bir geçiş olduğunu kanıtlar. Yönetmen dizileri havuzdaki prefab'lara çevirir ve skoru tutar:</p>
+<!-- snippet:dash-director -->
+<p>Koşucu girdiyi okur ve çarptığı şeye tepki verir:</p>
+<!-- snippet:dash-runner -->
+<p>Testler oyunu ekransız da oynar: ileriye bakan bir koşucu 45 saniye hayatta kalır; paralı, patlamalı, dizili bir koşu hiç bellek ayırmaz. Henüz telefonda denenmedi.</p>
 <h2 id="save">Kayıt</h2>
 <p><code>ISaveStore</code> anahtarla tam sayı okur ve yazar. Oyuna dışarıdan verilir: player'da <code>PlayerPrefsSaveStore</code>, testlerde <code>MemorySaveStore</code>. Yalnızca bir şey olduğunda yazılır.</p>
 <h2 id="verified">Neler kontrol edildi</h2>

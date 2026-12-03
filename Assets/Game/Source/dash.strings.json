@@ -1,0 +1,14 @@
+{ "format": "flint.strings", "version": 1, "languages": ["en", "tr"], "strings": {
+  "title": ["LANE DASH", "ŞERİT KAÇIŞI"],
+  "play": ["Play", "Oyna"],
+  "again": ["Again", "Tekrar"],
+  "menu": ["Menu", "Menü"],
+  "sound": ["Sound", "Ses"],
+  "other": ["Türkçe", "English"],
+  "over": ["CRASH!", "ÇARPTIN!"],
+  "score": ["Score", "Puan"],
+  "best": ["Best", "En iyi"],
+  "record": ["New record!", "Yeni rekor!"],
+  "level": ["Level", "Bölüm"],
+  "hint": ["Tap left or right", "Sola ya da sağa dokun"]
+} }
