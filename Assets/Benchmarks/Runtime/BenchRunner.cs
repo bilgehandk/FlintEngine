@@ -108,8 +108,13 @@ namespace Flint.Benchmarks
             var world = new BenchWorld(count, view);
             var path = Create(pathName, world, texture);
             var watch = new System.Diagnostics.Stopwatch();
+            var web = Application.platform == RuntimePlatform.WebGLPlayer;
+            var sinceLast = System.Diagnostics.Stopwatch.StartNew();
             for (var frame = 0; frame < options.Warmup + options.Frames; frame++)
             {
+                // A browser's frame clock follows the display even when frames do not: time them ourselves there.
+                var interval = web ? sinceLast.Elapsed.TotalMilliseconds : Time.unscaledDeltaTime * 1000.0;
+                sinceLast.Restart();
                 watch.Restart();
                 world.Step(1f / 60);
                 var simulated = watch.Elapsed.TotalMilliseconds;
@@ -120,10 +125,10 @@ namespace Flint.Benchmarks
                 var hasTiming = FrameTimingManager.GetLatestTimings(1, timing) == 1;
                 if (frame >= options.Warmup)
                 {
-                    samples.Add(simulated, path.PrepareMs, rendered, Time.unscaledDeltaTime * 1000.0);
+                    samples.Add(simulated, path.PrepareMs, rendered, interval);
                     if (hasTiming)
                         samples.AddTiming(timing[0].cpuMainThreadFrameTime, timing[0].cpuMainThreadPresentWaitTime,
-                            timing[0].cpuRenderThreadFrameTime, timing[0].gpuFrameTime);
+                            web ? -1 : timing[0].cpuRenderThreadFrameTime, timing[0].gpuFrameTime);
                     samples.AddCounters(gcCounts ? Read(gc) : -1, Read(draws), Read(vertices), Read(memory));
                 }
 

@@ -41,6 +41,9 @@ class ServeWebTests(unittest.TestCase):
             self.assertEqual(kind, headers["Content-Type"])
             self.assertEqual(b"x", body)
         headers, body = self.get("/index.html?flintBenchRun=1")
+        # Without these a browser rounds its clock to 100 microseconds.
+        self.assertEqual("same-origin", headers["Cross-Origin-Opener-Policy"])
+        self.assertEqual("require-corp", headers["Cross-Origin-Embedder-Policy"])
         self.assertIsNone(headers["Content-Encoding"])
         self.assertEqual(b"hello", body)
 

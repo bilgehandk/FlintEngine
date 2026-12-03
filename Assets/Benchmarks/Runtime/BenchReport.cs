@@ -37,7 +37,7 @@ namespace Flint.Benchmarks
     public sealed class BenchSamples
     {
         private readonly double[] simulation, prepare, render, frame, mainThread, presentWait, renderThread, gpu;
-        private int count, timed;
+        private int count, timed, threaded, drawn;
         private long gcTotal, memory;
         private readonly double[] draws, vertices;
         private int gcFrames, drawFrames, vertexFrames;
@@ -71,15 +71,18 @@ namespace Flint.Benchmarks
             count++;
         }
 
-        /// <summary>Records what Unity's frame timing reported for a frame.</summary>
+        /// <summary>
+        /// Records what Unity's frame timing reported for a frame. A negative render thread time and a GPU time that is
+        /// not above zero mean the player does not have them.
+        /// </summary>
         public void AddTiming(double mainThreadMs, double presentWaitMs, double renderThreadMs, double gpuMs)
         {
             if (timed == Capacity) return;
             mainThread[timed] = mainThreadMs;
             presentWait[timed] = presentWaitMs;
-            renderThread[timed] = renderThreadMs;
-            gpu[timed] = gpuMs;
             timed++;
+            if (renderThreadMs >= 0) renderThread[threaded++] = renderThreadMs;
+            if (gpuMs > 0) gpu[drawn++] = gpuMs;
         }
 
         /// <summary>Records profiler counters; a negative value means the player has no such counter.</summary>
@@ -99,7 +102,7 @@ namespace Flint.Benchmarks
         /// <summary>A line for the player log.</summary>
         public string Summary() => string.Format(CultureInfo.InvariantCulture, "frame {0:F3} ms, prepare {1:F3} ms, main thread {2:F3} ms, gpu {3:F3} ms",
             SampleStats.From(frame, count).Median, SampleStats.From(prepare, count).Median,
-            SampleStats.From(mainThread, timed).Median, SampleStats.From(gpu, timed).Median);
+            SampleStats.From(mainThread, timed).Median, SampleStats.From(gpu, drawn).Median);
 
         internal void Write(StringBuilder json)
         {
@@ -109,8 +112,8 @@ namespace Flint.Benchmarks
             Series(json, "frameMs", frame, count);
             Series(json, "mainThreadMs", mainThread, timed);
             Series(json, "presentWaitMs", presentWait, timed);
-            Series(json, "renderThreadMs", renderThread, timed);
-            Series(json, "gpuMs", gpu, timed);
+            Series(json, "renderThreadMs", renderThread, threaded);
+            Series(json, "gpuMs", gpu, drawn);
             Single(json, "gcBytesPerFrame", gcFrames == 0 ? double.NaN : (double)gcTotal / gcFrames);
             // The median: a counter read across a frame boundary now and then holds two frames.
             Single(json, "drawCalls", SampleStats.From(draws, drawFrames).Median);

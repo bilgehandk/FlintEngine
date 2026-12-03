@@ -164,6 +164,22 @@ namespace Flint.Benchmarks.Tests
         }
 
         [Test]
+        public void Report_ATimeThePlayerDoesNotHaveIsNull_NotZero()
+        {
+            var report = new BenchReport(new BenchEnvironment { Platform = "web" }, frames: 2, run: 1);
+            var samples = new BenchSamples(2);
+            samples.Add(1, 1, 1, 1);
+            // A browser has no render thread and gives no GPU time: Unity reports zero for it.
+            samples.AddTiming(5, 0, -1, 0);
+            samples.AddTiming(5, 0, -1, 0);
+            report.Add("c2", 10, samples);
+            var json = report.ToJson();
+            StringAssert.Contains("\"gpuMs\": { \"median\": null", json);
+            StringAssert.Contains("\"renderThreadMs\": { \"median\": null", json);
+            StringAssert.Contains("\"mainThreadMs\": { \"median\": 5", json);
+        }
+
+        [Test]
         public void ExpertPath_BuildsTheVerticesFlintBuilds()
         {
             using var world = new BenchWorld(1003, view, 5);

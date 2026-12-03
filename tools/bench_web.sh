@@ -25,6 +25,8 @@ mkdir -p "$WORK/results"
   -logFile "$WORK/build.log" || { grep -E 'error CS|benchmark build' "$WORK/build.log" | sort -u | head; exit 1; }
 git checkout -q -- Assets/Benchmarks/Bench.unity ProjectSettings/ProjectSettings.asset
 
+# Not idle asleep while measuring; a closed lid still sleeps.
+caffeinate -i -w $$ &
 SERVER=""
 BROWSER=""
 cleanup() { [ -n "$BROWSER" ] && kill "$BROWSER" 2>/dev/null; [ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null; true; }
@@ -52,6 +54,7 @@ for run in $(seq 1 "$RUNS"); do
     rm -rf "$profile"
     [ -s "$report" ] || { echo "bench_web: no report for $path, run $run"; grep -E 'FLINT_BENCH|rror' "$WORK/run$run-$path.log" | head -5; exit 3; }
     mkdir -p "$EVIDENCE"
+    echo "run $run $path: $(pmset -g batt | head -1)" >> "$EVIDENCE/power.txt"
     cp "$report" "$EVIDENCE/"
     python3 tools/perf_report.py add "$EVIDENCE/run$run-$path.json" --commit "$COMMIT" --date "$DATE" --run "$run" --evidence "$EVIDENCE"
   done

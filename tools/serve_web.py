@@ -29,6 +29,9 @@ class Handler(SimpleHTTPRequestHandler):
         if urlsplit(self.path).path.endswith(".br"):
             self.send_header("Content-Encoding", "br")
         self.send_header("Cache-Control", "no-store")
+        # An isolated page gets the browser's fine clock.
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
         super().end_headers()
 
     def do_PUT(self):
