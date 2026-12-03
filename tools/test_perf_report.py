@@ -47,6 +47,22 @@ class PerfReportTests(unittest.TestCase):
         self.assertEqual("on", rows[0]["burst"])
         self.assertEqual("true", rows[0]["valid"])
 
+    def test_a_development_player_is_an_environment_of_its_own(self):
+        source = self.root / "dev.json"
+        data = run_json()
+        data["development"] = True
+        source.write_text(json.dumps(data))
+        report.add(self.data, source, commit="a", date="d", run=1, evidence="")
+        self.assertEqual("Mono development", self.rows()[0]["backend"])
+
+    def test_add_refuses_a_player_without_burst(self):
+        source = self.root / "slow.json"
+        data = run_json()
+        data["burst"] = False
+        source.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            report.add(self.data, source, commit="a", date="d", run=1, evidence="")
+
     def test_add_refuses_the_same_run_twice(self):
         self.add(1.0, 1)
         with self.assertRaises(ValueError):

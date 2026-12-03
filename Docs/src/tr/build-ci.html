@@ -27,6 +27,26 @@
 <tr><td>Web, Windows</td><td><span class="todo">modül kurulu değil (kod 2)</span></td></tr>
 <tr><td>macOS</td><td><span class="todo">IL2CPP modülü kurulu değil (kod 1)</span>; hedef platform değil.</td></tr>
 </tbody></table></div>
+<h2 id="headless">Editör penceresi olmadan çalışma</h2>
+<p>Testler, build'ler ve masaüstü benchmark komut satırından çalışır. Aynı proje o sırada editörde açık olmamalıdır. <code>UNITY_EDITOR</code> başka bir editörü gösterir; sonuçlar <code>Artifacts/</code> altına yazılır. Gerekli modüller: Android Build Support ve iOS Build Support burada kurulu; Web ve Windows kurulu değil, bu iki komut hiç çalıştırılmadı.</p>
+<pre><code>tools/test.sh editmode                  # batch mode, no window
+tools/test.sh playmode                  # needs a GPU: pixel tests draw for real
+tools/build.sh android                  # also ios, ios-simulator, macos, windows, web
+tools/bench.sh macos 3                  # builds the benchmark player, measures, draws the charts</code></pre>
+<p>Benchmark oyuncusu tek başına çalışır, bir JSON dosyası yazar ve 0 çıkış koduyla (bir şey hata fırlatırsa 1 ile) kapanır. Çizim yaptığı için GPU ve ekran ister: <code>-nographics</code> kullanılamaz. Bu deponun CI makinelerinde ne GPU ne de Unity lisansı var, dolayısıyla orada benchmark çalışmaz. Telefonda:</p>
+<pre><code>Unity -batchmode -nographics -quit -projectPath . -executeMethod Flint.Benchmarks.Editor.BenchmarkBuild.BuildAndroid -logFile -
+adb install -r Builds/BenchAndroid/FlintBench.apk
+adb shell am start -n com.flint.bench/com.unity3d.player.UnityPlayerGameActivity -e unity "-flintBenchRun 1"
+adb logcat -s Unity | grep FLINT_BENCH
+adb pull /sdcard/Android/data/com.flint.bench/files/flint-bench.json</code></pre>
+<div class="table"><table><thead><tr><th>Argüman</th><th>Varsayılan</th></tr></thead><tbody>
+<tr><td><code>-flintBenchOut file.json</code></td><td>uygulamanın veri klasöründe <code>flint-bench.json</code></td></tr>
+<tr><td><code>-flintBenchPaths c0,c1,c2,flintA,flintB</code></td><td>hepsi</td></tr>
+<tr><td><code>-flintBenchCounts 1000,10000</code></td><td>1.000 – 100.000</td></tr>
+<tr><td><code>-flintBenchFrames</code>, <code>-flintBenchWarmup</code></td><td>300, 60</td></tr>
+<tr><td><code>-flintBenchRun n</code></td><td>1; n. çalıştırma n. yolla başlar</td></tr>
+</tbody></table></div>
+<p>Android paketi derlendi (IL2CPP, ARM64, Burst kütüphanesi içinde) ama bir cihazda çalıştırılmadı. <code>BenchmarkBuild.BuildIOS</code> iOS projesini üretti; imzalanmadı ve çalıştırılmadı.</p>
 <h2 id="measure">Boyut ve açılış süresi</h2>
 <pre><code>tools/build.sh android                  # derler; paket %10'dan fazla büyüdüyse başarısız olur
 tools/ios.sh app                        # imzasız cihaz uygulaması, aynı boyut kapısı

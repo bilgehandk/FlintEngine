@@ -6,8 +6,9 @@ using UnityEngine.Jobs;
 namespace Flint.Benchmarks
 {
     /// <summary>
-    /// Path C, the Unity baseline: one GameObject with a SpriteRenderer per sprite.
-    /// Positions are copied with a Burst transform job, the fastest way Unity offers, so this is the baseline's best case.
+    /// The Unity baselines: one GameObject with a SpriteRenderer per sprite, moved by one Burst transform job and no
+    /// script per object. C0 keeps the objects under one parent, as a scene is usually built; the job then runs on one
+    /// thread. C1 makes every object a root of its own, so Unity moves them in parallel.
     /// </summary>
     public sealed class SpriteRendererPath : IRenderPath
     {
@@ -16,19 +17,25 @@ namespace Flint.Benchmarks
         private readonly UnityEngine.Sprite sprite;
         private TransformAccessArray transforms;
 
+        private readonly bool underOneRoot;
+        private readonly GameObject[] objects;
+
         /// <summary>Creates one sprite object per entity of <paramref name="world"/>.</summary>
-        public unsafe SpriteRendererPath(BenchWorld world, Texture2D texture)
+        public unsafe SpriteRendererPath(BenchWorld world, Texture2D texture, bool underOneRoot = true)
         {
+            this.underOneRoot = underOneRoot;
             this.world = world;
             sprite = UnityEngine.Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f),
                 texture.width, 0, SpriteMeshType.FullRect);
             root = new GameObject("SpriteRenderer baseline");
             var all = new Transform[world.Count];
+            objects = new GameObject[world.Count];
             var sprites = world.Sprites.View();
             for (var i = 0; i < world.Count; i++)
             {
                 var go = new GameObject("s");
-                go.transform.SetParent(root.transform, false);
+                if (underOneRoot) go.transform.SetParent(root.transform, false);
+                objects[i] = go;
                 var renderer = go.AddComponent<SpriteRenderer>();
                 renderer.sprite = sprite;
                 var c = sprites.Data[i].Color;
@@ -41,7 +48,7 @@ namespace Flint.Benchmarks
         }
 
         /// <inheritdoc />
-        public string Name => "spriterenderer";
+        public string Name => underOneRoot ? "c0" : "c1";
 
         /// <inheritdoc />
         public double PrepareMs => 0;
@@ -56,6 +63,8 @@ namespace Flint.Benchmarks
         public void Dispose()
         {
             transforms.Dispose();
+            if (!underOneRoot)
+                foreach (var go in objects) Destroy(go);
             Destroy(root);
             Destroy(sprite);
         }

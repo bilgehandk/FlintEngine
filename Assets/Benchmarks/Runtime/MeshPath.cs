@@ -21,7 +21,7 @@ namespace Flint.Benchmarks
         }
 
         /// <inheritdoc />
-        public string Name => "mesh";
+        public string Name => "flintA";
 
         /// <inheritdoc />
         public double PrepareMs { get; private set; }

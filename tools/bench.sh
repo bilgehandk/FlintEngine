@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Builds the macOS benchmark player and measures every drawing path, each in a process of its own so that peak memory
+# belongs to that path. Raw results and a log summary go to Perf/evidence/, rows to Perf/data/results.csv.
+#   tools/bench.sh macos [runs=3] [--development]
+# The player opens a window; leave the machine alone while it runs.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ "${1:-}" = macos ] || { echo "usage: $0 macos [runs] [--development]"; exit 64; }
+RUNS="${2:-3}"
+FLAGS=()
+SUFFIX=""
+if [ "${3:-}" = --development ]; then FLAGS=(-flintDevelopment); SUFFIX="-development"; fi
+if [ -n "$(git status --porcelain -- Assets Packages ProjectSettings)" ]; then
+  echo "bench: commit the code first, so that every number belongs to a commit"; exit 1
+fi
+COMMIT=$(git rev-parse --short HEAD)
+DATE=$(date +%F)
+VERSION=$(awk '/m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)
+UNITY="${UNITY_EDITOR:-/Applications/Unity/Hub/Editor/$VERSION/Unity.app/Contents/MacOS/Unity}"
+WORK="$PWD/Artifacts/bench/$COMMIT$SUFFIX"
+EVIDENCE="Perf/evidence/$DATE-macos-sprites$SUFFIX-$COMMIT"
+mkdir -p "$WORK" "$EVIDENCE"
+rm -rf Builds/Bench
+"$UNITY" -batchmode -nographics -quit -projectPath "$PWD" -executeMethod Flint.Benchmarks.Editor.BenchmarkBuild.BuildMacOS \
+  ${FLAGS[@]+"${FLAGS[@]}"} -logFile "$WORK/build.log" || { grep -E 'error CS|benchmark build' "$WORK/build.log" | sort -u | head; exit 1; }
+# The generated scene gets new ids on every build.
+git checkout -q -- Assets/Benchmarks/Bench.unity ProjectSettings/ProjectSettings.asset
+PLAYER=$(ls -d Builds/Bench/FlintBench.app/Contents/MacOS/* | head -1)
+for run in $(seq 1 "$RUNS"); do
+  for path in c0 c1 c2 flintA flintB; do
+    "$PLAYER" -flintBenchPaths "$path" -flintBenchRun "$run" -flintBenchOut "$WORK/run$run-$path.json" \
+      -logFile "$WORK/run$run-$path.log" > /dev/null
+    cp "$WORK/run$run-$path.json" "$EVIDENCE/"
+    # Only the result lines: the rest of a player log names folders of this computer.
+    grep -E '^FLINT_BENCH (c0|c1|c2|flintA|flintB) ' "$WORK/run$run-$path.log" > "$EVIDENCE/run$run-$path.txt"
+    python3 tools/perf_report.py add "$EVIDENCE/run$run-$path.json" --commit "$COMMIT" --date "$DATE" --run "$run" --evidence "$EVIDENCE"
+  done
+done
+python3 tools/perf_report.py charts

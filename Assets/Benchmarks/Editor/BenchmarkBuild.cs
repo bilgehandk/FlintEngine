@@ -10,16 +10,18 @@ using UnityEngine;
 namespace Flint.Benchmarks.Editor
 {
     /// <summary>
-    /// Generates the render benchmark scene and builds a standalone player that runs it.
-    /// <c>-executeMethod Flint.Benchmarks.Editor.BenchmarkBuild.BuildMacOS</c>; the player then runs with
-    /// <c>-flintBenchOut results.json</c>. Player settings touched by the build are restored afterwards.
+    /// Generates the render benchmark scene and builds players that run it: <c>BuildMacOS</c> (Mono),
+    /// <c>BuildAndroid</c> (an APK, IL2CPP, ARM64) and <c>BuildIOS</c> (an Xcode project, IL2CPP). The argument
+    /// <c>-flintDevelopment</c> makes a development build, which alone can count garbage. Player settings touched by a
+    /// build are restored afterwards.
     /// </summary>
     public static class BenchmarkBuild
     {
         /// <summary>Location of the generated scene.</summary>
         public const string ScenePath = "Assets/Benchmarks/Bench.unity";
+        /// <summary>The identifier of the benchmark app on phones, apart from the game's.</summary>
+        public const string BundleId = "com.flint.bench";
         private const string MaterialFolder = "Assets/Benchmarks/Materials";
-        private const string Output = "Builds/Bench/FlintBench.app";
 
         /// <summary>Writes the benchmark scene: a camera and the runner with both Flint materials.</summary>
         [MenuItem("Flint/Benchmarks/Create Scene")]
@@ -43,39 +45,70 @@ namespace Flint.Benchmarks.Editor
         }
 
         /// <summary>Builds the macOS benchmark player with Mono (IL2CPP for macOS is not installed here).</summary>
-        public static void BuildMacOS()
+        public static void BuildMacOS() => Build(BuildTarget.StandaloneOSX, BuildTargetGroup.Standalone, NamedBuildTarget.Standalone,
+            ScriptingImplementation.Mono2x, "Builds/Bench/FlintBench.app");
+
+        /// <summary>Builds the Android benchmark APK.</summary>
+        public static void BuildAndroid() => Build(BuildTarget.Android, BuildTargetGroup.Android, NamedBuildTarget.Android,
+            ScriptingImplementation.IL2CPP, "Builds/BenchAndroid/FlintBench.apk");
+
+        /// <summary>Generates the Xcode project of the iOS benchmark app; sign and install it with Xcode's tools.</summary>
+        public static void BuildIOS() => Build(BuildTarget.iOS, BuildTargetGroup.iOS, NamedBuildTarget.iOS,
+            ScriptingImplementation.IL2CPP, "Builds/BenchIOS");
+
+        private static void Build(BuildTarget target, BuildTargetGroup group, NamedBuildTarget named,
+            ScriptingImplementation scripting, string output)
         {
+            if (!BuildPipeline.IsBuildTargetSupported(group, target))
+            {
+                Debug.LogWarning($"Flint benchmark build: the Unity module for {target} is not installed.");
+                if (Application.isBatchMode) EditorApplication.Exit(2);
+                return;
+            }
+
             var code = 1;
-            var target = NamedBuildTarget.Standalone;
-            var backend = PlayerSettings.GetScriptingBackend(target);
+            var arguments = Environment.GetCommandLineArgs();
+            var backend = PlayerSettings.GetScriptingBackend(named);
+            var stripping = PlayerSettings.GetManagedStrippingLevel(named);
+            var identifier = PlayerSettings.GetApplicationIdentifier(named);
+            var product = PlayerSettings.productName;
             var frameTiming = PlayerSettings.enableFrameTimingStats;
             var mode = PlayerSettings.fullScreenMode;
             var width = PlayerSettings.defaultScreenWidth;
             var height = PlayerSettings.defaultScreenHeight;
-            var development = EditorUserBuildSettings.development;
             var background = PlayerSettings.runInBackground;
-            var stripping = PlayerSettings.GetManagedStrippingLevel(target);
-            var strippingArgument = Environment.GetCommandLineArgs();
-            var strippingOverride = Array.IndexOf(strippingArgument, "-flintStripping");
+            var architectures = PlayerSettings.Android.targetArchitectures;
+            var bundle = EditorUserBuildSettings.buildAppBundle;
+            var development = EditorUserBuildSettings.development;
             try
             {
                 CreateScene();
-                PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.Mono2x);
+                PlayerSettings.SetScriptingBackend(named, scripting);
+                PlayerSettings.SetApplicationIdentifier(named, BundleId);
+                PlayerSettings.productName = "FlintBench";
                 PlayerSettings.enableFrameTimingStats = true;
                 PlayerSettings.runInBackground = true;
-                if (strippingOverride >= 0)
-                    PlayerSettings.SetManagedStrippingLevel(target, (ManagedStrippingLevel)Enum.Parse(typeof(ManagedStrippingLevel), strippingArgument[strippingOverride + 1]));
+                var stripped = Array.IndexOf(arguments, "-flintStripping");
+                if (stripped >= 0)
+                    PlayerSettings.SetManagedStrippingLevel(named, (ManagedStrippingLevel)Enum.Parse(typeof(ManagedStrippingLevel), arguments[stripped + 1]));
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
                 PlayerSettings.defaultScreenWidth = 1280;
                 PlayerSettings.defaultScreenHeight = 720;
-                EditorUserBuildSettings.development = false;
+                if (target == BuildTarget.Android)
+                {
+                    PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                    EditorUserBuildSettings.buildAppBundle = false;
+                }
+
+                var developing = Array.IndexOf(arguments, "-flintDevelopment") >= 0;
+                EditorUserBuildSettings.development = developing;
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] { ScenePath },
-                    locationPathName = Output,
-                    target = BuildTarget.StandaloneOSX,
-                    targetGroup = BuildTargetGroup.Standalone,
-                    options = BuildOptions.StrictMode,
+                    locationPathName = output,
+                    target = target,
+                    targetGroup = group,
+                    options = BuildOptions.StrictMode | (developing ? BuildOptions.Development : BuildOptions.None),
                 });
                 code = report.summary.result == BuildResult.Succeeded ? 0 : 1;
             }
@@ -85,13 +118,17 @@ namespace Flint.Benchmarks.Editor
             }
             finally
             {
-                PlayerSettings.SetScriptingBackend(target, backend);
+                PlayerSettings.SetScriptingBackend(named, backend);
+                PlayerSettings.SetManagedStrippingLevel(named, stripping);
+                PlayerSettings.SetApplicationIdentifier(named, identifier);
+                PlayerSettings.productName = product;
                 PlayerSettings.enableFrameTimingStats = frameTiming;
                 PlayerSettings.runInBackground = background;
-                PlayerSettings.SetManagedStrippingLevel(target, stripping);
                 PlayerSettings.fullScreenMode = mode;
                 PlayerSettings.defaultScreenWidth = width;
                 PlayerSettings.defaultScreenHeight = height;
+                PlayerSettings.Android.targetArchitectures = architectures;
+                EditorUserBuildSettings.buildAppBundle = bundle;
                 EditorUserBuildSettings.development = development;
                 AssetDatabase.SaveAssets();
             }

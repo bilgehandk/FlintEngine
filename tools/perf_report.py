@@ -67,6 +67,9 @@ def add(data, source, commit, date, run, evidence):
     for name in ("device", "os"):
         if PERSONAL.search(str(report.get(name, ""))):
             raise ValueError(f"'{name}' looks personal; write the model, not the owner's name for the device")
+    if not report["burst"] and report["platform"] != "web":
+        raise ValueError("this player ran without Burst: something is wrong with the build")
+    backend = report["backend"] + (" development" if report.get("development") else "")
     rows = load(data)
     seen = {tuple(row[k] for k in KEY + ["run"]) for row in rows}
 
@@ -82,7 +85,7 @@ def add(data, source, commit, date, run, evidence):
             return text((result.get(name) or {}).get(which))
 
         row = {"date": date, "commit": commit, "device": report["device"], "os": report["os"],
-               "unity_version": report["unity"], "backend": report["backend"], "burst": "on" if report["burst"] else "off",
+               "unity_version": report["unity"], "backend": backend, "burst": "on" if report["burst"] else "off",
                "platform": report["platform"], "path": result["path"], "scenario": result.get("scenario", "sprites"),
                "sprites": text(result["sprites"]), "run": text(run),
                "median_ms": stat("frameMs"), "p95_ms": stat("frameMs", "p95"), "p99_ms": stat("frameMs", "p99"),

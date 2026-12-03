@@ -27,6 +27,26 @@
 <tr><td>Web, Windows</td><td><span class="todo">module not installed (code 2)</span></td></tr>
 <tr><td>macOS</td><td><span class="todo">IL2CPP module not installed (code 1)</span>; not a target platform.</td></tr>
 </tbody></table></div>
+<h2 id="headless">Without the editor window</h2>
+<p>Tests, builds and the desktop benchmark run from the command line. The same project must not be open in the editor at the same time. <code>UNITY_EDITOR</code> names another editor; results go to <code>Artifacts/</code>. Needed modules: Android Build Support and iOS Build Support are installed here; Web and Windows are not, so those two commands have never run.</p>
+<pre><code>tools/test.sh editmode                  # batch mode, no window
+tools/test.sh playmode                  # needs a GPU: pixel tests draw for real
+tools/build.sh android                  # also ios, ios-simulator, macos, windows, web
+tools/bench.sh macos 3                  # builds the benchmark player, measures, draws the charts</code></pre>
+<p>The benchmark player runs alone, writes a JSON file and quits with exit code 0, or 1 when something threw. It draws, so it needs a GPU and a screen: <code>-nographics</code> is not possible. The CI runners of this repository have neither a GPU nor a Unity license, so no benchmark runs there. On a phone:</p>
+<pre><code>Unity -batchmode -nographics -quit -projectPath . -executeMethod Flint.Benchmarks.Editor.BenchmarkBuild.BuildAndroid -logFile -
+adb install -r Builds/BenchAndroid/FlintBench.apk
+adb shell am start -n com.flint.bench/com.unity3d.player.UnityPlayerGameActivity -e unity "-flintBenchRun 1"
+adb logcat -s Unity | grep FLINT_BENCH
+adb pull /sdcard/Android/data/com.flint.bench/files/flint-bench.json</code></pre>
+<div class="table"><table><thead><tr><th>Argument</th><th>Default</th></tr></thead><tbody>
+<tr><td><code>-flintBenchOut file.json</code></td><td><code>flint-bench.json</code> in the app's data folder</td></tr>
+<tr><td><code>-flintBenchPaths c0,c1,c2,flintA,flintB</code></td><td>all</td></tr>
+<tr><td><code>-flintBenchCounts 1000,10000</code></td><td>1,000 to 100,000</td></tr>
+<tr><td><code>-flintBenchFrames</code>, <code>-flintBenchWarmup</code></td><td>300, 60</td></tr>
+<tr><td><code>-flintBenchRun n</code></td><td>1; run n starts with the n-th path</td></tr>
+</tbody></table></div>
+<p>The Android package was built (IL2CPP, ARM64, the Burst library inside) but has not run on a device. The iOS project of <code>BenchmarkBuild.BuildIOS</code> was generated and has not been signed or run.</p>
 <h2 id="measure">Size and start-up</h2>
 <pre><code>tools/build.sh android                  # builds, then fails if the bundle grew by more than 10 %
 tools/ios.sh app                        # unsigned device app, same size gate

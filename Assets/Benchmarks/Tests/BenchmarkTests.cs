@@ -72,6 +72,129 @@ namespace Flint.Benchmarks.Tests
         }
 
         [Test]
+        public void Options_ByDefaultMeasureEveryPathAtEveryCount()
+        {
+            var options = BenchOptions.Parse(new[] { "player" }, "fallback.json");
+            CollectionAssert.AreEqual(new[] { 1000, 5000, 10000, 25000, 50000, 100000 }, options.Counts);
+            CollectionAssert.AreEqual(new[] { "c0", "c1", "c2", "flintA", "flintB" }, options.Paths);
+            Assert.AreEqual("fallback.json", options.Output);
+            Assert.AreEqual(300, options.Frames);
+            Assert.AreEqual(60, options.Warmup);
+            Assert.AreEqual(1, options.Run);
+        }
+
+        [Test]
+        public void Options_ReadTheCommandLine_AndEachRunStartsAtAnotherPath()
+        {
+            var options = BenchOptions.Parse(new[]
+            {
+                "player", "-flintBenchOut", "a.json", "-flintBenchFrames", "20", "-flintBenchWarmup", "5",
+                "-flintBenchCounts", "10,20", "-flintBenchPaths", "c1,c2,flintA", "-flintBenchRun", "2",
+            }, "fallback.json");
+            Assert.AreEqual("a.json", options.Output);
+            Assert.AreEqual(20, options.Frames);
+            Assert.AreEqual(5, options.Warmup);
+            CollectionAssert.AreEqual(new[] { 10, 20 }, options.Counts);
+            // Heat builds up during a run, so no path is always measured first.
+            CollectionAssert.AreEqual(new[] { "c2", "flintA", "c1" }, options.Paths);
+            Assert.AreEqual(2, options.Run);
+        }
+
+        [TestCase("-flintBenchPaths", "c9")]
+        [TestCase("-flintBenchCounts", "ten")]
+        [TestCase("-flintBenchCounts", "0")]
+        [TestCase("-flintBenchFrames", "-1")]
+        public void Options_RefuseWhatCannotBeMeasured(string name, string value) =>
+            Assert.Throws<System.ArgumentException>(() => BenchOptions.Parse(new[] { name, value }, "a.json"));
+
+        [System.Serializable] private sealed class Stat { public double median, p95, p99; }
+        [System.Serializable] private sealed class Row { public string path, scenario; public int sprites, drawCalls; public bool unsupported; public double gcBytesPerFrame, peakMemoryMb; public Stat frameMs, mainThreadMs, presentWaitMs; }
+        [System.Serializable] private sealed class Report { public string device, os, unity, platform, backend; public bool burst, development; public int frames, run; public Row[] results; }
+
+        [Test]
+        public void Report_WritesWhatTheReportToolReads()
+        {
+            var report = new BenchReport(new BenchEnvironment
+            {
+                Device = "Pixel \"6a\"", Os = "Android 15", Unity = "6000.3.7f1", Platform = "android", Backend = "IL2CPP", Burst = true,
+            }, frames: 2, run: 3);
+            var samples = new BenchSamples(3);
+            samples.Add(1, 2, 3, 4);
+            samples.Add(1, 2, 3, 6);
+            samples.AddTiming(5, 1, 2, 3);
+            samples.AddCounters(gcBytes: 10, drawCalls: 7, vertices: 40, memoryBytes: 3 * 1024 * 1024);
+            samples.AddCounters(gcBytes: 30, drawCalls: 14, vertices: 80, memoryBytes: 2 * 1024 * 1024);
+            samples.AddCounters(gcBytes: 20, drawCalls: 7, vertices: 40, memoryBytes: 2 * 1024 * 1024);
+            report.Add("flintA", 10, samples);
+            report.AddUnsupported("flintB", 10);
+            var empty = new BenchSamples(1);
+            empty.Add(1, 1, 1, 1);
+            report.Add("c2", 10, empty);
+            var json = report.ToJson();
+            var read = UnityEngine.JsonUtility.FromJson<Report>(json);
+            Assert.AreEqual("Pixel \"6a\"", read.device);
+            Assert.AreEqual("android", read.platform);
+            Assert.IsTrue(read.burst);
+            Assert.AreEqual(3, read.run);
+            Assert.AreEqual(4, read.results[0].frameMs.median);
+            Assert.AreEqual(5, read.results[0].mainThreadMs.median);
+            Assert.AreEqual(1, read.results[0].presentWaitMs.median);
+            Assert.AreEqual(20, read.results[0].gcBytesPerFrame);
+            Assert.AreEqual(7, read.results[0].drawCalls, "a frame that counts twice does not decide");
+            Assert.AreEqual(3, read.results[0].peakMemoryMb);
+            Assert.IsTrue(read.results[1].unsupported);
+            // What a player cannot measure is null, never zero.
+            StringAssert.Contains("\"gcBytesPerFrame\": null", json);
+            StringAssert.Contains("\"drawCalls\": null", json);
+            StringAssert.Contains("\"mainThreadMs\": { \"median\": null", json);
+        }
+
+        [Test]
+        public void ExpertPath_BuildsTheVerticesFlintBuilds()
+        {
+            using var world = new BenchWorld(1003, view, 5);
+            using var queue = new SpriteRenderQueue(world.Count);
+            using var expert = new ExpertQuads(world);
+            queue.Prepare(world.Sprites, world.Positions, world.Table, world.View);
+            var vertices = expert.Write();
+            Assert.AreEqual(world.Count * 4, vertices.Length);
+            for (var i = 0; i < vertices.Length; i++)
+            {
+                Assert.AreEqual(queue.Vertices[i].Color, vertices[i].Color, $"vertex {i}");
+                Assert.Less(Unity.Mathematics.math.distance(queue.Vertices[i].Position, vertices[i].Position), 1e-4f, $"vertex {i}");
+                Assert.AreEqual(queue.Vertices[i].Uv, vertices[i].Uv, $"vertex {i}");
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void RendererBaselines_DifferInTheHierarchy(bool underOneRoot)
+        {
+            var texture = BenchTexture.Create();
+            using var world = new BenchWorld(20, view, 5);
+            try
+            {
+                using var path = new SpriteRendererPath(world, texture, underOneRoot);
+                Assert.AreEqual(underOneRoot ? "c0" : "c1", path.Name);
+                world.Step(0.1f);
+                path.Render();
+                var renderers = UnityEngine.Object.FindObjectsByType<UnityEngine.SpriteRenderer>(UnityEngine.FindObjectsSortMode.None);
+                Assert.AreEqual(20, renderers.Length);
+                foreach (var renderer in renderers) Assert.AreEqual(underOneRoot, renderer.transform.parent != null);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+
+            Assert.IsEmpty(UnityEngine.Object.FindObjectsByType<UnityEngine.SpriteRenderer>(UnityEngine.FindObjectsSortMode.None));
+        }
+
+        [Test]
+        public void BurstProbe_SaysWhetherJobsAreCompiled() =>
+            Assert.AreEqual(Unity.Burst.BurstCompiler.IsEnabled, BurstProbe.IsCompiled());
+
+        [Test]
         public void SampleStats_UsesNearestRank()
         {
             var samples = new double[] { 5, 1, 4, 2, 3, 99 };

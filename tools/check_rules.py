@@ -21,6 +21,23 @@ for title, folder, pattern, applies in RULES:
         for number, line in enumerate(path.read_text().split("\n"), 1):
             if pattern.search(line):
                 failures.append(f"{path.relative_to(ROOT)}:{number}: {title}: {line.strip()}")
+
+# The editor knows Handheld, desktop and Web players do not: unguarded, they fail to build while every test passes.
+for path in sorted((ROOT / "Packages").rglob("*.cs")):
+    if "Runtime" not in path.parts:
+        continue
+    guards = []
+    for number, line in enumerate(path.read_text().split("\n"), 1):
+        code = line.strip()
+        if code.startswith("#if"):
+            guards.append(code)
+        elif code.startswith(("#else", "#elif")) and guards:
+            guards[-1] = code
+        elif code.startswith("#endif") and guards:
+            guards.pop()
+        elif "Handheld." in code and not code.startswith("//") and not any("UNITY_IOS" in g or "UNITY_ANDROID" in g for g in guards):
+            failures.append(f"{path.relative_to(ROOT)}:{number}: Handheld outside a phone #if breaks desktop players: {code}")
+
 for failure in failures:
     print(failure)
 print(f"rules: {len(failures)} violation(s)")

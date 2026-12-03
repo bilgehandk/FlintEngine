@@ -51,7 +51,7 @@ namespace Flint.Benchmarks
         }
 
         /// <inheritdoc />
-        public string Name => "instanced";
+        public string Name => "flintB";
 
         /// <inheritdoc />
         public double PrepareMs { get; private set; }

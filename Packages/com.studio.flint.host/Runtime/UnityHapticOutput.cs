@@ -18,8 +18,10 @@ namespace Flint.Host
         {
             if (strength == Haptic.None) return;
             if (Application.platform == RuntimePlatform.Android) Pulse(strength);
-            // Naming Handheld.Vibrate also makes Unity ask Android for the permission to vibrate.
+#if UNITY_IOS || UNITY_ANDROID
+            // Only phone players have Handheld. Naming Vibrate also makes Unity ask Android for the permission to vibrate.
             else if (strength == Haptic.Heavy && Application.platform == RuntimePlatform.IPhonePlayer) Handheld.Vibrate();
+#endif
         }
 
         private void Pulse(Haptic strength)
