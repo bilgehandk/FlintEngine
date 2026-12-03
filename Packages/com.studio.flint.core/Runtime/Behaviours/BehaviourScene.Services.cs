@@ -24,6 +24,12 @@ namespace Flint.Core
         // How often Clear destroys what OnDestroy made before it stops telling.
         private const int ClearRounds = 8;
 
+        /// <summary>Where wishes to vibrate go; the host gives it. Null means nothing shakes.</summary>
+        public HapticQueue Haptics { get; set; }
+
+        /// <summary>Asks the device to shake once this frame, if it can.</summary>
+        public void Vibrate(Haptic strength) => Haptics?.Play(strength);
+
         /// <summary>The camera the host draws with.</summary>
         public Camera2D Camera { get; set; } = new Camera2D(0, 5);
 

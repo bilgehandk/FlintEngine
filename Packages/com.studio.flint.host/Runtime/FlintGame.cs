@@ -34,7 +34,7 @@ namespace Flint.Host
     /// sprites, the particles and the interface, and applies camera, shake, time scale, sound and music. A subclass
     /// names its files and builds the first scene in <see cref="OnLoad"/>.
     /// </summary>
-    public abstract class FlintGame : IFlintApp, IAudioApp, IMusicApp, ILoadingApp, ISceneApp, IDisposable
+    public abstract class FlintGame : IFlintApp, IAudioApp, IMusicApp, ILoadingApp, ISceneApp, IHapticApp, IDisposable
     {
         private static readonly ulong GameKeys =
             RawInput.Bit(InputButton.Up) | RawInput.Bit(InputButton.Down) | RawInput.Bit(InputButton.Primary);
@@ -50,6 +50,8 @@ namespace Flint.Host
         private AudioQueue audio;
         private SoundCatalog sounds;
         private MusicPlayer music;
+        private HapticQueue haptics;
+        private GameServices services = new GameServices();
         private SpriteLibrary library;
         private AnimationLibrary clips;
         private BitmapFont glyphs;
@@ -78,6 +80,15 @@ namespace Flint.Host
 
         /// <summary>Saved values, like <c>PlayerPrefs</c>.</summary>
         public ISaveStore Save { get; }
+
+        /// <summary>
+        /// Advertisements, analytics and purchases. They do nothing until the asset that makes the game puts its own in.
+        /// </summary>
+        public GameServices Services
+        {
+            get => services;
+            set => services = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>Whether the content is there and <see cref="OnLoad"/> has run.</summary>
         public bool IsLoaded { get; private set; }
@@ -114,9 +125,12 @@ namespace Flint.Host
         }
 
         /// <inheritdoc />
+        public void BindHaptics(HapticQueue queue) => haptics = queue;
+
+        /// <inheritdoc />
         public void Initialize(World world)
         {
-            Scene = new BehaviourScene(world, files.Capacity) { Context = this, Audio = audio, Sounds = sounds, Music = music };
+            Scene = new BehaviourScene(world, files.Capacity) { Context = this, Audio = audio, Sounds = sounds, Music = music, Haptics = haptics };
             sprites = world.Store<Sprite2D>();
             positions = world.Store<Position2D>();
             previous = world.Store<PreviousPosition2D>();

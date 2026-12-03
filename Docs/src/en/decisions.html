@@ -243,3 +243,11 @@
 <tr><td>158</td><td>Is pausing the same as a time scale of 0?</td><td>No: the tool pauses from outside, where the game cannot undo it, and gives it no input.</td></tr>
 <tr><td>159</td><td>Is rewinding in players?</td><td>Only the editor keeps a history by itself; code may use <code>FlintRewind</code> anywhere.</td></tr>
 </tbody></table></div>
+<h2 id="round-29">Round 29: saving and the outside</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>160</td><td>What does a saved game hold?</td><td>Typed values by name and a version of the game’s own; no reflection over classes, which breaks silently when they change.</td></tr>
+<tr><td>161</td><td>A damaged file?</td><td>The save before it is given and written back; the game never crashes over a save.</td></tr>
+<tr><td>162</td><td>Where do the files live?</td><td>Behind the save store, so the same store that tests use holds them and going back in time restores them.</td></tr>
+<tr><td>163</td><td>How does vibration stay deterministic?</td><td>The game only wishes into a queue; the host shakes after drawing.</td></tr>
+<tr><td>164</td><td>Ads and purchases?</td><td>Interfaces with answers that are polled, and implementations that fail by default; no SDK and no callbacks into the simulation.</td></tr>
+</tbody></table></div>

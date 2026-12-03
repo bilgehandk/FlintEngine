@@ -129,7 +129,7 @@ namespace Flint.Host
             Begin(source => History = new FlintRewind(create, save, new RewindSettings
             {
                 EntityCapacity = entityCapacity, SpriteCapacity = spriteCapacity, Drawer = spriteRenderer, Input = source,
-                Sounds = audioOutput?.Catalog, Audio = audioOutput, Voices = voices,
+                Sounds = audioOutput?.Catalog, Audio = audioOutput, Voices = voices, Haptics = new UnityHapticOutput(),
             }));
         }
 
@@ -150,6 +150,7 @@ namespace Flint.Host
                 var source = InputSource ?? new UnityInputSource(new UnityInputBackend());
                 if (sounds != null && sounds.Length > 0) audioOutput = new UnityAudioOutput(gameObject, sounds, voices);
                 open(source);
+                if (History == null) Loop.HapticOutput = new UnityHapticOutput();
                 Loop.Screen = ReadScreen();
             }
             catch

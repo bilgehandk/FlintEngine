@@ -19,6 +19,20 @@ namespace Flint.Host
         BehaviourScene Scene { get; }
     }
 
+    /// <summary>An app that makes the device shake. The loop binds its queue before <see cref="IFlintApp.Initialize"/>.</summary>
+    public interface IHapticApp
+    {
+        /// <summary>Gives the app the queue of the loop.</summary>
+        void BindHaptics(HapticQueue haptics);
+    }
+
+    /// <summary>The device side of vibration.</summary>
+    public interface IHapticOutput
+    {
+        /// <summary>Shakes once.</summary>
+        void Play(Haptic strength);
+    }
+
     /// <summary>The game side of the host loop. Implementations only see Flint.Core types and <see cref="RenderFrame"/>.</summary>
     public interface IFlintApp
     {

@@ -1,0 +1,25 @@
+<h1>Saving, vibration and services</h1>
+<p class="lead">What outlives a run, how the phone shakes, and where advertisements, analytics and purchases plug in.</p>
+<h2 id="numbers">Numbers</h2>
+<p>For a best score or a switch, <code>ISaveStore</code> reads and writes whole numbers by key, like <code>PlayerPrefs</code>. A <code>FlintGame</code> has it as <code>Save</code>.</p>
+<h2 id="data">Saved games</h2>
+<p><code>SaveData</code> holds whole numbers, numbers, switches, text and lists by name, with a version of your own. Both stores of Flint keep it in a file:</p>
+<!-- snippet:save-data -->
+<ul>
+<li>The file carries a checksum. A damaged one gives the save before it; with nothing readable the game starts fresh instead of crashing.</li>
+<li><code>PlayerPrefsSaveStore</code> keeps files under <code>Application.persistentDataPath/Flint</code> and writes a new file aside before it replaces the old one.</li>
+<li>Save when something happens, not every frame: writing allocates and touches the disk. A save of 1,000 values is written and read back in 0.6 ms (Apple M2 Pro, editor).</li>
+<li>The <a href="behaviours.html#rewind">history of the Play Inspector</a> puts saved games back too.</li>
+</ul>
+<h2 id="haptics">Vibration</h2>
+<!-- snippet:haptic -->
+<p>The game only wishes; after the frame is drawn the host takes the strongest wish. Wishes within 80 ms are dropped unless stronger. <code>Scene.Haptics.Enabled</code> is the player's switch.</p>
+<ul>
+<li>Android: a pulse whose length and force follow the strength.</li>
+<li>iOS: only <code>Heavy</code>, as the system's long buzz; finer taps need a native plugin, which Flint does not ship.</li>
+<li>Elsewhere nothing shakes. It was not tried on a phone.</li>
+</ul>
+<h2 id="services">Advertisements, analytics, purchases</h2>
+<p>Flint ships no SDK. A game asks through <code>Services</code>; until you put your own classes in, advertisements and purchases fail and analytics go nowhere, so tests and the editor need no network.</p>
+<!-- snippet:services -->
+<p>Put your services into the game where the asset creates it, in <code>CreateApp()</code>. Leave <code>CreateApp(assets, save)</code> without them: the editor makes that game again when it goes back in time, and nothing should be bought or counted twice.</p>

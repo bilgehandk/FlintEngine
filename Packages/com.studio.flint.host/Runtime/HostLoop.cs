@@ -54,8 +54,10 @@ namespace Flint.Host
             camera = frame.Camera;
             musicOutput = audio as IMusicOutput;
             Music = new MusicPlayer();
+            Haptics = new HapticQueue();
             try
             {
+                (app as IHapticApp)?.BindHaptics(Haptics);
                 (app as IAudioApp)?.BindAudio(Audio, this.sounds);
                 (app as IMusicApp)?.BindMusic(Music, this.sounds);
                 app.Initialize(World);
@@ -95,6 +97,12 @@ namespace Flint.Host
 
         /// <summary>The music asked for, faded in real time after every render.</summary>
         public MusicPlayer Music { get; }
+
+        /// <summary>Vibrations asked for during the current frame.</summary>
+        public HapticQueue Haptics { get; }
+
+        /// <summary>Shakes the device after a frame that asked for it; null, the default, means nothing shakes.</summary>
+        public IHapticOutput HapticOutput { get; set; }
 
         /// <summary>Output surface; set it before <see cref="Frame"/> whenever it may have changed.</summary>
         public ScreenInfo Screen
@@ -200,6 +208,8 @@ namespace Flint.Host
             }
 
             Audio.Clear();
+            var shake = Haptics.Take(audioClock);
+            if (shake != Haptic.None && !Muted) HapticOutput?.Play(shake);
             Music.Update((float)deltaTime);
             if (musicOutput == null || Muted) return;
             for (var deck = 0; deck < MusicPlayer.Decks; deck++) musicOutput.Music(deck, Music.Deck(deck));

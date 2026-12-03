@@ -24,6 +24,8 @@ namespace Flint.Host
         public IAudioOutput Audio;
         /// <summary>Most sounds at once.</summary>
         public int Voices = 16;
+        /// <summary>Shakes the device; may be null.</summary>
+        public IHapticOutput Haptics;
     }
 
     /// <summary>
@@ -162,7 +164,7 @@ namespace Flint.Host
             try
             {
                 Loop = new HostLoop(app, settings.EntityCapacity, settings.Drawer, settings.SpriteCapacity, source,
-                    settings.Sounds, settings.Audio, settings.Voices);
+                    settings.Sounds, settings.Audio, settings.Voices) { HapticOutput = settings.Haptics };
             }
             catch
             {
@@ -216,59 +218,109 @@ namespace Flint.Host
 
         // Remembers what every value was before the run touched it, so that playing the run again reads the same, and
         // writes nothing outside while doing so.
-        private sealed class RewindSaveStore : ISaveStore
+        private sealed class RewindSaveStore : ISaveStore, ISaveFiles
         {
             private readonly ISaveStore live;
-            private readonly Dictionary<string, Value> before = new Dictionary<string, Value>(StringComparer.Ordinal);
-            private readonly Dictionary<string, Value> now = new Dictionary<string, Value>(StringComparer.Ordinal);
+            private readonly Memory<int> numbers;
+            private readonly Memory<byte[]> files;
             private bool replaying;
 
-            public RewindSaveStore(ISaveStore live) => this.live = live;
+            public RewindSaveStore(ISaveStore live)
+            {
+                this.live = live;
+                numbers = new Memory<int>(key =>
+                {
+                    // A store cannot be asked whether it has a key; two different fallbacks tell.
+                    var first = live.Read(key, int.MinValue);
+                    return (first != int.MinValue || live.Read(key, int.MaxValue) != int.MaxValue, first);
+                });
+                files = new Memory<byte[]>(name =>
+                {
+                    var bytes = Files.ReadFile(name);
+                    return (bytes != null, bytes);
+                });
+            }
+
+            private ISaveFiles Files => live as ISaveFiles ?? throw new InvalidOperationException(SaveFiles.NoFiles);
 
             public int Read(string key, int fallback = 0)
             {
-                var value = Look(key);
-                return value.Exists ? value.Number : fallback;
+                var value = numbers.Look(key);
+                return value.Exists ? value.Value : fallback;
             }
 
             public void Write(string key, int value)
             {
-                Look(key);
-                now[key] = new Value { Exists = true, Number = value };
+                numbers.Set(key, value);
                 if (!replaying) live.Write(key, value);
+            }
+
+            public byte[] ReadFile(string name)
+            {
+                var value = files.Look(name);
+                return value.Exists ? (byte[])value.Value.Clone() : null;
+            }
+
+            public void WriteFile(string name, byte[] bytes)
+            {
+                if (bytes == null) throw new ArgumentNullException(nameof(bytes));
+                var before = files.Look(name);
+                files.Look(name + SaveFiles.Backup);
+                if (before.Exists) files.Set(name + SaveFiles.Backup, before.Value);
+                files.Set(name, (byte[])bytes.Clone());
+                if (!replaying) Files.WriteFile(name, bytes);
             }
 
             public void BeginReplay()
             {
                 replaying = true;
-                now.Clear();
-                foreach (var pair in before) now.Add(pair.Key, pair.Value);
+                numbers.Rewind();
+                files.Rewind();
             }
 
             public void EndReplay()
             {
                 replaying = false;
-                foreach (var pair in now)
+                foreach (var pair in numbers.Now)
                     if (pair.Value.Exists)
-                        live.Write(pair.Key, pair.Value.Number);
+                        live.Write(pair.Key, pair.Value.Value);
+                foreach (var pair in files.Now)
+                    // Backups follow from writing the files themselves.
+                    if (pair.Value.Exists && !pair.Key.EndsWith(SaveFiles.Backup, StringComparison.Ordinal))
+                        Files.WriteFile(pair.Key, pair.Value.Value);
             }
+        }
 
-            private Value Look(string key)
+        // Values by key as the run sees them, and as they were before it.
+        private sealed class Memory<T>
+        {
+            private readonly Func<string, (bool Exists, T Value)> read;
+            private readonly Dictionary<string, (bool Exists, T Value)> before =
+                new Dictionary<string, (bool, T)>(StringComparer.Ordinal);
+            public readonly Dictionary<string, (bool Exists, T Value)> Now =
+                new Dictionary<string, (bool, T)>(StringComparer.Ordinal);
+
+            public Memory(Func<string, (bool, T)> read) => this.read = read;
+
+            public (bool Exists, T Value) Look(string key)
             {
-                if (now.TryGetValue(key, out var value)) return value;
-                // A store cannot be asked whether it has a key; two different fallbacks tell.
-                var first = live.Read(key, int.MinValue);
-                var exists = first != int.MinValue || live.Read(key, int.MaxValue) != int.MaxValue;
-                value = new Value { Exists = exists, Number = first };
-                now.Add(key, value);
+                if (Now.TryGetValue(key, out var value)) return value;
+                value = read(key);
+                Now.Add(key, value);
                 before[key] = value;
                 return value;
             }
 
-            private struct Value
+            public void Set(string key, T value)
             {
-                public bool Exists;
-                public int Number;
+                Look(key);
+                Now[key] = (true, value);
+            }
+
+            public void Rewind()
+            {
+                Now.Clear();
+                foreach (var pair in before) Now.Add(pair.Key, pair.Value);
             }
         }
     }

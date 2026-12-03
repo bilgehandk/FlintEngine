@@ -1,0 +1,25 @@
+<h1>Kayıt, titreşim ve servisler</h1>
+<p class="lead">Bir çalıştırmadan sonraya kalanlar, telefonun nasıl titrediği ve reklam, analitik, satın almanın nereye bağlandığı.</p>
+<h2 id="numbers">Sayılar</h2>
+<p>En iyi skor veya bir anahtar için <code>ISaveStore</code>, <code>PlayerPrefs</code> gibi anahtara göre tam sayı okur ve yazar. <code>FlintGame</code> bunu <code>Save</code> olarak taşır.</p>
+<h2 id="data">Kayıtlı oyunlar</h2>
+<p><code>SaveData</code> ada göre tam sayı, sayı, anahtar, metin ve liste tutar; sürümünü siz verirsiniz. Flint'in iki deposu da onu dosyada saklar:</p>
+<!-- snippet:save-data -->
+<ul>
+<li>Dosya bir sağlama toplamı taşır. Bozuk dosya bir önceki kaydı verir; okunabilen hiçbir şey yoksa oyun çökmez, baştan başlar.</li>
+<li><code>PlayerPrefsSaveStore</code> dosyaları <code>Application.persistentDataPath/Flint</code> altında tutar ve eskisinin yerine koymadan önce yenisini kenara yazar.</li>
+<li>Her karede değil, bir şey olunca kaydedin: yazmak bellek ayırır ve diske dokunur. 1.000 değerlik bir kayıt 0,6 ms'de yazılıp geri okunur (Apple M2 Pro, editör).</li>
+<li><a href="behaviours.html#rewind">Play Inspector geçmişi</a> kayıtlı oyunları da geri koyar.</li>
+</ul>
+<h2 id="haptics">Titreşim</h2>
+<!-- snippet:haptic -->
+<p>Oyun yalnız diler; kare çizildikten sonra host en güçlü dileği alır. 80 ms içindeki dilekler daha güçlü değilse düşer. <code>Scene.Haptics.Enabled</code> oyuncunun anahtarıdır.</p>
+<ul>
+<li>Android: süresi ve şiddeti güce göre değişen bir vuruş.</li>
+<li>iOS: yalnız <code>Heavy</code>, sistemin uzun titreşimiyle; ince dokunuşlar yerel bir eklenti ister, Flint bunu taşımaz.</li>
+<li>Başka yerde hiçbir şey titremez. Telefonda denenmedi.</li>
+</ul>
+<h2 id="services">Reklam, analitik, satın alma</h2>
+<p>Flint SDK taşımaz. Oyun <code>Services</code> üzerinden ister; kendi sınıflarınızı koyana kadar reklam ve satın alma başarısız olur, analitik hiçbir yere gitmez; testler ve editör ağ istemez.</p>
+<!-- snippet:services -->
+<p>Servislerinizi oyunu asset'in kurduğu yerde, <code>CreateApp()</code> içinde koyun. <code>CreateApp(assets, save)</code> onlarsız kalsın: editör zamanda geri giderken oyunu bununla yeniden kurar, hiçbir şey iki kez satın alınmamalı veya sayılmamalı.</p>

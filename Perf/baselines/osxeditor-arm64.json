@@ -115,6 +115,12 @@
             "p99Ms": 9.624500000000002
         },
         {
+            "name": "save.roundtrip.1000values",
+            "medianMs": 0.6214000000000001,
+            "p95Ms": 1.1325,
+            "p99Ms": 3.6408
+        },
+        {
             "name": "scene.change.10k",
             "medianMs": 1.3873,
             "p95Ms": 1.4777,
