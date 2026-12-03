@@ -63,25 +63,41 @@ namespace Flint.Core
                 eased = SmoothTime > 0 ? 1 - math.exp(-deltaTime / SmoothTime) : 1;
             }
 
-            var wanted = target - math.clamp(target - followed, -DeadZone, DeadZone);
-            followed += (wanted - followed) * eased;
+            // Axis by axis in plain floats: where nothing is compiled by Burst, each float2 operator costs a call.
+            followed.x = Followed(followed.x, target.x, DeadZone.x);
+            followed.y = Followed(followed.y, target.y, DeadZone.y);
             Shake.Step(deltaTime);
-            var shaken = followed + Shake.Offset;
+            var offset = Shake.Offset;
+            float2 shaken;
+            shaken.x = followed.x + offset.x;
+            shaken.y = followed.y + offset.y;
             if (bounded)
             {
-                // The same rule as Camera2D.ClampedTo, with the limits worked out once for both centers.
-                var half = new float2(halfHeight * aspect, halfHeight);
-                var low = bounds.Min + half;
-                var high = bounds.Max - half;
-                var middle = (low + high) * 0.5f;
-                low = math.min(low, middle);
-                high = math.max(high, middle);
-                followed = math.clamp(followed, low, high);
-                shaken = math.clamp(shaken, low, high);
+                var halfWidth = halfHeight * aspect;
+                Hold(bounds.Min.x + halfWidth, bounds.Max.x - halfWidth, ref followed.x, ref shaken.x);
+                Hold(bounds.Min.y + halfHeight, bounds.Max.y - halfHeight, ref followed.y, ref shaken.y);
             }
 
             current.Center = shaken;
             current.HalfHeight = halfHeight;
+        }
+
+        // One axis of one step: wait inside the dead zone, otherwise cover the eased share of the way.
+        private float Followed(float from, float target, float deadZone)
+        {
+            var away = target - from;
+            if (away > deadZone) away -= deadZone;
+            else if (away < -deadZone) away += deadZone;
+            else return from;
+            return from + away * eased;
+        }
+
+        // The same rule as Camera2D.ClampedTo on one axis, with the limits worked out once for both centers.
+        private static void Hold(float low, float high, ref float followed, ref float shaken)
+        {
+            if (low > high) low = high = (low + high) * 0.5f;
+            followed = followed < low ? low : followed > high ? high : followed;
+            shaken = shaken < low ? low : shaken > high ? high : shaken;
         }
 
         /// <summary>The camera to render with, between the previous step (0) and the last one (1).</summary>

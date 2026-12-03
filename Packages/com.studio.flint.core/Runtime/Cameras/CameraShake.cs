@@ -45,12 +45,15 @@ namespace Flint.Core
         {
             previous = Offset;
             time += deltaTime;
-            Trauma = math.max(Trauma - Decay * deltaTime, 0);
-            if (Trauma <= 0)
+            var trauma = Trauma - Decay * deltaTime;
+            if (!(trauma > 0))
             {
-                Offset = 0;
+                Trauma = 0;
+                Offset = default;
                 return;
             }
+
+            Trauma = trauma;
 
             // Smooth value noise: a random point per change of direction, eased from one to the next. It is far cheaper
             // than gradient noise and a shake needs no more.
@@ -58,8 +61,13 @@ namespace Flint.Core
             var step = (uint)at;
             var share = at - step;
             share = share * share * (3 - 2 * share);
-            var wobble = math.lerp(Point(step), Point(step + 1), share);
-            Offset = wobble * (Amplitude * Trauma * Trauma);
+            var from = Point(step);
+            var to = Point(step + 1);
+            var strength = Amplitude * Trauma * Trauma;
+            float2 offset;
+            offset.x = (from.x + (to.x - from.x) * share) * strength;
+            offset.y = (from.y + (to.y - from.y) * share) * strength;
+            Offset = offset;
         }
 
         // Two numbers in [-1, 1] that only depend on the seed and the step.
@@ -69,7 +77,10 @@ namespace Flint.Core
             hash ^= hash >> 15;
             hash *= 0xC2B2AE35u;
             hash ^= hash >> 13;
-            return new float2(hash & 0xFFFF, hash >> 16) * (2f / 65535f) - 1;
+            float2 point;
+            point.x = (hash & 0xFFFF) * (2f / 65535f) - 1;
+            point.y = (hash >> 16) * (2f / 65535f) - 1;
+            return point;
         }
 
         /// <summary>The offset between the previous step (0) and the last one (1), for rendering between steps.</summary>

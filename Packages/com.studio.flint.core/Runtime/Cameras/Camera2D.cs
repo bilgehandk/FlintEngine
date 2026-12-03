@@ -50,8 +50,13 @@ namespace Flint.Core
         /// <summary>Interpolates center and size; <paramref name="t"/> is clamped to [0, 1].</summary>
         public static Camera2D Lerp(in Camera2D from, in Camera2D to, float t)
         {
-            t = math.saturate(t);
-            return new Camera2D(math.lerp(from.Center, to.Center, t), math.lerp(from.HalfHeight, to.HalfHeight, t));
+            // Plain floats: this runs every frame, and without Burst each float2 operator costs a call.
+            t = t <= 0 ? 0 : t < 1 ? t : 1;
+            Camera2D between;
+            between.Center.x = from.Center.x + (to.Center.x - from.Center.x) * t;
+            between.Center.y = from.Center.y + (to.Center.y - from.Center.y) * t;
+            between.HalfHeight = from.HalfHeight + (to.HalfHeight - from.HalfHeight) * t;
+            return between;
         }
     }
 }
