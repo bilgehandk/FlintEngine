@@ -1,0 +1,78 @@
+{
+ "format": "flint.strings",
+ "version": 1,
+ "languages": [
+  "en",
+  "tr"
+ ],
+ "strings": {
+  "title": [
+   "CARD DUEL",
+   "KART DÜELLOSU"
+  ],
+  "play": [
+   "Play",
+   "Oyna"
+  ],
+  "again": [
+   "Again",
+   "Tekrar"
+  ],
+  "menu": [
+   "Menu",
+   "Menü"
+  ],
+  "sound": [
+   "Sound",
+   "Ses"
+  ],
+  "other": [
+   "Türkçe",
+   "English"
+  ],
+  "win": [
+   "You win!",
+   "Kazandın!"
+  ],
+  "lose": [
+   "You lose",
+   "Kaybettin"
+  ],
+  "tie": [
+   "A tie",
+   "Berabere"
+  ],
+  "wins": [
+   "Duels won",
+   "Kazanılan"
+  ],
+  "you": [
+   "Your life",
+   "Canın"
+  ],
+  "foe": [
+   "Their life",
+   "Rakibin canı"
+  ],
+  "turn": [
+   "Round",
+   "Tur"
+  ],
+  "energy": [
+   "Energy",
+   "Enerji"
+  ],
+  "end": [
+   "End turn",
+   "Turu bitir"
+  ],
+  "undo": [
+   "Undo",
+   "Geri al"
+  ],
+  "wait": [
+   "Waiting",
+   "Bekle"
+  ]
+ }
+}

@@ -12,7 +12,7 @@ namespace Game.Editor
 {
     /// <summary>
     /// Takes the pictures of the Pisti sample for the documentation: the menu, the shuffle, a hand being played and the end
-    /// of a game, and of a name entry in two languages with the sample's font, all drawn by the engine's render queue, followed by those of Lane Dash. Needs a graphics device; run it with <c>tools/pisti.sh shots</c>.
+    /// of a game, and of a name entry in two languages with the sample's font, all drawn by the engine's render queue, followed by those of Lane Dash and the card duel. Needs a graphics device; run it with <c>tools/pisti.sh shots</c>.
     /// </summary>
     public static class PistiCapture
     {
@@ -48,6 +48,7 @@ namespace Game.Editor
             session.Run(90);
             session.Save(folder, "pisti-over");
             DashCapture.Capture(folder);
+            DuelCapture.Capture(folder);
         }
 
         private static CaptureSession Pisti(int width, int height) => new CaptureSession(width, height,

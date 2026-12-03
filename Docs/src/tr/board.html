@@ -1,0 +1,22 @@
+<h1>Kart ve tahta oyunları</h1>
+<p class="lead">Kart, tahta ve bulmaca oyunları için dört küçük parça: bir şeyi alıp bırakmak, hamleyi geri almak, hücreli bir tahta ve bir el kart. Entity tutmazlar, hiçbir şey çizmezler; sprite'larla, arayüzle ya da bir testte çalışırlar.</p>
+<h2 id="drag">Sürükle bırak</h2>
+<p><code>PointerDrag</code> anlık kipli arayüz gibi çalışır: her adımda neyin alınabileceğini ve nereye gidebileceğini söyler, ne olduğunu okursun. Hiçbir şey kaydedilmez; elden çıkan kart artık bildirilmez, o kadar. Neredeyse kımıldamayan basış bir dokunmadır; her hedefin dışında biten ya da bırakması hiç gelmeyen sürükleme iptal olur.</p>
+<!-- snippet:duel-drag -->
+<p>Bir şey tutulurken <code>Item</code>, <code>IsDragging</code>, <code>Over</code> ve <code>Center</code> neyin çizileceğini söyler: tutulan şey, tutulduğu yeri koruyan <code>Center</code>'da; imlecin altındaki hedefte de bir ışık. Sonra bildirilen üstte durur.</p>
+<h2 id="undo">Hamleyi geri alma</h2>
+<p>Sıra tabanlı bir oyunun bütün konumunu tek bir düz struct'ta tut (deste ve el <code>FixedList</code> olabilir). O zaman hamle, bir kopyayı geri koyarak alınır: <code>UndoHistory&lt;T&gt;</code> en yeni durumları sabit bir dizide hatırlar. Hamle başına geri alma kodu yoktur; aynı struct bilgisayar rakibin hamle denemesine, testlerin de oyunları karşılaştırmasına yarar.</p>
+<!-- snippet:duel-undo -->
+<h2 id="grid">Tahta ve el</h2>
+<p><code>BoardGrid</code> bir noktanın hangi hücrede olduğunu (<code>TryCell</code>) ve bir hücrenin yerini (<code>CellRect</code>, <code>Center</code>) söyler. <code>HandLayout.Slot</code> bir sıradaki kartları bir noktanın çevresine dizer; genişliğe sığmayacak kadar çoksa birbirine yaklaştırır.</p>
+<h2 id="sample">Örnek</h2>
+<p>Dördü de <a href="sample-game.html#duel">kart düellosunda</a> kullanılır.</p>
+<h2 id="unity">Unity'den geliyorsan</h2>
+<div class="table"><table><thead><tr><th>Unity'de</th><th>Flint'te</th></tr></thead><tbody>
+<tr><td><code>IBeginDragHandler</code>, <code>IDropHandler</code></td><td><code>PointerDrag.Source</code> ve <code>Target</code></td></tr>
+<tr><td>yalnız editörde <code>Undo</code></td><td>oyunda <code>UndoHistory&lt;T&gt;</code></td></tr>
+<tr><td><code>Grid.WorldToCell</code>, <code>GetCellCenterWorld</code></td><td><code>BoardGrid.TryCell</code>, <code>Center</code></td></tr>
+<tr><td>negatif aralıklı <code>HorizontalLayoutGroup</code></td><td><code>HandLayout.Slot</code></td></tr>
+</tbody></table></div>
+<h2 id="cost">Maliyeti</h2>
+<p>Hiçbiri kurulduktan sonra bellek ayırmaz. Sürükleme sırasında 10.000 dikdörtgen bildirmek 0,19 ms sürer (Apple M2 Pro, editör).</p>

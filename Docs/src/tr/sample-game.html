@@ -61,6 +61,15 @@
 <p>Koşucu girdiyi okur ve çarptığı şeye tepki verir:</p>
 <!-- snippet:dash-runner -->
 <p>Testler oyunu ekransız da oynar: ileriye bakan bir koşucu 45 saniye hayatta kalır; paralı, patlamalı, dizili bir koşu hiç bellek ayırmaz. Henüz telefonda denenmedi.</p>
+<h2 id="duel">Dördüncü örnek: kart düellosu</h2>
+<p>Kart ve tahta örneği: üç sütun, bilgisayar rakip. Bir kartın bedeli de gücü de sayısı kadardır. Kartı kendi sütunlarından birine sürükle, ya da önce karta sonra sütuna dokun (ok tuşları ve Space de çalışır). Turu bitirene kadar <em>Geri al</em> hamleleri geri alır. Kart bir tur bekler, sonra karşısındaki karta, sütun boşsa rakibe vurur. <a href="board.html">Kart ve tahta parçalarını</a> kullanır, İngilizce ve Türkçe konuşur, kazanılan düelloları hatırlar. <em>Flint → Play Card Duel</em> seç. <a href="studio.html">Flint Studio</a>'daki <em>Card table</em> şablonu başlangıç yerleşimidir.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}duel-menu.png" alt="Kart düellosu menüsü" loading="lazy"><figcaption>Menü</figcaption></figure>
+<figure class="phone"><img src="{assets}duel-drag.png" alt="Işıklı sütuna sürüklenen kart" loading="lazy"><figcaption>Kart sürükleme</figcaption></figure>
+<figure class="phone"><img src="{assets}duel-play.png" alt="Güçleriyle karşı karşıya kartlar" loading="lazy"><figcaption>Masa</figcaption></figure>
+<figure class="phone"><img src="{assets}duel-over.png" alt="Kazanılan düello" loading="lazy"><figcaption>Oyun sonu</figcaption></figure>
+</div>
+<p>Kurallar düz bir struct ve iki fonksiyondur, ekranı bilmez: testler iki bilgisayar arasında 200 düello oynar ve iki tarafın da kazandığını görür. Oyun ekransız olarak sürükleyerek, dokunarak ve tuşlarla da oynanır; bilgisayarın cevabıyla birlikte bir tur hiç bellek ayırmaz. Henüz telefonda denenmedi.</p>
 <h2 id="save">Kayıt</h2>
 <p><code>ISaveStore</code> anahtarla tam sayı okur ve yazar. Oyuna dışarıdan verilir: player'da <code>PlayerPrefsSaveStore</code>, testlerde <code>MemorySaveStore</code>. Yalnızca bir şey olduğunda yazılır.</p>
 <h2 id="verified">Neler kontrol edildi</h2>

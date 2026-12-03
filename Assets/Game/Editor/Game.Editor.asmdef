@@ -9,6 +9,7 @@
     "Flint.Studio",
     "Flint.Studio.Model",
     "Unity.Mathematics",
+    "Unity.Collections",
     "UnityEngine.UI"
   ],
   "includePlatforms": [

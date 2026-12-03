@@ -1,0 +1,22 @@
+<h1>Cards and boards</h1>
+<p class="lead">Four small pieces for card, board and puzzle games: picking things up and dropping them, taking moves back, a board of cells and a hand of cards. They hold no entities and draw nothing, so they work with sprites, with the interface or in a test.</p>
+<h2 id="drag">Dragging and dropping</h2>
+<p><code>PointerDrag</code> works like the immediate mode interface: every step you say what can be picked up and where it can go, and you read what happened. Nothing is registered, so a card that leaves the hand simply is not declared any more. A press that hardly moves is a tap; a drag that ends beside every target, or whose release never arrives, is cancelled.</p>
+<!-- snippet:duel-drag -->
+<p>While something is held, <code>Item</code>, <code>IsDragging</code>, <code>Over</code> and <code>Center</code> say what to draw: the held thing at <code>Center</code>, which keeps the grip where it was picked up, and a light on the target under the pointer. What is declared later lies on top.</p>
+<h2 id="undo">Taking moves back</h2>
+<p>Keep the whole position of a turn based game in one plain struct (the deck and the hand can be <code>FixedList</code>s). Then a move is taken back by putting a copy back: <code>UndoHistory&lt;T&gt;</code> remembers the newest states in a fixed array. There is no undo code per move, and the same struct lets a computer opponent try moves and tests compare games.</p>
+<!-- snippet:duel-undo -->
+<h2 id="grid">A board and a hand</h2>
+<p><code>BoardGrid</code> answers which cell a point is in (<code>TryCell</code>) and where a cell is (<code>CellRect</code>, <code>Center</code>). <code>HandLayout.Slot</code> places the cards of a row around a point and moves them closer when there are too many for the width.</p>
+<h2 id="sample">The sample</h2>
+<p>All four are used by the <a href="sample-game.html#duel">card duel</a>.</p>
+<h2 id="unity">Coming from Unity</h2>
+<div class="table"><table><thead><tr><th>In Unity</th><th>In Flint</th></tr></thead><tbody>
+<tr><td><code>IBeginDragHandler</code>, <code>IDropHandler</code></td><td><code>PointerDrag.Source</code> and <code>Target</code></td></tr>
+<tr><td><code>Undo</code> in the editor only</td><td><code>UndoHistory&lt;T&gt;</code> in the game</td></tr>
+<tr><td><code>Grid.WorldToCell</code>, <code>GetCellCenterWorld</code></td><td><code>BoardGrid.TryCell</code>, <code>Center</code></td></tr>
+<tr><td><code>HorizontalLayoutGroup</code> with negative spacing</td><td><code>HandLayout.Slot</code></td></tr>
+</tbody></table></div>
+<h2 id="cost">What it costs</h2>
+<p>None of them allocates after it is made. Declaring 10,000 rectangles during a drag takes 0.19 ms (Apple M2 Pro, editor).</p>

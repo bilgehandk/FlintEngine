@@ -61,6 +61,15 @@
 <p>The runner reads the input and reacts to what it runs into:</p>
 <!-- snippet:dash-runner -->
 <p>The tests also play it headless: a runner that looks ahead survives 45 seconds, and a run with coins, bursts and rows allocates nothing. Not tried on a phone yet.</p>
+<h2 id="duel">Fourth sample: card duel</h2>
+<p>The card and board sample: three columns, a computer opponent. A card costs and has as much strength as its rank. Drag it onto one of your columns, or tap it and then the column (arrow keys and Space work too). Until you end the turn, <em>Undo</em> takes plays back. A card waits one turn, then strikes the card facing it, or the other player when the column is open. It uses the <a href="board.html">card and board pieces</a>, speaks English and Turkish and remembers the duels won. Choose <em>Flint → Play Card Duel</em>. In <a href="studio.html">Flint Studio</a> the <em>Card table</em> template is a starting layout.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}duel-menu.png" alt="Card duel menu" loading="lazy"><figcaption>Menu</figcaption></figure>
+<figure class="phone"><img src="{assets}duel-drag.png" alt="A card being dragged to a lit column" loading="lazy"><figcaption>Dragging a card</figcaption></figure>
+<figure class="phone"><img src="{assets}duel-play.png" alt="Cards facing each other with their strength" loading="lazy"><figcaption>The table</figcaption></figure>
+<figure class="phone"><img src="{assets}duel-over.png" alt="The duel is won" loading="lazy"><figcaption>The end</figcaption></figure>
+</div>
+<p>The rules are a plain struct and two functions, with no screen: tests play 200 duels between two computers and see both sides win. The game itself is also played headless by dragging, tapping and the keys, and a turn with the computer's answer allocates nothing. Not tried on a phone yet.</p>
 <h2 id="save">Saving</h2>
 <p><code>ISaveStore</code> reads and writes whole numbers by key. The game receives one: <code>PlayerPrefsSaveStore</code> in the player, <code>MemorySaveStore</code> in tests. It is written only when something happens.</p>
 <h2 id="verified">What was checked</h2>

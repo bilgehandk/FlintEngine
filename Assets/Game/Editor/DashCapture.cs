@@ -2,19 +2,16 @@ using Flint.Core;
 using Flint.Host;
 using Game.Dash;
 using Unity.Mathematics;
-using UnityEngine;
 
 namespace Game.Editor
 {
     /// <summary>Takes the pictures of Lane Dash for the documentation: the menu in both languages, a run and a crash.</summary>
     public static class DashCapture
     {
-        private static readonly Color Background = new Color32(24, 40, 34, 255);
-
         /// <summary>Writes dash-menu-en, dash-menu-tr, dash-play and dash-over as PNG files.</summary>
         public static void Capture(string folder)
         {
-            using var session = new CaptureSession(540, 960, DashSetup.MaterialPath, Background,
+            using var session = new CaptureSession(540, 960, DashSetup.MaterialPath, DashSetup.Background,
                 assets => new DashGame(assets, new MemorySaveStore()));
             var game = (DashGame)session.App;
             session.Run(90);

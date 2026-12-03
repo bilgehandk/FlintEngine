@@ -267,3 +267,11 @@
 <tr><td>173</td><td>Can the road close up?</td><td>No: rows are made so that one lane step always reaches a free lane, and a test proves it.</td></tr>
 <tr><td>174</td><td>The first burst cost a hitch and garbage. Whose problem?</td><td>The engine’s: a particle pool now runs its jobs once, empty, while it is made.</td></tr>
 </tbody></table></div>
+<h2 id="round-32">Round 32: cards and boards</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>175</td><td>How does the game say what can be dragged?</td><td>Every step, immediately, as with the interface; a registry would have to be kept in step with the game.</td></tr>
+<tr><td>176</td><td>How is a move taken back?</td><td>The position is one plain struct and a copy is put back; no inverse code per move.</td></tr>
+<tr><td>177</td><td>How far back?</td><td>To the start of your turn. What the other side saw stays.</td></tr>
+<tr><td>178</td><td>A card entity per card, or drawn by the interface?</td><td>Entities that glide to where the state has them: the rules stay free of the screen and movement comes by itself.</td></tr>
+<tr><td>179</td><td>Own card art?</td><td>The cards of Pisti; sprite names are shared by the atlases of a project, so a second copy would clash.</td></tr>
+</tbody></table></div>

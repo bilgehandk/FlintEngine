@@ -69,6 +69,23 @@ namespace Game.Editor
             for (var i = 0; i < frames; i++) loop.Frame(1.0 / 60);
         }
 
+        /// <summary>Holds the pointer down at a viewport position, pressing it there first when it was up.</summary>
+        public void Hold(float2 screen)
+        {
+            next.Pointer = screen;
+            if (next.Held == 0) next.Pressed = RawInput.Bit(InputButton.Pointer);
+            next.Held = RawInput.Bit(InputButton.Pointer);
+            Run(1);
+        }
+
+        /// <summary>Lets the pointer go.</summary>
+        public void Release()
+        {
+            next.Held = 0;
+            next.Released = RawInput.Bit(InputButton.Pointer);
+            Run(1);
+        }
+
         /// <summary>Clicks at a viewport position.</summary>
         public void Click(float2 screen)
         {

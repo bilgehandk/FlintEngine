@@ -27,6 +27,6 @@
 | G3 ✅ | Kamera takibi, sınırlar ve sarsıntı: `CameraRig`, `CameraShake`, `Camera2D.ClampedTo` |
 | G4 ✅ | Kaydırılabilir liste, nine-slice, yapılı kayıt, titreşim ve servis arayüzleri |
 | G5 ✅ | Hyper casual örnek oyun: Şerit Kaçışı (`Assets/Game/Dash`) |
-| G6 | Kart/tahta parçaları ve kart düellosu |
+| G6 ✅ | Kart/tahta parçaları (`PointerDrag`, `UndoHistory`, `BoardGrid`, `HandLayout`) ve kart düellosu (`Assets/Game/Duel`) |
 | G7 | RPG parçaları (çok katmanlı/otomatik tile, yol bulma, diyalog, veri tabloları) |
 | G8 | RPG örnek oyunu |

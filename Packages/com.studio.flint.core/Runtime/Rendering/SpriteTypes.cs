@@ -89,6 +89,9 @@ namespace Flint.Core
 
         /// <summary>True when the interiors intersect; touching edges do not count.</summary>
         public bool Overlaps(in Rect2D other) => math.all(Min < other.Max & other.Min < Max);
+
+        /// <summary>True when the point lies inside or on the left or lower edge.</summary>
+        public bool Contains(float2 point) => math.all(point >= Min & point < Max);
     }
 
     /// <summary>One vertex of a sprite quad, laid out as position, color, UV (Unity's attribute order).</summary>

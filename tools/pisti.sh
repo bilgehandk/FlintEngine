@@ -12,7 +12,7 @@ if [ "${1:-}" = shots ]; then
   rm -rf Artifacts/pisti-shots
   FLINT_CAPTURE="$PWD/Artifacts/pisti-shots" "$UNITY" -batchmode -quit -projectPath "$PWD" \
     -executeMethod Game.Editor.PistiCapture.Run -logFile Artifacts/build/pisti-shots.log || { echo "pisti: capture failed"; exit 1; }
-  cp Artifacts/pisti-shots/*.png Docs/src/assets/ && ls Docs/src/assets/pisti-*.png Docs/src/assets/dash-*.png
+  cp Artifacts/pisti-shots/*.png Docs/src/assets/ && ls Docs/src/assets/pisti-*.png Docs/src/assets/dash-*.png Docs/src/assets/duel-*.png
   exit 0
 fi
 rm -rf Builds/Pisti/Pisti.app
