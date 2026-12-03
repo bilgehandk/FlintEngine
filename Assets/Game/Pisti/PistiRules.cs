@@ -15,11 +15,16 @@ namespace Game.Pisti
     /// <summary>What the numbers 0 to 51 mean: thirteen ranks, ace to king, in four suits.</summary>
     public static class PistiCards
     {
+        /// <summary>Cards in a deck.</summary>
         public const int Count = 52;
+        /// <summary>The rank of a jack, which takes any pile.</summary>
+        public const int Jack = 11;
         private static readonly string[] Names = BuildNames();
 
+        /// <summary>1 for an ace up to 13 for a king.</summary>
         public static int Rank(int card) => card % 13 + 1;
 
+        /// <summary>The suit of a card.</summary>
         public static Suit SuitOf(int card) => (Suit)(card / 13);
 
         /// <summary>The name of the picture of a card in the atlas, such as card-10d.</summary>
@@ -29,7 +34,7 @@ namespace Game.Pisti
         public static int Points(int card)
         {
             var rank = Rank(card);
-            if (rank == 1 || rank == 11) return 1;
+            if (rank == 1 || rank == PistiCards.Jack) return 1;
             if (card == 3 * 13 + 1) return 2;
             return card == 2 * 13 + 9 ? 3 : 0;
         }
@@ -47,7 +52,9 @@ namespace Game.Pisti
     /// <summary>What one played card did.</summary>
     public struct PlayResult
     {
+        /// <summary>Who played, zero for the one at the bottom.</summary>
         public int Player;
+        /// <summary>The card played.</summary>
         public int Card;
         /// <summary>Whether the card took the pile.</summary>
         public bool Captured;
@@ -65,6 +72,7 @@ namespace Game.Pisti
     /// </summary>
     public sealed class PistiGame
     {
+        /// <summary>Cards dealt to a hand at a time.</summary>
         public const int HandSize = 4;
         private const int MostCards = 3;
 
@@ -81,28 +89,40 @@ namespace Game.Pisti
         private int lastCapturer = -1;
         private bool finished;
 
+        /// <summary>Cards in the pile.</summary>
         public int PileCount { get; private set; }
+        /// <summary>Cards still to be dealt.</summary>
         public int DeckCount => deckEnd - deckStart;
         /// <summary>The player to play next, zero for the one at the bottom.</summary>
         public int Turn { get; private set; }
         /// <summary>The card on top of the pile, or -1.</summary>
         public int Top => PileCount > 0 ? pile[PileCount - 1] : -1;
+        /// <summary>Whether both hands are empty and cards are left.</summary>
         public bool NeedsDeal => handCounts[0] == 0 && handCounts[1] == 0 && DeckCount > 0;
+        /// <summary>Whether every card has been played.</summary>
         public bool Over => handCounts[0] == 0 && handCounts[1] == 0 && DeckCount == 0;
+        /// <summary>Pistis a player has made.</summary>
         public int Pistis(int player) => pistis[Check(player)];
+        /// <summary>Points a player has from pistis.</summary>
         public int PistiPoints(int player) => pistiPoints[Check(player)];
+        /// <summary>Cards a player has taken.</summary>
         public int CapturedCount(int player) => captured[Check(player)];
+        /// <summary>Cards in the hand of a player.</summary>
         public int HandCount(int player) => handCounts[Check(player)];
+        /// <summary>The player who won, or -1 while playing or after a draw.</summary>
         public int Winner { get; private set; } = -1;
         /// <summary>The player who took cards last, or -1: the rest of the pile is theirs at the end.</summary>
         public int LastCapturer => lastCapturer;
 
+        /// <summary>A card of the pile, counted from the bottom.</summary>
         public int PileAt(int index) =>
             (uint)index < (uint)PileCount ? pile[index] : throw new ArgumentOutOfRangeException(nameof(index));
 
+        /// <summary>A card still in the deck, the next one first.</summary>
         public int DeckAt(int index) =>
             (uint)index < (uint)DeckCount ? deck[deckStart + index] : throw new ArgumentOutOfRangeException(nameof(index));
 
+        /// <summary>A card in the hand of a player.</summary>
         public int Hand(int player, int index) =>
             (uint)index < (uint)handCounts[Check(player)] ? hands[player, index] : throw new ArgumentOutOfRangeException(nameof(index));
 
@@ -176,7 +196,7 @@ namespace Game.Pisti
             var before = PileCount;
             var matches = before > 0 && PistiCards.Rank(card) == PistiCards.Rank(pile[before - 1]);
             pile[PileCount++] = card;
-            if (before > 0 && (matches || PistiCards.Rank(card) == 11))
+            if (before > 0 && (matches || PistiCards.Rank(card) == PistiCards.Jack))
             {
                 result.Captured = true;
                 result.Cards = PileCount;
@@ -186,7 +206,7 @@ namespace Game.Pisti
                 if (result.Pisti)
                 {
                     pistis[player]++;
-                    pistiPoints[player] += PistiCards.Rank(card) == 11 ? 20 : 10;
+                    pistiPoints[player] += PistiCards.Rank(card) == PistiCards.Jack ? 20 : 10;
                 }
 
                 PileCount = 0;
@@ -255,9 +275,9 @@ namespace Game.Pisti
                 var card = game.Hand(player, i);
                 var rank = PistiCards.Rank(card);
                 if (pile > 0 && match < 0 && rank == PistiCards.Rank(top)) match = i;
-                if (rank == 11 && jack < 0) jack = i;
+                if (rank == PistiCards.Jack && jack < 0) jack = i;
                 // What it costs to put the card down: its points, and a jack is worth more kept.
-                var cost = PistiCards.Points(card) * 10 + (rank == 11 ? 100 : 0);
+                var cost = PistiCards.Points(card) * 10 + (rank == PistiCards.Jack ? 100 : 0);
                 if (cost < cheapestCost)
                 {
                     cheapestCost = cost;
@@ -265,7 +285,7 @@ namespace Game.Pisti
                 }
             }
 
-            if (match >= 0 && (pile == 1 || pile >= 2)) return match;
+            if (match >= 0) return match;
             if (jack >= 0 && pile > 0 && (pile >= 3 || pilePoints >= 2)) return jack;
             return cheapest;
         }

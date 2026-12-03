@@ -29,11 +29,14 @@ namespace Flint.Host
             Scene.Camera = camera;
             for (var i = 0; i < level.prefabs.Count; i++)
                 Scene.RegisterPrefab(level.prefabs[i].guid, Recipe(level.prefabs[i].entity));
-            for (var i = 0; i < level.entities.Count; i++)
+            Scene.AwakeTogether(() =>
             {
-                var data = level.entities[i];
-                Scene.Instantiate(Recipe(data), new float2(data.position.x, data.position.y));
-            }
+                for (var i = 0; i < level.entities.Count; i++)
+                {
+                    var data = level.entities[i];
+                    Scene.Instantiate(Recipe(data), new float2(data.position.x, data.position.y));
+                }
+            });
         }
 
         private FlintPrefab Recipe(FlintEntityData data)
@@ -71,11 +74,8 @@ namespace Flint.Host
 
             for (var i = 0; i < data.behaviours.Count; i++)
             {
-                var template = data.behaviours[i];
-                var type = template.GetType();
-                var values = JsonUtility.ToJson(template);
-                prefab.WithBehaviour(() => (FlintBehaviour)Activator.CreateInstance(type, true),
-                    copy => JsonUtility.FromJsonOverwrite(values, copy));
+                var template = new BehaviourTemplate(data.behaviours[i]);
+                prefab.WithBehaviour(template.Create, template.Apply);
             }
 
             return prefab;

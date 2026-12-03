@@ -58,6 +58,7 @@ namespace Game.Editor
             private readonly RenderTexture target;
             private RawInput next = new RawInput { Pointer = 0.5f };
 
+            /// <summary>Starts the game at a screen size.</summary>
             public Session(int width, int height)
             {
                 var assets = new MemoryAssetProvider();
@@ -72,17 +73,20 @@ namespace Game.Editor
                 Run(3);
             }
 
+            /// <inheritdoc/>
             public void Poll(ref RawInput input)
             {
                 input = next;
                 next.Pressed = next.Released = 0;
             }
 
+            /// <summary>Runs a number of frames.</summary>
             public void Run(int frames)
             {
                 for (var i = 0; i < frames; i++) loop.Frame(1.0 / 60);
             }
 
+            /// <summary>Clicks at a viewport position.</summary>
             public void Click(float2 screen)
             {
                 next.Pointer = screen;
@@ -93,11 +97,13 @@ namespace Game.Editor
                 Run(1);
             }
 
+            /// <summary>Runs until the game reaches a phase.</summary>
             public void WaitFor(PistiPhase phase)
             {
                 for (var i = 0; i < 2000 && app.Phase != phase; i++) Run(1);
             }
 
+            /// <summary>Plays the game to its end.</summary>
             public void PlayOut()
             {
                 for (var i = 0; i < 20000 && app.Phase != PistiPhase.Over; i++)
@@ -107,6 +113,7 @@ namespace Game.Editor
                 }
             }
 
+            /// <summary>Writes the current picture as a PNG.</summary>
             public void Save(string folder, string name)
             {
                 Draw();
@@ -120,6 +127,7 @@ namespace Game.Editor
                 UnityEngine.Object.DestroyImmediate(picture);
             }
 
+            /// <inheritdoc/>
             public void Dispose()
             {
                 loop.Dispose();

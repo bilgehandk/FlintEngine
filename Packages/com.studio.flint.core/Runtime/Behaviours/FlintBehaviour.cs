@@ -135,6 +135,9 @@ namespace Flint.Core
         /// <summary>Plays an animation clip on this entity's sprite.</summary>
         protected void PlayAnimation(string clip) => Scene.PlayAnimation(entity, clip);
 
+        /// <summary>Plays a sequence of tweens on this entity, see <see cref="BehaviourScene.AddSequence"/>.</summary>
+        protected void PlaySequence(SequenceId sequence) => Scene.PlaySequence(entity, sequence);
+
         internal void InvokeRender(float alpha) => OnRender(alpha);
         internal void InvokeGui(Ui ui) => OnGUI(ui);
         internal void InvokeAwake() => Awake();

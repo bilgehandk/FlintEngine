@@ -14,10 +14,15 @@ namespace Game.Editor
     /// <summary>Writes the scene of the Pisti sample, opens it in play mode with one menu click, and builds a macOS app.</summary>
     public static class PistiSetup
     {
+        /// <summary>The scene of the game.</summary>
         public const string ScenePath = "Assets/Game/Scenes/Pisti.unity";
+        /// <summary>The app asset of the game.</summary>
         public const string AssetPath = "Assets/Game/Pisti.asset";
+        /// <summary>The sprite material of the game.</summary>
         public const string MaterialPath = "Assets/Game/Materials/Pisti.mat";
+        /// <summary>The generated atlas texture.</summary>
         public const string TexturePath = "Assets/Game/Generated/pisti.png";
+        /// <summary>Where the macOS application is built.</summary>
         public const string AppPath = "Builds/Pisti/Pisti.app";
         private static readonly string[] SoundPaths = { "Assets/Game/Audio/burst.wav", "Assets/Game/Audio/pickup.wav" };
 

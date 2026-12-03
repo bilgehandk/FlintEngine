@@ -8,6 +8,7 @@ namespace Game.Gems
     [Serializable]
     public sealed class Bouncer : FlintBehaviour
     {
+        /// <summary>World units per second it moves until a wall turns it.</summary>
         public float2 heading = new float2(2, 1.5f);
 
         protected override void Start() => Velocity = heading;

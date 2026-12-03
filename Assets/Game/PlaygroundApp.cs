@@ -14,16 +14,25 @@ namespace Game
     /// </summary>
     public sealed class PlaygroundApp : IFlintApp, IAudioApp, IDisposable
     {
+        /// <summary>Sparks alive when the app starts.</summary>
         public const int InitialSparks = 300;
+        /// <summary>Sparks added by one press.</summary>
         public const int BurstSize = 24;
+        /// <summary>The most sparks alive at once.</summary>
         public const int MaxSparks = 2000;
+        /// <summary>World units the player walks in a second.</summary>
         public const float PlayerSpeed = 9;
+        /// <summary>Half of the world height the camera shows.</summary>
         public const float CameraHalfHeight = 7;
         /// <summary>Room for the entities of the arena scene.</summary>
         public const int SceneCapacity = 256;
+        /// <summary>The compiled atlas.</summary>
         public const string AtlasFile = "playground.atlas.bytes";
+        /// <summary>The compiled scene.</summary>
         public const string SceneFile = "arena.scene.bytes";
+        /// <summary>The compiled animation clips.</summary>
         public const string AnimationFile = "ember.anim.bytes";
+        /// <summary>The compiled font of the HUD.</summary>
         public const string FontFile = "hud.font.bytes";
         private const float HudScale = 10;
         private const float HudMargin = 0.4f;
@@ -65,15 +74,19 @@ namespace Game
         private CommandBuffer commands;
         private FlintRandom random;
 
+        /// <summary>Creates the playground over the compiled content.</summary>
         public PlaygroundApp(IAssetProvider assets) => this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
 
         /// <summary>Whether the content arrived and the arena was built.</summary>
         public bool Ready { get; private set; }
+        /// <summary>The entity the keys move.</summary>
         public Entity Player { get; private set; }
+        /// <summary>Sparks alive now.</summary>
         public int SparkCount => velocities.Count;
         /// <summary>Glyph sprites of the text drawn in the latest frame.</summary>
         public int HudGlyphs => hud?.Count ?? 0;
 
+        /// <inheritdoc/>
         public void BindAudio(AudioQueue queue, SoundCatalog sounds)
         {
             audio = queue;
@@ -82,6 +95,7 @@ namespace Game
             sounds.TryFind("pickup", out pickupSound);
         }
 
+        /// <inheritdoc/>
         public void Initialize(World world)
         {
             const int capacity = MaxSparks + SceneCapacity;
@@ -102,6 +116,7 @@ namespace Game
             fontRequest = assets.Load(FontFile);
         }
 
+        /// <inheritdoc/>
         public void FixedStep(World world, in InputState input, float deltaTime)
         {
             // The world only ever changes inside a fixed step, also when the content arrives.
@@ -137,6 +152,7 @@ namespace Game
             LightTouchedSparks();
         }
 
+        /// <inheritdoc/>
         public void Render(World world, RenderFrame frame)
         {
             if (!Ready) return;
@@ -148,6 +164,7 @@ namespace Game
             frame.Sprites.Prepare(sprites, positions, library.Table, frame.View, previous, frame.Alpha, hud);
         }
 
+        /// <inheritdoc/>
         public void Dispose()
         {
             atlasRequest?.Dispose();

@@ -9,6 +9,7 @@ namespace Game.Gems
     [Serializable]
     public sealed class GemHero : FlintBehaviour
     {
+        /// <summary>World units walked in a second.</summary>
         public float speed = 6;
 
         protected override void Update()

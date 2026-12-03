@@ -58,6 +58,7 @@ namespace Flint.Host
         private ComponentStore<Position2D> positions;
         private ComponentStore<PreviousPosition2D> previous;
         private bool restart;
+        private bool failed;
 
         /// <summary>Creates a game that reads <paramref name="files"/> and saves into <paramref name="save"/>.</summary>
         protected FlintGame(IAssetProvider assets, ISaveStore save, GameFiles files)
@@ -119,9 +120,22 @@ namespace Flint.Host
         {
             if (!IsLoaded)
             {
+                // The error was thrown once; trying again every step would only repeat it.
+                if (failed) return;
                 for (var i = 0; i < requests.Count; i++)
                     if (!requests[i].IsDone) return;
-                Build();
+                try
+                {
+                    Build();
+                }
+                catch
+                {
+                    failed = true;
+                    Scene.Clear();
+                    Release();
+                    throw;
+                }
+
                 return;
             }
 
@@ -139,13 +153,15 @@ namespace Flint.Host
         {
             if (!IsLoaded) return;
             Scene.Aspect = frame.Screen.Aspect;
+            // No steps run while paused, yet a menu may add or remove behaviours.
+            if (Scene.TimeScale == 0 && !restart) Scene.StartNew();
             Scene.Render(frame.Alpha);
             var camera = Scene.Camera;
             camera.Center += Scene.ShakeOffset(frame.Alpha);
             frame.Camera = camera;
             var view = frame.View;
             var paused = Scene.TimeScale == 0;
-            if (!paused) Scene.Particles?.Update(frame.DeltaTime);
+            if (!paused) Scene.Particles?.Update(frame.DeltaTime * Scene.TimeScale);
             if (ui == null)
             {
                 frame.Sprites.Prepare(sprites, positions, library.Table, view, previous, frame.Alpha);
@@ -155,10 +171,16 @@ namespace Flint.Host
                 var input = frame.Input;
                 if (!Scene.GuiTakesKeys) input.Pressed &= ~GameKeys;
                 ui.Begin(view, frame.SafeView, input);
-                Scene.Level?.Draw(ui.Stream, view);
-                Scene.Particles?.Draw(ui.Stream);
-                Scene.DrawGui(ui, frame.Input);
-                ui.End();
+                try
+                {
+                    Scene.Level?.Draw(ui.Stream, view);
+                    Scene.Particles?.Draw(ui.Stream);
+                    Scene.DrawGui(ui, frame.Input);
+                }
+                finally
+                {
+                    ui.End();
+                }
                 frame.Sprites.Prepare(sprites, positions, library.Table, view, previous, frame.Alpha, ui.Stream);
             }
 
@@ -172,20 +194,26 @@ namespace Flint.Host
             for (var i = 0; i < requests.Count; i++) requests[i].Dispose();
             requests.Clear();
             Scene?.Dispose();
+            Scene = null;
+            Release();
+            IsLoaded = false;
+        }
+
+        // What was built from the content.
+        private void Release()
+        {
             ui?.Dispose();
             particles?.Dispose();
             level?.Dispose();
             glyphs?.Dispose();
             clips?.Dispose();
             library?.Dispose();
-            Scene = null;
             ui = null;
             particles = null;
             level = null;
             glyphs = null;
             clips = null;
             library = null;
-            IsLoaded = false;
         }
 
         private AssetRequest Request(string path)
@@ -244,11 +272,11 @@ namespace Flint.Host
             Open();
         }
 
-        // The step of no length starts the new behaviours, so the first frame already shows their interface.
+        // Starting the new behaviours at once lets the first frame show their interface.
         private void Open()
         {
             OnLoad();
-            Scene.FixedStep(default, 0);
+            Scene.StartNew();
         }
     }
 }

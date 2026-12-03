@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Flint.Core;
@@ -6,6 +7,7 @@ using Flint.Host;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,6 +16,8 @@ namespace Flint.Tools
     /// <summary>Turns the <see cref="FlintEntity"/> objects of a scene into the data a game plays.</summary>
     public static class FlintBaker
     {
+        private const int DeepestField = 10;
+
         /// <summary>Bakes entities in the given order, together with every prefab their scripts refer to.</summary>
         public static FlintLevelData Bake(IEnumerable<FlintEntity> entities)
         {
@@ -58,6 +62,8 @@ namespace Flint.Tools
 
             if (root == null) return;
             root.level = Bake(entities);
+            // Only the saved scene needs them; the player gets the baked data.
+            root.prefabAssets = null;
             if (root.viewCamera != null)
             {
                 root.cameraCenter = root.viewCamera.transform.position;
@@ -105,30 +111,64 @@ namespace Flint.Tools
                 var copy = (FlintBehaviour)Activator.CreateInstance(behaviour.GetType(), true);
                 JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(behaviour), copy);
                 data.behaviours.Add(copy);
-                FindPrefabs(copy, source.name, waiting);
+                FindPrefabs(copy, source.name, waiting, new HashSet<object>(), 0);
             }
 
             return data;
         }
 
-        private static void FindPrefabs(FlintBehaviour behaviour, string from, Queue<(string, string)> waiting)
+        // Looks into every serialized field, however deep: classes, structs, arrays and lists.
+        private static void FindPrefabs(object holder, string from, Queue<(string, string)> waiting, HashSet<object> seen, int depth)
         {
-            for (var type = behaviour.GetType(); type != typeof(FlintBehaviour); type = type.BaseType)
+            if (holder == null || depth > DeepestField) return;
+            if (holder is FlintPrefabRef reference)
+            {
+                if (reference.IsSet) waiting.Enqueue((reference.guid, from));
+                return;
+            }
+
+            var type = holder.GetType();
+            if (type.IsPrimitive || type.IsEnum || holder is string || holder is UnityEngine.Object) return;
+            if (!type.IsValueType && !seen.Add(holder)) return;
+            if (holder is IEnumerable many)
+            {
+                foreach (var one in many) FindPrefabs(one, from, waiting, seen, depth + 1);
+                return;
+            }
+
+            for (; type != null && type != typeof(object) && type != typeof(FlintBehaviour); type = type.BaseType)
                 foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    if (!field.IsNotSerialized && (field.IsPublic || field.IsDefined(typeof(SerializeField)) || field.IsDefined(typeof(SerializeReference))))
+                        FindPrefabs(field.GetValue(holder), from, waiting, seen, depth + 1);
+        }
+
+        // Keeps in each root which prefab assets its scene needs, so that Unity builds the scene again when one changes.
+        internal static void RememberPrefabs(Scene scene)
+        {
+            foreach (var item in scene.GetRootGameObjects())
+                foreach (var root in item.GetComponentsInChildren<FlintSceneRoot>(false))
                 {
-                    if (field.IsNotSerialized || !field.IsPublic && field.GetCustomAttribute<SerializeField>() == null) continue;
-                    var value = field.GetValue(behaviour);
-                    if (value is FlintPrefabRef single)
+                    var entities = new List<FlintEntity>();
+                    foreach (var other in scene.GetRootGameObjects()) entities.AddRange(other.GetComponentsInChildren<FlintEntity>(false));
+                    var needed = new List<GameObject>();
+                    try
                     {
-                        if (single.IsSet) waiting.Enqueue((single.guid, from));
+                        foreach (var prefab in Bake(entities).prefabs)
+                            needed.Add(AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(prefab.guid)));
                     }
-                    else if (value is IEnumerable<FlintPrefabRef> many)
+                    catch (FlintAssetException exception)
                     {
-                        foreach (var one in many)
-                            if (one.IsSet) waiting.Enqueue((one.guid, from));
+                        // Saving must work on an unfinished scene; baking reports this when it is played or built.
+                        Debug.LogWarning(exception.Message);
+                        continue;
                     }
+
+                    root.prefabAssets = needed;
                 }
         }
+
+        [InitializeOnLoadMethod]
+        private static void WatchSaving() => EditorSceneManager.sceneSaving += (scene, _) => RememberPrefabs(scene);
 
         private sealed class Processor : IProcessSceneWithReport
         {

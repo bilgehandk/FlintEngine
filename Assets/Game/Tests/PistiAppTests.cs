@@ -102,15 +102,42 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Pisti_TheMenuStaysUnderTheClosingCover()
+        {
+            var menu = loop.Sprites.QuadCount;
+            Click(new float2(0.5f, 0.5f));
+            Run(3);
+            Assert.AreEqual(PistiPhase.Menu, app.Phase, "the cover is still closing");
+            Assert.Greater(loop.Sprites.QuadCount, menu);
+        }
+
+        [Test]
+        public void Pisti_TheShuffleKeepsCardsAboveTheTable()
+        {
+            Click(new float2(0.5f, 0.5f));
+            WaitFor(PistiPhase.Shuffling);
+            var drawn = loop.World.Store<Sprite2D>();
+            for (var frame = 0; frame < 200; frame++)
+            {
+                Run(1);
+                for (var i = 0; i < drawn.Count; i++) Assert.GreaterOrEqual(drawn.Get(drawn.EntityAt(i)).Layer, 0, $"frame {frame}");
+            }
+        }
+
+        [Test]
         public void Pisti_AFullGame_EndsWithAWinner_AndNeverGrowsTheBuffers()
         {
             Click(new float2(0.5f, 0.5f));
             WaitFor(PistiPhase.YourTurn);
+            var settling = 0;
             for (var frame = 0; frame < 20000 && app.Phase != PistiPhase.Over; frame++)
             {
                 if (app.Phase == PistiPhase.YourTurn) input.Next.Pressed = RawInput.Bit(InputButton.Primary);
                 Run(1);
+                if (app.Game.Winner >= 0 && app.Phase == PistiPhase.Settling) settling++;
             }
+
+            Assert.Greater(settling, 30, "the last pile is gathered before the result covers the table");
 
             Assert.AreEqual(PistiPhase.Over, app.Phase);
             Assert.IsTrue(app.Game.Over);

@@ -7,7 +7,7 @@
 <ol>
 <li>Oyunun PNG dosyalarını, kaynak klasörünüzde adı <code>.atlas</code> ile biten bir klasöre koyun. Oraya eklenen yeni dosyalar sprite olarak içe aktarılır. <strong>Flint → Compile Game Content</strong> ile derleyin.</li>
 <li>Boş bir sahnede <strong>GameObject → Flint → Scene</strong> seçin. Host'u, kamerayı ve <code>Flint Scene</code> bileşenini ekler. Derlenen dosyaların adlarını oraya yazın ve host'un sprite materyaline atlas dokusunu verin.</li>
-<li><strong>GameObject → Flint → Entity</strong> ile entity ekleyin: sprite, sıralama, etiket, collider ve animasyon klibini ayarlayın. Scene görünümü sprite'ı ve seçili entity'nin collider'ını çizer.</li>
+<li><strong>GameObject → Flint → Entity</strong> ile entity ekleyin: sprite, sıralama, etiket, collider ve animasyon klibini ayarlayın. Scene görünümü sprite'ı ve seçili entity'nin collider'ını çizer. Resim oyundaki gibi döndürülmüş, renklendirilmiş ve sıralanmıştır; <code>atlas.json</code> pivot'ları PNG içe aktarılırken uygulanır (değiştirdikten sonra klasörde <strong>Assets → Flint → Import Atlas PNGs As Sprites</strong> çalıştırın).</li>
 <li>Entity'de <strong>Add Script</strong> düğmesine basın ya da bir script'i o düğmeye sürükleyin. Script'in public alanları altında görünür.</li>
 <li>Play'e basın.</li>
 </ol>
@@ -15,7 +15,7 @@
 <p>Entity'ye konabilen script, <code>[Serializable]</code> işaretli bir <a href="behaviours.html">behaviour</a>'dur. Public alanları Inspector'da düzenlenir.</p>
 <!-- snippet:gems-hero -->
 <h2 id="prefabs">Prefab'lar</h2>
-<p>Bir entity'yi Unity prefab'ı olarak kaydedin. <code>FlintPrefabRef</code> türünde bir alan onun için yuva gösterir; <code>Instantiate</code> bu alanı kabul eder. Sahne, script'lerinin gösterdiği her prefab'ı, prefab'ların gösterdikleriyle birlikte getirir.</p>
+<p>Bir entity'yi Unity prefab'ı olarak kaydedin. <code>FlintPrefabRef</code> türünde bir alan onun için yuva gösterir; <code>Instantiate</code> bu alanı kabul eder. Sahne, script'lerinin gösterdiği her prefab'ı, prefab'ların gösterdikleriyle ve kendi sınıflarınızın ya da listelerin içindeki alanlarla birlikte getirir. Kaydedilen sahne bu prefab'ları hatırlar, böylece birini değiştirmek player build'inde sahneyi yeniden kurar; prefab alanı ekledikten sonra sahneyi kaydedin.</p>
 <!-- snippet:gems-keeper -->
 <h2 id="bake">Play'de ne olur</h2>
 <p>Unity, oynatmadan ya da build almadan önce motora sahnenin bir kopyasını verir. Baker her Flint entity'sini hiyerarşi sırasıyla okur, verisini <code>Flint Scene</code> bileşenine yazar ve tasarım nesnelerini o kopyadan siler. Düzenlediğiniz sahne değişmez. Çalışırken her entity script'lerinin taze kopyalarını alır; oynamak bake edilmiş değerleri değiştirmez.</p>
@@ -29,7 +29,7 @@
 <tr><td>Flint Scene'in kamerası</td><td>Başlangıç kamera konumu ve boyutu</td></tr>
 <tr><td>Script'ler</td><td>Inspector değerleriyle kopyalar</td></tr>
 </tbody></table></div>
-<div class="note"><strong>Bugünkü sınırlar:</strong> Üst nesneler yalnız gruplar; oyunda parent-child transform yok. Alt entity'li prefab reddedilir. Tile haritaları hâlâ Flint Studio'da boyanır ve atlas bir menü komutuyla derlenir. Önceden ısıtılmış bake edilmiş prefab sayı alanlarıyla bellek ayırmadı; metin ya da liste alanlı script'ler ölçülmedi. Telefonda ya da player build'inde çalıştırılmadı.</div>
+<div class="note"><strong>Bugünkü sınırlar:</strong> Üst nesneler yalnız gruplar; oyunda parent-child transform yok. Alt entity'li prefab reddedilir. Tile haritaları hâlâ Flint Studio'da boyanır ve atlas bir menü komutuyla derlenir. Yeniden kullanılan prefab; alanları sayı, metin, vektör, referans ya da bunların dizi ve listeleri ise bellek ayırmaz; kendi sınıflarınızdan alanı olan script serileştirilmiş biçiminden geri okunur ve bu bellek ayırır. Bake edilen sahne, ikili içerik dosyalarından biri değil, Unity sahnesinin içinde serileştirilmiş veridir. Telefonda ya da player build'inde çalıştırılmadı.</div>
 <h2 id="tests">Testlerin kanıtladıkları</h2>
 <ul>
 <li>Transform, sprite, renk, sıralama, collider, tile body ve kamera oyuna ulaşır.</li>

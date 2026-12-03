@@ -115,6 +115,122 @@ namespace Flint.Core.Tests
             CollectionAssert.AreEqual(new[] { "z.start", "b.start", "c.start", "z.update", "b.update", "c.update", "z.late", "b.late", "c.late" }, log);
         }
 
+        private sealed class Heard : FlintBehaviour
+        {
+            public List<string> Log;
+            protected override void OnTriggerEnter2D(Entity other) => Log.Add("plain");
+        }
+
+        [FlintOrder(-1)]
+        private sealed class HeardFirst : FlintBehaviour
+        {
+            public List<string> Log;
+            protected override void OnTriggerEnter2D(Entity other) => Log.Add("early");
+        }
+
+        [Test]
+        public void CallbacksOfOneEntity_FollowTheClassOrderToo()
+        {
+            var a = scene.Create(0);
+            scene.Add(a, new Heard { Log = log });
+            scene.Add(a, new HeardFirst { Log = log });
+            var b = scene.Create(0);
+            world.Store<Collider2D>().Add(a, Collider2D.Circle(1));
+            world.Store<Collider2D>().Add(b, Collider2D.Circle(1));
+            Run();
+            CollectionAssert.AreEqual(new[] { "early", "plain" }, log);
+        }
+
+        [Test]
+        public void APrefabWithOrderedBehaviours_WakesThemInPrefabOrder()
+        {
+            var prefab = new FlintPrefab()
+                .WithBehaviour(() => new Probe(), p => { ((Probe)p).Log = log; ((Probe)p).Name = "b"; })
+                .WithBehaviour(() => new Early(), p => { ((Probe)p).Log = log; ((Probe)p).Name = "z"; });
+            scene.Instantiate(prefab, 0);
+            CollectionAssert.AreEqual(new[] { "b.awake", "z.awake" }, log);
+        }
+
+        [Test]
+        public void StartNew_StartsAndCleansUpWithoutStepping()
+        {
+            var probe = Add("a", scene.Create(0));
+            var gone = scene.Create(0);
+            scene.Destroy(gone);
+            scene.StartNew();
+            CollectionAssert.AreEqual(new[] { "a.awake", "a.start" }, log);
+            Assert.IsFalse(world.IsAlive(gone));
+            scene.StartNew();
+            Run();
+            CollectionAssert.AreEqual(new[] { "a.awake", "a.start", "a.update", "a.late" }, log);
+        }
+
+        private sealed class Leaves : FlintBehaviour
+        {
+            public int Deep;
+            protected override void OnDestroy()
+            {
+                if (Deep <= 0) return;
+                var e = Scene.Create(0);
+                Scene.Add(e, new Leaves { Deep = Deep - 1 });
+            }
+        }
+
+        [TestCase(1)]
+        [TestCase(1000)]
+        public void Clear_LeavesNothing_EvenWhenOnDestroyMakesMore(int deep)
+        {
+            scene.Add(scene.Create(0), new Leaves { Deep = deep });
+            scene.Clear();
+            Assert.AreEqual(0, world.EntityCount);
+            Assert.AreEqual(0, scene.Count);
+            Run();
+        }
+
+        [Test]
+        public void APrefabThatGrewAfterPrewarm_StillWorks()
+        {
+            var prefab = new FlintPrefab().WithBehaviour<Probe>();
+            scene.Prewarm(prefab, 1);
+            prefab.WithBehaviour<Probe>();
+            scene.Destroy(scene.Instantiate(prefab, 0));
+            Run();
+            Assert.AreEqual(0, scene.Count);
+        }
+
+        [Test]
+        public void TheShake_CanBeTunedInPlace()
+        {
+            scene.Shake.Add(1);
+            Assert.AreEqual(1, scene.Shake.Trauma);
+        }
+
+        [Test]
+        public void AwakeTogether_WakesAfterEverythingExists()
+        {
+            var found = new List<Entity>();
+            scene.AwakeTogether(() =>
+            {
+                var a = Add("a", scene.Create(0, "first"));
+                CollectionAssert.IsEmpty(log);
+                Add("b", scene.Create(0, "second"));
+            });
+            CollectionAssert.AreEqual(new[] { "a.awake", "b.awake" }, log);
+            Assert.Throws<ArgumentNullException>(() => scene.AwakeTogether(null));
+        }
+
+        [Test]
+        public void ASequence_PlaysItsStepsOnAnEntity()
+        {
+            var sequence = scene.AddSequence(new[] { Tween2D.Move(0, new float2(1, 0), Step * 2), Tween2D.Move(new float2(1, 0), new float2(1, 3), Step * 2) });
+            var e = scene.Create(0);
+            scene.PlaySequence(e, sequence);
+            Run(2);
+            Assert.AreEqual(1, scene.PositionOf(e).x, 1e-4f);
+            Run(3);
+            Assert.AreEqual(3, scene.PositionOf(e).y, 1e-4f);
+        }
+
         [Test]
         public void ABehaviourAddedDuringUpdate_StartsInTheNextStep()
         {

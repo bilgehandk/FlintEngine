@@ -9,8 +9,11 @@ namespace Game.Gems
     [Serializable]
     public sealed class GemKeeper : FlintBehaviour
     {
+        /// <summary>The prefab of a gem.</summary>
         public FlintPrefabRef gem;
+        /// <summary>Gems on the field at the same time.</summary>
         public int gemsAtOnce = 3;
+        /// <summary>Half the size of the rectangle gems appear in.</summary>
         public float2 area = new float2(7, 4);
         [NonSerialized] public int score;
 
@@ -20,6 +23,7 @@ namespace Game.Gems
             for (var i = 0; i < gemsAtOnce; i++) Spawn();
         }
 
+        /// <summary>Counts a gem that was picked up and puts a new one down.</summary>
         public void Take(Entity taken)
         {
             score++;

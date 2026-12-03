@@ -16,6 +16,7 @@ namespace Flint.Core
         public float Alpha;
         [NativeDisableUnsafePtrRestriction] public StreamedSprite* Stream;
         public int StreamCount;
+        [NativeDisableUnsafePtrRestriction] public float4* StreamParts;
         [NativeDisableUnsafePtrRestriction] public SpriteInfo* Table;
         public int TableCount;
         public Rect2D View;
@@ -38,37 +39,57 @@ namespace Flint.Core
         private void Write(SortItem* sorted, int count)
         {
             var batches = 0;
+            SpriteInfo partial;
             for (var quad = 0; quad < count; quad++)
             {
                 var i = sorted[quad].Index;
                 Sprite2D sprite;
                 float2 position;
+                SpriteInfo* info;
                 if (i < Sprites.Count)
                 {
                     sprite = Sprites.Data[i];
                     var entity = Sprites.Entities[i];
                     position = SpriteCulling.DrawPosition(entity, Positions.Data[Positions.IndexOf(entity)].Value, Previous, Alpha);
+                    info = Table + (sprite.Sprite.Value - 1);
                 }
                 else
                 {
                     sprite = Stream[i - Sprites.Count].Sprite;
                     position = Stream[i - Sprites.Count].Position;
+                    info = Table + (sprite.Sprite.Value - 1);
+                    var part = Stream[i - Sprites.Count].Part;
+                    if (part != 0)
+                    {
+                        partial = Part(*info, StreamParts[part - 1]);
+                        info = &partial;
+                    }
                 }
 
-                ref var info = ref Table[sprite.Sprite.Value - 1];
                 var inChunk = quad % QuadIndices.MaxQuadsPerChunk;
-                if (inChunk == 0 || info.Page != Batches[batches - 1].Page)
-                    Batches[batches++] = new SpriteBatch { Chunk = quad / QuadIndices.MaxQuadsPerChunk, FirstQuad = inChunk, Page = info.Page };
+                if (inChunk == 0 || info->Page != Batches[batches - 1].Page)
+                    Batches[batches++] = new SpriteBatch { Chunk = quad / QuadIndices.MaxQuadsPerChunk, FirstQuad = inChunk, Page = info->Page };
                 Batches[batches - 1].QuadCount++;
-                var corners = SpriteCulling.Transform(sprite, info, position);
+                var corners = SpriteCulling.Transform(sprite, *info, position);
                 var v = Vertices + quad * 4;
-                v[0] = new SpriteVertex { Position = new float3(corners.BottomLeft, 0), Color = sprite.Color, Uv = info.Uv.xy };
-                v[1] = new SpriteVertex { Position = new float3(corners.TopLeft, 0), Color = sprite.Color, Uv = info.Uv.xw };
-                v[2] = new SpriteVertex { Position = new float3(corners.TopRight, 0), Color = sprite.Color, Uv = info.Uv.zw };
-                v[3] = new SpriteVertex { Position = new float3(corners.BottomRight, 0), Color = sprite.Color, Uv = info.Uv.zy };
+                v[0] = new SpriteVertex { Position = new float3(corners.BottomLeft, 0), Color = sprite.Color, Uv = info->Uv.xy };
+                v[1] = new SpriteVertex { Position = new float3(corners.TopLeft, 0), Color = sprite.Color, Uv = info->Uv.xw };
+                v[2] = new SpriteVertex { Position = new float3(corners.TopRight, 0), Color = sprite.Color, Uv = info->Uv.zw };
+                v[3] = new SpriteVertex { Position = new float3(corners.BottomRight, 0), Color = sprite.Color, Uv = info->Uv.zy };
             }
 
             *BatchCount = batches;
+        }
+
+        // The sprite that shows only (left, bottom, right, top) of the picture, around the same pivot point.
+        private static SpriteInfo Part(SpriteInfo info, float4 part)
+        {
+            var span = part.zw - part.xy;
+            return new SpriteInfo
+            {
+                Uv = new float4(math.lerp(info.Uv.xy, info.Uv.zw, part.xy), math.lerp(info.Uv.xy, info.Uv.zw, part.zw)),
+                Size = info.Size * span, Pivot = (info.Pivot - part.xy) / span, Page = info.Page,
+            };
         }
     }
 }

@@ -4,6 +4,7 @@ using Unity.Mathematics;
 
 namespace Game.Ember
 {
+    /// <summary>The screen the game is on.</summary>
     public enum EmberPhase
     {
         Menu,
@@ -17,10 +18,13 @@ namespace Game.Ember
     {
         private const uint Shade = 0xD0140E10;
 
+        /// <summary>Score, lives and timers of this game.</summary>
         public ArcadeRules Rules = ArcadeRules.New();
+        /// <summary>The screen the game is on.</summary>
         public EmberPhase Phase;
         private int best;
 
+        /// <summary>Whether the world is running.</summary>
         public bool Playing => Phase == EmberPhase.Playing;
 
         private EmberGame Ember => Game<EmberGame>();
@@ -37,6 +41,7 @@ namespace Game.Ember
             if (Playing) Rules.Tick(Time.deltaTime);
         }
 
+        /// <summary>Scores a coin, moves it and sometimes adds a slime.</summary>
         // snippet:ember-behaviour-events
         public void Collect(Entity coin)
         {
@@ -49,6 +54,7 @@ namespace Game.Ember
             Ember.SpawnSlime(FreePlace(5), math.normalize(heading * new float2(Random.Range(0.5f, 1), Random.Range(0.5f, 1))) * 3);
         }
 
+        /// <summary>Takes a life unless the hero is protected, and ends the game on the last one.</summary>
         public void Hit(float2 at)
         {
             if (!Playing || !Rules.Hit()) return;

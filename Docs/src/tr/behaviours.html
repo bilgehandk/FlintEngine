@@ -23,6 +23,7 @@
 <tr><td><code>OnTriggerEnter2D</code> / <code>Stay2D</code> / <code>Exit2D</code></td><td>aynı adlar; parametre diğer <code>Entity</code></td></tr>
 <tr><td>bölüm duvarlarına karşı <code>OnCollisionEnter2D</code></td><td><code>OnWallHit(TileHits)</code></td></tr>
 <tr><td><code>Invoke</code>, <code>InvokeRepeating</code>, bekleyen coroutine'ler</td><td><code>Timer.After</code>, <code>Timer.Every</code>, <code>OnTimer(id)</code></td></tr>
+<tr><td>DOTween <code>Sequence</code></td><td>bir kez <code>Scene.AddSequence</code>, istendiği kadar <code>PlaySequence</code></td></tr>
 <tr><td><code>Random.Range</code></td><td><code>Random.Range</code>, sahne başına tohumlu</td></tr>
 <tr><td><code>OnGUI</code></td><td><code>OnGUI(Ui ui)</code></td></tr>
 <tr><td><code>[DefaultExecutionOrder]</code></td><td><code>[FlintOrder]</code></td></tr>
@@ -32,10 +33,11 @@
 <!-- diagram:behaviour-step -->
 <ul>
 <li>Adım sırasında eklenen behaviour sonraki adımda başlar; <code>Awake</code> hemen çalışır.</li>
-<li>Behaviour'lar eklenme sırasıyla çalışır. Sınıfa <code>[FlintOrder(-1)]</code> koymak onu öne alır.</li>
+<li>Behaviour'lar eklenme sırasıyla çalışır. Sınıfa <code>[FlintOrder(-1)]</code> koymak onu öne alır; bu sıra, trigger ya da duvar çağrısı bir entity'nin script'lerine ulaştığında onların arasında da geçerlidir.</li>
+<li>Bir prefab'ın script'leri ve bake edilmiş sahnenin tüm entity'leri ilk <code>Awake</code> çalışmadan önce vardır; orada birbirlerini bulabilirler. Kodla kurulan bölüm için aynısını <code>Scene.AwakeTogether</code> yapar.</li>
 <li>Yok etme adımın sonunu bekler; script her geri çağrıdan, kendisi dahil her şeyi yok edebilir.</li>
 <li>Kapalı behaviour (<code>Enabled = false</code>) geri çağrı almaz ve zamanlayıcıları bekler.</li>
-<li><code>OnRender</code> ve <code>OnGUI</code> her karede bir kez, <code>Scene.TimeScale</code> 0 iken de çalışır.</li>
+<li><code>OnRender</code> ve <code>OnGUI</code> her karede bir kez, <code>Scene.TimeScale</code> 0 iken de çalışır. Dünya dururken eklenen script, o kare çizilmeden <code>Awake</code> ve <code>Start</code> alır; <code>Update</code>'i zaman akana kadar bekler.</li>
 </ul>
 <h2 id="game">Oyun sınıfı</h2>
 <p><code>FlintGame</code>, Unity'nin sizin yerinize yaptığı kısımdır: derlenmiş içeriği yükler, sahneyi çalıştırır, bölümü, sprite'ları, parçacıkları ve arayüzü çizer; kamerayı, sarsıntıyı, sesi ve müziği uygular. Oyun dosyalarını adlandırır ve <code>OnLoad</code>'u override eder. Diğer uygulamalar gibi küçük bir <code>FlintAppAsset</code> ile host'a verilir.</p>
@@ -46,6 +48,9 @@
 <h2 id="events">Olaylara tepki</h2>
 <p>Collider'lar örtüşmeyi iki entity'deki behaviour'lara da bildirir. Örneğin hakemi coin toplar ve darbeleri sayar:</p>
 <!-- snippet:ember-behaviour-events -->
+<h2 id="sequences">Diziler</h2>
+<p>Script başlarken bir <a href="ui.html#tween">tween dizisi</a> kurun ve kendi entity'sinde oynatın. <code>Scene.Clear</code> dizileri bölümle birlikte unutur.</p>
+<!-- snippet:behaviour-sequence -->
 <h2 id="gui">Arayüz</h2>
 <p><code>OnGUI</code>, Flint'in geri kalanıyla aynı anlık <a href="ui.html">arayüzle</a> çizer. Menü tuşlarını orada okuyun: <code>Input</code> karenin girdisidir, duraklatılmışken de çalışır. Ok tuşları ve birincil düğme oyuna aitken <code>Scene.GuiTakesKeys = false</code> yapın. <code>Restart()</code> sahneyi baştan başlatır ve onu isteyen basışı tüketir.</p>
 <!-- snippet:ember-behaviour-gui -->
@@ -58,7 +63,7 @@
 <li>Oyun deterministiktir: aynı tohum ve girdi aynı dünyayı verir.</li>
 </ul>
 <h2 id="cost">Maliyeti</h2>
-<p>Kendilerini hareket ettiren <code>Update</code>'li 10.000 behaviour adım başına 0,92 ms sürer (Apple M2 Pro, editör); bütçe 2 ms. Adımlama ve örneği oynama bellek ayırmaz.</p>
+<p>Kendilerini hareket ettiren <code>Update</code>'li 10.000 behaviour adım başına 0,92 ms sürer (Apple M2 Pro, editör); bütçe 2 ms. Editörden bake edilmiş, metin ve liste alanlı, önceden ısıtılmış 1.000 prefab'ı üretip yok etmek 1,32 ms sürer. Adımlama ve örneği oynama bellek ayırmaz.</p>
 <div class="note"><strong>Bugünkü sınırlar:</strong> Sahneler <a href="authoring.html">Unity editöründe de kurulabilir</a>; sırada TTF yazı tipleri ve bir uGUI alt kümesi var. Ember Run'ın behaviour sürümünde dik telefon için aynalanmış arena yok. Telefonda çalıştırılmadı.</div>
 <h2 id="tests">Testlerin kanıtladıkları</h2>
 <ul>

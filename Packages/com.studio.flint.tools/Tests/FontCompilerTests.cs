@@ -124,6 +124,20 @@ namespace Flint.Tools.Tests
             File.WriteAllText(Path.Combine(source, "menu.font.json"),
                 "{ \"format\": \"flint.font\", \"version\": 1, \"sheet\": \"s\", \"characters\": [\"0\"] }");
             StringAssert.Contains("menu.font.json", Assert.Throws<FlintAssetException>(Compile).Message);
+            Assert.IsFalse(File.Exists(Path.Combine(binaries, "menu.font.bytes")), "refused before anything is written");
+        }
+
+        [Test]
+        public void TwoAtlases_MayNotWriteTheSameFont_AndNothingIsWritten()
+        {
+            Font(", \"characters\": \"A\"");
+            Directory.CreateDirectory(Path.Combine(source, "hud.atlas"));
+            File.Copy(Path.Combine(source, "ui.atlas", "atlas.json"), Path.Combine(source, "hud.atlas", "atlas.json"));
+            var message = Assert.Throws<FlintAssetException>(Compile).Message;
+            StringAssert.Contains("menu", message);
+            StringAssert.Contains("hud.atlas", message);
+            Assert.IsFalse(File.Exists(Path.Combine(binaries, "menu.font.bytes")));
+            Assert.Throws<FlintAssetException>(() => ContentCompiler.CompileAtlases(source, textures, binaries));
         }
 
         [TestCase("{ }", FilterMode.Point)]

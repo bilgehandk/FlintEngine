@@ -7,6 +7,12 @@
             "p99Ms": 0.5786
         },
         {
+            "name": "behaviour.spawn.baked.1k",
+            "medianMs": 1.319,
+            "p95Ms": 1.3756,
+            "p99Ms": 1.3945
+        },
+        {
             "name": "behaviour.update.10k",
             "medianMs": 0.9203,
             "p95Ms": 1.1787,
@@ -101,6 +107,12 @@
             "medianMs": 1.3873,
             "p95Ms": 1.4777,
             "p99Ms": 1.5229
+        },
+        {
+            "name": "sprite.nineslice.clip.1k",
+            "medianMs": 0.1995,
+            "p95Ms": 0.244,
+            "p99Ms": 0.2577
         },
         {
             "name": "text.draw.10k",

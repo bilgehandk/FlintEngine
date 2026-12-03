@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using Flint.Core;
+using Flint.Host;
+using Flint.TestSupport;
+using NUnit.Framework;
+using Unity.Mathematics;
+
+namespace Flint.Tools.Tests
+{
+    // The host side of a game made of behaviours, driven frame by frame in the editor.
+    public sealed class FlintGameTests
+    {
+        private sealed class Game : FlintGame
+        {
+            public Action<Game> Build;
+
+            public Game(IAssetProvider assets, GameFiles files) : base(assets, new MemorySaveStore(), files)
+            {
+            }
+
+            protected override void OnLoad() => Build?.Invoke(this);
+        }
+
+        private sealed class Counter : FlintBehaviour
+        {
+            public int Started, Updated, Drawn;
+            public float MinimumDelta = float.MaxValue;
+            public Action<Counter> Gui;
+            public BehaviourScene S => Scene;
+
+            protected override void Start() => Started++;
+
+            protected override void Update()
+            {
+                Updated++;
+                MinimumDelta = math.min(MinimumDelta, Time.deltaTime);
+            }
+
+            protected override void OnGUI(Ui ui)
+            {
+                Drawn++;
+                Gui?.Invoke(this);
+            }
+        }
+
+        private Game game;
+        private HostLoop loop;
+
+        [TearDown]
+        public void TearDown()
+        {
+            loop?.Dispose();
+            game?.Dispose();
+            loop = null;
+            game = null;
+        }
+
+        private static MemoryAssetProvider Assets()
+        {
+            var atlas = new SpriteAtlas(32, 32, new[]
+            {
+                new NamedSprite("pixel", new SpriteInfo { Uv = 1, Size = 1, Pivot = 0.5f }),
+                new NamedSprite("sheet", new SpriteInfo { Uv = 1, Size = new float2(10, 1) }),
+            });
+            var assets = new MemoryAssetProvider();
+            assets.Add("t.atlas.bytes", atlas.ToBytes());
+            assets.Add("t.font.bytes", new FontAsset("sheet", new[] { "0123456789" }).ToBytes());
+            assets.Add("t.fx.bytes", EffectJson.Compile(
+                "{ \"format\": \"flint.effects\", \"version\": 1, \"effects\": [ { \"name\": \"a\", \"sprite\": \"pixel\", \"burst\": 4, \"lifetime\": 0.5 } ] }"));
+            return assets;
+        }
+
+        private void Start(Action<Game> build, bool effects = false, string fontName = "t")
+        {
+            game = new Game(Assets(), new GameFiles
+            {
+                Atlas = "t.atlas.bytes", Font = "t.font.bytes", FontName = fontName,
+                Effects = effects ? "t.fx.bytes" : null, Capacity = 32,
+            }) { Build = build };
+            loop = new HostLoop(game, 128, spriteCapacity: 256);
+            Frames(1);
+        }
+
+        private void Frames(int count)
+        {
+            for (var i = 0; i < count; i++) loop.Frame(1.0 / 60);
+        }
+
+        [Test]
+        public void Loading_StartsBehaviours_WithoutAnEmptyStep()
+        {
+            Counter counter = null;
+            Start(g => counter = g.Scene.Add<Counter>(g.Scene.Create(0)));
+            Frames(3);
+            Assert.AreEqual(1, counter.Started);
+            Assert.Greater(counter.Drawn, 0);
+            Assert.Greater(counter.Updated, 0);
+            Assert.Greater(counter.MinimumDelta, 0, "no Update sees a step of no length");
+        }
+
+        [Test]
+        public void WhilePaused_NewBehavioursStillAppear_AndCanBeRemoved()
+        {
+            Counter menu = null, panel = null;
+            var made = Entity.Null;
+            var close = false;
+            Start(g =>
+            {
+                menu = g.Scene.Add<Counter>(g.Scene.Create(0));
+                menu.Gui = m =>
+                {
+                    m.Gui = n =>
+                    {
+                        if (close) n.S.Destroy(made);
+                    };
+                    m.S.TimeScale = 0;
+                    made = m.S.Create(0);
+                    panel = m.S.Add<Counter>(made);
+                };
+            });
+            Frames(5);
+            var updates = menu.Updated;
+            Frames(3);
+            Assert.AreEqual(updates, menu.Updated, "paused");
+            Assert.AreEqual(1, panel.Started);
+            Assert.Greater(panel.Drawn, 0);
+            close = true;
+            Frames(3);
+            Assert.AreEqual(1, game.Scene.Count);
+        }
+
+        [Test]
+        public void AnExceptionInOnGui_DoesNotBreakTheInterface()
+        {
+            Counter counter = null;
+            var throws = false;
+            Start(g =>
+            {
+                counter = g.Scene.Add<Counter>(g.Scene.Create(0));
+                counter.Gui = c =>
+                {
+                    if (!throws) return;
+                    throws = false;
+                    throw new ApplicationException("once");
+                };
+            });
+            throws = true;
+            Assert.Throws<ApplicationException>(() => Frames(3));
+            var drawn = counter.Drawn;
+            Frames(3);
+            Assert.AreEqual(drawn + 3, counter.Drawn);
+        }
+
+        [Test]
+        public void Particles_SlowDownWithTheGame()
+        {
+            Start(g =>
+            {
+                g.Scene.Burst("a", 0);
+                g.Scene.TimeScale = 0.1f;
+            }, effects: true);
+            Frames(60);
+            Assert.AreEqual(4, game.Scene.Particles.Count);
+            game.Scene.TimeScale = 1;
+            Frames(60);
+            Assert.AreEqual(0, game.Scene.Particles.Count);
+        }
+
+        [Test]
+        public void AGameThatCannotBeBuilt_SaysSoOnce()
+        {
+            Assert.Throws<ArgumentException>(() => Start(null, fontName: ""));
+            Assert.DoesNotThrow(() => Frames(5));
+            Assert.IsFalse(game.IsLoaded);
+        }
+    }
+}

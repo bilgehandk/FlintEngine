@@ -11,7 +11,9 @@ namespace Game.Editor
     /// <summary>Writes the scene of Ember Run written with behaviours, and opens it in play mode with one menu click.</summary>
     public static class EmberSetup
     {
+        /// <summary>The scene of the game.</summary>
         public const string ScenePath = "Assets/Game/Scenes/Ember.unity";
+        /// <summary>The app asset of the game.</summary>
         public const string AssetPath = "Assets/Game/Ember.asset";
         private static readonly string[] SoundPaths =
             { "Assets/Game/Audio/burst.wav", "Assets/Game/Audio/pickup.wav", "Assets/Game/Audio/theme.wav" };
@@ -56,6 +58,7 @@ namespace Game.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>Opens the scene and enters play mode.</summary>
         [MenuItem("Flint/Play Ember Run (Behaviours)")]
         public static void Play()
         {

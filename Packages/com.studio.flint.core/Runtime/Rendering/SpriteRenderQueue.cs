@@ -147,6 +147,7 @@ namespace Flint.Core
                     Alpha = alpha,
                     Stream = streamed == null ? null : streamed->Ptr,
                     StreamCount = streamCount,
+                    StreamParts = streamed == null ? null : stream.Parts,
                     Table = table.Pointer,
                     TableCount = table.Count,
                     View = view,

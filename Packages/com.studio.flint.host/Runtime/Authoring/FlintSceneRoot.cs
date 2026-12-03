@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Flint.Core;
 using Unity.Mathematics;
 using UnityEngine;
@@ -28,6 +29,9 @@ namespace Flint.Host
         [Min(1)] public int capacity = 1024;
         /// <summary>The camera whose position and size the game starts with.</summary>
         public Camera viewCamera;
+
+        /// <summary>The prefabs the scripts refer to, filled in when the scene is saved so that builds notice changes.</summary>
+        [HideInInspector] public List<GameObject> prefabAssets;
 
         /// <summary>Filled by baking.</summary>
         [HideInInspector] public Vector2 cameraCenter;

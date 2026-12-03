@@ -42,6 +42,9 @@ namespace Flint.Tools
             return script;
         }
 
+        /// <summary>Imports every PNG under an atlas folder as a sprite, with the scale and pivots of atlas.json.</summary>
+        public static void ImportAtlasSprites(string folder) => FlintAtlasSpriteImporter.ImportFolder(folder);
+
         /// <summary>The reference a script field needs to instantiate this prefab.</summary>
         public static FlintPrefabRef Reference(GameObject prefab)
         {
@@ -102,6 +105,14 @@ namespace Flint.Tools
         private sealed class Options
         {
             public float pixelsPerUnit = 16;
+            public Pivot[] sprites;
+        }
+
+        [Serializable]
+        private sealed class Pivot
+        {
+            public string name;
+            public float[] pivot;
         }
 
         private void OnPreprocessTexture()
@@ -125,6 +136,19 @@ namespace Flint.Tools
             importer.filterMode = FilterMode.Point;
             importer.mipmapEnabled = false;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            // The Scene view and the bounds of the sprite show what the compiled atlas will.
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Center;
+            var name = Path.GetFileNameWithoutExtension(path);
+            foreach (var entry in options.sprites ?? Array.Empty<Pivot>())
+            {
+                if (entry.name != name || entry.pivot == null || entry.pivot.Length != 2) continue;
+                settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                settings.spritePivot = new Vector2(entry.pivot[0], entry.pivot[1]);
+            }
+
+            importer.SetTextureSettings(settings);
         }
 
         [MenuItem("Assets/Flint/Import Atlas PNGs As Sprites")]

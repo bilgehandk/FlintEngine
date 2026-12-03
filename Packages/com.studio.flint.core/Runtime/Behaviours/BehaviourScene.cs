@@ -46,6 +46,9 @@ namespace Flint.Core
         private double elapsed;
         private int removals;
         private bool stepping;
+        // Behaviours attached but not woken yet.
+        private readonly List<FlintBehaviour> waking;
+        private int holding;
 
         /// <summary>
         /// Creates a scene over <paramref name="world"/> and registers the standard component stores it does not have
@@ -70,6 +73,7 @@ namespace Flint.Core
             doomed = new List<Entity>(capacity);
             delayed = new List<Delayed>(capacity);
             tagged = new List<Entity>(capacity);
+            waking = new List<FlintBehaviour>(capacity);
             heads = new FlintBehaviour[capacity];
             slots = new Slot[capacity];
             var contacts = Math.Max(capacity * 4, 64);
@@ -128,8 +132,32 @@ namespace Flint.Core
                 previous.Add(entity, default);
             }
 
+            var mark = waking.Count;
             Attach(entity, behaviour);
-            behaviour.InvokeAwake();
+            waking.Add(behaviour);
+            Wake(mark);
+        }
+
+        /// <summary>
+        /// Runs <paramref name="build"/> and only then calls <c>Awake</c> on every behaviour it attached, in order, as when
+        /// Unity loads a scene: in <c>Awake</c> they can already find each other.
+        /// </summary>
+        public void AwakeTogether(Action build)
+        {
+            ThrowIfDisposed();
+            if (build == null) throw new ArgumentNullException(nameof(build));
+            var mark = waking.Count;
+            holding++;
+            try
+            {
+                build();
+            }
+            finally
+            {
+                holding--;
+            }
+
+            Wake(mark);
         }
 
         /// <summary>Makes an entity from a prefab: its components first, then every behaviour, then their <c>Awake</c>.</summary>
@@ -140,6 +168,7 @@ namespace Flint.Core
             var entity = Create(position, prefab.Tag);
             for (var i = 0; i < prefab.Parts.Count; i++) prefab.Parts[i].AddTo(World, entity);
             pools.TryGetValue(prefab, out var pool);
+            var mark = waking.Count;
             for (var i = 0; i < prefab.Behaviours.Count; i++)
             {
                 var recipe = prefab.Behaviours[i];
@@ -149,17 +178,32 @@ namespace Flint.Core
                 behaviour.Enabled = true;
                 behaviour.started = false;
                 behaviour.removed = false;
-                behaviour.pool = pool;
+                // A prefab may have got more behaviours since it was prewarmed.
+                behaviour.pool = pool != null && i < pool.Free.Length ? pool : null;
                 behaviour.poolSlot = i;
                 recipe.Setup(behaviour);
                 Attach(entity, behaviour);
+                waking.Add(behaviour);
             }
 
             // Every behaviour is there before the first one wakes, so they can find each other.
-            // Only those of the prefab: one that adds another behaviour in Awake has already woken it.
-            var next = HeadOf(entity);
-            for (var i = 0; i < prefab.Behaviours.Count; i++, next = next.nextOnEntity) next.InvokeAwake();
+            Wake(mark);
             return entity;
+        }
+
+        // Wakes what was attached since the mark; what an Awake attaches wakes inside it.
+        private void Wake(int mark)
+        {
+            if (holding > 0) return;
+            var end = waking.Count;
+            try
+            {
+                for (var i = mark; i < end; i++) waking[i].InvokeAwake();
+            }
+            finally
+            {
+                waking.RemoveRange(mark, waking.Count - mark);
+            }
         }
 
         /// <summary>
@@ -255,6 +299,8 @@ namespace Flint.Core
             if (detector == null) return;
             detector.Dispose();
             tracker.Dispose();
+            sequences?.Dispose();
+            sequences = null;
             detector = null;
             tracker = null;
         }
@@ -284,6 +330,42 @@ namespace Flint.Core
             }
         }
 
+        /// <summary>
+        /// Calls <c>Start</c> on behaviours added since the last step and carries out destructions that are due, without
+        /// advancing the game. The host uses it after loading and while paused. Not allowed during a step.
+        /// </summary>
+        public void StartNew()
+        {
+            ThrowIfDisposed();
+            if (stepping) throw new InvalidOperationException("A step is already running.");
+            stepping = true;
+            try
+            {
+                Time = new FlintTime(0, (float)elapsed);
+                Admit();
+                Bury();
+                StartWaiting();
+                Animate(0);
+                Flush(0);
+                Compact();
+            }
+            finally
+            {
+                stepping = false;
+            }
+        }
+
+        private void StartWaiting()
+        {
+            for (var i = 0; i < active.Count; i++)
+            {
+                var behaviour = active[i];
+                if (behaviour.started || !Runs(behaviour)) continue;
+                behaviour.started = true;
+                behaviour.InvokeStart();
+            }
+        }
+
         private void Step(in InputState input, float deltaTime)
         {
             elapsed += deltaTime;
@@ -293,14 +375,7 @@ namespace Flint.Core
             Admit();
             Bury();
 
-            for (var i = 0; i < active.Count; i++)
-            {
-                var behaviour = active[i];
-                if (behaviour.started || !Runs(behaviour)) continue;
-                behaviour.started = true;
-                behaviour.InvokeStart();
-            }
-
+            StartWaiting();
             RingTimers(deltaTime);
             for (var i = 0; i < active.Count; i++)
                 if (Listens(active[i])) active[i].InvokeUpdate();
@@ -362,6 +437,8 @@ namespace Flint.Core
 
         private void Move(float deltaTime)
         {
+            if (sequences != null && playing.Count > 0)
+                new TweenSequenceJob { Playing = playing.View(), Tweens = tweens.View(), Sequences = sequences.View() }.Run();
             if (tweens.Count > 0)
                 new TweenJob { Tweens = tweens.View(), Positions = positions.View(), Sprites = sprites.View(), DeltaTime = deltaTime }.Run();
             var level = Level;
@@ -536,11 +613,17 @@ namespace Flint.Core
             behaviour.order = order;
             behaviour.nextOnEntity = null;
             Cover(entity.Index);
+            // The chain of an entity is in execution order too, for the callbacks that walk it.
             var head = HeadOf(entity);
-            if (head == null) heads[entity.Index] = behaviour;
+            if (head == null || head.order > order)
+            {
+                behaviour.nextOnEntity = head;
+                heads[entity.Index] = behaviour;
+            }
             else
             {
-                while (head.nextOnEntity != null) head = head.nextOnEntity;
+                while (head.nextOnEntity != null && head.nextOnEntity.order <= order) head = head.nextOnEntity;
+                behaviour.nextOnEntity = head.nextOnEntity;
                 head.nextOnEntity = behaviour;
             }
 

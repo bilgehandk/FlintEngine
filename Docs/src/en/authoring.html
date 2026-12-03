@@ -7,7 +7,7 @@
 <ol>
 <li>Put the PNG files of the game into a folder whose name ends in <code>.atlas</code> under your source folder. New files there import as sprites. Compile with <strong>Flint → Compile Game Content</strong>.</li>
 <li>In an empty scene choose <strong>GameObject → Flint → Scene</strong>. It adds the host, the camera and the <code>Flint Scene</code> component. Write the names of the compiled files there, and give the host's sprite material the atlas texture.</li>
-<li>Add entities with <strong>GameObject → Flint → Entity</strong>: set sprite, sorting order, tag, collider and animation clip. The Scene view draws the sprite, and the collider of the selected entity.</li>
+<li>Add entities with <strong>GameObject → Flint → Entity</strong>: set sprite, sorting order, tag, collider and animation clip. The Scene view draws the sprite, and the collider of the selected entity. The picture is turned, tinted and ordered as in the game, and the pivots of <code>atlas.json</code> apply when a PNG is imported (after changing them run <strong>Assets → Flint → Import Atlas PNGs As Sprites</strong> on the folder).</li>
 <li>Press <strong>Add Script</strong> on the entity, or drag a script onto that button. The public fields of the script appear under it.</li>
 <li>Press Play.</li>
 </ol>
@@ -15,7 +15,7 @@
 <p>A script that can be put on an entity is a <a href="behaviours.html">behaviour</a> marked <code>[Serializable]</code>. Its public fields are edited in the Inspector.</p>
 <!-- snippet:gems-hero -->
 <h2 id="prefabs">Prefabs</h2>
-<p>Save an entity as a Unity prefab. A field of type <code>FlintPrefabRef</code> shows a slot for it, and <code>Instantiate</code> accepts the field. The scene brings along every prefab its scripts refer to, also prefabs referred to by other prefabs.</p>
+<p>Save an entity as a Unity prefab. A field of type <code>FlintPrefabRef</code> shows a slot for it, and <code>Instantiate</code> accepts the field. The scene brings along every prefab its scripts refer to, also prefabs referred to by other prefabs, from fields inside your own classes and lists too. The saved scene remembers these prefabs, so changing one rebuilds the scene in a player build; save the scene after you add a prefab field.</p>
 <!-- snippet:gems-keeper -->
 <h2 id="bake">What happens on Play</h2>
 <p>Unity hands the engine a copy of the scene before playing or building it. The baker reads every Flint entity in hierarchy order, stores its data on the <code>Flint Scene</code> component and removes the authoring objects from that copy. The scene you edit is not changed. At run time every entity gets fresh copies of its scripts, so playing never changes the baked values.</p>
@@ -29,7 +29,7 @@
 <tr><td>Camera of the Flint Scene</td><td>Starting camera position and size</td></tr>
 <tr><td>Scripts</td><td>Copies with the Inspector values</td></tr>
 </tbody></table></div>
-<div class="note"><strong>Limits today:</strong> Parent objects only group things; there is no parent and child transform in the game. Prefabs with child entities are refused. Tile maps are still painted in Flint Studio, and the atlas is compiled with a menu command. A prewarmed baked prefab allocated nothing with number fields; scripts with text or list fields were not measured. Not run on a phone or in a player build.</div>
+<div class="note"><strong>Limits today:</strong> Parent objects only group things; there is no parent and child transform in the game. Prefabs with child entities are refused. Tile maps are still painted in Flint Studio, and the atlas is compiled with a menu command. A reused prefab allocates nothing when its fields are numbers, text, vectors, references, or arrays and lists of these; a script with fields of your own classes is read back from its serialized form, which allocates. The baked scene is serialized data inside the Unity scene, not one of the binary content files. Not run on a phone or in a player build.</div>
 <h2 id="tests">What the tests prove</h2>
 <ul>
 <li>Transform, sprite, colour, order, collider, tile body and camera arrive in the game.</li>

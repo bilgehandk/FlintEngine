@@ -206,6 +206,7 @@ namespace Game.Editor
             private readonly RenderTexture target;
             private RawInput next = new RawInput { Pointer = 0.5f };
 
+            /// <summary>Starts the app at a screen size.</summary>
             public Session(int width, int height)
             {
                 var assets = new MemoryAssetProvider();
@@ -220,14 +221,17 @@ namespace Game.Editor
                 for (var i = 0; i < 3; i++) Step();
             }
 
+            /// <inheritdoc/>
             public void Poll(ref RawInput input)
             {
                 input = next;
                 next.Pressed = next.Released = 0;
             }
 
+            /// <summary>Runs one frame with the steering of the script.</summary>
             public void Step() => Frame(Steer());
 
+            /// <summary>Presses start and waits for the game.</summary>
             public void Start()
             {
                 next.Pressed = next.Released = RawInput.Bit(InputButton.Start);
@@ -257,12 +261,14 @@ namespace Game.Editor
                 Frame(0);
             }
 
+            /// <summary>Writes the current picture as a PNG.</summary>
             public void Save(string folder, string name)
             {
                 Draw();
                 Write(target, Path.Combine(folder, name + ".png"));
             }
 
+            /// <inheritdoc/>
             public void Dispose()
             {
                 loop.Dispose();

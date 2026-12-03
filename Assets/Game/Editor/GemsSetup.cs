@@ -16,14 +16,17 @@ namespace Game.Editor
     /// </summary>
     public static class GemsSetup
     {
+        /// <summary>The authored scene.</summary>
         public const string ScenePath = "Assets/Game/Scenes/Gems.unity";
+        /// <summary>The gem prefab.</summary>
         public const string PrefabPath = "Assets/Game/Gems/Gem.prefab";
         private const string Art = "Assets/Game/Source/arcade.atlas/";
 
+        /// <summary>Writes the scene and the prefab of the sample.</summary>
         [MenuItem("Flint/Set Up Gems (Authored Sample)")]
         public static void Apply()
         {
-            ImportArt("hero", "slime", "coin");
+            FlintAuthoring.ImportAtlasSprites(Art.TrimEnd('/'));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var prefab = Gem();
 
@@ -58,6 +61,7 @@ namespace Game.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>Opens the scene and enters play mode.</summary>
         [MenuItem("Flint/Play Gems (Authored Sample)")]
         public static void Play()
         {
@@ -66,22 +70,6 @@ namespace Game.Editor
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene(ScenePath);
             EditorApplication.EnterPlaymode();
-        }
-
-        private static void ImportArt(params string[] names)
-        {
-            foreach (var name in names)
-            {
-                var importer = (TextureImporter)AssetImporter.GetAtPath(Art + name + ".png");
-                if (importer.textureType == TextureImporterType.Sprite) continue;
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.spritePixelsPerUnit = 16;
-                importer.filterMode = FilterMode.Point;
-                importer.mipmapEnabled = false;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.SaveAndReimport();
-            }
         }
 
         private static GameObject Gem()

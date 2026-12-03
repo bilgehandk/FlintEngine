@@ -9,12 +9,18 @@ namespace Game.Arcade
     [BurstCompile(CompileSynchronously = true)]
     public unsafe struct RoamJob : IJob
     {
+        /// <summary>The velocities, turned when a wall is hit.</summary>
         public ComponentView<Velocity2D> Velocities;
+        /// <summary>Where the roamers are.</summary>
         public ComponentView<Position2D> Positions;
+        /// <summary>The tile bodies that report wall hits.</summary>
         public ComponentView<TileBody2D> Bodies;
+        /// <summary>The walls.</summary>
         public TilemapView Map;
+        /// <summary>Seconds of this step.</summary>
         public float DeltaTime;
 
+        /// <inheritdoc/>
         // snippet:ember-roam
         public void Execute()
         {

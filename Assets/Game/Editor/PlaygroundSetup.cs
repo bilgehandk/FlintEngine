@@ -10,13 +10,17 @@ namespace Game.Editor
     /// <summary>Writes the main scene that runs the playground.</summary>
     public static class PlaygroundSetup
     {
+        /// <summary>The app asset of the sample.</summary>
         public const string AssetPath = "Assets/Game/Playground.asset";
+        /// <summary>The sprite material of the sample.</summary>
         public const string MaterialPath = "Assets/Game/Materials/Playground.mat";
+        /// <summary>The generated atlas texture.</summary>
         public const string TexturePath = "Assets/Game/Generated/playground.png";
         private static readonly string[] SoundPaths = { "Assets/Game/Audio/burst.wav", "Assets/Game/Audio/pickup.wav" };
 
         private static readonly Color Background = new Color32(22, 24, 31, 255);
 
+        /// <summary>Writes the asset, the material and the texture of the sample.</summary>
         [MenuItem("Flint/Set Up Playground")]
         public static void Apply()
         {

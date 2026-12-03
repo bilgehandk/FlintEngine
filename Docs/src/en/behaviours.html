@@ -23,6 +23,7 @@
 <tr><td><code>OnTriggerEnter2D</code> / <code>Stay2D</code> / <code>Exit2D</code></td><td>the same names; the argument is the other <code>Entity</code></td></tr>
 <tr><td><code>OnCollisionEnter2D</code> against level walls</td><td><code>OnWallHit(TileHits)</code></td></tr>
 <tr><td><code>Invoke</code>, <code>InvokeRepeating</code>, waiting coroutines</td><td><code>Timer.After</code>, <code>Timer.Every</code>, <code>OnTimer(id)</code></td></tr>
+<tr><td>a DOTween <code>Sequence</code></td><td><code>Scene.AddSequence</code> once, <code>PlaySequence</code> as often as needed</td></tr>
 <tr><td><code>Random.Range</code></td><td><code>Random.Range</code>, seeded per scene</td></tr>
 <tr><td><code>OnGUI</code></td><td><code>OnGUI(Ui ui)</code></td></tr>
 <tr><td><code>[DefaultExecutionOrder]</code></td><td><code>[FlintOrder]</code></td></tr>
@@ -32,10 +33,11 @@
 <!-- diagram:behaviour-step -->
 <ul>
 <li>A behaviour added during a step starts in the next one; <code>Awake</code> runs at once.</li>
-<li>Behaviours run in the order they were added. <code>[FlintOrder(-1)]</code> on a class puts it first.</li>
+<li>Behaviours run in the order they were added. <code>[FlintOrder(-1)]</code> on a class puts it first; the order also holds between the scripts of one entity when a trigger or wall callback reaches them.</li>
+<li>The scripts of one prefab, and of all entities of an authored scene, exist before the first <code>Awake</code> runs, so they can find each other there. <code>Scene.AwakeTogether</code> does the same for a level built in code.</li>
 <li>Destruction waits for the end of the step, so a script can destroy anything, itself included, from any callback.</li>
 <li>A disabled behaviour (<code>Enabled = false</code>) gets no callbacks and its timers wait.</li>
-<li><code>OnRender</code> and <code>OnGUI</code> run once per frame, also while <code>Scene.TimeScale</code> is 0.</li>
+<li><code>OnRender</code> and <code>OnGUI</code> run once per frame, also while <code>Scene.TimeScale</code> is 0. A script added while the world stands still gets <code>Awake</code> and <code>Start</code> before that frame is drawn; its <code>Update</code> waits until time runs.</li>
 </ul>
 <h2 id="game">The game class</h2>
 <p><code>FlintGame</code> is the part Unity does for you: it loads the compiled content, runs the scene, draws level, sprites, particles and interface, and applies camera, shake, sound and music. A game names its files and overrides <code>OnLoad</code>. Hand it to the host with a small <code>FlintAppAsset</code>, as any other app.</p>
@@ -46,6 +48,9 @@
 <h2 id="events">Reacting to things</h2>
 <p>Colliders report overlaps to the behaviours on both entities. The referee of the sample collects coins and counts hits:</p>
 <!-- snippet:ember-behaviour-events -->
+<h2 id="sequences">Sequences</h2>
+<p>Make a <a href="ui.html#tween">tween sequence</a> when the script starts and play it on its entity. <code>Scene.Clear</code> forgets the sequences with the level.</p>
+<!-- snippet:behaviour-sequence -->
 <h2 id="gui">Interface</h2>
 <p><code>OnGUI</code> draws with the same immediate mode <a href="ui.html">interface</a> as the rest of Flint. Read keys there for menus: <code>Input</code> is the frame's input, so it works while paused. Set <code>Scene.GuiTakesKeys = false</code> while the arrow keys and the primary button belong to the game. <code>Restart()</code> starts the scene over and uses up the press that asked for it.</p>
 <!-- snippet:ember-behaviour-gui -->
@@ -58,7 +63,7 @@
 <li>The game is deterministic: the same seed and input give the same world.</li>
 </ul>
 <h2 id="cost">What it costs</h2>
-<p>10,000 behaviours with an <code>Update</code> that moves them take 0.92 ms per step (Apple M2 Pro, editor), against a budget of 2 ms. Stepping and playing the sample allocate nothing.</p>
+<p>10,000 behaviours with an <code>Update</code> that moves them take 0.92 ms per step (Apple M2 Pro, editor), against a budget of 2 ms. Spawning and destroying 1,000 prewarmed prefabs baked from the editor, with text and list fields, takes 1.32 ms. Stepping and playing the sample allocate nothing.</p>
 <div class="note"><strong>Limits today:</strong> Scenes can also be <a href="authoring.html">put together in the Unity editor</a>; TTF fonts and a uGUI subset come next. The behaviour version of Ember Run has no mirrored arena for upright phones. It was not run on a phone.</div>
 <h2 id="tests">What the tests prove</h2>
 <ul>

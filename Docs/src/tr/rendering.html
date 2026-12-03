@@ -51,6 +51,8 @@
 <p>Çizim sırasında sırayla gelen iki sayfanın sprite'ları <em>her biri</em> bir draw'a mal olur: iç içe geçen şeyleri aynı atlasta tutun ya da katmanla ayırın. <code>queue.BatchCount</code> sayıyı gösterir; bütçe 10.</p>
 <p>Unity saydam çizimleri kendisi sıralar ve ayrı çağrıların yerini değiştirebilir. Bu yüzden her sonraki batch'in sınırları kameraya biraz daha yakın verilir. Bu teorik değil: offset kaldırıldığında <code>Drawing_AcrossAtlasPages_UsesTheMaterialOfEachPage</code> piksel testi üstte yanlış sprite'ı gösteriyor.</p>
 <h2 id="stream">Entity'siz sprite'lar</h2>
-<p><code>SpriteStream</code>, <a href="text.html">metin</a> gibi kare başına sprite'ları aynı eleme, sıralama ve batch'lemeye katar.</p>
+<p><code>SpriteStream</code>, <a href="text.html">metin</a> gibi kare başına sprite'ları aynı eleme, sıralama ve batch'lemeye katar. <code>AddPart</code> sprite'ın bir parçasını çizer, <code>NineSlice</code> bir paneli çerçevesini esnetmeden her boyutta çizer, <code>Clip</code> eklenenleri bir dikdörtgene keser. Üçü de yalnız quad'ları değiştirir: ek draw call, materyal ya da shader yoktur.</p>
+<!-- snippet:sprite-nineslice -->
+<p>Bir pencereyle kesilen 1.000 dilimli panel 0,20 ms sürer (Apple M2 Pro, editör, bütçe 2 ms). Döndürülmüş sprite kesilmez; merkezi içerideyken bütün kalır.</p>
 <h2 id="missing">Henüz yok</h2>
 <p>Tüm sayfaları tek seferde çizecek texture array, statik katman cache'i ve dirty chunk. Uzamsal grid ölçüme göre gerekmiyor.</p>

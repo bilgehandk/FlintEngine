@@ -8,7 +8,7 @@
 <ul>
 <li>Konum ilk satırın alt kenarıdır: <code>Align</code>'a göre sol ucu, ortası ya da sağ ucu. Satırlar aşağı iner.</li>
 <li>Konumlar dünya birimidir. Ekran metni için kamerayı ayarladıktan sonra <code>frame.SafeView</code>'dan yerleştirin.</li>
-<li>Eksik küçük harfler büyük harfin glifini, diğer eksik karakterler fontta varsa <code>?</code> işaretini kullanır; yoksa boşluk bırakır.</li>
+<li>Eksik karakter fontta varsa <code>?</code> işaretini gösterir; yoksa boşluk bırakır. Eşit genişlikli font, eksik küçük harf için büyük harfin glifini de kullanır.</li>
 <li><code>Draw</code> bir <code>ReadOnlySpan&lt;char&gt;</code> alır; string sabitleri ve kendi tamponlarınız bedavadır. Her karede string kurmayın: <code>DrawNumber</code> kullanın.</li>
 <li>Arayüz etiketleri boşluklardan, harflerin gerçek genişliğine göre satır kırar (<code>BitmapFont.NextLine</code>). Kerning, zengin metin, sağdan sola dizilim ve distance field çizimi yoktur.</li>
 </ul>

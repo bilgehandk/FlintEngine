@@ -5,6 +5,7 @@ using Flint.Host;
 using Flint.TestSupport;
 using NUnit.Framework;
 using Unity.Mathematics;
+using Unity.PerformanceTesting;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -101,7 +102,7 @@ namespace Flint.Tools.Tests
             return AssetDatabase.AssetPathToGUID(path);
         }
 
-        private void Start(FlintLevelData level)
+        private void Start(FlintLevelData level, int capacity = 64)
         {
             var atlas = new SpriteAtlas(8, 8, new[]
             {
@@ -110,10 +111,10 @@ namespace Flint.Tools.Tests
             });
             var assets = new MemoryAssetProvider();
             assets.Add("t.atlas.bytes", atlas.ToBytes());
-            app = new FlintSceneApp(assets, new MemorySaveStore(), new GameFiles { Atlas = "t.atlas.bytes", Capacity = 64 }, level,
+            app = new FlintSceneApp(assets, new MemorySaveStore(), new GameFiles { Atlas = "t.atlas.bytes", Capacity = capacity }, level,
                 new Camera2D(new float2(1, 2), 4));
             input = new Pressing();
-            loop = new HostLoop(app, 256, spriteCapacity: 256, input: input);
+            loop = new HostLoop(app, math.max(capacity, 256), spriteCapacity: 256, input: input);
             Frames(2);
         }
 
@@ -220,6 +221,119 @@ namespace Flint.Tools.Tests
             AllocAssert.Zero(step, 100, warmup: 20);
         }
 
+        // A wave of a thousand pooled prefabs with text and lists appears and leaves again.
+        [Test, Performance, Category("Performance")]
+        public void SpawningAThousandBakedPrefabs()
+        {
+            const int count = 1000;
+            AssetDatabase.CreateFolder("Assets", "FlintAuthoringTestTemp");
+            var source = Make("Told", default, new Described { title = "baked", marks = new[] { 4, 5, 6 }, path = new List<float> { 7, 8 } });
+            PrefabUtility.SaveAsPrefabAsset(source.gameObject, Folder + "/Told.prefab");
+            UnityEngine.Object.DestroyImmediate(source.gameObject);
+            var reference = new FlintPrefabRef { guid = AssetDatabase.AssetPathToGUID(Folder + "/Told.prefab") };
+            var level = FlintBaker.Bake(new[] { Make("a", default, new Mover { spark = reference }) });
+            Start(level, count * 2);
+            var scene = app.Scene;
+            scene.Prewarm(reference, count);
+            var spawned = new Entity[count];
+            Action step = () =>
+            {
+                for (var i = 0; i < count; i++) spawned[i] = scene.Instantiate(reference, i);
+                for (var i = 0; i < count; i++) scene.Destroy(spawned[i]);
+                scene.FixedStep(default, 1f / 60);
+            };
+            PerfGate.Measure("behaviour.spawn.baked.1k", 8.0, step, samples: 60);
+            Assert.AreEqual(0, loop.World.GrowthCount);
+        }
+
+        [Serializable]
+        private sealed class Wave
+        {
+            public FlintPrefabRef enemy;
+            public int count;
+        }
+
+        [Serializable]
+        private sealed class Waves : FlintBehaviour
+        {
+            public Wave first = new Wave();
+            public List<Wave> rest = new List<Wave>();
+        }
+
+        [Serializable]
+        private sealed class Described : FlintBehaviour
+        {
+            public string title = "t";
+            public int[] marks = { 1, 2 };
+            public List<float> path = new List<float> { 3 };
+            public FlintPrefabRef spark;
+        }
+
+        [Serializable]
+        private sealed class Seeker : FlintBehaviour
+        {
+            [NonSerialized] public Entity found;
+            protected override void Awake() => found = Scene.FindWithTag("hero");
+        }
+
+        [Test]
+        public void APrefabInsideAClassOrList_IsBakedToo()
+        {
+            var guid = SparkPrefab();
+            var waves = new Waves();
+            waves.rest.Add(new Wave { enemy = new FlintPrefabRef { guid = guid } });
+            Assert.AreEqual(1, FlintBaker.Bake(new[] { Make("a", default, waves) }).prefabs.Count);
+            waves = new Waves { first = new Wave { enemy = new FlintPrefabRef { guid = guid } } };
+            Assert.AreEqual(1, FlintBaker.Bake(new[] { Make("b", default, waves) }).prefabs.Count);
+        }
+
+        [Test]
+        public void AuthoredEntities_AllExistBeforeTheFirstWakes()
+        {
+            var hero = Make("Hero");
+            hero.entityTag = "hero";
+            Start(FlintBaker.Bake(new[] { Make("a", default, new Seeker()), hero }));
+            var seeker = app.Scene.GetBehaviour<Seeker>(loop.World.Store<Position2D>().EntityAt(0));
+            Assert.AreNotEqual(Entity.Null, seeker.found);
+        }
+
+        [Test]
+        public void PrewarmedPrefabsWithTextAndLists_StartFresh_AndAllocateNothing()
+        {
+            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets", "FlintAuthoringTestTemp");
+            var source = Make("Told", default, new Described { title = "baked", marks = new[] { 4, 5, 6 }, path = new List<float> { 7, 8 } });
+            source.entityTag = "told";
+            PrefabUtility.SaveAsPrefabAsset(source.gameObject, Folder + "/Told.prefab");
+            UnityEngine.Object.DestroyImmediate(source.gameObject);
+            var reference = new FlintPrefabRef { guid = AssetDatabase.AssetPathToGUID(Folder + "/Told.prefab") };
+            Start(FlintBaker.Bake(new[] { Make("a", default, new Mover { spark = reference }) }));
+            var scene = app.Scene;
+            scene.Prewarm(reference, 2);
+
+            var e = scene.Instantiate(reference, 0);
+            var told = scene.GetBehaviour<Described>(e);
+            Assert.AreEqual("baked", told.title);
+            CollectionAssert.AreEqual(new[] { 4, 5, 6 }, told.marks);
+            CollectionAssert.AreEqual(new[] { 7f, 8f }, told.path);
+            told.title = "changed";
+            told.marks[0] = 99;
+            told.path.Add(1);
+            scene.Destroy(e);
+            scene.FixedStep(default, 1f / 60);
+            var again = scene.GetBehaviour<Described>(scene.Instantiate(reference, 0));
+            Assert.AreSame(told, again, "the pooled object");
+            Assert.AreEqual("baked", again.title);
+            CollectionAssert.AreEqual(new[] { 4, 5, 6 }, again.marks);
+            CollectionAssert.AreEqual(new[] { 7f, 8f }, again.path);
+
+            Action step = () =>
+            {
+                scene.Destroy(scene.Instantiate(reference, 0));
+                scene.FixedStep(default, 1f / 60);
+            };
+            AllocAssert.Zero(step, 100, warmup: 20);
+        }
+
         [Test]
         public void Bake_RefusesWhatItCannotBake_AndNamesTheObject()
         {
@@ -260,6 +374,73 @@ namespace Flint.Tools.Tests
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Folder + "/x.atlas/dot.png");
             Assert.IsNotNull(sprite);
             Assert.AreEqual(8, sprite.pixelsPerUnit);
+        }
+
+        [Test]
+        public void APngInAnAtlasFolder_TakesItsPivotFromAtlasJson()
+        {
+            AssetDatabase.CreateFolder("Assets", "FlintAuthoringTestTemp");
+            AssetDatabase.CreateFolder(Folder, "x.atlas");
+            System.IO.File.WriteAllText(Folder + "/x.atlas/atlas.json",
+                "{ \"pixelsPerUnit\": 8, \"sprites\": [ { \"name\": \"dot\", \"pivot\": [0.5, 0] } ] }");
+            var texture = new Texture2D(8, 8);
+            System.IO.File.WriteAllBytes(Folder + "/x.atlas/dot.png", texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.Refresh();
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Folder + "/x.atlas/dot.png");
+            Assert.AreEqual(new Vector2(4, 0), sprite.pivot);
+        }
+
+        [Test]
+        public void TheScenePreview_TurnsTintsAndOrdersSprites()
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Assert.Inconclusive("Needs a graphics device.");
+            var white = new Texture2D(8, 2);
+            var pixels = new Color32[16];
+            for (var i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, 255);
+            white.SetPixels32(pixels);
+            white.Apply();
+            var bar = Sprite.Create(white, new Rect(0, 0, 8, 2), Vector2.one * 0.5f, 4);
+            // The one on top comes first, so only the sorting order can put it on top.
+            var top = Make("top");
+            top.sprite = bar;
+            top.color = new Color32(0, 255, 0, 255);
+            top.sortingOrder = 1;
+            top.transform.rotation = Quaternion.Euler(0, 0, 90);
+            var under = Make("under");
+            under.sprite = bar;
+            under.color = new Color32(255, 0, 0, 255);
+
+            var target = new RenderTexture(64, 64, 0, RenderTextureFormat.ARGB32);
+            var read = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            var previous = RenderTexture.active;
+            try
+            {
+                RenderTexture.active = target;
+                GL.Clear(true, true, Color.black);
+                GL.PushMatrix();
+                GL.LoadProjectionMatrix(Matrix4x4.Ortho(-2, 2, -2, 2, -10, 10));
+                GL.modelview = Matrix4x4.identity;
+                FlintScenePreview.Draw(new List<FlintEntity> { top, under });
+                GL.PopMatrix();
+                read.ReadPixels(new Rect(0, 0, 64, 64), 0, 0);
+                read.Apply();
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+            }
+
+            Color32 At(float x, float y) => read.GetPixel((int)((x + 2) * 16), (int)((y + 2) * 16));
+            Assert.AreEqual(new Color32(0, 255, 0, 255), At(0, 0), "the higher sorting order is on top");
+            Assert.AreEqual(new Color32(0, 255, 0, 255), At(0, 0.8f), "the sprite is turned");
+            Assert.AreEqual(new Color32(255, 0, 0, 255), At(0.8f, 0), "the tint of the other one");
+            Assert.AreEqual(new Color32(0, 0, 0, 255), At(0.8f, 0.8f));
+            UnityEngine.Object.DestroyImmediate(read);
+            UnityEngine.Object.DestroyImmediate(target);
+            UnityEngine.Object.DestroyImmediate(bar);
+            UnityEngine.Object.DestroyImmediate(white);
         }
 
         [Test]
@@ -307,7 +488,13 @@ namespace Flint.Tools.Tests
                 foreach (var item in new[] { root.gameObject, camera.gameObject, parent, second.gameObject })
                     SceneManager.MoveGameObjectToScene(item, scene);
 
+                second.behaviours.Add(new Mover { spark = new FlintPrefabRef { guid = SparkPrefab() } });
+                FlintBaker.RememberPrefabs(scene);
+                Assert.AreEqual(1, root.prefabAssets.Count);
+                Assert.AreEqual("Spark", root.prefabAssets[0].name);
+
                 FlintBaker.BakeScene(scene);
+                Assert.IsNull(root.prefabAssets);
 
                 Assert.AreEqual(2, root.level.entities.Count);
                 Assert.AreEqual("Child", root.level.entities[0].name);

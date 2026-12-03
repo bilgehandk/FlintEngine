@@ -19,6 +19,10 @@ namespace Flint.Core
         private bool soundOn = true;
         private float timeScale = 1;
         private float aspect = 1;
+        private TweenSequences sequences;
+        private ComponentStore<TweenSequence2D> playing;
+        // How often Clear destroys what OnDestroy made before it stops telling.
+        private const int ClearRounds = 8;
 
         /// <summary>The camera the host draws with.</summary>
         public Camera2D Camera { get; set; } = new Camera2D(0, 5);
@@ -77,12 +81,8 @@ namespace Flint.Core
         /// <summary>The music player of the host.</summary>
         public MusicPlayer Music { get; set; }
 
-        /// <summary>The shape of the camera shake.</summary>
-        public CameraShake Shake
-        {
-            get => shake;
-            set => shake = value;
-        }
+        /// <summary>The camera shake, by reference so that it can be tuned in place.</summary>
+        public ref CameraShake Shake => ref shake;
 
         /// <summary>Whether sounds and music are heard.</summary>
         public bool SoundOn
@@ -149,6 +149,25 @@ namespace Flint.Core
             var animation = SpriteAnimation2D.Play(clips.Find(clip));
             if (animations.Has(entity)) animations.Set(entity, animation);
             else animations.Add(entity, animation);
+        }
+
+        /// <summary>
+        /// Adds tweens that play one after the other, like a DOTween sequence; see <see cref="TweenSequences.Add"/>. Make
+        /// sequences when the game loads: <see cref="Clear"/> forgets them.
+        /// </summary>
+        public SequenceId AddSequence(IReadOnlyList<Tween2D> steps, bool loop = false)
+        {
+            ThrowIfDisposed();
+            if (playing == null) playing = World.Find<TweenSequence2D>() ?? World.Register<TweenSequence2D>(capacity);
+            return (sequences ??= new TweenSequences()).Add(steps, loop);
+        }
+
+        /// <summary>Plays a sequence on an entity from its first step.</summary>
+        public void PlaySequence(Entity entity, SequenceId sequence)
+        {
+            if (sequences == null || sequence.Value == 0) throw new InvalidOperationException("There is no such sequence.");
+            if (!tweens.Has(entity)) tweens.Add(entity, default);
+            Set(entity, TweenSequence2D.Play(sequence));
         }
 
         /// <summary>Plays a sound by name; silent when there is no such clip or the sound is off.</summary>
@@ -222,16 +241,30 @@ namespace Flint.Core
         {
             ThrowIfDisposed();
             if (stepping) throw new InvalidOperationException("The scene cannot be cleared during a step.");
-            using (var all = new NativeList<Entity>(Math.Max(World.EntityCount, 1), Allocator.Temp))
+            // OnDestroy may make more entities, which are destroyed in turn.
+            for (var round = 0; World.EntityCount > 0; round++)
             {
+                using var all = new NativeList<Entity>(World.EntityCount, Allocator.Temp);
                 World.CollectEntities(all);
                 for (var i = 0; i < all.Length; i++) doomed.Add(all[i]);
+                Admit();
+                // Whoever keeps coming back after that many rounds goes without being told.
+                if (round >= ClearRounds)
+                    for (var i = 0; i < active.Count; i++)
+                        if (!active[i].removed)
+                        {
+                            active[i].removed = true;
+                            removals++;
+                        }
+
+                Flush(0);
+                Compact();
             }
 
             Admit();
-            Flush(0);
             Compact();
-            // OnDestroy may have asked for more.
+            sequences?.Dispose();
+            sequences = null;
             doomed.Clear();
             delayed.Clear();
             timers.Clear();

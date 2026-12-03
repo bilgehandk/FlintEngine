@@ -84,7 +84,7 @@ namespace Flint.Tools
             current.Use();
         }
 
-        // Draws the entity in the Scene view, as the game will show it.
+        // The picture is drawn by FlintScenePreview; here it gets an unseen shape to be clicked, and its collider.
         [DrawGizmo(GizmoType.NonSelected | GizmoType.Selected | GizmoType.Pickable)]
         private static void DrawEntity(FlintEntity entity, GizmoType kind)
         {
@@ -93,10 +93,11 @@ namespace Flint.Tools
             var sprite = entity.sprite;
             if (sprite != null)
             {
-                var size = Vector2.Scale(sprite.bounds.size, scale);
-                var pivot = new Vector2(sprite.pivot.x / sprite.rect.width, sprite.pivot.y / sprite.rect.height);
-                // A negative height, because the picture is drawn from its top.
-                Gizmos.DrawGUITexture(new Rect(at.x - size.x * pivot.x, at.y + size.y * (1 - pivot.y), size.x, -size.y), sprite.texture);
+                var bounds = sprite.bounds;
+                Gizmos.matrix = Matrix4x4.TRS(at, Quaternion.Euler(0, 0, entity.transform.eulerAngles.z), scale);
+                Gizmos.color = Color.clear;
+                Gizmos.DrawCube(bounds.center, new Vector3(bounds.size.x, bounds.size.y, 0.01f));
+                Gizmos.matrix = Matrix4x4.identity;
             }
 
             if ((kind & GizmoType.Selected) == 0) return;

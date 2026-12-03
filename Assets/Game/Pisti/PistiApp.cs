@@ -6,6 +6,7 @@ using Unity.Mathematics;
 
 namespace Game.Pisti
 {
+    /// <summary>What the game is doing.</summary>
     public enum PistiPhase
     {
         Loading,
@@ -25,11 +26,17 @@ namespace Game.Pisti
     /// </summary>
     public sealed class PistiApp : IFlintApp, IAudioApp, IDisposable
     {
+        /// <summary>The compiled atlas.</summary>
         public const string AtlasFile = "pisti.atlas.bytes";
+        /// <summary>The compiled font.</summary>
         public const string FontFile = "pisti.font.bytes";
+        /// <summary>The compiled menu.</summary>
         public const string MenuFile = "pisti-menu.ui.bytes";
+        /// <summary>The compiled particle effects.</summary>
         public const string EffectFile = "pisti.fx.bytes";
+        /// <summary>Save key of the games won.</summary>
         public const string WinsKey = "pisti.wins";
+        /// <summary>Save key of the sound switch.</summary>
         public const string SoundKey = "pisti.sound";
 
         private const float CardWidth = 1.6f;
@@ -118,22 +125,31 @@ namespace Game.Pisti
         private int lastResultPlayer;
         private PistiPhase shown;
 
+        /// <summary>Creates the game over the compiled content and a save store.</summary>
         public PistiApp(IAssetProvider assets, ISaveStore store)
         {
             this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
             this.store = store ?? throw new ArgumentNullException(nameof(store));
         }
 
+        /// <summary>What the game is doing.</summary>
         public PistiPhase Phase => phase;
+        /// <summary>The rules and the cards.</summary>
         public PistiGame Game => game;
+        /// <summary>Games won, as saved.</summary>
         public int Wins { get; private set; }
+        /// <summary>Whether sounds play.</summary>
         public bool SoundOn { get; private set; } = true;
+        /// <summary>Particles alive now.</summary>
         public int Particles => particles?.Count ?? 0;
+        /// <summary>The card being dragged, or -1.</summary>
         public int Dragging => dragging;
         /// <summary>Where a card is on the table, for tests and tools.</summary>
         public float2 PositionOf(int card) => positions.Get(entities[card]).Value;
+        /// <summary>Whether a card shows its face.</summary>
         public bool IsFaceUp(int card) => shownFaceUp[card];
 
+        /// <inheritdoc/>
         public void BindAudio(AudioQueue queue, SoundCatalog sounds)
         {
             audio = queue;
@@ -141,6 +157,7 @@ namespace Game.Pisti
             sounds.TryFind("burst", out burstSound);
         }
 
+        /// <inheritdoc/>
         public void Initialize(World world)
         {
             var schema = ComponentSchema.CreateStandard();
@@ -157,6 +174,7 @@ namespace Game.Pisti
             effectRequest = assets.Load(EffectFile);
         }
 
+        /// <inheritdoc/>
         public void FixedStep(World world, in InputState input, float deltaTime)
         {
             if (phase == PistiPhase.Loading)
@@ -179,6 +197,7 @@ namespace Game.Pisti
             ApplyDrag(input);
         }
 
+        /// <inheritdoc/>
         public void Render(World world, RenderFrame frame)
         {
             aspect = frame.Screen.Aspect;
@@ -206,15 +225,17 @@ namespace Game.Pisti
                     break;
             }
 
-            ui.End();
-            pointerOverUi = ui.PointerOverUi;
-            shown = phase;
             particles.Update(frame.DeltaTime);
             particles.Draw(ui.Stream);
-            DrawCover(frame.View);
+            // The cover goes into the same frame, over everything drawn so far.
+            var covered = DrawCover(frame.View);
+            ui.End();
+            pointerOverUi = !covered && ui.PointerOverUi;
+            shown = phase;
             frame.Sprites.Prepare(sprites, positions, library.Table, view, previous, frame.Alpha, ui.Stream);
         }
 
+        /// <inheritdoc/>
         public void Dispose()
         {
             atlasRequest?.Dispose();
@@ -298,6 +319,7 @@ namespace Game.Pisti
         {
             games++;
             game.Start(games * 7919UL + 11);
+            finishing = false;
             RestAllOnTheDeck(true);
             stackHeight[0] = stackHeight[1] = 0;
             gatheringCount = 0;
@@ -314,7 +336,7 @@ namespace Game.Pisti
             {
                 place[card] = Place.Deck;
                 owner[card] = 0;
-                slot[card] = shuffled ? (int)look.NextUInt() % 52 : card;
+                slot[card] = shuffled ? (int)(look.NextUInt() % 52) : card;
                 wantsFaceUp[card] = false;
                 if (shownFaceUp[card]) flip[card] = 0.0001f;
             }
@@ -408,7 +430,7 @@ namespace Game.Pisti
             gatheringCount = leftover;
             gatheringOwner = last < 0 ? 0 : last;
             game.Finish();
-            Gather_();
+            GatherPile();
             lastResultPlayer = game.Winner;
             if (game.Winner == 0)
             {
@@ -418,7 +440,7 @@ namespace Game.Pisti
 
             phase = PistiPhase.Settling;
             phaseTime = Gather + 0.5f;
-            states.Replace(StateOver);
+            finishing = true;
         }
 
         private void PlayCard(int player, int index)
@@ -440,7 +462,7 @@ namespace Game.Pisti
                 captureArmed = true;
                 if (result.Pisti)
                 {
-                    flashText = result.Card % 13 == 10 ? "ÇİFTE PİŞTİ" : "PİŞTİ";
+                    flashText = PistiCards.Rank(result.Card) == PistiCards.Jack ? "ÇİFTE PİŞTİ" : "PİŞTİ";
                     flash = 1.4f;
                     particles.Burst(pistiEffect, pileAt);
                     shake.Add(0.8f);
@@ -456,6 +478,8 @@ namespace Game.Pisti
         }
 
         private bool captureArmed;
+        // The game is decided; the result is shown once the last pile has been gathered.
+        private bool finishing;
 
         private void RunPhase(in InputState input, float deltaTime)
         {
@@ -490,17 +514,21 @@ namespace Game.Pisti
                     if (captureArmed)
                     {
                         captureArmed = false;
-                        Gather_();
+                        GatherPile();
                         phaseTime = Gather;
                     }
-                    else if (states.Current == StateOver) phase = PistiPhase.Over;
-                    else BeginTurn();
+                    else if (finishing)
+                    {
+                        finishing = false;
+                        states.Replace(StateOver);
+                    }
+                    else if (states.Current != StateOver) BeginTurn();
                     break;
             }
         }
 
         // The pile goes to the stack of whoever took it, one card after the other.
-        private void Gather_()
+        private void GatherPile()
         {
             for (var i = 0; i < gatheringCount; i++)
             {
@@ -741,13 +769,12 @@ namespace Game.Pisti
             ui.Number(ui.Place(UiAnchor.Center, new float2(20, height + 1), new float2(12, y)), value, height, TextAlign.Left, color);
         }
 
-        private void DrawCover(in Rect2D view)
+        private bool DrawCover(in Rect2D view)
         {
-            if (!transition.Active) return;
+            if (!transition.Active) return false;
             var alpha = (uint)(transition.Cover * 255) << 24;
-            ui.Begin(view, view, default);
             ui.Panel(new Rect2D(view.Min, view.Max), 0x00140E10 | alpha);
-            ui.End();
+            return true;
         }
 
         private void Counter(float2 at, string name, int value, float height)

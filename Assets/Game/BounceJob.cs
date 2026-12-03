@@ -9,11 +9,16 @@ namespace Game
     [BurstCompile(CompileSynchronously = true)]
     public unsafe struct BounceJob : IJob
     {
+        /// <summary>The velocities, turned at the walls.</summary>
         public ComponentView<Velocity2D> Velocities;
+        /// <summary>The positions, moved by the velocities.</summary>
         public ComponentView<Position2D> Positions;
+        /// <summary>Half the size of the box the entities stay in.</summary>
         public float2 Limit;
+        /// <summary>Seconds of this step.</summary>
         public float DeltaTime;
 
+        /// <inheritdoc/>
         public void Execute()
         {
             for (var i = 0; i < Velocities.Count; i++)

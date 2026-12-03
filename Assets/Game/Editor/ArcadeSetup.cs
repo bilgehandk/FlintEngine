@@ -11,15 +11,20 @@ namespace Game.Editor
     /// <summary>Writes the scene of the sample game and makes it the one a build starts.</summary>
     public static class ArcadeSetup
     {
+        /// <summary>The scene of the game.</summary>
         public const string ScenePath = "Assets/Game/Scenes/Arcade.unity";
+        /// <summary>The app asset of the game.</summary>
         public const string AssetPath = "Assets/Game/Arcade.asset";
+        /// <summary>The sprite material of the game.</summary>
         public const string MaterialPath = "Assets/Game/Materials/Arcade.mat";
+        /// <summary>The generated atlas texture.</summary>
         public const string TexturePath = "Assets/Game/Generated/arcade.png";
         private static readonly string[] SoundPaths =
             { "Assets/Game/Audio/burst.wav", "Assets/Game/Audio/pickup.wav", "Assets/Game/Audio/theme.wav" };
 
         private static readonly Color Background = new Color32(14, 12, 20, 255);
 
+        /// <summary>Compiles the content and writes the scene, asset and material.</summary>
         [MenuItem("Flint/Set Up Sample Game")]
         public static void Apply()
         {

@@ -8,7 +8,7 @@
 <ul>
 <li>The position is the lower edge of the first line: its left end, center or right end by <code>Align</code>. Lines go downwards.</li>
 <li>Positions are world units. For screen text, place it from <code>frame.SafeView</code> after setting the camera.</li>
-<li>Missing lower case letters use the upper case glyph, other missing characters <code>?</code> if the font has it; otherwise they leave a gap.</li>
+<li>A missing character shows <code>?</code> if the font has it; otherwise it leaves a gap. A fixed width font also uses the upper case glyph for a missing lower case letter.</li>
 <li><code>Draw</code> takes a <code>ReadOnlySpan&lt;char&gt;</code>, so string literals and your own buffers cost nothing. Do not build strings per frame: use <code>DrawNumber</code>.</li>
 <li>Interface labels wrap at spaces by the real width of the letters (<code>BitmapFont.NextLine</code>). There is no kerning, rich text, right to left layout or distance field rendering.</li>
 </ul>

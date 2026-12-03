@@ -7,6 +7,7 @@ namespace Game.Ember
     /// <summary>Roams in a straight line and bounces off the walls.</summary>
     public sealed class Slime : FlintBehaviour
     {
+        /// <summary>World units per second the slime walks.</summary>
         public float2 Heading;
 
         protected override void Start() => PlayAnimation("slime");

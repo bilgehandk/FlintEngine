@@ -96,6 +96,7 @@ namespace Flint.Tools
         public static void CompileAtlases(string sourceFolder, string textureFolder, string binaryFolder)
         {
             if (!Directory.Exists(sourceFolder)) throw new DirectoryNotFoundException($"There is no folder {sourceFolder}.");
+            RefuseFontsWrittenTwice(sourceFolder);
             foreach (var folder in Sorted(Directory.GetDirectories(sourceFolder, "*.atlas")))
                 CompileAtlas(folder, textureFolder, binaryFolder);
         }
@@ -118,7 +119,6 @@ namespace Flint.Tools
             schema ??= ContentSchemas.Create();
 
             CompileAtlases(sourceFolder, textureFolder, binaryFolder);
-            RefuseFontsWrittenTwice(sourceFolder);
             CompileFiles(sourceFolder, binaryFolder, "*.scene.json", json => SceneJson.Compile(json, schema));
             CompileFiles(sourceFolder, binaryFolder, "*.anim.json", AnimationJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.font.json", FontJson.Compile);
@@ -127,13 +127,18 @@ namespace Flint.Tools
             CompileFiles(sourceFolder, binaryFolder, "*.fx.json", EffectJson.Compile);
         }
 
+        // Every font becomes name.font.bytes, so a name may be used once in the whole folder.
         private static void RefuseFontsWrittenTwice(string sourceFolder)
         {
+            var written = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var folder in Sorted(Directory.GetDirectories(sourceFolder, "*.atlas")))
             foreach (var font in ReadOptions(Path.Combine(folder, "atlas.json")).fonts ?? Array.Empty<FontOptions>())
             {
                 var other = Path.Combine(sourceFolder, font.name + ".font.json");
                 if (File.Exists(other)) throw new FlintAssetException($"{other} and a font in {folder} would both write {font.name}.font.bytes.");
+                if (written.TryGetValue(font.name, out var first))
+                    throw new FlintAssetException($"{first} and {folder} both have a font called '{font.name}'.");
+                written.Add(font.name, folder);
             }
         }
 

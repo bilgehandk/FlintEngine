@@ -6,6 +6,7 @@ using Unity.Mathematics;
 
 namespace Game.Arcade
 {
+    /// <summary>The screen the game is on.</summary>
     public enum ArcadePhase
     {
         Loading,
@@ -28,19 +29,29 @@ namespace Game.Arcade
     /// </remarks>
     public sealed class ArcadeApp : IFlintApp, IAudioApp, IMusicApp, IDisposable
     {
+        /// <summary>The compiled atlas.</summary>
         public const string AtlasFile = "arcade.atlas.bytes";
+        /// <summary>The compiled scene.</summary>
         public const string SceneFile = "arcade.scene.bytes";
+        /// <summary>The compiled animation clips.</summary>
         public const string AnimationFile = "arcade.anim.bytes";
+        /// <summary>The compiled font.</summary>
         public const string FontFile = "arcade.font.bytes";
+        /// <summary>The compiled tilemap.</summary>
         public const string TilemapFile = "arcade.tilemap.bytes";
         /// <summary>The arena of <see cref="TilemapFile"/> with its axes swapped.</summary>
         public const string TallTilemapFile = "arcade-tall.tilemap.bytes";
         /// <summary>The compiled particle effects of the game.</summary>
         public const string EffectFile = "arcade.fx.bytes";
+        /// <summary>Save key of the best score.</summary>
         public const string BestKey = "ember-run.best";
+        /// <summary>Save key of the sound switch.</summary>
         public const string SoundKey = "ember-run.sound";
+        /// <summary>World units the hero walks in a second.</summary>
         public const float WalkSpeed = 6;
+        /// <summary>World units the hero dashes in a second.</summary>
         public const float DashSpeed = 18;
+        /// <summary>World units a slime moves in a second.</summary>
         public const float SlimeSpeed = 3;
 
         private const int Capacity = ArcadeRules.MaxSlimes + 8;
@@ -131,18 +142,26 @@ namespace Game.Arcade
         private Command command;
         private ArcadePhase shown;
 
+        /// <summary>Creates the game over the compiled content and a save store.</summary>
         public ArcadeApp(IAssetProvider assets, ISaveStore store)
         {
             this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
             this.store = store ?? throw new ArgumentNullException(nameof(store));
         }
 
+        /// <summary>The screen the game is on.</summary>
         public ArcadePhase Phase { get; private set; }
+        /// <summary>Score, lives and timers.</summary>
         public ArcadeRules Rules => rules;
+        /// <summary>The hero.</summary>
         public Entity Player { get; private set; }
+        /// <summary>The coin to collect.</summary>
         public Entity Coin { get; private set; }
+        /// <summary>Slimes on the field.</summary>
         public int SlimeCount => velocities?.Count ?? 0;
+        /// <summary>The best score saved.</summary>
         public int Best { get; private set; }
+        /// <summary>Whether sounds play.</summary>
         public bool SoundOn { get; private set; } = true;
         /// <summary>Particles alive at the moment.</summary>
         public int Particles => particles?.Count ?? 0;
@@ -150,6 +169,7 @@ namespace Game.Arcade
         /// <summary>Whether a wall tile covers this point.</summary>
         public bool IsWall(float2 point) => level.Collision.IsSolid(level.Collision.CellAt(point));
 
+        /// <inheritdoc/>
         public void BindAudio(AudioQueue queue, SoundCatalog sounds)
         {
             audio = queue;
@@ -165,6 +185,7 @@ namespace Game.Arcade
             sounds.TryFind("theme", out theme);
         }
 
+        /// <inheritdoc/>
         public void Initialize(World world)
         {
             schema = ComponentSchema.CreateStandard();
@@ -189,6 +210,7 @@ namespace Game.Arcade
             effectRequest = assets.Load(EffectFile);
         }
 
+        /// <inheritdoc/>
         public void FixedStep(World world, in InputState input, float deltaTime)
         {
             if (Phase == ArcadePhase.Loading)
@@ -236,6 +258,7 @@ namespace Game.Arcade
             // endsnippet
         }
 
+        /// <inheritdoc/>
         public void Render(World world, RenderFrame frame)
         {
             aspect = frame.Screen.Aspect;
@@ -281,6 +304,7 @@ namespace Game.Arcade
             frame.Sprites.Prepare(sprites, positions, library.Table, view, previous, frame.Alpha, ui.Stream);
         }
 
+        /// <inheritdoc/>
         public void Dispose()
         {
             atlasRequest?.Dispose();

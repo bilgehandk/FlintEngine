@@ -51,6 +51,8 @@
 <p>Sprites of two pages that alternate in draw order cost one draw <em>each</em>: keep things that interleave on the same atlas, or separate them by layer. <code>queue.BatchCount</code> shows the number; the budget is 10.</p>
 <p>Unity sorts transparent draws itself and may reorder separate calls. Every later batch is therefore given bounds a little closer to the camera. This is not theoretical: with the offset removed, the pixel test <code>Drawing_AcrossAtlasPages_UsesTheMaterialOfEachPage</code> shows the wrong sprite on top.</p>
 <h2 id="stream">Sprites without entities</h2>
-<p>A <code>SpriteStream</code> adds per frame sprites, such as <a href="text.html">text</a>, to the same culling, sorting and batching.</p>
+<p>A <code>SpriteStream</code> adds per frame sprites, such as <a href="text.html">text</a>, to the same culling, sorting and batching. <code>AddPart</code> draws a piece of a sprite, <code>NineSlice</code> draws a panel at any size without stretching its frame, and <code>Clip</code> cuts what was added to a rectangle. All three only change quads: no extra draw call, material or shader.</p>
+<!-- snippet:sprite-nineslice -->
+<p>1,000 sliced panels cut by a window take 0.20 ms (Apple M2 Pro, editor, budget 2 ms). A turned sprite is not cut; it stays whole while its center is inside.</p>
 <h2 id="missing">Not there yet</h2>
 <p>A texture array that would draw all pages at once, a cache for static layers and dirty chunks. Measurements do not call for a spatial grid.</p>
