@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using Unity.Mathematics;
 
 namespace Flint.Core
 {
@@ -227,6 +228,17 @@ namespace Flint.Core
             /// <summary>Converts a JSON value to <paramref name="type"/>, starting from <paramref name="current"/> for objects.</summary>
             public object Read(JsonValue value, Type type, object current, string where)
             {
+                var asset = builder.Schema.FindReference(type);
+                if (asset != null)
+                {
+                    if (value.Kind == JsonKind.Null) return asset.Box(0);
+                    if (value.Kind != JsonKind.String || value.Text.Length == 0)
+                        throw Fail(where, $"expected a {asset.Name} name or null");
+                    return asset.Box(builder.Named(asset.Name, value.Text));
+                }
+
+                if (type == typeof(quaternion) && value.Kind != JsonKind.Object) return ReadTurn(value, where);
+
                 if (type == typeof(SpriteId))
                 {
                     if (value.Kind == JsonKind.Null) return default(SpriteId);
@@ -248,6 +260,18 @@ namespace Flint.Core
                     return value.Kind == JsonKind.Boolean ? value.Boolean : throw Fail(where, "expected true or false");
                 if (type.IsPrimitive) return ReadNumber(value, type, where);
                 return ReadStruct(value, type, current, where);
+            }
+
+            // Three numbers are degrees as Unity's inspector shows them, four are the quaternion itself.
+            private object ReadTurn(JsonValue value, string where)
+            {
+                var count = value.Kind == JsonKind.Array ? value.Items.Count : 0;
+                if (count != 3 && count != 4) throw Fail(where, "expected three angles in degrees or a quaternion of four numbers");
+                var numbers = new float[4];
+                for (var i = 0; i < count; i++) numbers[i] = (float)Read(value.Items[i], typeof(float), null, where);
+                return count == 4
+                    ? new quaternion(numbers[0], numbers[1], numbers[2], numbers[3])
+                    : quaternion.Euler(math.radians(new float3(numbers[0], numbers[1], numbers[2])));
             }
 
             private object ReadStruct(JsonValue value, Type type, object current, string where)

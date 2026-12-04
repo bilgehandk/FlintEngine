@@ -92,10 +92,11 @@ Use it if you make 2D games with many things on screen and want to know exactly 
 
 ## Add it to your own project
 
-In *Window → Package Manager → + → Add package from git URL*, add these three in order, then choose *Flint → New 2D Game* and press **Play**.
+In *Window → Package Manager → + → Add package from git URL*, add these four in order, then choose *Flint → New 2D Game* and press **Play**.
 
 ```text
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core3d
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.tools
 ```
@@ -155,7 +156,7 @@ Text uses [TrueType fonts compiled into the atlas](https://bilgehandk.github.io/
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
 | Editor | **Flint Studio**: scenes and tiles, move, rotate and scale handles, keyframe timelines, resizable panels, console, prefabs, tables, sheet slicing, templates, device screen previews, UI designer, animation and effect editors |
 | Cards and match three | Dragging, undo, fanned hands, two sided cards, [match three rules](https://bilgehandk.github.io/FlintEngine/genres.html) |
-| 3D | Being built for card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core and drawing](https://bilgehandk.github.io/FlintEngine/three-d.html) are there; model files and the Studio view are not |
+| 3D | Being built for card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core, drawing and model files](https://bilgehandk.github.io/FlintEngine/three-d.html) are there; the Studio view is not |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor
@@ -236,6 +237,7 @@ tools/test.sh all
 
 ```
 Packages/com.studio.flint.core    the engine (no Unity scene code)
+Packages/com.studio.flint.core3d  3D for boards and cards (meshes, camera, model files)
 Packages/com.studio.flint.host    the layer that talks to Unity
 Packages/com.studio.flint.tools   editor, content compiler, builds
 Assets/Game                       sample game

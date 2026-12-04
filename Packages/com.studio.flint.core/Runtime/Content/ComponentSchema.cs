@@ -13,11 +13,39 @@ namespace Flint.Core
     public sealed class ComponentSchema
     {
         private readonly List<ComponentEntry> entries = new List<ComponentEntry>();
+        private readonly List<ReferenceKind> references = new List<ReferenceKind>();
 
         /// <summary>Number of registered component types.</summary>
         public int Count => entries.Count;
 
         internal IReadOnlyList<ComponentEntry> Entries => entries;
+
+        /// <summary>
+        /// Declares <typeparamref name="T"/>, a struct holding one 32 bit number with zero for none, as the handle of a
+        /// <paramref name="kind"/> of asset. JSON content then writes such fields as a name or null, and
+        /// <see cref="SceneAsset.Bind"/> asks an <see cref="IAssetNames"/> for the handle. Declare it before adding the
+        /// components that hold one.
+        /// </summary>
+        public unsafe ComponentSchema Reference<T>(string kind) where T : unmanaged
+        {
+            if (string.IsNullOrEmpty(kind)) throw new ArgumentException("A kind of asset needs a name.", nameof(kind));
+            if (sizeof(T) != sizeof(int)) throw new ArgumentException($"{typeof(T).Name} is not a 32 bit handle.");
+            foreach (var known in references)
+                if (known.Type == typeof(T) || known.Name == kind)
+                    throw new ArgumentException($"{typeof(T).Name} or the kind '{kind}' is already declared.");
+            foreach (var entry in entries)
+                if (ComponentEntry.Holds(entry.Type, typeof(T)))
+                    throw new InvalidOperationException($"Declare {typeof(T).Name} before adding {entry.Type.Name}, which holds one.");
+            references.Add(new ReferenceKind<T>(kind));
+            return this;
+        }
+
+        internal ReferenceKind FindReference(Type type)
+        {
+            for (var i = 0; i < references.Count; i++)
+                if (references[i].Type == type) return references[i];
+            return null;
+        }
 
         /// <summary>
         /// Registers a component type. <paramref name="defaults"/> fills fields that JSON content leaves out.
@@ -30,7 +58,9 @@ namespace Flint.Core
             if (Find(key) != null) throw new ArgumentException($"Key '{key}' is already registered.", nameof(key));
             if (Find(typeof(T)) != null) throw new ArgumentException($"{typeof(T).Name} is already registered.");
             if (ComponentLayout.HasPadding(typeof(T))) throw new ArgumentException($"{typeof(T).Name} has padding bytes.");
-            entries.Add(new ComponentEntry<T>(key, version, defaults));
+            var entry = new ComponentEntry<T>(key, version, defaults);
+            entry.FindReferences(this);
+            entries.Add(entry);
             return this;
         }
 
@@ -101,6 +131,18 @@ namespace Flint.Core
         }
     }
 
+    internal readonly struct AssetField
+    {
+        public readonly int Offset;
+        public readonly string Kind;
+
+        public AssetField(int offset, string kind)
+        {
+            Offset = offset;
+            Kind = kind;
+        }
+    }
+
     internal sealed class Migration
     {
         public readonly int FromSize;
@@ -123,9 +165,11 @@ namespace Flint.Core
         public readonly Type Type;
         public readonly int Size;
         /// <summary>Byte offsets of the entity references inside the component.</summary>
-        public readonly int[] EntityFields;
+        public int[] EntityFields { get; private set; }
         /// <summary>Byte offsets of the sprite references inside the component.</summary>
-        public readonly int[] SpriteFields;
+        public int[] SpriteFields { get; private set; }
+        /// <summary>Byte offsets and kinds of the asset handles inside the component.</summary>
+        public AssetField[] AssetFields { get; private set; }
         public readonly Dictionary<int, Migration> Migrations = new Dictionary<int, Migration>();
 
         protected ComponentEntry(string key, int version, Type type, int size)
@@ -134,11 +178,45 @@ namespace Flint.Core
             Version = version;
             Type = type;
             Size = size;
+        }
+
+        /// <summary>Finds the fields that refer to something, given the handle kinds a schema declares.</summary>
+        public void FindReferences(ComponentSchema schema)
+        {
             var entities = new List<int>();
             var sprites = new List<int>();
-            FindReferences(type, 0, entities, sprites);
+            var assets = new List<AssetField>();
+            Walk(Type, 0, (type, offset) =>
+            {
+                var kind = schema.FindReference(type);
+                if (kind != null) assets.Add(new AssetField(offset, kind.Name));
+                else if (type == typeof(Entity)) entities.Add(offset);
+                else if (type == typeof(SpriteId)) sprites.Add(offset);
+                // A raw handle would mean something else in another session, and scenes cannot name clips yet.
+                else if (type == typeof(AnimationId))
+                    throw new ArgumentException($"Content cannot refer to animation clips; add {nameof(SpriteAnimation2D)} from code.");
+                else return false;
+                return true;
+            });
             EntityFields = entities.ToArray();
             SpriteFields = sprites.ToArray();
+            AssetFields = assets.ToArray();
+        }
+
+        /// <summary>Whether a type is, or has a field of, another.</summary>
+        public static bool Holds(Type type, Type sought)
+        {
+            var found = false;
+            Walk(type, 0, (visited, _) => found |= visited == sought);
+            return found;
+        }
+
+        // Visits a type and, unless the visitor says it is done with it, the fields it is made of.
+        private static void Walk(Type type, int offset, Func<Type, int, bool> visit)
+        {
+            if (visit(type, offset) || !type.IsValueType || type.IsPrimitive || type.IsEnum) return;
+            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                Walk(field.FieldType, offset + UnsafeUtility.GetFieldOffset(field), visit);
         }
 
         /// <summary>A boxed copy of the default value, for field by field construction.</summary>
@@ -155,18 +233,6 @@ namespace Flint.Core
             var bytes = new byte[sizeof(T)];
             fixed (byte* target = bytes) UnsafeUtility.MemCpy(target, &value, sizeof(T));
             return bytes;
-        }
-
-        private static void FindReferences(Type type, int offset, List<int> entities, List<int> sprites)
-        {
-            if (type == typeof(Entity)) entities.Add(offset);
-            else if (type == typeof(SpriteId)) sprites.Add(offset);
-            // A raw handle would mean something else in another session, and scenes cannot name clips yet.
-            else if (type == typeof(AnimationId))
-                throw new ArgumentException($"Content cannot refer to animation clips; add {nameof(SpriteAnimation2D)} from code.");
-            else if (type.IsValueType && !type.IsPrimitive && !type.IsEnum)
-                foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-                    FindReferences(field.FieldType, offset + UnsafeUtility.GetFieldOffset(field), entities, sprites);
         }
     }
 

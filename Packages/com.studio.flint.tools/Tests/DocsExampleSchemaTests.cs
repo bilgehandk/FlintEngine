@@ -1,4 +1,5 @@
 using Flint.Core;
+using Flint.Core3D;
 using NUnit.Framework;
 
 namespace Flint.Tools.Tests
@@ -27,7 +28,7 @@ namespace Flint.Tools.Tests
         public void Docs_SchemaExample_AddsTheComponent()
         {
             var schema = ContentSchemas.Create(new[] { typeof(GameContentSchema) });
-            Assert.AreEqual(ComponentSchema.CreateStandard().Count + 1, schema.Count);
+            Assert.AreEqual(ComponentSchema.CreateStandard().Add3D().Count + 1, schema.Count);
         }
     }
 }

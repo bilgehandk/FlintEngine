@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Flint.Core;
+using Flint.Core3D;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -22,7 +23,7 @@ namespace Flint.Tools
     /// <summary>The component schema of the project.</summary>
     public static class ContentSchemas
     {
-        /// <summary>The standard components and those of every <see cref="IContentSchema"/> of the project.</summary>
+        /// <summary>The standard and 3D components and those of every <see cref="IContentSchema"/> of the project.</summary>
         public static ComponentSchema Create() => Create(Providers());
 
         /// <summary>The providers of the project, in name order. Those of test assemblies are not part of it.</summary>
@@ -59,7 +60,7 @@ namespace Flint.Tools
 
         internal static ComponentSchema Create(IEnumerable<Type> providers)
         {
-            var schema = ComponentSchema.CreateStandard();
+            var schema = ComponentSchema.CreateStandard().Add3D();
             foreach (var type in providers)
             {
                 if (type.IsAbstract) continue;

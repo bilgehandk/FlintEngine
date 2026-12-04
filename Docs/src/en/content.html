@@ -23,7 +23,7 @@
 <figure><img src="{assets}studio-atlas.png" alt="An atlas page and its settings in Studio" loading="lazy"><figcaption>An atlas page and its settings in Studio</figcaption></figure>
 </div>
 <h2 id="components">Components in content</h2>
-<p>Files name components by a <strong>stable key</strong> and a version, not by C# type name. A <code>ComponentSchema</code> connects keys to types. <code>CreateStandard()</code> knows <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code>, <code>flint.child</code> (see <a href="ecs.html#hierarchy">parents and children</a>) and <code>flint.tween</code> (see <a href="collision.html">collision</a>); add your own:</p>
+<p>Files name components by a <strong>stable key</strong> and a version, not by C# type name. A <code>ComponentSchema</code> connects keys to types. <code>CreateStandard()</code> knows <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code>, <code>flint.child</code> (see <a href="ecs.html#hierarchy">parents and children</a>) and <code>flint.tween</code> (see <a href="collision.html">collision</a>); add your own (<code>Add3D()</code> adds the <a href="three-d.html#scenes">3D ones</a>, and <code>Reference&lt;T&gt;(kind)</code> lets components name other loaded assets):</p>
 <!-- snippet:content-component -->
 <h2 id="json">The JSON scene format</h2>
 <!-- snippet:content-json -->
@@ -34,6 +34,8 @@
 <tr><td>enums</td><td>name, number, or <code>"A|B"</code> for flags</td></tr>
 <tr><td><code>Entity</code></td><td>entity name or <code>null</code>; forward references work</td></tr>
 <tr><td><code>SpriteId</code></td><td>sprite name or <code>null</code></td></tr>
+<tr><td><code>MeshId</code>, <code>MaterialId</code> and other declared handles</td><td>asset name or <code>null</code></td></tr>
+<tr><td><code>quaternion</code></td><td>three angles in degrees, or its four numbers</td></tr>
 <tr><td>nested structs</td><td>objects</td></tr>
 </tbody></table></div>
 <p>Fields left out keep the schema's default. Unknown keys, components and fields are errors with the line number, as are duplicate keys, comments and trailing commas.</p>
@@ -76,7 +78,7 @@
 <div class="table"><table><thead><tr><th>Offset</th><th>Bytes</th><th>Field</th></tr></thead><tbody>
 <tr><td>0</td><td>4</td><td>magic <code>FLNT</code></td></tr>
 <tr><td>4</td><td>2</td><td>container version, 1</td></tr>
-<tr><td>6</td><td>2</td><td>kind: 1 scene, 2 atlas, 3 anim, 4 font, 5 tilemap, 6 UI, 7 effects, 8 TrueType font, 9 screen, 10 save, 11 texts, 12 talks, 13 table, 14 timeline</td></tr>
+<tr><td>6</td><td>2</td><td>kind: 1 scene, 2 atlas, 3 anim, 4 font, 5 tilemap, 6 UI, 7 effects, 8 TrueType font, 9 screen, 10 save, 11 texts, 12 talks, 13 table, 14 timeline, 15 mesh, 16 material, 17 mixer, 18 input</td></tr>
 <tr><td>8</td><td>4</td><td>payload length</td></tr>
 <tr><td>12</td><td>4</td><td>reserved, zero</td></tr>
 <tr><td>16</td><td>8</td><td>xxHash3-64 of the payload</td></tr>
@@ -93,8 +95,11 @@ anim   = count i32, { name, loop i32, frames i32, { sprite name, duration f32 }[
 map    = tileSize f32, origin f32[2], layer i32, kinds i32, { name, solid i32 }[],
          width i32, height i32, cells u8[width * height]   // 0 empty, bottom row first
 font   = sheet name, advance f32, lineHeight f32, rows i32, name[rows]
+mesh   = vertexCount i32, indexCount i32, position f32[3][], normal f32[3][], uv f32[2][],
+         color u32[], index i32[indexCount]
+material = length i32, PNG or JPEG file
 name   = length u16, UTF-8 bytes</code></pre>
-<p>In the data an entity field holds <code>(index, -1)</code> or zero, a sprite field holds the 1-based index into the file's sprite names. The same content always produces the same bytes, which golden file tests rely on.</p>
+<p>In the data an entity field holds <code>(index, -1)</code> or zero, a sprite field holds the 1-based index into the file's sprite names. The same content always produces the same bytes, which golden file tests rely on. A scene that names other assets, such as meshes, ends with their list, <code>count i32, { kind name, name }[count]</code>, sorted, and such fields hold the 1-based index into it.</p>
 <div class="note"><strong>Limits:</strong> component data is raw memory, so field order and size are part of the format — changing them needs a version bump, and a reorder at equal size is <em>not</em> detected without one. The checksum catches accidents, not tampering. The JSON compiler uses reflection and belongs in the editor or development builds. A load copies the file into managed memory once before the data moves to native memory. Atlas textures are uncompressed unless an atlas asks for mobile compression. There is no hot reload.</div>
 <h2 id="tests">What the tests prove</h2>
 <ul>

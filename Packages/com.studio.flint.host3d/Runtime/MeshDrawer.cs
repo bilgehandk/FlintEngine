@@ -22,6 +22,8 @@ namespace Flint.Host3D
         private readonly List<MaterialPropertyBlock> blocks = new List<MaterialPropertyBlock>();
         private readonly Vector4[] page = new Vector4[MeshRenderQueue.MaxPerBatch];
 
+        public Material Material(MaterialId id) => materials[id.Value];
+
         public MaterialId AddMaterial(Material material)
         {
             materials.Add(material);

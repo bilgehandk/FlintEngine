@@ -1,6 +1,6 @@
 # D — Flint'e 3D desteği: plan (2026-12-04)
 
-**Durum: 7 karar 2026-12-04’te onaylandı (karar 204–208). D0 ölçüldü: DEVAM (bölüm 9). D1 bitti: `Flint.Core3D`. D2 bitti: `Flint.Host3D`** (Web build doğrulaması D4 örneğiyle yapılacak).
+**Durum: 7 karar 2026-12-04’te onaylandı (karar 204–208). D0 ölçüldü: DEVAM (bölüm 9). D1 bitti: `Flint.Core3D`. D2 bitti: `Flint.Host3D`** (Web build doğrulaması D4 örneğiyle yapılacak). **D3 bitti: `.glb` okuyucu, mesh ve malzeme dosyaları, sahne alanları.**
 
 ## 1. Amaç ve sınır
 

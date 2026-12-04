@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Flint.Core;
 using Flint.Core3D;
 using Flint.Host;
+using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -22,6 +23,10 @@ namespace Flint.Host3D
         private readonly List<Mesh> meshes = new List<Mesh>();
         private readonly MeshTable table;
         private readonly MeshDrawer drawer = new MeshDrawer();
+        private readonly AssetNames3D names = new AssetNames3D();
+        // What the stage made from content and so destroys.
+        private readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
+        private readonly Material standard;
         private readonly Mesh shadowQuad;
         private readonly MeshId shadowId;
         private readonly MaterialId shadowMaterial;
@@ -37,7 +42,7 @@ namespace Flint.Host3D
         /// </summary>
         public MeshStage(int meshCapacity = 64, int instanceCapacity = 1024)
         {
-            var standard = Load("Flint3D/FlintMesh");
+            standard = Load("Flint3D/FlintMesh");
             var shadow = Load("Flint3D/FlintShadow");
             // One more for the square of the shadows.
             table = new MeshTable(meshCapacity + 1);
@@ -96,6 +101,82 @@ namespace Flint.Host3D
             return drawer.AddMaterial(material);
         }
 
+        /// <summary>The names of what was added from content; <see cref="SceneAsset.Bind"/> takes them.</summary>
+        public IAssetNames Names => names;
+
+        /// <summary>Adds a mesh of content under the name scenes use for it. The stage destroys it with itself.</summary>
+        public MeshId AddMesh(string name, MeshAsset asset)
+        {
+            ThrowIfDisposed();
+            if (asset == null) throw new ArgumentNullException(nameof(asset));
+            RequireFree(Content3D.MeshKind, name);
+            var mesh = Create(name, asset);
+            try
+            {
+                var id = Register(mesh);
+                names.Add(name, id);
+                owned.Add(mesh);
+                return id;
+            }
+            catch
+            {
+                Destroy(mesh);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Adds a material of content under the name scenes use for it: the default material covered with its picture.
+        /// The stage destroys both with itself.
+        /// </summary>
+        public MaterialId AddMaterial(string name, MaterialAsset asset)
+        {
+            ThrowIfDisposed();
+            if (asset == null) throw new ArgumentNullException(nameof(asset));
+            RequireFree(Content3D.MaterialKind, name);
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = name, hideFlags = HideFlags.DontSave };
+            if (!texture.LoadImage(asset.Image.ToArray(), true))
+            {
+                Destroy(texture);
+                throw new FlintAssetException($"The picture of the material '{name}' cannot be read.");
+            }
+
+            var material = new Material(standard) { name = name, mainTexture = texture, hideFlags = HideFlags.DontSave };
+            owned.Add(texture);
+            owned.Add(material);
+            var id = drawer.AddMaterial(material);
+            names.Add(name, id);
+            return id;
+        }
+
+        internal Mesh MeshOf(MeshId mesh) => meshes[mesh.Value - 1];
+
+        internal Material MaterialOf(MaterialId material) => drawer.Material(material);
+
+        private void RequireFree(string kind, string name)
+        {
+            if (string.IsNullOrEmpty(name)) throw new ArgumentException("An asset needs a name.", nameof(name));
+            if (names.TryFind(kind, name, out _)) throw new ArgumentException($"There already is a {kind} called '{name}'.", nameof(name));
+        }
+
+        private static Mesh Create(string name, MeshAsset asset)
+        {
+            var mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
+            var count = asset.Positions.Length;
+            if (count > ushort.MaxValue) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            using var positions = new NativeArray<float3>(asset.Positions.ToArray(), Allocator.Temp);
+            using var normals = new NativeArray<float3>(asset.Normals.ToArray(), Allocator.Temp);
+            using var uvs = new NativeArray<float2>(asset.Uvs.ToArray(), Allocator.Temp);
+            using var colors = new NativeArray<uint>(asset.Colors.ToArray(), Allocator.Temp);
+            using var indices = new NativeArray<int>(asset.Indices.ToArray(), Allocator.Temp);
+            mesh.SetVertices(positions.Reinterpret<Vector3>());
+            mesh.SetNormals(normals.Reinterpret<Vector3>());
+            mesh.SetUVs(0, uvs.Reinterpret<Vector2>());
+            mesh.SetColors(colors.Reinterpret<Color32>());
+            mesh.SetIndices(indices, MeshTopology.Triangles, 0);
+            return mesh;
+        }
+
         /// <summary>
         /// Culls and sorts the meshes of <paramref name="world"/> as <see cref="View"/> sees them at an aspect ratio of
         /// width / height. <paramref name="alpha"/> blends from <see cref="Previous3D"/> to now.
@@ -137,6 +218,8 @@ namespace Flint.Host3D
             Unblind();
             if (eye != null) Destroy(eye.gameObject);
             Destroy(shadowQuad);
+            foreach (var made in owned) Destroy(made);
+            owned.Clear();
             Queue.Dispose();
             table.Dispose();
         }

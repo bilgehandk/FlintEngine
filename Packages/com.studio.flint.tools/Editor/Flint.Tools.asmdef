@@ -4,6 +4,7 @@
   "references": [
     "Flint.Host",
     "Flint.Core",
+    "Flint.Core3D",
     "Unity.Collections",
     "Unity.Mathematics",
     "UnityEngine.UI",

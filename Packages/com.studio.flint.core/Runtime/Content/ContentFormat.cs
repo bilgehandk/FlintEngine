@@ -35,7 +35,10 @@ namespace Flint.Core
         public const ushort TableKind = 13;
         /// <summary>Kind of a file of keyframe clips.</summary>
         public const ushort TimelineKind = 14;
-        // 15 and 16 are kept for meshes and materials.
+        /// <summary>Kind of a mesh file of Flint 3D.</summary>
+        public const ushort MeshKind = 15;
+        /// <summary>Kind of a material file of Flint 3D.</summary>
+        public const ushort MaterialKind = 16;
         /// <summary>Kind of an audio mixer file.</summary>
         public const ushort MixerKind = 17;
         /// <summary>Kind of an input map file.</summary>

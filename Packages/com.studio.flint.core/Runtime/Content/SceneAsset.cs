@@ -21,6 +21,7 @@ namespace Flint.Core
 
         private readonly Dictionary<string, int> names = new Dictionary<string, int>(StringComparer.Ordinal);
         private string[] sprites;
+        private (string Kind, string Name)[] assets = Array.Empty<(string, string)>();
         private Block[] blocks;
 
         private SceneAsset() { }
@@ -48,6 +49,7 @@ namespace Flint.Core
             scene.blocks = new Block[reader.Count("component", sizeof(ushort) + 3 * sizeof(int))];
             for (var i = 0; i < scene.blocks.Length; i++)
                 scene.blocks[i] = ReadBlock(reader, scene.EntityCount, i == 0 ? null : scene.blocks[i - 1].Key);
+            if (reader.Remaining > 0) scene.assets = ReadAssets(reader);
             reader.End();
             return scene;
         }
@@ -72,10 +74,10 @@ namespace Flint.Core
         }
 
         /// <summary>
-        /// Resolves component types, versions, sprite names and references against a world, and upgrades old data.
+        /// Resolves component types, versions, sprite names, asset names and references against a world, and upgrades old data.
         /// All problems are reported here, before the world is touched.
         /// </summary>
-        public SceneTemplate Bind(World world, ComponentSchema schema, SpriteLibrary sprites = null)
+        public SceneTemplate Bind(World world, ComponentSchema schema, SpriteLibrary sprites = null, IAssetNames names = null)
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
             if (schema == null) throw new ArgumentNullException(nameof(schema));
@@ -85,6 +87,11 @@ namespace Flint.Core
             for (var i = 0; i < ids.Length; i++)
                 if (sprites == null || !sprites.TryFind(this.sprites[i], out ids[i]))
                     throw new FlintAssetException($"The scene needs the sprite '{this.sprites[i]}', which is not loaded.");
+
+            var handles = new int[assets.Length];
+            for (var i = 0; i < handles.Length; i++)
+                if (names == null || !names.TryFind(assets[i].Kind, assets[i].Name, out handles[i]))
+                    throw new FlintAssetException($"The scene needs the {assets[i].Kind} '{assets[i].Name}', which is not loaded.");
 
             var entries = new ComponentEntry[blocks.Length];
             var data = new byte[blocks.Length][];
@@ -97,13 +104,13 @@ namespace Flint.Core
                 data[i] = Upgrade(block, entry);
                 if (!entry.HasStore(world))
                     throw new FlintAssetException($"{entry.Type.Name} ('{entry.Key}') is not registered in the world.");
-                ResolveReferences(entry, data[i], block.Indices.Length, ids);
+                ResolveReferences(entry, data[i], block.Indices.Length, ids, handles);
             }
 
             var bound = new BoundBlock[blocks.Length];
             for (var i = 0; i < blocks.Length; i++) bound[i] = entries[i].Bind(world, blocks[i].Indices, data[i]);
             var byIndex = new string[EntityCount];
-            foreach (var pair in names) byIndex[pair.Value] = pair.Key;
+            foreach (var pair in this.names) byIndex[pair.Value] = pair.Key;
             return new SceneTemplate(world, EntityCount, bound, byIndex);
         }
 
@@ -167,8 +174,23 @@ namespace Flint.Core
             return data;
         }
 
-        // Sprite references become table handles here; entity references are checked here and patched per instance.
-        private unsafe void ResolveReferences(ComponentEntry entry, byte[] data, int count, SpriteId[] ids)
+        private static (string Kind, string Name)[] ReadAssets(ContentReader reader)
+        {
+            var read = new (string Kind, string Name)[reader.Count("asset name", 2 * sizeof(ushort))];
+            if (read.Length == 0) throw new FlintAssetException("An empty list of asset names is not written.");
+            for (var i = 0; i < read.Length; i++)
+            {
+                read[i] = (reader.String(), reader.String());
+                if (read[i].Kind.Length == 0 || read[i].Name.Length == 0 || i > 0 && string.CompareOrdinal(
+                        SceneBuilder.AssetKey(read[i - 1].Kind, read[i - 1].Name), SceneBuilder.AssetKey(read[i].Kind, read[i].Name)) >= 0)
+                    throw new FlintAssetException("Asset names must be unique and sorted.");
+            }
+
+            return read;
+        }
+
+        // Sprite and asset references become handles here; entity references are checked here and patched per instance.
+        private unsafe void ResolveReferences(ComponentEntry entry, byte[] data, int count, SpriteId[] ids, int[] handles)
         {
             fixed (byte* start = data)
             {
@@ -182,6 +204,15 @@ namespace Flint.Core
                         if ((uint)(stored - 1) >= (uint)ids.Length)
                             throw new FlintAssetException($"'{entry.Key}' refers to sprite {stored}, which the scene does not list.");
                         UnsafeUtility.WriteArrayElement(value + offset, 0, ids[stored - 1]);
+                    }
+
+                    foreach (var field in entry.AssetFields)
+                    {
+                        var stored = UnsafeUtility.ReadArrayElement<int>(value + field.Offset, 0);
+                        if (stored == 0) continue;
+                        if ((uint)(stored - 1) >= (uint)handles.Length || assets[stored - 1].Kind != field.Kind)
+                            throw new FlintAssetException($"'{entry.Key}' refers to {field.Kind} {stored}, which the scene does not list.");
+                        UnsafeUtility.WriteArrayElement(value + field.Offset, 0, handles[stored - 1]);
                     }
 
                     foreach (var offset in entry.EntityFields)

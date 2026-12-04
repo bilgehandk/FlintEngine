@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Proves that Flint installs into an empty project: makes one, adds only the three packages, creates a new game with
+# Proves that Flint installs into an empty project: makes one, adds only the four packages, creates a new game with
 # Flint's own menu, plays it headless and builds a macOS player.
 #   tools/install_check.sh          the packages of the working tree
 #   tools/install_check.sh --git    the packages of the last commit, fetched by Git URL as a user would
@@ -36,6 +36,7 @@ empty_project() { # name
 {
   "dependencies": {
     "com.studio.flint.core": "$(url com.studio.flint.core)",
+    "com.studio.flint.core3d": "$(url com.studio.flint.core3d)",
     "com.studio.flint.host": "$(url com.studio.flint.host)",
     "com.studio.flint.tools": "$(url com.studio.flint.tools)"
   }

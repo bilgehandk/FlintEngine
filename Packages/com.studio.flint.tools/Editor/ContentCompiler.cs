@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Flint.Core;
+using Flint.Core3D;
 using Unity.Mathematics;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -15,7 +16,8 @@ namespace Flint.Tools
     /// becomes a texture <c>name.png</c> and <c>name.atlas.bytes</c>, and every <c>name.scene.json</c> becomes
     /// <c>name.scene.bytes</c>. A prefab, <c>name.prefab.json</c>, is a scene of one entity and becomes
     /// <c>name.prefab.bytes</c>. Both may name the sorting layers of <c>layers.json</c>. A project has at most one
-    /// <c>mixer.json</c> and one <c>input.json</c>.
+    /// <c>mixer.json</c> and one <c>input.json</c>. A model <c>name.glb</c> becomes <c>name.mesh.bytes</c> and, when it is
+    /// textured, <c>name.material.bytes</c>; see <see cref="GlbReader"/> for what a model may hold.
     /// </summary>
     public static class ContentCompiler
     {
@@ -155,6 +157,7 @@ namespace Flint.Tools
             CompileFiles(sourceFolder, binaryFolder, "*.timeline.json", TimelineJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "mixer.json", MixerJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "input.json", json => InputJson.Compile(json, IsKeyName));
+            CompileModels(sourceFolder, binaryFolder);
         }
 
         /// <summary>
@@ -206,6 +209,29 @@ namespace Flint.Tools
 
                 var name = Path.GetFileName(file);
                 WriteIfChanged(Path.Combine(binaryFolder, name.Substring(0, name.Length - ".json".Length) + ".bytes"), bytes);
+            }
+        }
+
+        // name.glb becomes name.mesh.bytes, and name.material.bytes while the model has a texture.
+        private static void CompileModels(string sourceFolder, string binaryFolder)
+        {
+            foreach (var file in Sorted(Directory.GetFiles(sourceFolder, "*.glb")))
+            {
+                GlbModel model;
+                try
+                {
+                    model = GlbReader.Read(File.ReadAllBytes(file));
+                }
+                catch (FlintAssetException exception)
+                {
+                    throw new FlintAssetException($"{file}: {exception.Message}", exception);
+                }
+
+                var name = Path.GetFileNameWithoutExtension(file);
+                WriteIfChanged(Path.Combine(binaryFolder, name + ".mesh.bytes"), model.Mesh.ToBytes());
+                var material = Path.Combine(binaryFolder, name + ".material.bytes");
+                if (model.Material != null) WriteIfChanged(material, model.Material.ToBytes());
+                else if (File.Exists(material)) File.Delete(material);
             }
         }
 

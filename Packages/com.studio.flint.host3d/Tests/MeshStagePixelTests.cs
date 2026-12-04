@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
+using Flint.Core;
 using Flint.Core3D;
 using Flint.Host;
+using Flint.TestSupport;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -150,6 +152,41 @@ namespace Flint.Host3D.Tests
                 }
 
                 Assert.AreEqual(0, wrong);
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator AModelFile_NamedByAScene_IsSeenFromItsFront()
+        {
+            var texture = new Texture2D(2, 2);
+            texture.SetPixels(new[] { Color.red, Color.red, Color.red, Color.red });
+            var glb = new GlbBuilder();
+            // A square of size 4 that faces the viewer of the file.
+            var positions = glb.Floats("VEC3", -2, -2, 0, 2, -2, 0, 2, 2, 0, -2, 2, 0);
+            var uvs = glb.Floats("VEC2", 0, 1, 1, 1, 1, 0, 0, 0);
+            var indices = glb.Shorts(0, 1, 2, 0, 2, 3);
+            var view = glb.View(texture.EncodeToPNG());
+            glb.Meshes = $@"{{ ""primitives"": [ {{ ""attributes"": {{ ""POSITION"": {positions}, ""TEXCOORD_0"": {uvs} }}, ""indices"": {indices}, ""material"": 0 }} ] }}";
+            glb.Materials = @"{ ""pbrMetallicRoughness"": { ""baseColorTexture"": { ""index"": 0 } } }";
+            glb.Textures = @"{ ""source"": 0 }";
+            glb.Images = $@"{{ ""bufferView"": {view}, ""mimeType"": ""image/png"" }}";
+            UnityEngine.Object.Destroy(texture);
+            var model = GlbReader.Read(glb.ToBytes());
+            var schema = ComponentSchema.CreateStandard().Add3D();
+            var scene = SceneJson.Compile(@"{ ""format"": ""flint.scene"", ""version"": 1, ""entities"": [
+              { ""components"": { ""flint3d.position"": {}, ""flint3d.mesh"": { ""Mesh"": ""tile"", ""Material"": ""tile"" } } } ] }", schema);
+            var app = new StageApp(a =>
+            {
+                a.Stage.AddMesh("tile", model.Mesh);
+                a.Stage.AddMaterial("tile", model.Material);
+                using var template = SceneAsset.Load(scene).Bind(a.World, schema, names: a.Stage.Names);
+                template.Instantiate();
+            });
+
+            return Shoot(app, picture =>
+            {
+                Pixel(picture, 0.55f, 0.55f, 255, 0, 0, "the front of the model, in its texture");
+                Pixel(picture, 3.05f, 0.05f, 0, 0, 0, "beside it");
             });
         }
 

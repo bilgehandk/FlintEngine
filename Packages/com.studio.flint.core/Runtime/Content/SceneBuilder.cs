@@ -19,6 +19,8 @@ namespace Flint.Core
         private readonly HashSet<string> usedNames = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<string> spriteNames = new List<string>();
         private readonly Dictionary<string, int> spriteIds = new Dictionary<string, int>(StringComparer.Ordinal);
+        private readonly List<(string Kind, string Name)> assetNames = new List<(string, string)>();
+        private readonly Dictionary<(string, string), int> assetIds = new Dictionary<(string, string), int>();
         private readonly SortedDictionary<string, Block> blocks = new SortedDictionary<string, Block>(StringComparer.Ordinal);
 
         private sealed class Block
@@ -63,6 +65,31 @@ namespace Flint.Core
             return new SpriteId(id);
         }
 
+        /// <summary>
+        /// The value to store in a component field to refer to the asset called <paramref name="name"/>, of the kind the
+        /// schema declares for <typeparamref name="T"/> with <see cref="ComponentSchema.Reference{T}"/>.
+        /// </summary>
+        public T Asset<T>(string name) where T : unmanaged
+        {
+            var kind = schema.FindReference(typeof(T)) ?? throw new FlintAssetException($"{typeof(T).Name} is not a declared asset handle.");
+            return (T)kind.Box(Named(kind.Name, name));
+        }
+
+        internal ComponentSchema Schema => schema;
+
+        internal int Named(string kind, string name)
+        {
+            if (string.IsNullOrEmpty(name)) throw new ArgumentException($"A {kind} needs a name.", nameof(name));
+            if (!assetIds.TryGetValue((kind, name), out var id))
+            {
+                assetNames.Add((kind, name));
+                id = assetNames.Count;
+                assetIds.Add((kind, name), id);
+            }
+
+            return id;
+        }
+
         /// <summary>Sets a component of an entity, replacing an earlier value.</summary>
         public SceneBuilder Set<T>(int entity, in T value) where T : unmanaged
         {
@@ -88,11 +115,15 @@ namespace Flint.Core
         {
             // Only referenced sprite names are stored, in sorted order, so call order does not matter.
             var used = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            // Asset names likewise, by kind and then name.
+            var assets = new SortedDictionary<string, int>(StringComparer.Ordinal);
             foreach (var block in blocks.Values)
                 foreach (var value in block.Values.Values)
-                    Validate(block.Entry, value, used);
+                    Validate(block.Entry, value, used, assets);
             var stored = new Dictionary<int, int>();
             foreach (var pair in used) stored.Add(pair.Value, stored.Count + 1);
+            var storedAssets = new Dictionary<int, int>();
+            foreach (var pair in assets) storedAssets.Add(pair.Value, storedAssets.Count + 1);
 
             return ContentFormat.Pack(ContentFormat.SceneKind, writer =>
             {
@@ -108,17 +139,28 @@ namespace Flint.Core
                     writer.Int32(block.Entry.Size);
                     writer.Int32(block.Values.Count);
                     foreach (var index in block.Values.Keys) writer.Int32(index);
-                    foreach (var value in block.Values.Values) writer.Bytes(Renumber(block.Entry, value, stored));
+                    foreach (var value in block.Values.Values) writer.Bytes(Renumber(block.Entry, value, stored, storedAssets));
+                }
+
+                // Only scenes that name assets have this part, so that others are the bytes they always were.
+                if (assets.Count == 0) return;
+                writer.Int32(assets.Count);
+                foreach (var pair in assets)
+                {
+                    writer.String(assetNames[pair.Value - 1].Kind);
+                    writer.String(assetNames[pair.Value - 1].Name);
                 }
             });
         }
 
         /// <summary>
         /// Captures entities and all their schema components from a world, for example for a save game.
-        /// References must point inside <paramref name="entities"/>; sprites are stored by their library name.
+        /// References must point inside <paramref name="entities"/>; sprites are stored by their library name and other
+        /// assets by the name <paramref name="names"/> gives them.
         /// Components that are not in the schema are left out.
         /// </summary>
-        public static unsafe SceneBuilder Capture(World world, ComponentSchema schema, NativeArray<Entity> entities, SpriteLibrary sprites = null)
+        public static unsafe SceneBuilder Capture(World world, ComponentSchema schema, NativeArray<Entity> entities, SpriteLibrary sprites = null,
+            IAssetNames names = null)
         {
             if (world == null) throw new ArgumentNullException(nameof(world));
             var builder = new SceneBuilder(schema);
@@ -154,6 +196,15 @@ namespace Flint.Core
                                        ?? throw new FlintAssetException($"'{entry.Key}' of {entities[i]} uses a sprite without a known name.");
                             UnsafeUtility.WriteArrayElement(value + offset, 0, builder.Sprite(name));
                         }
+
+                        foreach (var field in entry.AssetFields)
+                        {
+                            var handle = UnsafeUtility.ReadArrayElement<int>(value + field.Offset, 0);
+                            if (handle == 0) continue;
+                            var name = names?.NameOf(field.Kind, handle)
+                                       ?? throw new FlintAssetException($"'{entry.Key}' of {entities[i]} uses a {field.Kind} without a known name.");
+                            UnsafeUtility.WriteArrayElement(value + field.Offset, 0, builder.Named(field.Kind, name));
+                        }
                     }
 
                     builder.SetRaw(i, entry, bytes);
@@ -163,7 +214,8 @@ namespace Flint.Core
             return builder;
         }
 
-        private unsafe void Validate(ComponentEntry entry, byte[] value, SortedDictionary<string, int> used)
+        private unsafe void Validate(ComponentEntry entry, byte[] value, SortedDictionary<string, int> used,
+            SortedDictionary<string, int> assets)
         {
             fixed (byte* start = value)
             {
@@ -183,10 +235,23 @@ namespace Flint.Core
                         throw new FlintAssetException($"'{entry.Key}' holds an unknown sprite; use SceneBuilder.Sprite.");
                     used[spriteNames[id - 1]] = id;
                 }
+
+                foreach (var field in entry.AssetFields)
+                {
+                    var id = UnsafeUtility.ReadArrayElement<int>(start + field.Offset, 0);
+                    if (id == 0) continue;
+                    if ((uint)(id - 1) >= (uint)assetNames.Count || assetNames[id - 1].Kind != field.Kind)
+                        throw new FlintAssetException($"'{entry.Key}' holds an unknown {field.Kind}; use SceneBuilder.Asset.");
+                    assets[AssetKey(field.Kind, assetNames[id - 1].Name)] = id;
+                }
             }
         }
 
-        private static unsafe byte[] Renumber(ComponentEntry entry, byte[] value, Dictionary<int, int> stored)
+        /// <summary>What asset names are sorted by.</summary>
+        internal static string AssetKey(string kind, string name) => kind + "\0" + name;
+
+        private static unsafe byte[] Renumber(ComponentEntry entry, byte[] value, Dictionary<int, int> stored,
+            Dictionary<int, int> storedAssets)
         {
             var copy = (byte[])value.Clone();
             fixed (byte* start = copy)
@@ -195,6 +260,12 @@ namespace Flint.Core
                 {
                     var id = UnsafeUtility.ReadArrayElement<SpriteId>(start + offset, 0).Value;
                     if (id != 0) UnsafeUtility.WriteArrayElement(start + offset, 0, new SpriteId(stored[id]));
+                }
+
+                foreach (var field in entry.AssetFields)
+                {
+                    var id = UnsafeUtility.ReadArrayElement<int>(start + field.Offset, 0);
+                    if (id != 0) UnsafeUtility.WriteArrayElement(start + field.Offset, 0, storedAssets[id]);
                 }
             }
 

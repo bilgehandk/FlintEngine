@@ -5,7 +5,7 @@
 </div>
 <h2 id="scope">Ne olduğu ve ne olmadığı</h2>
 <p>Flint 2D bir motor olarak kalır. <code>Flint.Core3D</code>, bir kart masasının ya da 3D match-3’ün gerektirdiklerini ekler: dönüşümler, kamera, culling ve mesh örneği partileri. Unity Physics yok, entity başına GameObject veya renderer yok, iskelet animasyonu yok.</p>
-<div class="note"><strong>Yapım aşamasında.</strong> Çekirdek ve çizim hazır ve testli. Model dosyası yükleme, seçme yardımcıları, örnek oyun ve Studio görünümü <a href="roadmap.html">planın</a> sonraki aşamaları.</div>
+<div class="note"><strong>Yapım aşamasında.</strong> Çekirdek, çizim ve model dosyaları hazır ve testli. Seçmeli bir örnek oyun ve Studio görünümü <a href="roadmap.html">planın</a> sıradaki aşamaları.</div>
 <h2 id="components">Bileşenler</h2>
 <div class="table"><table><thead><tr><th>Bileşen</th><th>Anlamı</th><th>Yoksa</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x sağa, y yukarı, z ekranın içine</td><td>entity çizilmez</td></tr>
@@ -33,5 +33,31 @@
 <figure><img src="{assets}three-d-above.png" alt="Aynı dünya, yukarıdan bakan ortografik kamerayla" loading="lazy"><figcaption>Aynı dünya, yukarıdan bakan ortografik kamerayla</figcaption></figure>
 </div>
 <p>İki görüntüyü de <code>tools/screenshots.sh</code>, kodla yapılan mesh’lerden ve Pişti örneğinin kart çizimlerinden alır.</p>
+<h2 id="models">Modeller</h2>
+<p>Kaynak klasöre ikili bir glTF dosyası koyun: <code>gem.glb</code>. İçerik derleyicisi onu <code>gem.mesh.bytes</code> ve dokuluysa <code>gem.material.bytes</code> yapar. Dosyaları Flint kendi okur: paket yoktur ve çalışma anında gerekmez.</p>
+<div class="table"><table><thead><tr><th>Modelde olabilir</th><th>Mesajla reddedilir</th></tr></thead><tbody>
+<tr><td>konum, normal (yoksa düz normaller üretilir), tek doku koordinatı takımı ve vertex rengi olan üçgenler</td><td>nokta, çizgi ve şeritler; seyrek (sparse) accessor’lar</td></tr>
+<tr><td>yerleştirilmiş ve döndürülmüş birden çok parça ve node; tek mesh olurlar</td><td>skin, animasyon, morph target</td></tr>
+<tr><td>taban rengi çarpanları; vertex renklerine işlenir</td><td>saydamlık, Draco gibi zorunlu uzantılar</td></tr>
+<tr><td>tüm parçalar için dosyanın içinde tek PNG ya da JPEG doku</td><td>ikinci doku, dışarıya bağlı dosyalar</td></tr>
+</tbody></table></div>
+<p>Dosyada izleyene bakan yüz, +z yönüne bakan bir kameraya bakar. Blender’da varsayılan <em>+Y up</em> ile <em>glTF Binary</em> olarak dışa aktarın.</p>
+<h2 id="scenes">Sahnelerde 3D</h2>
+<p>İçerik derleyicisi ve Flint araçları bu component’leri tanır; oyun kendi şemasına <code>ComponentSchema.CreateStandard().Add3D()</code> ile ekler. Sahne mesh ve malzemeyi adıyla yazar; dönme üç açı (derece) olarak yazılabilir:</p>
+<pre><code>{ "name": "gem", "components": {
+    "flint3d.position": { "Value": [0, 0.5, 0] },
+    "flint3d.rotation": { "Value": [0, 45, 0] },
+    "flint3d.mesh": { "Mesh": "gem", "Material": null, "Color": "#80C0FF" },
+    "flint3d.blob-shadow": { "Radius": 0.6 } } }</code></pre>
+<div class="table"><table><thead><tr><th>Anahtar</th><th>Component</th></tr></thead><tbody>
+<tr><td><code>flint3d.position</code></td><td><code>Position3D</code></td></tr>
+<tr><td><code>flint3d.rotation</code></td><td><code>Rotation3D</code></td></tr>
+<tr><td><code>flint3d.scale</code></td><td><code>Scale3D</code></td></tr>
+<tr><td><code>flint3d.previous</code></td><td><code>Previous3D</code></td></tr>
+<tr><td><code>flint3d.mesh</code></td><td><code>Mesh3D</code></td></tr>
+<tr><td><code>flint3d.blob-shadow</code></td><td><code>BlobShadow3D</code></td></tr>
+</tbody></table></div>
+<!-- snippet:model-load -->
+<div class="note">Flint Studio 3D entity’leri henüz göstermiyor ve <em>Play scene</em> mesh adı geçen sahneyi reddediyor. <code>Instantiate</code>’e verilen kaydırma yalnız 2D konumları taşır.</div>
 <h2 id="cost">Maliyet</h2>
 <p>Dönen ve ara değerlenen 5.000 örnek yaklaşık 0,3 ms’de hazırlanır (Apple M2 Pro, editör, Burst; bütçe 2 ms). Sekiz mesh’in 5.000 örneğiyle bütün bir sahne karesi (hazırlık ve gönderim) yaklaşık 0,24 ms sürer. Telefonda ve tarayıcıda ölçülmedi. Bkz. <a href="performance.html">ölçüm kuralları</a>.</p>

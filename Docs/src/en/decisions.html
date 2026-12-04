@@ -382,3 +382,11 @@
 <tr><td>246</td><td>Real shadows?</td><td>No: a blob shadow is one more instance of a square, soft in the shader.</td></tr>
 <tr><td>247</td><td>Light on unevenly scaled meshes?</td><td>The shader divides each normal by the squared axis lengths first; no inverse matrix per instance.</td></tr>
 </tbody></table></div>
+<h2 id="round-46">Round 46: models</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>248</td><td>Which model format?</td><td>Binary glTF with a reader of our own: no package, it works in the application without Unity, and Blender writes it.</td></tr>
+<tr><td>249</td><td>What happens to what is not supported?</td><td>The file is refused with the name of the feature. A model that silently loses a part is worse than an error.</td></tr>
+<tr><td>250</td><td>How do scenes refer to meshes?</td><td>By name, through handle kinds a schema declares. Core stays unaware of 3D; scenes without such names keep their bytes.</td></tr>
+<tr><td>251</td><td>Where does the texture go?</td><td>Into the material file as the PNG or JPEG it came as: one file, loaded at run time, no import step. A compressed texture format would be a later step.</td></tr>
+<tr><td>252</td><td>Several materials in one model?</td><td>Plain colours are baked into vertex colours, so such a model is still one draw group. Only one texture.</td></tr>
+</tbody></table></div>

@@ -5,7 +5,7 @@
 </div>
 <h2 id="scope">What it is, and what it is not</h2>
 <p>Flint stays a 2D engine. <code>Flint.Core3D</code> adds what a card table or a 3D match-3 needs: transforms, a camera, culling and batches of mesh instances. There is no Unity Physics, no GameObject or renderer per entity, no skeletal animation.</p>
-<div class="note"><strong>Under construction.</strong> The core and the drawing are here and tested. Loading model files, picking helpers, a sample game and the Studio view are the next stages of the <a href="roadmap.html">plan</a>.</div>
+<div class="note"><strong>Under construction.</strong> The core, the drawing and model files are here and tested. A sample game with picking and the Studio view are the next stages of the <a href="roadmap.html">plan</a>.</div>
 <h2 id="components">Components</h2>
 <div class="table"><table><thead><tr><th>Component</th><th>Meaning</th><th>Without it</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x right, y up, z into the screen</td><td>the entity is not drawn</td></tr>
@@ -33,5 +33,31 @@
 <figure><img src="{assets}three-d-above.png" alt="The same world through an orthographic camera looking down" loading="lazy"><figcaption>The same world through an orthographic camera looking down</figcaption></figure>
 </div>
 <p>Both pictures are taken by <code>tools/screenshots.sh</code> from meshes made in code and the card art of the Pisti sample.</p>
+<h2 id="models">Models</h2>
+<p>Put a binary glTF file, <code>gem.glb</code>, into the source folder. The content compiler turns it into <code>gem.mesh.bytes</code> and, when it is textured, <code>gem.material.bytes</code>. Flint reads these files itself: no package, and nothing of it is needed at run time.</p>
+<div class="table"><table><thead><tr><th>A model may have</th><th>Refused with a message</th></tr></thead><tbody>
+<tr><td>triangles with positions, normals (flat ones are made when missing), one set of texture coordinates and vertex colours</td><td>points, lines and strips; sparse accessors</td></tr>
+<tr><td>several parts and nodes, placed and turned; they become one mesh</td><td>skins, animations, morph targets</td></tr>
+<tr><td>base colour factors, baked into the vertex colours</td><td>transparency, required extensions such as Draco</td></tr>
+<tr><td>one PNG or JPEG texture inside the file, for all parts</td><td>a second texture, linked files</td></tr>
+</tbody></table></div>
+<p>What faced the viewer in the file faces a camera that looks along +z. In Blender, export as <em>glTF Binary</em> with the default <em>+Y up</em>.</p>
+<h2 id="scenes">3D in scenes</h2>
+<p>The content compiler and Flint’s tools know these components; a game adds them to its schema with <code>ComponentSchema.CreateStandard().Add3D()</code>. A scene names meshes and materials, and a rotation may be written as three angles in degrees:</p>
+<pre><code>{ "name": "gem", "components": {
+    "flint3d.position": { "Value": [0, 0.5, 0] },
+    "flint3d.rotation": { "Value": [0, 45, 0] },
+    "flint3d.mesh": { "Mesh": "gem", "Material": null, "Color": "#80C0FF" },
+    "flint3d.blob-shadow": { "Radius": 0.6 } } }</code></pre>
+<div class="table"><table><thead><tr><th>Key</th><th>Component</th></tr></thead><tbody>
+<tr><td><code>flint3d.position</code></td><td><code>Position3D</code></td></tr>
+<tr><td><code>flint3d.rotation</code></td><td><code>Rotation3D</code></td></tr>
+<tr><td><code>flint3d.scale</code></td><td><code>Scale3D</code></td></tr>
+<tr><td><code>flint3d.previous</code></td><td><code>Previous3D</code></td></tr>
+<tr><td><code>flint3d.mesh</code></td><td><code>Mesh3D</code></td></tr>
+<tr><td><code>flint3d.blob-shadow</code></td><td><code>BlobShadow3D</code></td></tr>
+</tbody></table></div>
+<!-- snippet:model-load -->
+<div class="note">Flint Studio does not show 3D entities yet, and its <em>Play scene</em> refuses a scene that names meshes. Offsets given to <code>Instantiate</code> move 2D positions only.</div>
 <h2 id="cost">Cost</h2>
 <p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>

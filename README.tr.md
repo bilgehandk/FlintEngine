@@ -92,10 +92,11 @@ Ekranda çok sayıda nesne olan 2D oyunlar yapıyor ve kodunun tam olarak ne kad
 
 ## Kendi projene ekle
 
-*Window → Package Manager → + → Add package from git URL* ile şu üçünü sırayla ekle, sonra *Flint → New 2D Game* seçip **Play**'e bas.
+*Window → Package Manager → + → Add package from git URL* ile şu dördünü sırayla ekle, sonra *Flint → New 2D Game* seçip **Play**'e bas.
 
 ```text
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core3d
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.tools
 ```
@@ -149,7 +150,7 @@ new IntegrateVelocityJob
 | İçerik | Atlas paketleyici, binary'ye derlenen JSON sahneler, prefab, kaydetme |
 | Editör | **Flint Studio**: sahne ve tile, taşıma, döndürme ve ölçek tutamaçları, anahtar kare zaman çizgisi, boyutlanan paneller, konsol, prefab, tablolar, sayfa dilimleme, şablonlar, cihaz ekranı önizlemesi, UI tasarımcısı, animasyon ve efekt editörleri |
 | Kart ve match-3 | Sürükleme, geri alma, yelpaze el, iki yüzlü kartlar, [match-3 kuralları](https://bilgehandk.github.io/FlintEngine/tr/genres.html) |
-| 3D | Kart, tahta ve bulmaca oyunları için yapılıyor ([plan](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37)). [Çekirdek ve çizim](https://bilgehandk.github.io/FlintEngine/tr/three-d.html) hazır; model dosyaları ve Studio görünümü yok |
+| 3D | Kart, tahta ve bulmaca oyunları için yapılıyor ([plan](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37)). [Çekirdek, çizim ve model dosyaları](https://bilgehandk.github.io/FlintEngine/tr/three-d.html) hazır; Studio görünümü yok |
 | Paketleme | Boyut denetimli komut satırı build'i |
 
 ## Editör: Flint Studio
@@ -230,6 +231,7 @@ tools/test.sh all
 
 ```
 Packages/com.studio.flint.core    motorun kendisi (Unity sahne kodu yok)
+Packages/com.studio.flint.core3d  kart ve tahta oyunları için 3D (mesh, kamera, model dosyaları)
 Packages/com.studio.flint.host    Unity ile konuşan katman
 Packages/com.studio.flint.tools   editör, içerik derleyici, paketleme
 Assets/Game                       örnek oyun

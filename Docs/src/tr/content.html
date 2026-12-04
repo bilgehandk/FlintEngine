@@ -23,7 +23,7 @@
 <figure><img src="{assets}studio-atlas.png" alt="Studio’da bir atlas sayfası ve ayarları" loading="lazy"><figcaption>Studio’da bir atlas sayfası ve ayarları</figcaption></figure>
 </div>
 <h2 id="components">İçerikteki component'ler</h2>
-<p>Dosyalar component'leri C# tip adıyla değil, <strong>sabit bir anahtar</strong> ve sürümle anar. Anahtarları tiplere <code>ComponentSchema</code> bağlar. <code>CreateStandard()</code> <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code>, <code>flint.child</code> (bkz. <a href="ecs.html#hierarchy">ebeveyn ve çocuk</a>) ve <code>flint.tween</code> (bkz. <a href="collision.html">çarpışma</a>)'ı bilir; kendinizinkini ekleyin:</p>
+<p>Dosyalar component'leri C# tip adıyla değil, <strong>sabit bir anahtar</strong> ve sürümle anar. Anahtarları tiplere <code>ComponentSchema</code> bağlar. <code>CreateStandard()</code> <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code>, <code>flint.child</code> (bkz. <a href="ecs.html#hierarchy">ebeveyn ve çocuk</a>) ve <code>flint.tween</code> (bkz. <a href="collision.html">çarpışma</a>)'ı bilir; kendinizinkini ekleyin (<code>Add3D()</code> <a href="three-d.html#scenes">3D olanları</a> ekler; <code>Reference&lt;T&gt;(kind)</code> ise component’lerin yüklenmiş başka asset’leri adıyla göstermesini sağlar):</p>
 <!-- snippet:content-component -->
 <h2 id="json">JSON sahne biçimi</h2>
 <!-- snippet:content-json -->
@@ -34,6 +34,8 @@
 <tr><td>enum'lar</td><td>ad, sayı ya da bayraklar için <code>"A|B"</code></td></tr>
 <tr><td><code>Entity</code></td><td>entity adı veya <code>null</code>; ileriye referans çalışır</td></tr>
 <tr><td><code>SpriteId</code></td><td>sprite adı veya <code>null</code></td></tr>
+<tr><td><code>MeshId</code>, <code>MaterialId</code> ve bildirilen diğer tutamaçlar</td><td>asset adı veya <code>null</code></td></tr>
+<tr><td><code>quaternion</code></td><td>derece olarak üç açı ya da dört sayısı</td></tr>
 <tr><td>iç içe struct'lar</td><td>nesne</td></tr>
 </tbody></table></div>
 <p>Yazılmayan alanlar şema varsayılanını korur. Bilinmeyen anahtar, component ve alan; yinelenen anahtar, yorum ve sondaki virgül satır numarasıyla hatadır.</p>
@@ -76,7 +78,7 @@
 <div class="table"><table><thead><tr><th>Konum</th><th>Bayt</th><th>Alan</th></tr></thead><tbody>
 <tr><td>0</td><td>4</td><td>sihirli değer <code>FLNT</code></td></tr>
 <tr><td>4</td><td>2</td><td>kapsayıcı sürümü, 1</td></tr>
-<tr><td>6</td><td>2</td><td>tür: 1 sahne, 2 atlas, 3 anim, 4 font, 5 tilemap, 6 UI, 7 efekt, 8 TrueType font, 9 ekran, 10 kayıt, 11 metinler, 12 diyaloglar, 13 tablo, 14 zaman çizgisi</td></tr>
+<tr><td>6</td><td>2</td><td>tür: 1 sahne, 2 atlas, 3 anim, 4 font, 5 tilemap, 6 UI, 7 efekt, 8 TrueType font, 9 ekran, 10 kayıt, 11 metinler, 12 diyaloglar, 13 tablo, 14 zaman çizgisi, 15 mesh, 16 malzeme, 17 mikser, 18 girdi</td></tr>
 <tr><td>8</td><td>4</td><td>veri uzunluğu</td></tr>
 <tr><td>12</td><td>4</td><td>ayrılmış, sıfır</td></tr>
 <tr><td>16</td><td>8</td><td>verinin xxHash3-64'ü</td></tr>
@@ -93,8 +95,11 @@ anim   = count i32, { name, loop i32, frames i32, { sprite name, duration f32 }[
 map    = tileSize f32, origin f32[2], layer i32, kinds i32, { name, solid i32 }[],
          width i32, height i32, cells u8[width * height]   // 0 empty, bottom row first
 font   = sheet name, advance f32, lineHeight f32, rows i32, name[rows]
+mesh   = vertexCount i32, indexCount i32, position f32[3][], normal f32[3][], uv f32[2][],
+         color u32[], index i32[indexCount]
+material = length i32, PNG or JPEG file
 name   = length u16, UTF-8 baytları</code></pre>
-<p>Veride entity alanı <code>(index, -1)</code> ya da sıfır, sprite alanı dosyadaki sprite adlarına 1 tabanlı index tutar. Aynı içerik her zaman aynı baytları üretir; golden dosya testleri buna dayanır.</p>
+<p>Veride entity alanı <code>(index, -1)</code> ya da sıfır, sprite alanı dosyadaki sprite adlarına 1 tabanlı index tutar. Aynı içerik her zaman aynı baytları üretir; golden dosya testleri buna dayanır. Mesh gibi başka asset adı geçen sahne, bunların listesiyle biter: sıralı <code>count i32, { kind name, name }[count]</code>; böyle alanlar listeye 1 tabanlı index tutar.</p>
 <div class="note"><strong>Sınırlar:</strong> component verisi ham bellektir; alan sırası ve boyutu biçimin parçasıdır — değiştirmek sürüm artırmayı gerektirir ve aynı boyutta bir sıra değişikliği sürüm artırılmadan <em>algılanmaz</em>. Checksum kazaları yakalar, kurcalamayı değil. JSON derleyicisi reflection kullanır; editöre veya development build'e aittir. Yükleme, veri native belleğe geçmeden önce dosyayı bir kez yönetilen belleğe kopyalar. Atlas dokuları, atlas mobil sıkıştırma istemedikçe sıkıştırmasızdır. Hot reload yok.</div>
 <h2 id="tests">Testler neyi kanıtlıyor?</h2>
 <ul>

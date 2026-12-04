@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Flint.Core;
+using Flint.Core3D;
 using NUnit.Framework;
 
 namespace Flint.Tools.Tests
@@ -37,7 +38,7 @@ namespace Flint.Tools.Tests
         public void Create_AddsTheComponentsOfEveryProviderToTheStandardOnes()
         {
             var schema = ContentSchemas.Create(new[] { typeof(AddsHealth), typeof(Unfinished) });
-            Assert.AreEqual(ComponentSchema.CreateStandard().Count + 1, schema.Count);
+            Assert.AreEqual(ComponentSchema.CreateStandard().Add3D().Count + 1, schema.Count);
         }
 
         [TestCase(typeof(TakesAStandardKey))]
