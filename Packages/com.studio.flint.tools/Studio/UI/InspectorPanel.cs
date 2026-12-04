@@ -23,6 +23,8 @@ namespace Flint.Studio
         private const string Position = "flint.position";
         private const string SpriteKey = "flint.sprite";
         private const string TiltKey = "flint.tilt";
+        private const string LayerKey = "Layer";
+        private const string Unnamed = "(number)";
         private const string FoldKey = "Flint.Studio.Closed.";
         private readonly Func<string, (Texture texture, Rect uv)?> picture;
         private StudioSession session;
@@ -66,6 +68,7 @@ namespace Flint.Studio
         private string Shape() => session == null ? string.Empty
             : string.Join(",", session.Selection) + "|" + string.Join(",", session.SharedComponents())
               + "|" + string.Join(",", session.Document.Entities.Select(e => e.Name))
+              + "|" + string.Join(",", session.Document.Layers.Items.Select(l => l.Name))
               + "|" + string.Join(",", session.Selection.Select(id =>
                   session.Document.Find(id)?.Prefab + ":" + string.Join(" ", session.Document.RemovedFromPrefab(id))));
 
@@ -284,7 +287,8 @@ namespace Flint.Studio
                 preview.style.display = picture == null ? DisplayStyle.None : DisplayStyle.Flex;
             });
             foreach (var field in component.Fields)
-                if (field.Name != "Scale" && field.Name != "Rotation")
+                if (field.Name == LayerKey && NamesLayers()) box.Add(LayerRow());
+                else if (field.Name != "Scale" && field.Name != "Rotation")
                     box.Add(Field(component.Key, field));
             var flips = new VisualElement();
             flips.AddToClassList("flips");
@@ -311,6 +315,57 @@ namespace Flint.Studio
 
             box.Add(flips);
             return box;
+        }
+
+        private bool NamesLayers() =>
+            session.Document.Layers.Items.Count > 0 || session.SharedValue(SpriteKey, LayerKey)?.AsText() != null;
+
+        // The layer by name and the order inside it; without a name the order is the layer value itself.
+        private VisualElement LayerRow()
+        {
+            var row = new VisualElement();
+            row.AddToClassList("field");
+            var editor = new VisualElement();
+            editor.style.flexGrow = 1;
+            var names = new DropdownField("Layer") { name = "layer-name" };
+            var order = new IntegerField("Order") { name = "layer-order", isDelayed = true };
+            editor.Add(names);
+            editor.Add(order);
+            row.Add(editor);
+            row.Add(Reset(SpriteKey, LayerKey, session.Document.Description(SpriteKey).Field(LayerKey)));
+            names.RegisterValueChangedCallback(e => SetLayers("Layer", written =>
+            {
+                var (name, within) = SceneLayer.Read(written);
+                if (e.newValue == Unnamed) return SceneValue.Number(SceneLayer.Value(session.Document.Layers, written));
+                return SceneLayer.Write(e.newValue, name == null ? 0 : within);
+            }));
+            order.RegisterValueChangedCallback(e => SetLayers("Order in layer",
+                written => SceneLayer.Write(SceneLayer.Read(written).name, e.newValue)));
+            refreshers.Add(() =>
+            {
+                var values = session.Selection.Select(id => SceneLayer.Read(session.Document.Get(id, SpriteKey, LayerKey))).ToList();
+                var chosen = values.Select(v => v.name).Distinct().ToList();
+                var within = values.Select(v => v.order).Distinct().ToList();
+                names.choices = new[] { Unnamed }.Concat(session.Document.Layers.Items.Select(l => l.Name)).ToList();
+                Show(names, chosen.Count > 0 ? chosen[0] ?? Unnamed : Unnamed, chosen.Count > 1);
+                Show(order, within.Count > 0 ? within[0] : 0, within.Count > 1);
+                row.EnableInClassList("written", session.IsWritten(SpriteKey, LayerKey));
+            });
+            return row;
+        }
+
+        private void SetLayers(string change, Func<SceneValue, SceneValue> next) => attempt(() => session.Document.Change(change, edit =>
+        {
+            foreach (var id in session.Selection)
+                edit.Set(id, SpriteKey, LayerKey, next(session.Document.Get(id, SpriteKey, LayerKey)));
+        }));
+
+        private Button Reset(string key, string name, FieldDescription description)
+        {
+            var reset = new Button(() => attempt(() => session.ResetOnSelection(key, name)))
+                { text = "↺", tooltip = $"Reset to {description.Default}" };
+            reset.AddToClassList("reset");
+            return reset;
         }
 
         private VisualElement Field(string key, FieldDescription description)
@@ -363,10 +418,7 @@ namespace Flint.Studio
             }
 
             row.Add(editor);
-            var reset = new Button(() => attempt(() => session.ResetOnSelection(key, name)))
-                { text = "↺", tooltip = $"Reset to {description.Default}" };
-            reset.AddToClassList("reset");
-            row.Add(reset);
+            row.Add(Reset(key, name, description));
             refreshers.Add(() => row.EnableInClassList("written", session.IsWritten(key, name)));
             return row;
         }

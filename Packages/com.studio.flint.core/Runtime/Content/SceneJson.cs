@@ -17,7 +17,7 @@ namespace Flint.Core
     /// or one number for all parts. An entity may instead link to a prefab, a scene of one entity in a file of its
     /// own: <c>{ "name": "b", "prefab": "coin", "components": { ... }, "removed": [ "flint.collider" ] }</c>. It has
     /// the prefab's components, without those removed, with the written fields laid over them; references the prefab
-    /// makes to itself mean the new entity.
+    /// makes to itself mean the new entity. A sprite's layer may be a name of the project's <see cref="SortingLayers"/>.
     /// </remarks>
     public static class SceneJson
     {
@@ -37,9 +37,10 @@ namespace Flint.Core
 
         /// <summary>
         /// Compiles a scene. Errors name the entity, component and field, or the line. <paramref name="prefabs"/> gives
-        /// the text of a prefab file by its name, and is needed only by scenes that link to one.
+        /// the text of a prefab file by its name, and is needed only by scenes that link to one. <paramref name="layers"/>
+        /// resolves layers that are written as names.
         /// </summary>
-        public static byte[] Compile(string json, ComponentSchema schema, Func<string, string> prefabs = null)
+        public static byte[] Compile(string json, ComponentSchema schema, Func<string, string> prefabs = null, SortingLayers layers = null)
         {
             if (json == null) throw new ArgumentNullException(nameof(json));
             if (schema == null) throw new ArgumentNullException(nameof(schema));
@@ -64,7 +65,8 @@ namespace Flint.Core
                 if (!string.IsNullOrEmpty(name?.Text)) names.Add(name.Text, index);
             }
 
-            var context = new Context(builder, names, false);
+            layers ??= SortingLayers.None;
+            var context = new Context(builder, names, false, layers);
             for (var index = 0; index < entities.Items.Count; index++)
             {
                 var entity = entities.Items[index];
@@ -74,7 +76,7 @@ namespace Flint.Core
                 if (prefab != null)
                 {
                     // What the prefab names itself is this entity here; its other references lead nowhere.
-                    var inside = new Context(builder, prefab.Self(index), true);
+                    var inside = new Context(builder, prefab.Self(index), true, layers);
                     foreach (var component in Members(prefab.Components))
                     {
                         if (removed.Contains(component.Key)) continue;
@@ -211,10 +213,12 @@ namespace Flint.Core
             private readonly Dictionary<string, int> names;
 
             private readonly bool lenient;
+            private readonly SortingLayers layers;
 
             /// <summary>A <paramref name="lenient"/> context reads references to unknown names as empty.</summary>
-            public Context(SceneBuilder builder, Dictionary<string, int> names, bool lenient)
+            public Context(SceneBuilder builder, Dictionary<string, int> names, bool lenient, SortingLayers layers)
             {
+                this.layers = layers;
                 this.builder = builder;
                 this.names = names;
                 this.lenient = lenient;
@@ -269,12 +273,18 @@ namespace Flint.Core
                 {
                     var field = type.GetField(member.Key, BindingFlags.Instance | BindingFlags.Public)
                                 ?? throw Fail(where, $"{type.Name} has no field '{member.Key}'");
-                    var read = Read(member.Value, field.FieldType, field.GetValue(current), $"{where}, field '{member.Key}'");
+                    var named = member.Value.Kind == JsonKind.String && type == typeof(Sprite2D) && field.Name == nameof(Sprite2D.Layer);
+                    var read = named
+                        ? Layer(member.Value.Text, $"{where}, field '{member.Key}'")
+                        : Read(member.Value, field.FieldType, field.GetValue(current), $"{where}, field '{member.Key}'");
                     field.SetValue(current, read);
                 }
 
                 return current;
             }
+
+            private object Layer(string text, string where) =>
+                layers.TryResolve(text, out var value) ? (object)value : throw Fail(where, $"there is no sorting layer '{text}'");
 
             private static object ReadEnum(JsonValue value, Type type, string where)
             {

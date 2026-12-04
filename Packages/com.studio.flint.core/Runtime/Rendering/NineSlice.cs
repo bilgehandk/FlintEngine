@@ -68,8 +68,8 @@ namespace Flint.Core
             // Where the cuts are, on the screen and in fractions of the picture.
             var x = new float4(rect.Min.x, rect.Min.x + low.x, rect.Max.x - high.x, rect.Max.x);
             var y = new float4(rect.Min.y, rect.Min.y + low.y, rect.Max.y - high.y, rect.Max.y);
-            var u = new float4(0, border.x / size.x, 1 - border.z / size.x, 1);
-            var v = new float4(0, border.y / size.y, 1 - border.w / size.y, 1);
+            var u = SpriteRegions.SliceCuts(border.x, border.z, size.x);
+            var v = SpriteRegions.SliceCuts(border.y, border.w, size.y);
             for (var row = 0; row < 3; row++)
             for (var column = 0; column < 3; column++)
             {

@@ -341,3 +341,11 @@
 <tr><td>220</td><td>How do events reach the game?</td><td>The job writes them into a queue of fixed size that the game reads after the step: no delegates, no allocation.</td></tr>
 <tr><td>221</td><td>How are clips blended?</td><td><code>CrossFade</code> samples the old and the new clip and mixes them. State machines stay game code.</td></tr>
 </tbody></table></div>
+<h2 id="round-41">Round 41: slices, masks, named layers</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>222</td><td>Where does 9-slice for a world sprite live?</td><td>In a component, <code>Sliced2D</code>, written as up to nine quads by the prepare job: sorting stays right and no draw call is added.</td></tr>
+<tr><td>223</td><td>What shape may a mask have?</td><td>A rectangle; quads are trimmed on the CPU. Stencil masks cost draw calls, and shapes of transparency are not there.</td></tr>
+<tr><td>224</td><td>A turned sprite under a mask?</td><td>Whole while its center is inside, as with clipped streams.</td></tr>
+<tr><td>225</td><td>How are layers named?</td><td><code>layers.json</code>; scenes write the name, with an order. The binary format does not change.</td></tr>
+<tr><td>226</td><td>Renaming a layer in use?</td><td>Refused with the files that name it. Rewriting scene files behind the user's back is worse.</td></tr>
+</tbody></table></div>

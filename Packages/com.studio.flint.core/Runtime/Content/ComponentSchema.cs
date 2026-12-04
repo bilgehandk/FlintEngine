@@ -55,8 +55,8 @@ namespace Flint.Core
 
         /// <summary>
         /// A schema with the engine components under the keys flint.position, flint.previous-position, flint.velocity,
-        /// flint.sprite, flint.collider, flint.tile-body, flint.tween, flint.persistent, flint.tilt, flint.back and flint.child. Sprites default to white at
-        /// scale one, colliders to layer 1 colliding with every layer.
+        /// flint.sprite, flint.collider, flint.tile-body, flint.tween, flint.persistent, flint.tilt, flint.back, flint.child, flint.sliced,
+        /// flint.mask and flint.masked. Sprites default to white at scale one, slices and masks to a size of one, colliders to layer 1 colliding with every layer.
         /// </summary>
         public static ComponentSchema CreateStandard() => new ComponentSchema()
             .Add<Position2D>("flint.position")
@@ -69,7 +69,10 @@ namespace Flint.Core
             .Add("flint.persistent", defaults: default(Persistent2D))
             .Add<Tilt2D>("flint.tilt")
             .Add<Back2D>("flint.back")
-            .Add("flint.child", defaults: Child2D.Of(Entity.Null, 0));
+            .Add("flint.child", defaults: Child2D.Of(Entity.Null, 0))
+            .Add("flint.sliced", defaults: new Sliced2D { Size = new float2(1, 1) })
+            .Add("flint.mask", defaults: new Mask2D { Size = new float2(1, 1) })
+            .Add<Masked2D>("flint.masked");
 
         /// <summary>
         /// Registers a store of <paramref name="capacity"/> components in <paramref name="world"/> for every type of

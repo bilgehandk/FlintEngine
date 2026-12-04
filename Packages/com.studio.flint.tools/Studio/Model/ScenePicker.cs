@@ -93,7 +93,7 @@ namespace Flint.Studio
                 // The same foreshortening, and the same far side, as the renderer.
                 Scale = size * turn,
                 Rotation = rotation,
-                Layer = (short)document.Get(id, "flint.sprite", "Layer").AsNumber(),
+                Layer = SceneLayer.Value(document.Layers, document.Get(id, "flint.sprite", "Layer")),
                 Color = color,
                 Flags = sorted ? SpriteFlags.YSort : SpriteFlags.None,
             };
@@ -159,6 +159,8 @@ namespace Flint.Studio
             }
 
             shape.Info = info.Value;
+            var sliced = document.Get(id, "flint.sliced", "Size")?.AsVector(2);
+            if (sliced != null) shape.Info.Size = new float2(sliced[0], sliced[1]);
             shape.Sprite = sprite;
             shape.Layer = sprite.Layer;
             shape.YSort = sprite.Flags == SpriteFlags.YSort;

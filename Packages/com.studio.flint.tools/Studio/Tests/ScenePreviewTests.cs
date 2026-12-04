@@ -33,6 +33,31 @@ namespace Flint.Studio.Tests
 
         // A sprite right of and above the center: reading pixels shows whether the picture is mirrored or flipped.
         [Test]
+        public void Measure_CountsSlicesAndMasks_AsTheGameDrawsThem()
+        {
+            using var preview = new ScenePreview("Assets/Game/Source");
+            var document = SceneDocument.Parse(@"{ ""format"": ""flint.scene"", ""version"": 1, ""entities"": [
+                { ""name"": ""window"", ""components"": { ""flint.position"": { ""Value"": [-2, 0] }, ""flint.mask"": { ""Size"": [4, 10] } } },
+                { ""components"": { ""flint.position"": {}, ""flint.sprite"": { ""Sprite"": ""stone"" },
+                  ""flint.sliced"": { ""Size"": [4, 2], ""Border"": 0.1 }, ""flint.masked"": { ""Mask"": ""window"" } } } ] }",
+                ComponentSchema.CreateStandard());
+            var view = new Rect2D(-8, 8);
+
+            var load = preview.Measure(document, view, null, false);
+
+            Assert.AreEqual(6, load.Sprites, "two of the three columns are inside the mask");
+            Assert.AreEqual(1, load.DrawCalls);
+            // Again, and with more entities than before.
+            var many = new System.Text.StringBuilder();
+            for (var i = 0; i < 40; i++)
+                many.Append(i == 0 ? "" : ",").Append(@"{ ""components"": { ""flint.position"": {}, ""flint.sprite"": { ""Sprite"": ""stone"" } } }");
+            var crowd = SceneDocument.Parse(@"{ ""format"": ""flint.scene"", ""version"": 1, ""entities"": [" + many + "] }",
+                ComponentSchema.CreateStandard());
+            Assert.AreEqual(40, preview.Measure(crowd, view, null, false).Sprites);
+            Assert.AreEqual(6, preview.Measure(document, view, null, false).Sprites);
+        }
+
+        [Test]
         public void Render_DrawsSpritesWhereTheViewportSaysTheyAre()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)

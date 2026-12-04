@@ -48,12 +48,23 @@ namespace Flint.Studio
         /// <summary>Creates an empty file and opens it.</summary>
         public void New() => Leaving(() => Attempt(() =>
             {
-                var file = folder + "/" + NewName + Suffix;
-                for (var i = 2; File.Exists(file); i++) file = folder + "/" + NewName + "-" + i + Suffix;
-                Directory.CreateDirectory(folder);
-                CreateEmpty().Save(file);
+                var file = FileToCreate();
+                if (!File.Exists(file))
+                {
+                    Directory.CreateDirectory(folder);
+                    CreateEmpty().Save(file);
+                }
+
                 Load(file, null);
             }));
+
+        /// <summary>The file New makes: by default the first free name. A kind with one file per folder names that one.</summary>
+        private protected virtual string FileToCreate()
+        {
+            var file = folder + "/" + NewName + Suffix;
+            for (var i = 2; File.Exists(file); i++) file = folder + "/" + NewName + "-" + i + Suffix;
+            return file;
+        }
 
         /// <inheritdoc />
         public override void SaveChanges()

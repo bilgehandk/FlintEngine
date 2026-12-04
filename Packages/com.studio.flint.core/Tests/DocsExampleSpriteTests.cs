@@ -39,6 +39,40 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void SlicesMasksAndLayers_Example()
+        {
+            using var world = new World(8);
+            var schema = ComponentSchema.CreateStandard();
+            schema.RegisterStores(world, 8);
+            using var library = new SpriteLibrary();
+            library.Add("panel", new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 2, Pivot = 0.5f });
+            using var queue = new SpriteRenderQueue(64);
+            queue.Slices = world.Store<Sliced2D>();
+            queue.Masks = world.Store<Mask2D>();
+            queue.Masked = world.Store<Masked2D>();
+
+            // snippet:sprite-sliced-masked
+            var layers = SortingLayers.Parse(@"{ ""format"": ""flint.layers"", ""version"": 1,
+                ""layers"": [ { ""name"": ""Interface"", ""value"": 100 } ] }");
+            var scene = SceneJson.Compile(@"{ ""format"": ""flint.scene"", ""version"": 1, ""entities"": [
+                { ""name"": ""window"", ""components"": {
+                    ""flint.position"": {},
+                    ""flint.mask"": { ""Size"": [6, 4] } } },
+                { ""name"": ""frame"", ""components"": {
+                    ""flint.position"": { ""Value"": [0, 2] },
+                    ""flint.sprite"": { ""Sprite"": ""panel"", ""Layer"": ""Interface+1"" },
+                    ""flint.sliced"": { ""Size"": [6, 3], ""Border"": 0.5 },
+                    ""flint.masked"": { ""Mask"": ""window"" } } } ] }", schema, layers: layers);
+            // endsnippet
+
+            using var template = SceneAsset.Load(scene).Bind(world, schema, library);
+            var entities = template.Instantiate();
+            queue.Prepare(world.Store<Sprite2D>(), world.Store<Position2D>(), library.Table, new Rect2D(-20, 20));
+            Assert.AreEqual(101, world.Store<Sprite2D>().Get(entities[1]).Layer);
+            Assert.AreEqual(6, queue.QuadCount, "the top row is above the window");
+        }
+
+        [Test]
         public void NineSliceAndClip_Example()
         {
             using var library = new SpriteLibrary();

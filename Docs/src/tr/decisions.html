@@ -341,3 +341,11 @@
 <tr><td>220</td><td>Olaylar oyuna nasıl ulaşır?</td><td>Job onları oyunun adımdan sonra okuduğu sabit boyutlu bir kuyruğa yazar: delegate yok, bellek ayırma yok.</td></tr>
 <tr><td>221</td><td>Klipler nasıl harmanlanır?</td><td><code>CrossFade</code> eski ve yeni klibi örnekleyip karıştırır. Durum makinesi oyun kodunda kalır.</td></tr>
 </tbody></table></div>
+<h2 id="round-41">41. tur: dilim, maske, adlı katmanlar</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve neden</th></tr></thead><tbody>
+<tr><td>222</td><td>Dünya sprite'ında 9 dilim nerede?</td><td>Bir component'te, <code>Sliced2D</code>; hazırlama job'ı en çok dokuz dörtgen yazar: sıralama doğru kalır, çizim çağrısı eklenmez.</td></tr>
+<tr><td>223</td><td>Maske hangi biçimde olabilir?</td><td>Dikdörtgen; dörtgenler CPU'da kırpılır. Stencil maske çizim çağrısı ister; saydamlık biçiminde maske yok.</td></tr>
+<tr><td>224</td><td>Maske altında döndürülmüş sprite?</td><td>Kırpılan akışlardaki gibi, merkezi içerideyken tam çizilir.</td></tr>
+<tr><td>225</td><td>Katmanlar nasıl adlandırılır?</td><td><code>layers.json</code>; sahneler adı, sırasıyla yazar. İkili biçim değişmez.</td></tr>
+<tr><td>226</td><td>Kullanılan katmanı yeniden adlandırmak?</td><td>Adını anan dosyalar söylenerek reddedilir. Sahne dosyalarını kullanıcıdan habersiz yeniden yazmak daha kötüdür.</td></tr>
+</tbody></table></div>

@@ -57,5 +57,15 @@
 <h2 id="tilt">Turning about X and Y</h2>
 <p><code>Sprite2D.Rotation</code> turns a sprite in the screen. <code>Tilt2D</code> turns it about the two axes lying in the screen: the side turned away gets shorter by the cosine of the angle, and past a quarter turn the mirrored back shows. <code>Back2D</code> names another sprite for that side, such as the back of a card. This is still 2D: no perspective, no depth buffer, the same draw calls.</p>
 <p>50,000 sprites that are all tilted, half of them with a back, take 0.77 ms (Apple M2 Pro, editor, Burst).</p>
+<h2 id="shaped">Sliced and masked sprites</h2>
+<p><code>Sliced2D</code> draws an entity's sprite nine sliced to a size: the corners keep their shape, the edges stretch one way and the middle both. <code>Mask2D</code> is a rectangle around an entity's position, and a sprite with <code>Masked2D</code> shows only inside the mask it names. Give the queue the stores (the host does it by itself). Both only change quads: a sliced sprite is up to nine of them and keeps its place in the draw order, and neither takes an extra draw call.</p>
+<!-- snippet:sprite-sliced-masked -->
+<ul>
+<li>A mask is a rectangle. There are no masks in the shape of a picture's transparency.</li>
+<li>A turned sprite cannot be trimmed: it is drawn whole while its center is inside the mask, and not at all otherwise.</li>
+<li>Without its mask, because the entity is gone or has no <code>Mask2D</code>, a masked sprite is not drawn.</li>
+<li>Colliders do not know about either: a sliced sprite's collider is sized by itself.</li>
+</ul>
+<p>5,000 sliced sprites (45,000 quads) take 0.56 ms and 50,000 masked ones 1.10 ms (Apple M2 Pro, editor, Burst, budget 4 ms).</p>
 <h2 id="missing">Not there yet</h2>
 <p>A texture array that would draw all pages at once, a cache for static layers and dirty chunks. Measurements do not call for a spatial grid.</p>

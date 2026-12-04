@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Unity.Mathematics;
 
 namespace Flint.Core
@@ -19,7 +20,16 @@ namespace Flint.Core
         /// <see cref="SortItem.Index"/> is the dense slot in <paramref name="sprites"/>.
         /// </summary>
         public static int Cull(in ComponentView<Sprite2D> sprites, in ComponentView<Position2D> positions,
-            in ComponentView<PreviousPosition2D> previous, float alpha,
+            in ComponentView<PreviousPosition2D> previous, float alpha, in ComponentView<Sliced2D> slices,
+            SpriteInfo* table, int tableCount, in Rect2D view, SortItem* items) =>
+            // One loop for each case, as in the writer.
+            slices.Count > 0
+                ? Cull(sprites, positions, previous, alpha, slices, true, table, tableCount, view, items)
+                : Cull(sprites, positions, previous, alpha, slices, false, table, tableCount, view, items);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static int Cull(in ComponentView<Sprite2D> sprites, in ComponentView<Position2D> positions,
+            in ComponentView<PreviousPosition2D> previous, float alpha, in ComponentView<Sliced2D> slices, bool sliceable,
             SpriteInfo* table, int tableCount, in Rect2D view, SortItem* items)
         {
             var visible = 0;
@@ -32,7 +42,20 @@ namespace Flint.Core
                 if (p < 0) continue;
 
                 var position = DrawPosition(sprites.Entities[i], positions.Data[p].Value, previous, alpha);
-                if (TryKey(sprite, table[id], position, view, out var key)) items[visible++] = new SortItem { Key = key, Index = i };
+                var sliced = sliceable ? slices.IndexOf(sprites.Entities[i]) : -1;
+                ulong key;
+                if (sliced < 0)
+                {
+                    if (!TryKey(sprite, table[id], position, view, out key)) continue;
+                }
+                else
+                {
+                    var resized = table[id];
+                    resized.Size = slices.Data[sliced].Size;
+                    if (!math.all(resized.Size > 0) || !TryKey(sprite, resized, position, view, out key)) continue;
+                }
+
+                items[visible++] = new SortItem { Key = key, Index = i };
             }
 
             return visible;
@@ -77,10 +100,19 @@ namespace Flint.Core
         }
 
         /// <summary>Applies pivot, scale, rotation and position.</summary>
-        public static QuadCorners Transform(in Sprite2D sprite, in SpriteInfo info, float2 position)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static QuadCorners Transform(in Sprite2D sprite, in SpriteInfo info, float2 position) =>
+            Corners(-info.Pivot * info.Size * sprite.Scale, (1 - info.Pivot) * info.Size * sprite.Scale, sprite.Rotation, position);
+
+        /// <summary>Like the other overload, for a region of the picture as (left, bottom, right, top) fractions.</summary>
+        public static QuadCorners Transform(float4 region, in Sprite2D sprite, in SpriteInfo info, float2 position) =>
+            Corners((region.xy - info.Pivot) * info.Size * sprite.Scale, (region.zw - info.Pivot) * info.Size * sprite.Scale,
+                sprite.Rotation, position);
+
+        // Turns and places the rectangle from `min` to `max` around the pivot.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static QuadCorners Corners(float2 min, float2 max, float rotation, float2 position)
         {
-            var min = -info.Pivot * info.Size * sprite.Scale;
-            var max = (1 - info.Pivot) * info.Size * sprite.Scale;
             var corners = new QuadCorners
             {
                 BottomLeft = min,
@@ -89,9 +121,9 @@ namespace Flint.Core
                 BottomRight = new float2(max.x, min.y),
             };
 
-            if (sprite.Rotation != 0)
+            if (rotation != 0)
             {
-                math.sincos(sprite.Rotation, out var sin, out var cos);
+                math.sincos(rotation, out var sin, out var cos);
                 var x = new float2(cos, sin);
                 var y = new float2(-sin, cos);
                 corners.BottomLeft = x * corners.BottomLeft.x + y * corners.BottomLeft.y;

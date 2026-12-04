@@ -24,9 +24,7 @@ namespace Flint.Studio
         private readonly List<Material> pages = new List<Material>();
         private readonly List<Texture2D> textures = new List<Texture2D>();
         private readonly Dictionary<string, (Texture texture, Rect uv)> pictures = new Dictionary<string, (Texture, Rect)>();
-        private readonly World world = new World(1);
-        private readonly ComponentStore<Sprite2D> sprites;
-        private readonly ComponentStore<Position2D> positions;
+        private PreviewScene scene = new PreviewScene(64);
         private readonly SpriteStream stream = new SpriteStream(256);
         private readonly SpriteRenderQueue queue = new SpriteRenderQueue(256);
         private readonly Mesh mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, indexFormat = IndexFormat.UInt32 };
@@ -39,8 +37,6 @@ namespace Flint.Studio
         /// <summary>Compiles the atlases of <paramref name="sourceFolder"/> into <paramref name="cacheFolder"/> and loads them.</summary>
         public ScenePreview(string sourceFolder, string cacheFolder = "Library/FlintStudio")
         {
-            sprites = world.Register<Sprite2D>(1);
-            positions = world.Register<Position2D>(1);
             try
             {
                 ContentCompiler.CompileAtlases(sourceFolder, cacheFolder, cacheFolder);
@@ -115,7 +111,8 @@ namespace Flint.Studio
         public RenderTexture Render(SpriteStream sprites, in Rect2D view, int width, int height)
         {
             if (sprites == null) throw new ArgumentNullException(nameof(sprites));
-            queue.Prepare(this.sprites, positions, library.Table, view, sprites);
+            scene.Clear(0);
+            scene.Prepare(queue, library.Table, view, sprites);
             return Draw(view, width, height);
         }
 
@@ -175,20 +172,32 @@ namespace Flint.Studio
             return load;
         }
 
+        // The document's entities become components, so that order, slices and masks are exactly the game's.
         private void Prepare(SceneDocument document, in Rect2D view, TilemapDocument tiles, ScenePose pose = null,
             Func<int, bool> hidden = null)
         {
             stream.Clear();
-            foreach (var entity in document.Entities)
+            var count = document.Entities.Count;
+            if (count > scene.Capacity)
             {
-                if (hidden != null && hidden(entity.Id)) continue;
-                if (!ScenePicker.TryReadSprite(document, entity.Id, out var name, out var sprite, out var position, pose)) continue;
+                scene.Dispose();
+                scene = new PreviewScene(math.max(count, scene.Capacity * 2));
+            }
+
+            scene.Clear(count);
+            foreach (var entity in document.Entities) scene.Name(entity.Name);
+            for (var i = 0; i < count; i++)
+            {
+                var id = document.Entities[i].Id;
+                scene.AddMask(i, document, id, pose);
+                if (hidden != null && hidden(id)) continue;
+                if (!ScenePicker.TryReadSprite(document, id, out var name, out var sprite, out var position, pose)) continue;
                 if (!library.TryFind(name, out sprite.Sprite)) continue;
-                stream.Add(sprite, position);
+                scene.AddSprite(i, document, id, sprite, position);
             }
 
             if (tiles != null) AddTiles(tiles, view);
-            queue.Prepare(sprites, positions, library.Table, view, stream);
+            scene.Prepare(queue, library.Table, view, stream);
         }
 
         /// <inheritdoc />
@@ -204,7 +213,7 @@ namespace Flint.Studio
             commands.Release();
             queue.Dispose();
             stream.Dispose();
-            world.Dispose();
+            scene.Dispose();
             library.Dispose();
         }
 

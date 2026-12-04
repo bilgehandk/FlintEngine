@@ -61,6 +61,40 @@ namespace Flint.Core
         public SpriteId Sprite;
     }
 
+    /// <summary>
+    /// Draws the entity's <see cref="Sprite2D"/> nine sliced to a size: the corners of the picture keep their shape, the
+    /// edges stretch along one direction and the middle along both. The sprite's pivot, scale and rotation apply to the
+    /// whole. It stays one entry in the draw order and takes no extra draw call. Unity calls this the sliced draw mode.
+    /// </summary>
+    public struct Sliced2D
+    {
+        /// <summary>Width and height in world units at scale one; nothing is drawn unless both are positive.</summary>
+        public float2 Size;
+        /// <summary>
+        /// Left, bottom, right and top border in world units of the picture. Opposite borders that are wider than the
+        /// picture together are cut to it; where <see cref="Size"/> is too small for two borders, they shrink.
+        /// </summary>
+        public float4 Border;
+    }
+
+    /// <summary>A rectangle around the entity's <see cref="Position2D"/> that sprites with <see cref="Masked2D"/> show in.</summary>
+    public struct Mask2D
+    {
+        /// <summary>Width and height in world units.</summary>
+        public float2 Size;
+    }
+
+    /// <summary>
+    /// Shows the entity's <see cref="Sprite2D"/> only inside a mask. What sticks out is trimmed; a turned sprite cannot
+    /// be trimmed and stays whole while its center is inside. Without a live entity with <see cref="Mask2D"/> and
+    /// <see cref="Position2D"/> the sprite is not drawn. Takes no extra draw call.
+    /// </summary>
+    public struct Masked2D
+    {
+        /// <summary>The entity that has the <see cref="Mask2D"/>.</summary>
+        public Entity Mask;
+    }
+
     /// <summary>Static data of a sprite inside an atlas.</summary>
     public struct SpriteInfo
     {

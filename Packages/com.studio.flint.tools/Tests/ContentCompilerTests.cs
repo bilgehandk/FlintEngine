@@ -74,6 +74,30 @@ namespace Flint.Tools.Tests
         }
 
         [Test]
+        public void Compiler_ScenesAndPrefabs_UseTheNamedLayers()
+        {
+            File.WriteAllText(Path.Combine(source, "layers.json"),
+                "{ \"format\": \"flint.layers\", \"version\": 1, \"layers\": [ { \"name\": \"Front\", \"value\": 5 } ] }");
+            File.WriteAllText(Path.Combine(source, "mark.prefab.json"),
+                "{ \"format\": \"flint.scene\", \"version\": 1, \"entities\": [ { \"components\": { \"flint.sprite\": { \"Layer\": \"Front\" } } } ] }");
+            File.WriteAllText(Path.Combine(source, "level.scene.json"),
+                "{ \"format\": \"flint.scene\", \"version\": 1, \"entities\": [ { \"prefab\": \"mark\" } ] }");
+
+            Compile();
+
+            using var world = new World(4);
+            var schema = ComponentSchema.CreateStandard();
+            schema.RegisterStores(world, 4);
+            foreach (var file in new[] { "level.scene.bytes", "mark.prefab.bytes" })
+            {
+                using var template = SceneAsset.Load(File.ReadAllBytes(Path.Combine(binaries, file))).Bind(world, schema);
+                Assert.AreEqual(5, world.Store<Sprite2D>().Get(template.Instantiate()[0]).Layer, file);
+            }
+
+            Assert.IsFalse(File.Exists(Path.Combine(binaries, "layers.bytes")));
+        }
+
+        [Test]
         public void Compiler_Atlas_CopiesEveryPixelAndDescribesTheSprites()
         {
             Png("ui.atlas/beta.png", 8, 4, 100);

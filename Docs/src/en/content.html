@@ -57,6 +57,13 @@
 <li>Putting both together happens at compile time, so the binary scene and the game know nothing of prefabs. The prefab file has to be in the folder being compiled.</li>
 <li>A prefab holds one entity and links to no other.</li>
 </ul>
+<h2 id="layers">Named sorting layers</h2>
+<p><code>layers.json</code> in the source folder gives layer values names: <code>{ "format": "flint.layers", "version": 1, "layers": [ { "name": "Actors", "value": 0 } ] }</code>. Scenes and prefabs may then write a sprite's <code>Layer</code> as <code>"Actors"</code>, or with an order inside it as <code>"Actors+2"</code> or <code>"Actors-1"</code>, as the snippet on the <a href="rendering.html#shaped">rendering page</a> does.</p>
+<ul>
+<li>Names may not contain <code>+</code> or <code>-</code>. A higher value draws on top.</li>
+<li>Names are resolved at compile time; the binary scene holds only numbers. An unknown name is a compile error.</li>
+<li>Tile maps and effects still take numbers.</li>
+</ul>
 <h2 id="saving">Saving</h2>
 <!-- snippet:content-save -->
 <p>Only components in the schema are captured. References must point inside the captured list; sprites are stored by name, so a save survives a repacked atlas.</p>

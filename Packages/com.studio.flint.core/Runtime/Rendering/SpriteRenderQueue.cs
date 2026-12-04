@@ -40,6 +40,13 @@ namespace Flint.Core
         /// <summary>The far sides of tilted sprites, or null, the default, when none has one.</summary>
         public ComponentStore<Back2D> Backs { get; set; }
 
+        /// <summary>The component sprites that are nine sliced, or null, the default, when none is.</summary>
+        public ComponentStore<Sliced2D> Slices { get; set; }
+        /// <summary>The masks, or null, the default; without it masked sprites are not drawn.</summary>
+        public ComponentStore<Mask2D> Masks { get; set; }
+        /// <summary>The component sprites that only show inside a mask, or null, the default, when none does.</summary>
+        public ComponentStore<Masked2D> Masked { get; set; }
+
         /// <summary>Visible quads of the last preparation.</summary>
         public int QuadCount => quadCount == null ? 0 : *quadCount;
         /// <summary>Number of 16-bit index chunks needed to draw them.</summary>
@@ -137,7 +144,8 @@ namespace Flint.Core
                 this.view = view;
                 var streamed = stream == null ? null : stream.Items;
                 var streamCount = streamed == null ? 0 : streamed->Length;
-                var needed = sprites.Count + streamCount;
+                // A sliced sprite is up to nine quads.
+                var needed = sprites.Count + streamCount + (Slices == null ? 0 : Slices.Count * 8);
                 if (needed > capacity)
                 {
                     Reserve(Math.Max(needed, capacity * 2));
@@ -152,6 +160,9 @@ namespace Flint.Core
                     Alpha = alpha,
                     Tilts = Tilts == null ? default : Tilts.View(),
                     Backs = Backs == null ? default : Backs.View(),
+                    Slices = Slices == null ? default : Slices.View(),
+                    Masks = Masks == null ? default : Masks.View(),
+                    Masked = Masked == null ? default : Masked.View(),
                     Stream = streamed == null ? null : streamed->Ptr,
                     StreamCount = streamCount,
                     StreamParts = streamed == null ? null : stream.Parts,

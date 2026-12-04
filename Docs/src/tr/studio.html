@@ -43,6 +43,9 @@
 <li><strong>Sprite Renderer:</strong> sprite'ın resmi, renk, katman, bayraklar, <em>Flip X</em> ve <em>Flip Y</em>.</li>
 <li><strong>Diğer component'ler</strong> alanlarını gösterir; birden çok entity birlikte düzenlenir.</li>
 </ul>
+<h2 id="layers">Sıralama katmanları, dilim ve maske</h2>
+<p><em>Window → Open sorting layers</em> <code>layers.json</code> dosyasını düzenler: katman ekleyin, ad ve değer verin, kaydedin. Bir sahne ya da prefab dosyasının adını andığı katman yeniden adlandırılamaz ve silinemez; önce o dosyaları değiştirin. Katman olduğunda Inspector'ın Sprite Renderer bölümü <em>Layer</em>'ı ad listesi, içindeki sırayı <em>Order</em> olarak gösterir; <em>(number)</em> düz değere döner.</p>
+<p><code>flint.sliced</code>, <code>flint.mask</code> ve <code>flint.masked</code> component'leri <em>Add Component</em> ile eklenir; sahne görünümü onları oyunun çizeceği gibi çizer, dilimli sprite tüm boyutundan seçilir. Maskenin görünümde henüz kendi çerçevesi yoktur.</p>
 <h2 id="timeline">Zaman çizgisi: konum, dönme ve ölçek animasyonu</h2>
 <div class="shots">
 <figure><img src="{assets}studio-timeline.png" alt="Seçili entity'nin izleri ve anahtarlarıyla Animation sekmesi" loading="lazy"><figcaption>Studio'nun altındaki Animation sekmesi</figcaption></figure>

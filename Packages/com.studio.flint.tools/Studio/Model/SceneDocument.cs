@@ -32,12 +32,16 @@ namespace Flint.Studio
         /// Reads scene text. Throws <see cref="FlintAssetException"/> when it would not compile.
         /// <paramref name="prefabFolder"/> is where linked prefabs are read from.
         /// </summary>
-        public static SceneDocument Parse(string json, ComponentSchema schema, string prefabFolder = null)
+        public static SceneDocument Parse(string json, ComponentSchema schema, string prefabFolder = null) =>
+            Read(json, schema, prefabFolder, SortingLayers.None);
+
+        private static SceneDocument Read(string json, ComponentSchema schema, string prefabFolder, SortingLayers layers)
         {
             var document = new SceneDocument(schema);
+            document.Prefabs.Layers = layers;
             if (prefabFolder != null) document.Prefabs.Use(prefabFolder);
             // The compiler validates everything; what follows can rely on the shape.
-            SceneJson.Compile(json, schema, document.Prefabs.Files);
+            SceneJson.Compile(json, schema, document.Prefabs.Files, document.Layers);
             var loaded = new List<SceneEntity>();
             foreach (var item in JsonParser.Parse(json).Member("entities").Items)
             {
@@ -103,6 +107,9 @@ namespace Flint.Studio
         /// <summary>The folder linked prefabs are read from, or null while the scene uses none.</summary>
         public string PrefabFolder => Prefabs.Folder;
 
+        /// <summary>The named sorting layers of the folder the prefabs come from.</summary>
+        public SortingLayers Layers => Prefabs.Layers;
+
         /// <summary>The entity with this id, or null.</summary>
         public SceneEntity Find(int id)
         {
@@ -157,13 +164,14 @@ namespace Flint.Studio
         }
 
         /// <summary>
-        /// Reads the linked prefabs again. Linked entities follow them; children that their parents now put elsewhere are
+        /// Reads the linked prefabs and the sorting layers again. Linked entities follow their prefabs; children that their parents now put elsewhere are
         /// moved there, as one step.
         /// </summary>
         public void RefreshPrefabs()
         {
-            if (!Prefabs.IsUsed) return;
-            Prefabs.Refresh();
+            if (Prefabs.Folder == null) return;
+            var renamed = Prefabs.Refresh();
+            if (!Prefabs.IsUsed && !renamed) return;
             var settled = new List<SceneEntity>(Entities);
             SceneHierarchy.Settle(this, null, settled);
             var text = Write(settled);
@@ -184,7 +192,7 @@ namespace Flint.Studio
             SceneHierarchy.Settle(this, Entities, working.Entities);
             var changed = Write(working.Entities);
             if (changed == history.Text) return false;
-            SceneJson.Compile(changed, schema, Prefabs.Files);
+            SceneJson.Compile(changed, schema, Prefabs.Files, Layers);
             history.Apply(name, working.Entities, changed);
             return true;
         }
@@ -205,7 +213,7 @@ namespace Flint.Studio
         public string ToJson() => history.Text;
 
         /// <summary>The binary scene.</summary>
-        public byte[] Compile() => SceneJson.Compile(history.Text, schema, Prefabs.Files);
+        public byte[] Compile() => SceneJson.Compile(history.Text, schema, Prefabs.Files, Layers);
 
         /// <summary>
         /// Finds what compiles but will probably surprise: missing sprites, things that cannot be seen or touched.
@@ -270,7 +278,7 @@ namespace Flint.Studio
         // The entity of a prefab file, read with the component types of this scene.
         internal SceneEntity ReadPrefab(string json)
         {
-            var prefab = Parse(json, schema);
+            var prefab = Read(json, schema, null, Layers);
             if (prefab.Entities.Count != 1)
                 throw new FlintAssetException($"A prefab holds one entity; this file has {prefab.Entities.Count}.");
             return prefab.Entities[0];

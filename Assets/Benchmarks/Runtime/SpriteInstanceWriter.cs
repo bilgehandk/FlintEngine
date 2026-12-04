@@ -116,7 +116,7 @@ namespace Flint.Benchmarks
 
             public void Execute()
             {
-                var count = SpriteCulling.Cull(Sprites, Positions, default, 1, Table, TableCount, View, Items);
+                var count = SpriteCulling.Cull(Sprites, Positions, default, 1, default, Table, TableCount, View, Items);
                 var sorted = RadixSort.Sort(Items, Scratch, count);
                 for (var i = 0; i < count; i++)
                 {

@@ -113,6 +113,26 @@ namespace Flint.Host.EditorTests
         }
 
         [Test]
+        public void TheSlicesAndMasksOfTheWorld_AreHandedToTheSpriteQueue()
+        {
+            var app = new CountingApp();
+            using var loop = new HostLoop(app, 4);
+            loop.Frame(0.02f);
+            Assert.IsNull(app.LastQueue.Slices);
+            Assert.IsNull(app.LastQueue.Masks);
+            Assert.IsNull(app.LastQueue.Masked);
+
+            var slices = loop.World.Register<Sliced2D>(1);
+            var masks = loop.World.Register<Mask2D>(1);
+            var masked = loop.World.Register<Masked2D>(1);
+            loop.Frame(0.02f);
+
+            Assert.AreSame(slices, app.LastQueue.Slices);
+            Assert.AreSame(masks, app.LastQueue.Masks);
+            Assert.AreSame(masked, app.LastQueue.Masked);
+        }
+
+        [Test]
         public void HostLoop_Frame_TellsTheSourceWhatTheAppEdits()
         {
             var app = new TypingApp { EditedText = new TextBuffer(4) };

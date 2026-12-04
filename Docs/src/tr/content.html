@@ -57,6 +57,13 @@
 <li>Birleştirme derleme sırasında yapılır; ikili sahne ve oyun prefab'dan habersizdir. Prefab dosyası derlenen klasörde olmalıdır.</li>
 <li>Prefab tek entity tutar ve başka prefab'a bağlanmaz.</li>
 </ul>
+<h2 id="layers">Adlandırılmış sıralama katmanları</h2>
+<p>Kaynak klasördeki <code>layers.json</code> katman değerlerine ad verir: <code>{ "format": "flint.layers", "version": 1, "layers": [ { "name": "Actors", "value": 0 } ] }</code>. Sahneler ve prefab'lar bir sprite'ın <code>Layer</code> alanını <code>"Actors"</code> ya da içindeki sırayla <code>"Actors+2"</code>, <code>"Actors-1"</code> olarak yazabilir; <a href="rendering.html#shaped">çizim sayfasındaki</a> örnek böyle yapar.</p>
+<ul>
+<li>Adlar <code>+</code> ve <code>-</code> içeremez. Büyük değer üstte çizilir.</li>
+<li>Adlar derleme sırasında çözülür; ikili sahne yalnız sayı tutar. Bilinmeyen ad derleme hatasıdır.</li>
+<li>Karo haritaları ve efektler hâlâ sayı alır.</li>
+</ul>
 <h2 id="saving">Kaydetme</h2>
 <!-- snippet:content-save -->
 <p>Yalnızca şemadaki component'ler alınır. Referanslar alınan listenin içini göstermeli; sprite'lar adla saklandığı için kayıt, yeniden paketlenmiş atlasla da açılır.</p>

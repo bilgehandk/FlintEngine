@@ -6,8 +6,9 @@ using Flint.Core;
 
 namespace Flint.Studio
 {
-    // The prefabs the entities of a document are linked to. A prefab is read when first asked for and again on Refresh;
-    // one that can no longer be read keeps its last form, so that nothing shown depends on the state of the disk.
+    // What a document reads from its source folder: the prefabs its entities are linked to and the named sorting layers.
+    // A prefab is read when first asked for and again on Refresh; what can no longer be read keeps its last form, so that
+    // nothing shown depends on the state of the disk.
     internal sealed class PrefabLibrary
     {
         private readonly Dictionary<string, SceneEntity> read = new Dictionary<string, SceneEntity>(StringComparer.Ordinal);
@@ -21,12 +22,14 @@ namespace Flint.Studio
         public int Version { get; private set; }
         public bool IsUsed => read.Count > 0;
         public Func<string, string> Files => Folder == null ? null : SceneJson.PrefabsIn(Folder);
+        public SortingLayers Layers { get; set; } = SortingLayers.None;
 
         public void Use(string folder)
         {
             var full = Path.GetFullPath(folder);
             if (Folder != null && Folder != full)
                 throw new FlintAssetException($"The prefabs of this scene are read from {Folder}.");
+            if (Folder == null) Layers = SortingLayers.In(full);
             Folder = full;
         }
 
@@ -38,8 +41,19 @@ namespace Flint.Studio
             return found;
         }
 
-        public void Refresh()
+        // Whether the layers are other ones than before.
+        public bool Refresh()
         {
+            var before = Layers;
+            try
+            {
+                Layers = SortingLayers.In(Folder);
+            }
+            catch (FlintAssetException)
+            {
+                // As with prefabs: the last readable list stays.
+            }
+
             foreach (var name in read.Keys.ToList())
             {
                 try
@@ -54,6 +68,7 @@ namespace Flint.Studio
             }
 
             Version++;
+            return !before.Items.SequenceEqual(Layers.Items);
         }
     }
 

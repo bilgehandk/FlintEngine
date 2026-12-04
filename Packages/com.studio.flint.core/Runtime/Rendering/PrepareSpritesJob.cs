@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Unity.Burst;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
@@ -18,6 +19,12 @@ namespace Flint.Core
         public ComponentView<Tilt2D> Tilts;
         /// <summary>Default when no sprite has a far side.</summary>
         public ComponentView<Back2D> Backs;
+        /// <summary>Default when nothing is sliced.</summary>
+        public ComponentView<Sliced2D> Slices;
+        /// <summary>Default when there are no masks.</summary>
+        public ComponentView<Mask2D> Masks;
+        /// <summary>Default when nothing is masked.</summary>
+        public ComponentView<Masked2D> Masked;
         [NativeDisableUnsafePtrRestriction] public StreamedSprite* Stream;
         public int StreamCount;
         [NativeDisableUnsafePtrRestriction] public float4* StreamParts;
@@ -33,74 +40,160 @@ namespace Flint.Core
 
         public void Execute()
         {
-            var visible = SpriteCulling.Cull(Sprites, Positions, Previous, Alpha, Table, TableCount, View, Items);
+            var visible = SpriteCulling.Cull(Sprites, Positions, Previous, Alpha, Slices, Table, TableCount, View, Items);
             visible = SpriteCulling.CullStream(Stream, StreamCount, Sprites.Count, Table, TableCount, View, Items, visible);
             var sorted = RadixSort.Sort(Items, Scratch, visible);
-            Write(sorted, visible);
-            *QuadCount = visible;
+            // One loop for each case: with the answer known, Burst leaves the shapes out of the plain one.
+            if (Slices.Count > 0 || Masked.Count > 0) Write(sorted, visible, true);
+            else Write(sorted, visible, false);
         }
 
-        private void Write(SortItem* sorted, int count)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void Write(SortItem* sorted, int count, bool shapes)
         {
+            var quads = 0;
             var batches = 0;
             SpriteInfo partial;
-            for (var quad = 0; quad < count; quad++)
+            for (var item = 0; item < count; item++)
             {
-                var i = sorted[quad].Index;
-                Sprite2D sprite;
-                float2 position;
-                SpriteInfo* info;
-                if (i < Sprites.Count)
+                var i = sorted[item].Index;
+                if (i >= Sprites.Count)
                 {
-                    sprite = Sprites.Data[i];
-                    var entity = Sprites.Entities[i];
-                    position = SpriteCulling.DrawPosition(entity, Positions.Data[Positions.IndexOf(entity)].Value, Previous, Alpha);
-                    info = Table + (sprite.Sprite.Value - 1);
-                    if (Tilts.Count > 0)
+                    var streamed = Stream + (i - Sprites.Count);
+                    var info = Table + (streamed->Sprite.Sprite.Value - 1);
+                    if (streamed->Part != 0)
                     {
-                        // Culling used the untilted size, which a tilt only makes smaller.
-                        var tilt = Tilts.IndexOf(entity);
-                        if (tilt >= 0)
-                        {
-                            var turn = math.cos(Tilts.Data[tilt].Angles.yx);
-                            // Turned about one axis past a quarter: the far side faces the viewer.
-                            if (turn.x * turn.y < 0 && TryBack(entity, out var back))
-                            {
-                                sprite.Sprite = back;
-                                info = Table + (back.Value - 1);
-                                turn = math.abs(turn);
-                            }
-
-                            sprite.Scale *= turn;
-                        }
-                    }
-                }
-                else
-                {
-                    sprite = Stream[i - Sprites.Count].Sprite;
-                    position = Stream[i - Sprites.Count].Position;
-                    info = Table + (sprite.Sprite.Value - 1);
-                    var part = Stream[i - Sprites.Count].Part;
-                    if (part != 0)
-                    {
-                        partial = Part(*info, StreamParts[part - 1]);
+                        partial = Part(*info, StreamParts[streamed->Part - 1]);
                         info = &partial;
                     }
+
+                    Quad(SpriteCulling.Transform(streamed->Sprite, *info, streamed->Position), streamed->Sprite.Color, info->Uv,
+                        info->Page, ref quads, ref batches);
+                    continue;
                 }
 
-                var inChunk = quad % QuadIndices.MaxQuadsPerChunk;
-                if (inChunk == 0 || info->Page != Batches[batches - 1].Page)
-                    Batches[batches++] = new SpriteBatch { Chunk = quad / QuadIndices.MaxQuadsPerChunk, FirstQuad = inChunk, Page = info->Page };
-                Batches[batches - 1].QuadCount++;
-                var corners = SpriteCulling.Transform(sprite, *info, position);
-                var v = Vertices + quad * 4;
-                v[0] = new SpriteVertex { Position = new float3(corners.BottomLeft, 0), Color = sprite.Color, Uv = info->Uv.xy };
-                v[1] = new SpriteVertex { Position = new float3(corners.TopLeft, 0), Color = sprite.Color, Uv = info->Uv.xw };
-                v[2] = new SpriteVertex { Position = new float3(corners.TopRight, 0), Color = sprite.Color, Uv = info->Uv.zw };
-                v[3] = new SpriteVertex { Position = new float3(corners.BottomRight, 0), Color = sprite.Color, Uv = info->Uv.zy };
+                var entity = Sprites.Entities[i];
+                var sprite = Sprites.Data[i];
+                var position = SpriteCulling.DrawPosition(entity, Positions.Data[Positions.IndexOf(entity)].Value, Previous, Alpha);
+                var picture = Table + (sprite.Sprite.Value - 1);
+                if (Tilts.Count > 0) Tilt(entity, ref sprite, ref picture);
+                var sliced = shapes && Slices.Count > 0 ? Slices.IndexOf(entity) : -1;
+                var masked = shapes && Masked.Count > 0 ? Masked.IndexOf(entity) : -1;
+                if (sliced < 0 && masked < 0)
+                    Quad(SpriteCulling.Transform(sprite, *picture, position), sprite.Color, picture->Uv, picture->Page, ref quads, ref batches);
+                else Shaped(sprite, *picture, position, sliced, masked, ref quads, ref batches);
             }
 
+            *QuadCount = quads;
             *BatchCount = batches;
+        }
+
+        // A sprite that is sliced, masked or both.
+        private void Shaped(in Sprite2D sprite, SpriteInfo info, float2 position, int sliced, int masked, ref int quads, ref int batches)
+        {
+            var picture = info.Size;
+            if (sliced >= 0) info.Size = Slices.Data[sliced].Size;
+            var whole = new float4(0, 0, 1, 1);
+            var clip = false;
+            Rect2D mask = default;
+            if (masked >= 0)
+            {
+                if (!TryArea(Masked.Data[masked].Mask, out mask)) return;
+                // A turned sprite cannot be trimmed: all of it or nothing.
+                clip = sprite.Rotation == 0;
+                if (!clip && !SpriteRegions.CenterInside(whole, info.Pivot, info.Size * sprite.Scale, position, sprite.Rotation, mask)) return;
+            }
+
+            if (sliced < 0)
+            {
+                Region(sprite, info, position, whole, info.Uv, clip, mask, ref quads, ref batches);
+                return;
+            }
+
+            if (!math.all(picture > 0)) return;
+            var border = math.max(Slices.Data[sliced].Border, 0);
+            // The borders as the picture has them, then as the drawn size has room for them.
+            var u = SpriteRegions.SliceCuts(border.x, border.z, picture.x);
+            var v = SpriteRegions.SliceCuts(border.y, border.w, picture.y);
+            var x = SpriteRegions.SliceCuts(u.y * picture.x, (1 - u.z) * picture.x, info.Size.x);
+            var y = SpriteRegions.SliceCuts(v.y * picture.y, (1 - v.z) * picture.y, info.Size.y);
+            // The nine regions from the bottom row up; empty ones are left out.
+            for (var row = 0; row < 3; row++)
+            for (var column = 0; column < 3; column++)
+            {
+                var region = new float4(x[column], y[row], x[column + 1], y[row + 1]);
+                var from = new float4(u[column], v[row], u[column + 1], v[row + 1]);
+                if (math.all(region.zw - region.xy > 1e-6f & from.zw - from.xy > 1e-6f))
+                    Region(sprite, info, position, region, Within(info.Uv, from), clip, mask, ref quads, ref batches);
+            }
+        }
+
+        // Writes the region of a sprite that shows the atlas rectangle `uv`, unless the mask leaves nothing of it.
+        private void Region(in Sprite2D sprite, in SpriteInfo info, float2 position, float4 region, float4 uv, bool clip, in Rect2D mask,
+            ref int quads, ref int batches)
+        {
+            if (clip)
+            {
+                if (!SpriteRegions.TryCut(region, info.Pivot, info.Size * sprite.Scale, position, mask, out var cut)) return;
+                if (math.any(cut != region))
+                {
+                    var start = region.xyxy;
+                    uv = Within(uv, (cut - start) / (region.zwzw - start));
+                    region = cut;
+                }
+            }
+
+            Quad(SpriteCulling.Transform(region, sprite, info, position), sprite.Color, uv, info.Page, ref quads, ref batches);
+        }
+
+        // The part of a rectangle given as (left, bottom, right, top) fractions of it.
+        private static float4 Within(float4 rect, float4 part) =>
+            new float4(math.lerp(rect.xy, rect.zw, part.xy), math.lerp(rect.xy, rect.zw, part.zw));
+
+        // Inlined so that the counters of the plain loop stay in registers.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void Quad(in QuadCorners corners, uint color, float4 uv, int page, ref int quads, ref int batches)
+        {
+            var inChunk = quads % QuadIndices.MaxQuadsPerChunk;
+            if (inChunk == 0 || page != Batches[batches - 1].Page)
+                Batches[batches++] = new SpriteBatch { Chunk = quads / QuadIndices.MaxQuadsPerChunk, FirstQuad = inChunk, Page = page };
+            Batches[batches - 1].QuadCount++;
+            var v = Vertices + quads * 4;
+            v[0] = new SpriteVertex { Position = new float3(corners.BottomLeft, 0), Color = color, Uv = uv.xy };
+            v[1] = new SpriteVertex { Position = new float3(corners.TopLeft, 0), Color = color, Uv = uv.xw };
+            v[2] = new SpriteVertex { Position = new float3(corners.TopRight, 0), Color = color, Uv = uv.zw };
+            v[3] = new SpriteVertex { Position = new float3(corners.BottomRight, 0), Color = color, Uv = uv.zy };
+            quads++;
+        }
+
+        // Culling used the untilted size, which a tilt only makes smaller.
+        private void Tilt(Entity entity, ref Sprite2D sprite, ref SpriteInfo* info)
+        {
+            var tilt = Tilts.IndexOf(entity);
+            if (tilt < 0) return;
+            var turn = math.cos(Tilts.Data[tilt].Angles.yx);
+            // Turned about one axis past a quarter: the far side faces the viewer.
+            if (turn.x * turn.y < 0 && TryBack(entity, out var back))
+            {
+                sprite.Sprite = back;
+                info = Table + (back.Value - 1);
+                turn = math.abs(turn);
+            }
+
+            sprite.Scale *= turn;
+        }
+
+        private bool TryArea(Entity mask, out Rect2D area)
+        {
+            area = default;
+            if (Masks.Count == 0) return false;
+            var index = Masks.IndexOf(mask);
+            var at = Positions.IndexOf(mask);
+            if (index < 0 || at < 0) return false;
+            var center = SpriteCulling.DrawPosition(mask, Positions.Data[at].Value, Previous, Alpha);
+            var half = Masks.Data[index].Size * 0.5f;
+            area = new Rect2D(center - half, center + half);
+            return true;
         }
 
         private bool TryBack(Entity entity, out SpriteId sprite)
