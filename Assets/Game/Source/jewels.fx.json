@@ -1,0 +1,4 @@
+{"format": "flint.effects", "version": 1, "effects": [
+  {"name": "pop", "sprite": "jewel-pixel", "burst": 7, "lifetime": [0.2, 0.45], "speed": [2, 5], "drag": 4, "size": [0.2, 0.04], "colorStart": "#FFFFFFE0", "colorEnd": "#FFFFFF00", "gravity": [0, -5], "layer": 40},
+  {"name": "special", "sprite": "jewel-pixel", "burst": 40, "lifetime": [0.4, 0.9], "speed": [3, 9], "drag": 3, "size": [0.3, 0.05], "colorStart": "#FFE27AFF", "colorEnd": "#FF8C2D00", "gravity": [0, -3], "layer": 41}
+]}

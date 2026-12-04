@@ -1,0 +1,2 @@
+{ "pixelsPerUnit": 64, "padding": 2, "maxSize": 1024, "filter": "bilinear",
+  "fonts": [ { "name": "jewels", "file": "Packages/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf", "size": 56 } ] }

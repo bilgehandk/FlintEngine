@@ -49,6 +49,7 @@ namespace Game.Editor
             session.Save(folder, "pisti-over");
             DashCapture.Capture(folder);
             DuelCapture.Capture(folder);
+            JewelsCapture.Capture(folder);
         }
 
         private static CaptureSession Pisti(int width, int height) => new CaptureSession(width, height,
