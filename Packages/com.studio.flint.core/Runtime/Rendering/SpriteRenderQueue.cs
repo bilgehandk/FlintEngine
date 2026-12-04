@@ -35,6 +35,9 @@ namespace Flint.Core
             Reserve(Math.Max(capacity, 1));
         }
 
+        /// <summary>The tilts of the component sprites, or null, the default, when nothing is tilted.</summary>
+        public ComponentStore<Tilt2D> Tilts { get; set; }
+
         /// <summary>Visible quads of the last preparation.</summary>
         public int QuadCount => quadCount == null ? 0 : *quadCount;
         /// <summary>Number of 16-bit index chunks needed to draw them.</summary>
@@ -145,6 +148,7 @@ namespace Flint.Core
                     Positions = positions.View(),
                     Previous = previous,
                     Alpha = alpha,
+                    Tilts = Tilts == null ? default : Tilts.View(),
                     Stream = streamed == null ? null : streamed->Ptr,
                     StreamCount = streamCount,
                     StreamParts = streamed == null ? null : stream.Parts,

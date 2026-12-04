@@ -13,10 +13,24 @@ namespace Flint.Studio
     internal enum SceneTool
     {
         Select,
+        Move,
+        Rotate,
+        Scale,
         Paint,
         Erase,
         Rectangle,
         Fill,
+    }
+
+    internal static class SceneTools
+    {
+        /// <summary>Whether the tool works on the tiles; the others work on entities.</summary>
+        public static bool IsTile(this SceneTool tool) => tool >= SceneTool.Paint;
+
+        /// <summary>The handles the tool shows on the selection.</summary>
+        public static GizmoMode Handles(this SceneTool tool) =>
+            tool == SceneTool.Move ? GizmoMode.Move : tool == SceneTool.Rotate ? GizmoMode.Rotate
+            : tool == SceneTool.Scale ? GizmoMode.Scale : GizmoMode.None;
     }
 
     /// <summary>
@@ -28,6 +42,9 @@ namespace Flint.Studio
         private const float DragStart = 4;
         private const float MarkerPixels = 8;
         private const float SmallestFrame = 3;
+        // What snapping means for the moment when it is switched off and the action key asks for it.
+        private const float MomentarySnap = 0.5f;
+        private const float TurnSnap = math.PI / 12;
 
         private readonly Image image = new Image { scaleMode = ScaleMode.StretchToFill };
         private readonly VisualElement overlay = new VisualElement();
@@ -35,6 +52,10 @@ namespace Flint.Studio
         private readonly Action<string> hover;
         private StudioSession session;
         private DragSession drag;
+        private TransformSession transforming;
+        private RecordSession recording;
+        private GizmoHandle handle;
+        private float2 gizmoOrigin;
         private float2 pressed;
         private float2 current;
         private Mode mode;
@@ -46,7 +67,7 @@ namespace Flint.Studio
         private bool landscape;
         private float viewHeight = 16;
 
-        private enum Mode { Idle, Pan, Pressed, Move, Area, Stroke, Box }
+        private enum Mode { Idle, Pan, Pressed, Move, Area, Stroke, Box, Transform, Record }
 
         public SceneViewPanel(Func<ScenePreview> preview, Action<string> hover)
         {
@@ -79,7 +100,12 @@ namespace Flint.Studio
         public event Action Redrawn;
 
         public SceneViewport Viewport { get; } = new SceneViewport();
-        public float SnapStep { get; set; } = 0.5f;
+        public float SnapStep { get; set; }
+        /// <summary>How the animator shows an entity right now, or null.</summary>
+        public Func<ScenePose> Pose { get; set; }
+        /// <summary>A drag that writes keys instead of moving the entity, or null when it is not being recorded.</summary>
+        public Func<int, GizmoMode, GizmoHandle, RecordSession> Recorder { get; set; }
+        private ScenePose Posing => Pose?.Invoke();
         public bool Grid { get; set; } = true;
         public SceneTool Tool { get; set; }
         /// <summary>The tile kind painted by the tile tools.</summary>
@@ -167,7 +193,7 @@ namespace Flint.Studio
             var area = default(Core.Rect2D);
             foreach (var id in ids)
             {
-                if (!ScenePicker.TryBounds(session.Document, Info, id, 0.25f, out var bounds)) continue;
+                if (!ScenePicker.TryBounds(session.Document, Info, id, 0.25f, out var bounds, Posing)) continue;
                 area = any ? new Core.Rect2D(math.min(area.Min, bounds.Min), math.max(area.Max, bounds.Max)) : bounds;
                 any = true;
             }
@@ -198,7 +224,7 @@ namespace Flint.Studio
             Viewport.Size = size;
             var scale = StudioShell.PixelsPerPoint;
             image.image = preview().Render(session.Document, Viewport, Mathf.RoundToInt(size.x * scale), Mathf.RoundToInt(size.y * scale),
-                session.Tiles);
+                session.Tiles, Posing);
             image.MarkDirtyRepaint();
             overlay.MarkDirtyRepaint();
             PlaceScreenLabel();
@@ -220,13 +246,15 @@ namespace Flint.Studio
                 return;
             }
 
-            if (Tool != SceneTool.Select)
+            if (Tool.IsTile())
             {
                 BeginTiles(Viewport.ScreenToWorld(pressed), e.shiftKey);
                 return;
             }
 
-            var hit = ScenePicker.Pick(session.Document, Info, Viewport.ScreenToWorld(pressed), MarkerRadius);
+            if (BeginHandle()) return;
+
+            var hit = ScenePicker.Pick(session.Document, Info, Viewport.ScreenToWorld(pressed), MarkerRadius, Posing);
             if (e.shiftKey || e.actionKey)
             {
                 if (hit >= 0) session.Toggle(hit);
@@ -244,12 +272,68 @@ namespace Flint.Studio
             }
         }
 
+        // Where the handles sit: on the first selected entity that has a position.
+        private bool TryGizmo(out float2 origin)
+        {
+            origin = default;
+            if (session == null || Tool.Handles() == GizmoMode.None) return false;
+            foreach (var id in session.Selection)
+            {
+                var at = session.Document.Get(id, "flint.position", "Value");
+                if (at == null) continue;
+                var parts = at.AsVector(2);
+                var world = new float2(parts[0], parts[1]);
+                var pose = Posing;
+                if (pose != null && session.Document.Find(id).Name == pose.Entity) pose.Move(ref world);
+                origin = Viewport.WorldToScreen(world);
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool BeginHandle()
+        {
+            if (!TryGizmo(out gizmoOrigin)) return false;
+            handle = Gizmo.Hit(Tool.Handles(), gizmoOrigin, pressed);
+            if (handle == GizmoHandle.None) return false;
+            if (BeginRecording(Tool.Handles(), handle)) return true;
+            if (Tool == SceneTool.Move)
+            {
+                drag = new DragSession(session.Document, session.Selection);
+                mode = Mode.Move;
+            }
+            else
+            {
+                transforming = new TransformSession(session.Document, session.Selection, Tool.Handles(), handle);
+                mode = Mode.Transform;
+            }
+
+            return true;
+        }
+
+        private bool BeginRecording(GizmoMode gizmo, GizmoHandle part)
+        {
+            foreach (var id in session.Selection)
+            {
+                recording = Recorder?.Invoke(id, gizmo, part);
+                if (recording == null) continue;
+                mode = Mode.Record;
+                return true;
+            }
+
+            return false;
+        }
+
+        // The action key switches snapping the other way round for the moment.
+        private float Snapping(bool action) => !action ? SnapStep : SnapStep > 0 ? 0 : MomentarySnap;
+
         private void Move(PointerMoveEvent e)
         {
             float2 at = (Vector2)e.localPosition;
             var world = Viewport.ScreenToWorld(at);
             hover($"x {world.x:0.00}   y {world.y:0.00}");
-            if (Tool != SceneTool.Select && session != null)
+            if (Tool.IsTile() && session != null)
             {
                 var cell = session.Tiles.CellAt(world);
                 if (math.any(cell != hoverCell)) overlay.MarkDirtyRepaint();
@@ -277,14 +361,33 @@ namespace Flint.Studio
             if (mode == Mode.Pressed && math.distance(at, pressed) > DragStart)
             {
                 // The entity under the pointer leads, so it is the one that snaps.
-                var lead = ScenePicker.Pick(session.Document, Info, Viewport.ScreenToWorld(pressed), MarkerRadius);
-                drag = new DragSession(session.Document, session.Selection.OrderBy(id => id == lead ? 0 : 1));
-                mode = Mode.Move;
+                var lead = ScenePicker.Pick(session.Document, Info, Viewport.ScreenToWorld(pressed), MarkerRadius, Posing);
+                handle = GizmoHandle.Both;
+                if (!BeginRecording(GizmoMode.Move, handle))
+                {
+                    drag = new DragSession(session.Document, session.Selection.OrderBy(id => id == lead ? 0 : 1));
+                    mode = Mode.Move;
+                }
             }
 
             if (mode == Mode.Move)
-                // Holding the action key switches snapping off for the moment.
-                drag.MoveBy(world - Viewport.ScreenToWorld(pressed), e.actionKey ? 0 : SnapStep);
+            {
+                var delta = world - Viewport.ScreenToWorld(pressed);
+                if (handle == GizmoHandle.X) delta.y = 0;
+                else if (handle == GizmoHandle.Y) delta.x = 0;
+                drag.MoveBy(delta, Snapping(e.actionKey));
+            }
+            else if (mode == Mode.Record)
+            {
+                var moved = world - Viewport.ScreenToWorld(pressed);
+                if (handle == GizmoHandle.X) moved.y = 0;
+                else if (handle == GizmoHandle.Y) moved.x = 0;
+                var turning = Tool == SceneTool.Rotate;
+                var snap = Snapping(e.actionKey);
+                Attempt(() => recording.Update(gizmoOrigin, pressed, at, moved, turning ? snap > 0 ? TurnSnap : 0 : snap));
+            }
+            else if (mode == Mode.Transform)
+                Attempt(() => transforming.Update(gizmoOrigin, pressed, at, Snapping(e.actionKey) > 0 ? TurnSnap : 0));
             overlay.MarkDirtyRepaint();
         }
 
@@ -338,7 +441,7 @@ namespace Flint.Studio
             {
                 var a = Viewport.ScreenToWorld(pressed);
                 var b = Viewport.ScreenToWorld(current);
-                var found = ScenePicker.PickArea(session.Document, Info, new Core.Rect2D(math.min(a, b), math.max(a, b)), MarkerRadius);
+                var found = ScenePicker.PickArea(session.Document, Info, new Core.Rect2D(math.min(a, b), math.max(a, b)), MarkerRadius, Posing);
                 session.Select(session.Selection.Concat(found).Distinct().ToArray());
             }
 
@@ -350,6 +453,10 @@ namespace Flint.Studio
         {
             drag?.Dispose();
             drag = null;
+            transforming?.Dispose();
+            transforming = null;
+            recording?.Dispose();
+            recording = null;
             stroke?.Dispose();
             stroke = null;
             mode = Mode.Idle;
@@ -365,7 +472,7 @@ namespace Flint.Studio
             if (Grid)
             {
                 // Never denser than one line per twelve pixels.
-                var step = math.max(SnapStep, 0.25f);
+                var step = SnapStep > 0 ? math.max(SnapStep, 0.25f) : 1;
                 while (step * Viewport.PixelsPerUnit < 12) step *= 2;
                 painter.lineWidth = 1;
                 for (var x = math.ceil(view.Min.x / step) * step; x <= view.Max.x; x += step)
@@ -380,7 +487,7 @@ namespace Flint.Studio
                 var selected = session.Selection.Contains(entity.Id);
                 var marker = !ScenePicker.TryReadSprite(session.Document, entity.Id, out var name, out _, out _) || Info(name) == null;
                 if (!selected && !marker) continue;
-                if (!ScenePicker.TryBounds(session.Document, Info, entity.Id, MarkerRadius, out var bounds)) continue;
+                if (!ScenePicker.TryBounds(session.Document, Info, entity.Id, MarkerRadius, out var bounds, Posing)) continue;
                 painter.strokeColor = selected ? new Color(1, 0.55f, 0.2f) : new Color(0.55f, 0.7f, 1, 0.7f);
                 painter.lineWidth = selected ? 2 : 1;
                 if (marker)
@@ -393,7 +500,7 @@ namespace Flint.Studio
                 if (selected) Box(painter, Viewport.WorldToScreen(bounds.Min), Viewport.WorldToScreen(bounds.Max));
             }
 
-            if (Tool != SceneTool.Select)
+            if (Tool.IsTile())
             {
                 var tiles = session.Tiles;
                 // Solid tiles are outlined while painting, unless there are too many to read.
@@ -418,6 +525,7 @@ namespace Flint.Studio
             }
 
             PaintScreen(painter);
+            PaintGizmo(painter);
 
             if (mode == Mode.Area)
             {
@@ -425,6 +533,58 @@ namespace Flint.Studio
                 painter.lineWidth = 1;
                 Box(painter, pressed, current);
             }
+        }
+
+        private void PaintGizmo(Painter2D painter)
+        {
+            if (!TryGizmo(out var origin)) return;
+            var red = new Color(0.95f, 0.33f, 0.31f);
+            var green = new Color(0.45f, 0.85f, 0.36f);
+            var yellow = new Color(1, 0.82f, 0.28f);
+            Vector2 center = origin;
+            painter.lineWidth = 3;
+            if (Tool == SceneTool.Rotate)
+            {
+                painter.strokeColor = yellow;
+                painter.BeginPath();
+                painter.Arc(center, Gizmo.Radius, 0, 360);
+                painter.Stroke();
+                return;
+            }
+
+            void Arm(Vector2 direction, Color color)
+            {
+                var end = center + direction * Gizmo.Arm;
+                painter.strokeColor = painter.fillColor = color;
+                painter.BeginPath();
+                painter.MoveTo(center);
+                painter.LineTo(end);
+                painter.Stroke();
+                var side = new Vector2(-direction.y, direction.x) * 6;
+                painter.BeginPath();
+                if (Tool == SceneTool.Move)
+                {
+                    // An arrow head.
+                    painter.MoveTo(end + direction * 9);
+                    painter.LineTo(end - direction * 3 + side);
+                    painter.LineTo(end - direction * 3 - side);
+                }
+                else
+                {
+                    painter.MoveTo(end + side + direction * 6);
+                    painter.LineTo(end + side - direction * 6);
+                    painter.LineTo(end - side - direction * 6);
+                    painter.LineTo(end - side + direction * 6);
+                }
+
+                painter.ClosePath();
+                painter.Fill();
+            }
+
+            Arm(new Vector2(1, 0), red);
+            Arm(new Vector2(0, -1), green);
+            painter.fillColor = new Color(yellow.r, yellow.g, yellow.b, 0.85f);
+            Area(painter, origin - Gizmo.Square, origin + Gizmo.Square);
         }
 
         private void CellBox(Painter2D painter, TilemapDocument tiles, int2 a, int2 b) =>

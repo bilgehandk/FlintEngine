@@ -29,6 +29,7 @@ namespace Flint.Studio
         [SerializeField] private string scenePath;
         [SerializeField] private string unsavedText;
         [SerializeField] private string unsavedTiles;
+        [SerializeField] private string unsavedTimeline;
         [SerializeField] private Vector2 viewCenter;
         [SerializeField] private float viewHalfHeight;
         [SerializeField] private string screenId;
@@ -47,10 +48,17 @@ namespace Flint.Studio
         private AtlasPanel atlas;
         private PerfPanel performance;
         private TilePalette tilePalette;
+        private TabPanel lower;
+        private TimelinePanel timeline;
+        private ConsolePanel console;
+        private readonly ConsoleLog log = new ConsoleLog();
         private readonly Dictionary<SceneTool, ToolbarToggle> toolButtons = new Dictionary<SceneTool, ToolbarToggle>();
         private static readonly (SceneTool tool, string key)[] Tools =
-            { (SceneTool.Select, "V"), (SceneTool.Paint, "B"), (SceneTool.Erase, "E"), (SceneTool.Rectangle, "R"), (SceneTool.Fill, "G") };
-        private static readonly string[] ShortNames = { "Select", "Paint", "Erase", "Rect", "Fill" };
+        {
+            (SceneTool.Select, "V"), (SceneTool.Move, "W"), (SceneTool.Rotate, "E"), (SceneTool.Scale, "R"),
+            (SceneTool.Paint, "B"), (SceneTool.Erase, "X"), (SceneTool.Rectangle, "U"), (SceneTool.Fill, "G"),
+        };
+        private static readonly string[] ShortNames = { "Select", "Move", "Rotate", "Scale", "Paint", "Erase", "Rect", "Fill" };
         private DropdownField sceneChoice;
         private ToolbarButton undo, redo, save;
         private Label status, pointer, statistics;
@@ -107,9 +115,8 @@ namespace Flint.Studio
             stage.Add(ToolRail());
             stage.Add(scene);
             column.Add(stage);
-            inspector = new InspectorPanel(() => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0], Attempt);
-            var right = new TwoPaneSplitView(1, 320, TwoPaneSplitViewOrientation.Horizontal);
-            right.Add(column);
+            inspector = new InspectorPanel(() => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0], Attempt,
+                name => preview?.Picture(name));
             atlas = new AtlasPanel(SourceFolder, () => preview, () =>
             {
                 LoadPreview(true);
@@ -123,12 +130,8 @@ namespace Flint.Studio
             tabs.Add("Performance", performance);
             // Measuring costs time, so it happens only while the panel is on show.
             tabs.Shown += _ => MeasureIfShown();
-            right.Add(tabs);
-            var split = new TwoPaneSplitView(0, 220, TwoPaneSplitViewOrientation.Horizontal);
-            split.Add(hierarchy);
-            split.Add(right);
-            split.style.flexGrow = 1;
-            root.Add(split);
+            var right = new Dock("dock-right", 1, 320, TwoPaneSplitViewOrientation.Horizontal, column, tabs);
+            var split = new Dock("dock-left", 0, 220, TwoPaneSplitViewOrientation.Horizontal, hierarchy, right);
 
             problemList = new ListView(problems, 18, () => new Label(), (element, i) =>
             {
@@ -154,7 +157,7 @@ namespace Flint.Studio
             };
             assets.Chosen += entry =>
             {
-                if (entry.Kind == AssetKind.Sprite && scene.Tool != SceneTool.Select) AddTile(entry.Name);
+                if (entry.Kind == AssetKind.Sprite && scene.Tool.IsTile()) AddTile(entry.Name);
                 else if (entry.Kind == AssetKind.Sprite) PlaceSprite(entry.Name, scene.Viewport.Center);
                 else if (entry.Kind == AssetKind.Scene) Switch(entry.Path.Replace('\\', '/'));
                 else if (entry.Kind == AssetKind.Animation) AnimationEditorWindow.OpenFile(entry.Path.Replace('\\', '/'), entry.Name);
@@ -162,11 +165,21 @@ namespace Flint.Studio
                 else if (entry.Kind == AssetKind.Interface) UiDesignerWindow.OpenFile(entry.Path.Replace('\\', '/'));
             };
             assets.Import += Import;
-            var bottom = new VisualElement();
+            timeline = new TimelinePanel(Attempt);
+            timeline.Posed += () => scene.Redraw();
+            scene.Pose = () => timeline.Pose;
+            scene.Recorder = (id, mode, handle) =>
+                timeline.Recording && session.Document.Find(id).Name == session.Timeline.Clips[timeline.Clip].Entity
+                    ? new RecordSession(session.Timeline, timeline.Clip, timeline.Shown, mode, handle) : null;
+            console = new ConsolePanel(log);
+            lower = new TabPanel();
+            lower.Add("Assets", assets);
+            lower.Add("Animation", timeline);
+            lower.Add("Console", console);
+            lower.Shown += panel => timeline.Active = panel == timeline;
+            var bottom = new Dock("dock-problems", 1, 320, TwoPaneSplitViewOrientation.Horizontal, lower, problemList);
             bottom.AddToClassList("bottom");
-            bottom.Add(assets);
-            bottom.Add(problemList);
-            root.Add(bottom);
+            root.Add(new Dock("dock-bottom", 1, 240, TwoPaneSplitViewOrientation.Vertical, split, bottom));
 
             var bar = new VisualElement();
             bar.AddToClassList("status");
@@ -187,12 +200,14 @@ namespace Flint.Studio
             ShowAssets();
             var scenes = Scenes();
             if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) scenePath = scenes.FirstOrDefault();
-            if (scenePath != null) Load(scenePath, unsavedText, unsavedTiles);
+            if (scenePath != null) Load(scenePath, unsavedText, unsavedTiles, unsavedTimeline);
             else Report("There is no .scene.json file in " + SourceFolder + ".");
         }
 
         private void OnDisable()
         {
+            Application.logMessageReceived -= Logged;
+            if (timeline != null) timeline.Playing = false;
             if (scene != null)
             {
                 viewCenter = scene.Viewport.Center;
@@ -215,6 +230,7 @@ namespace Flint.Studio
         {
             unsavedText = null;
             unsavedTiles = null;
+            unsavedTimeline = null;
             base.DiscardChanges();
         }
 
@@ -225,7 +241,7 @@ namespace Flint.Studio
             Attempt(() =>
             {
                 scene.Brush = session.Tiles.AddKind(sprite, true);
-                if (scene.Tool == SceneTool.Select) UseTool(SceneTool.Paint);
+                if (!scene.Tool.IsTile()) UseTool(SceneTool.Paint);
                 else ShowPalette();
             });
         }
@@ -238,7 +254,7 @@ namespace Flint.Studio
             scene.Redraw();
         }
 
-        private void ShowPalette() => tilePalette.Show(session?.Tiles, scene.Brush, scene.Tool != SceneTool.Select);
+        private void ShowPalette() => tilePalette.Show(session?.Tiles, scene.Brush, scene.Tool.IsTile());
 
         private void PlaceSprite(string sprite, Unity.Mathematics.float2 world)
         {
@@ -292,6 +308,8 @@ namespace Flint.Studio
             else StudioShell.Confirm("Flint Studio", $"Discard the unsaved changes of {Path.GetFileName(scenePath)}?", "Discard", leave);
         }
 
+        private void ToggleDock(string dock) => rootVisualElement.Q<Dock>(dock).Toggle();
+
         private VisualElement Toolbar()
         {
             var bar = new VisualElement();
@@ -322,6 +340,14 @@ namespace Flint.Studio
             var spacer = new VisualElement();
             spacer.AddToClassList("spacer");
             bar.Add(spacer);
+            foreach (var (text, command) in new[] { ("◧", "Toggle hierarchy"), ("⬓", "Toggle assets"), ("◨", "Toggle inspector") })
+            {
+                var run = command;
+                var button = new Button(() => Run(run)) { text = text, tooltip = command };
+                button.AddToClassList("dock-toggle");
+                bar.Add(button);
+            }
+
             bar.Add(new Button(() => palette.Open()) { text = "⌘K  Commands" });
             bar.Add(new Button(() => Run("Open animation editor")) { text = "Animation", tooltip = "Edit sprite animations" });
             bar.Add(new Button(() => Run("Open effect editor")) { text = "Effects", tooltip = "Edit particle effects" });
@@ -411,7 +437,7 @@ namespace Flint.Studio
             spacer.AddToClassList("spacer");
             bar.Add(spacer);
             bar.Add(Button("Frame", "F", "Frame selection"));
-            var snap = new DropdownField(Snaps.Select(s => s.label).ToList(), 2) { tooltip = "Grid snapping; hold ⌘ while dragging to switch it off" };
+            var snap = new DropdownField(Snaps.Select(s => s.label).ToList(), 0) { tooltip = "Grid snapping; hold ⌘ while dragging for the opposite" };
             snap.RegisterValueChangedCallback(e => { scene.SnapStep = Snaps.First(s => s.label == e.newValue).step; scene.Redraw(); });
             bar.Add(snap);
             var grid = new ToolbarToggle { text = "Grid", value = true };
@@ -458,7 +484,13 @@ namespace Flint.Studio
                 new StudioCommand("Open animation editor", "", () => AnimationEditorWindow.Open()),
                 new StudioCommand("Open effect editor", "", () => EffectEditorWindow.Open()),
                 new StudioCommand("Reload sprites", "", Reload),
+                new StudioCommand("Toggle hierarchy", "", () => ToggleDock("dock-left")),
+                new StudioCommand("Toggle inspector", "", () => ToggleDock("dock-right")),
+                new StudioCommand("Toggle assets", "", () => ToggleDock("dock-bottom")),
                 new StudioCommand("Show inspector", "", () => tabs.Show(inspector)),
+                new StudioCommand("Show assets", "", () => lower.Show(assets)),
+                new StudioCommand("Show animation", "", () => lower.Show(timeline)),
+                new StudioCommand("Show console", "", () => lower.Show(console)),
                 new StudioCommand("Show performance", "", () => tabs.Show(performance)),
                 new StudioCommand("Show atlas", "", () =>
                 {
@@ -540,13 +572,13 @@ namespace Flint.Studio
             });
         }
 
-        private void Load(string path, string restore, string restoreTiles = null)
+        private void Load(string path, string restore, string restoreTiles = null, string restoreTimeline = null)
         {
             Attempt(() =>
             {
                 var schema = ContentSchemas.Create();
                 var next = StudioSession.Open(path, schema);
-                if (!string.IsNullOrEmpty(restore) || !string.IsNullOrEmpty(restoreTiles))
+                if (!string.IsNullOrEmpty(restore) || !string.IsNullOrEmpty(restoreTiles) || !string.IsNullOrEmpty(restoreTimeline))
                 {
                     // Unsaved work of before a script reload, against what the files hold now.
                     var document = string.IsNullOrEmpty(restore) ? next.Document
@@ -554,7 +586,10 @@ namespace Flint.Studio
                     var tiles = string.IsNullOrEmpty(restoreTiles) ? next.Tiles
                         : TilemapDocument.Restore(restoreTiles,
                             File.Exists(next.TilesPath) ? File.ReadAllText(next.TilesPath) : TilemapDocument.Empty().ToJson());
-                    next = new StudioSession(document, path, tiles);
+                    var clips = string.IsNullOrEmpty(restoreTimeline) ? next.Timeline
+                        : TimelineDocument.Restore(restoreTimeline,
+                            File.Exists(next.TimelinePath) ? File.ReadAllText(next.TimelinePath) : TimelineDocument.Empty().ToJson());
+                    next = new StudioSession(document, path, tiles, clips);
                 }
                 scenePath = path;
                 session = next;
@@ -564,6 +599,7 @@ namespace Flint.Studio
                 scene.Brush = 0;
                 hierarchy.Show(session);
                 inspector.Show(session);
+                timeline.Show(session);
                 scene.Viewport.Center = viewCenter;
                 scene.Viewport.HalfHeight = viewHalfHeight > 0 ? viewHalfHeight : 16;
                 scene.Show(session);
@@ -579,11 +615,13 @@ namespace Flint.Studio
             var document = session.Document;
             unsavedText = document.IsDirty ? document.ToJson() : null;
             unsavedTiles = session.Tiles.IsDirty ? session.Tiles.ToJson() : null;
+            unsavedTimeline = session.Timeline.IsDirty ? session.Timeline.ToJson() : null;
             hasUnsavedChanges = session.IsDirty;
             ShowPalette();
             saveChangesMessage = $"{Path.GetFileName(scenePath)} has unsaved changes.";
             hierarchy.Refresh();
             inspector.Refresh();
+            timeline.Refresh();
             scene.Redraw();
             save.SetEnabled(session.IsDirty);
             undo.SetEnabled(session.CanUndo);
@@ -610,8 +648,12 @@ namespace Flint.Studio
                               + (problems.Count == 0 ? "no problems" : $"{problems.Count} problem(s)");
         }
 
+        private void Logged(string message, string trace, LogType type) => log.Add(
+            type == LogType.Log ? ConsoleLevel.Info : type == LogType.Warning ? ConsoleLevel.Warning : ConsoleLevel.Error, message, trace);
+
         private void Report(string message, bool error = false)
         {
+            log.Add(error ? ConsoleLevel.Error : ConsoleLevel.Info, message);
             if (status == null) return;
             status.text = message;
             status.EnableInClassList("error", error);
@@ -693,6 +735,10 @@ namespace Flint.Studio
             e.StopPropagation();
         }
 
-        private void OnEnable() => rootVisualElement.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
+        private void OnEnable()
+        {
+            rootVisualElement.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
+            Application.logMessageReceived += Logged;
+        }
     }
 }

@@ -11,18 +11,22 @@ namespace Flint.Host
     {
         [SerializeField] private string sceneFile;
         [SerializeField] private string tilemapFile;
+        [SerializeField] private string timelineFile;
         [SerializeField] private string[] atlasFiles;
 
         /// <summary>The compiled scene, such as <c>arena.scene.bytes</c>.</summary>
         public string SceneFile => sceneFile;
         /// <summary>Its tilemap, or empty.</summary>
         public string TilemapFile => tilemapFile;
+        /// <summary>Its keyframe timelines, or empty.</summary>
+        public string TimelineFile => timelineFile;
         /// <summary>The atlases, in the order of the host's materials.</summary>
         public IReadOnlyList<string> AtlasFiles => atlasFiles;
 
         /// <summary>Sets what is played.</summary>
-        public void Set(string scene, string[] atlases, string tilemap = null)
+        public void Set(string scene, string[] atlases, string tilemap = null, string timeline = null)
         {
+            timelineFile = timeline;
             sceneFile = scene;
             atlasFiles = atlases;
             tilemapFile = tilemap;
@@ -33,6 +37,9 @@ namespace Flint.Host
 
         /// <inheritdoc />
         public override IFlintApp CreateApp(IAssetProvider assets, ISaveStore save) => new ScenePlayApp(assets,
-            Core.ComponentSchema.CreateStandard(), sceneFile, atlasFiles, tilemapFile: string.IsNullOrEmpty(tilemapFile) ? null : tilemapFile);
+            Core.ComponentSchema.CreateStandard(), sceneFile, atlasFiles, tilemapFile: Optional(tilemapFile), timelineFile: Optional(timelineFile));
+
+        // Unity keeps a string that was never set as empty.
+        private static string Optional(string file) => string.IsNullOrEmpty(file) ? null : file;
     }
 }

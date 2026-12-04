@@ -19,6 +19,8 @@ namespace Flint.Core
         SineInOut,
         /// <summary>Overshoots a little and comes back.</summary>
         BackOut,
+        /// <summary>Holds the start until the very end, then jumps.</summary>
+        Step,
     }
 
     /// <summary>The easing curves. Usable from Burst jobs.</summary>
@@ -39,6 +41,7 @@ namespace Flint.Core
                 case Ease.CubicOut: return 1 + back * back * back;
                 case Ease.SineInOut: return 0.5f - 0.5f * math.cos(math.PI * t);
                 case Ease.BackOut: return 1 + (Overshoot + 1) * back * back * back + Overshoot * back * back;
+                case Ease.Step: return t < 1 ? 0 : 1;
                 default: return t;
             }
         }

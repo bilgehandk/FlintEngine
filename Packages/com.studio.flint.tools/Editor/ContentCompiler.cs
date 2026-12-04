@@ -147,7 +147,15 @@ namespace Flint.Tools
             CompileFiles(sourceFolder, binaryFolder, "*.strings.json", TextJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.dialogue.json", DialogueJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.table.json", TableJson.Compile);
+            CompileFiles(sourceFolder, binaryFolder, "*.timeline.json", TimelineJson.Compile);
         }
+
+        /// <summary>
+        /// The compiled name of a file that belongs to a scene, such as <c>arena.tilemap.bytes</c> for the kind
+        /// <c>tilemap</c>, when the source folder has it; otherwise null.
+        /// </summary>
+        public static string SceneSidecar(string sourceFolder, string scene, string kind) =>
+            File.Exists(Path.Combine(sourceFolder, $"{scene}.{kind}.json")) ? $"{scene}.{kind}.bytes" : null;
 
         // Every font becomes name.font.bytes, so a name may be used once in the whole folder.
         private static void RefuseFontsWrittenTwice(string sourceFolder)

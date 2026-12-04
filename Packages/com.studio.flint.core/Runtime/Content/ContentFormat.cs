@@ -33,6 +33,8 @@ namespace Flint.Core
         public const ushort DialogueKind = 12;
         /// <summary>Kind of a data table.</summary>
         public const ushort TableKind = 13;
+        /// <summary>Kind of a file of keyframe clips.</summary>
+        public const ushort TimelineKind = 14;
         private const uint Magic = 0x544E4C46; // "FLNT"
 
         public static byte[] Pack(ushort kind, Action<ContentWriter> write)

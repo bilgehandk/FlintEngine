@@ -220,15 +220,12 @@ namespace Flint.Studio
                 Refresh();
             }) { text = "Reload sprites" });
 
-            var body = new VisualElement();
-            body.AddToClassList("stage");
             var left = new VisualElement();
             left.AddToClassList("ui-elements");
             clips = new ScrollView();
             clips.style.flexGrow = 1;
             left.Add(clips);
             left.Add(new Button(RemoveClip) { text = "Delete clip" });
-            body.Add(left);
 
             var middle = new VisualElement();
             middle.AddToClassList("anim-middle");
@@ -260,20 +257,22 @@ namespace Flint.Studio
             filter = new ToolbarSearchField { name = "sprite-filter", tooltip = "Filter sprites by name" };
             filter.style.width = StyleKeyword.Auto;
             filter.RegisterValueChangedCallback(_ => ShowPicker());
-            middle.Add(filter);
-            middle.Add(new Button(AddClipFromFilter) { text = "New clip from the sprites shown" });
+            var addShown = new Button(AddClipFromFilter) { text = "New clip from the sprites shown" };
             var scroll = new ScrollView();
             scroll.AddToClassList("anim-picker");
             picker = new VisualElement();
             picker.AddToClassList("asset-grid");
             scroll.Add(picker);
-            middle.Add(scroll);
-            body.Add(middle);
 
             properties = new ScrollView();
             properties.AddToClassList("ui-properties");
-            body.Add(properties);
-            root.Add(body);
+            // The sprites to pick from are sized against what plays above them.
+            var library = new VisualElement();
+            library.Add(filter);
+            library.Add(addShown);
+            library.Add(scroll);
+            scroll.style.flexGrow = 1;
+            root.Add(Dock.Sides("anim", left, new Dock("anim-library", 1, 220, TwoPaneSplitViewOrientation.Vertical, middle, library), properties));
 
             problems = new Label { name = "anim-problems" };
             problems.AddToClassList("advice");

@@ -17,12 +17,14 @@ namespace Flint.Studio
     internal sealed class AssetsPanel : VisualElement
     {
         private const float DragStart = 6;
+        private const string SizeKey = "Flint.Studio.AssetSize";
 
         private readonly ToolbarSearchField search = new ToolbarSearchField { tooltip = "Filter assets by name" };
         private readonly DropdownField kind;
         private readonly ScrollView grid = new ScrollView();
         private readonly Func<string, (Texture texture, Rect uv)?> picture;
         private IReadOnlyList<AssetEntry> all = new AssetEntry[0];
+        private readonly Slider thumbnail;
         private Label ghost;
         private Vector2 pressed;
         private bool dragging;
@@ -40,6 +42,15 @@ namespace Flint.Studio
             search.RegisterValueChangedCallback(_ => Draw());
             search.style.flexGrow = 1;
             header.Add(search);
+            var size = new Slider(36, 144) { name = "asset-size", value = PlayerPrefs.GetFloat(SizeKey, 56), tooltip = "Size of the pictures" };
+            size.AddToClassList("asset-size");
+            size.RegisterValueChangedCallback(e =>
+            {
+                PlayerPrefs.SetFloat(SizeKey, e.newValue);
+                Draw();
+            });
+            thumbnail = size;
+            header.Add(size);
             Add(header);
             grid.contentContainer.AddToClassList("asset-grid");
             grid.style.flexGrow = 1;
@@ -83,22 +94,28 @@ namespace Flint.Studio
         {
             var tile = new VisualElement { tooltip = entry.Problem ?? $"{entry.Kind}: {entry.Path}" };
             tile.AddToClassList("asset-tile");
+            var side = this.thumbnail.value;
+            tile.style.width = side + 20;
+            tile.style.height = side + 36;
             var thumbnail = entry.Kind == AssetKind.Sprite ? picture(entry.Name) : null;
             if (thumbnail != null)
             {
                 var image = new Image { image = thumbnail.Value.texture, uv = thumbnail.Value.uv, scaleMode = ScaleMode.ScaleToFit };
                 image.AddToClassList("asset-picture");
+                image.style.width = image.style.height = side;
                 tile.Add(image);
             }
             else
             {
                 var icon = new Label(entry.Problem != null ? "⚠" : entry.Kind == AssetKind.Scene ? "▦" : entry.Kind == AssetKind.Animation ? "▶" : entry.Kind == AssetKind.Font ? "Aa" : "▤");
                 icon.AddToClassList("asset-picture");
+                icon.style.width = icon.style.height = side;
                 tile.Add(icon);
             }
 
             var name = new Label(entry.Name);
             name.AddToClassList("asset-name");
+            name.style.width = side + 16;
             tile.Add(name);
             foreach (var child in tile.Children()) child.pickingMode = PickingMode.Ignore;
 

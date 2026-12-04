@@ -9,12 +9,13 @@ namespace Flint.Core.Perf
     public sealed class RenderPrepPerfTests
     {
         // All sprites visible is the worst case: nothing is culled.
-        private static void Run(string name, int count, SpriteFlags flags, double budgetMs, bool interpolate = false)
+        private static void Run(string name, int count, SpriteFlags flags, double budgetMs, bool interpolate = false, bool tilt = false)
         {
             using var world = new World(count);
             var sprites = world.Register<Sprite2D>(count);
             var positions = world.Register<Position2D>(count);
             var previous = interpolate ? world.Register<PreviousPosition2D>(count) : null;
+            var tilts = tilt ? world.Register<Tilt2D>(count) : null;
             using var table = new SpriteTable(1);
             using var queue = new SpriteRenderQueue(count);
             var sprite = table.Add(new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 1, Pivot = 0.5f });
@@ -25,8 +26,10 @@ namespace Flint.Core.Perf
                 positions.Add(e, new Position2D { Value = new float2(random.NextFloat(-50, 50), random.NextFloat(-50, 50)) });
                 sprites.Add(e, new Sprite2D { Sprite = sprite, Color = uint.MaxValue, Scale = 1, Layer = (short)(i % 4), Flags = flags });
                 previous?.Add(e, default);
+                tilts?.Add(e, new Tilt2D { Angles = 0.5f });
             }
 
+            queue.Tilts = tilts;
             var view = new Rect2D(-100, 100);
             Action prepare = interpolate
                 ? () => queue.Prepare(sprites, positions, table, view, previous, 0.5f)
@@ -45,5 +48,9 @@ namespace Flint.Core.Perf
         [Test, Performance, Category("Performance")]
         public void Render_Prepare50kInterpolated() =>
             Run("render.prepare.50k.interpolated", 50000, SpriteFlags.YSort, 4.0, interpolate: true);
+
+        // Every sprite is tilted: the extra lookup and two cosines must stay inside the same budget.
+        [Test, Performance, Category("Performance")]
+        public void Render_Prepare50kTilted() => Run("render.prepare.50k.tilted", 50000, SpriteFlags.None, 4.0, tilt: true);
     }
 }

@@ -7,7 +7,7 @@ using Unity.Mathematics;
 namespace Flint.Host
 {
     /// <summary>
-    /// Plays one compiled scene without game code, to try a level: entities with a velocity move, the move input steers
+    /// Plays one compiled scene without game code, to try a level: the first timeline of every entity plays, entities with a velocity move, the move input steers
     /// the entity called <c>player</c>, which is stopped by solid tiles and by colliders that have no velocity, and the
     /// camera follows it, or shows the whole scene when there is none.
     /// </summary>
@@ -26,8 +26,13 @@ namespace Flint.Host
         private readonly SpriteLibrary library = new SpriteLibrary();
         private readonly string tilemapFile;
         private readonly SpriteStream stream = new SpriteStream(256);
+        private readonly string timelineFile;
+        private readonly TimelineLibrary clips = new TimelineLibrary();
         private TileLevel level;
         private AssetRequest tilemapRequest;
+        private AssetRequest timelineRequest;
+        private ComponentStore<Timeline2D> timelines;
+        private ComponentStore<Tilt2D> tilts;
         private AssetRequest[] requests;
         private SceneAsset scene;
         private Entity[] created = Array.Empty<Entity>();
@@ -44,12 +49,14 @@ namespace Flint.Host
         /// <summary>
         /// Plays <paramref name="sceneFile"/> with the sprites of <paramref name="atlasFiles"/>, in the order of their
         /// materials. <paramref name="capacity"/> is the room of each component store;
-        /// <paramref name="tilemapFile"/> is the scene's tilemap, if it has one.
+        /// <paramref name="tilemapFile"/> and <paramref name="timelineFile"/> are the scene's tilemap and timelines, if
+        /// it has them.
         /// </summary>
         public ScenePlayApp(IAssetProvider assets, ComponentSchema schema, string sceneFile, IReadOnlyList<string> atlasFiles,
-            int capacity = 4096, string tilemapFile = null)
+            int capacity = 4096, string tilemapFile = null, string timelineFile = null)
         {
             this.tilemapFile = tilemapFile;
+            this.timelineFile = timelineFile;
             this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
             this.schema = schema ?? throw new ArgumentNullException(nameof(schema));
             this.sceneFile = sceneFile ?? throw new ArgumentNullException(nameof(sceneFile));
@@ -82,10 +89,13 @@ namespace Flint.Host
             sprites = world.Store<Sprite2D>();
             colliders = world.Store<Collider2D>();
             tileBodies = world.Store<TileBody2D>();
+            tilts = world.Store<Tilt2D>();
+            if (!world.TryStore(out timelines)) timelines = world.Register<Timeline2D>(capacity);
             requests = new AssetRequest[atlasFiles.Length + 1];
             requests[0] = assets.Load(sceneFile);
             for (var i = 0; i < atlasFiles.Length; i++) requests[i + 1] = assets.Load(atlasFiles[i]);
             if (tilemapFile != null) tilemapRequest = assets.Load(tilemapFile);
+            if (timelineFile != null) timelineRequest = assets.Load(timelineFile);
         }
 
         /// <inheritdoc />
@@ -96,17 +106,47 @@ namespace Flint.Host
                 for (var i = 0; i < requests.Length; i++)
                     if (!requests[i].IsDone) return;
                 if (tilemapRequest != null && !tilemapRequest.IsDone) return;
+                if (timelineRequest != null && !timelineRequest.IsDone) return;
                 Build(world);
                 return;
             }
 
             new SnapshotPositionsJob { Positions = positions.View(), Previous = previous.View() }.Run();
             new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = deltaTime }.Run();
+            Pose(deltaTime);
             if (!world.IsAlive(player) || !positions.Has(player)) return;
             var offset = input.Move * (PlayerSpeed * deltaTime);
             if (level?.Collision == null) positions.Get(player).Value += offset;
             else level.Collision.View().Move(ref positions.Get(player).Value, PlayerHalfSize(world), offset);
             PushPlayerOut();
+        }
+
+        private void Pose(float deltaTime) => new PlayTimelinesJob
+        {
+            Timelines = timelines.View(), Positions = positions.View(), Sprites = sprites.View(), Tilts = tilts.View(),
+            Clips = clips.View(), DeltaTime = deltaTime,
+        }.Run();
+
+        // Every entity starts the first clip the file has for it; clips of entities the scene lost are left out.
+        private void StartTimelines(World world)
+        {
+            if (!timelineRequest.Succeeded) throw new InvalidOperationException($"The scene could not be loaded: {timelineRequest.Error}");
+            var asset = TimelineAsset.Load(timelineRequest.GetBytes());
+            clips.Add(asset);
+            foreach (var clip in asset.Clips)
+            {
+                var entity = Entity(clip.Entity);
+                if (!world.IsAlive(entity) || timelines.Has(entity)) continue;
+                var id = clips.Find(clip.Entity, clip.Name);
+                positions.TryGet(entity, out var position);
+                sprites.TryGet(entity, out var sprite);
+                tilts.TryGet(entity, out var tilt);
+                if ((clips.Has(id, TimelineProperty.RotationX) || clips.Has(id, TimelineProperty.RotationY)) && !tilts.Has(entity))
+                    tilts.Add(entity, tilt);
+                timelines.Add(entity, Timeline2D.Play(id, position, sprite, tilt));
+            }
+
+            Pose(0);
         }
 
         // The box that meets the tiles: the tile body, else the collider, else a little less than a unit.
@@ -165,6 +205,9 @@ namespace Flint.Host
             requests = null;
             tilemapRequest?.Dispose();
             tilemapRequest = null;
+            timelineRequest?.Dispose();
+            timelineRequest = null;
+            clips.Dispose();
             level?.Dispose();
             level = null;
             stream.Dispose();
@@ -194,6 +237,7 @@ namespace Flint.Host
             scene = SceneAsset.Load(requests[0].GetBytes());
             using (var template = scene.Bind(world, schema, library)) created = template.Instantiate().ToArray();
             player = Entity("player");
+            if (timelineRequest != null) StartTimelines(world);
 
             // Everything that moves is drawn between its last two positions.
             foreach (var entity in created)
@@ -203,7 +247,7 @@ namespace Flint.Host
                     ? new Rect2D(position.Value, position.Value)
                     : new Rect2D(math.min(bounds.Min, position.Value), math.max(bounds.Max, position.Value));
                 first = false;
-                if ((entity == player || velocities.Has(entity)) && !previous.Has(entity))
+                if ((entity == player || velocities.Has(entity) || timelines.Has(entity)) && !previous.Has(entity))
                     previous.Add(entity, new PreviousPosition2D { Value = position.Value });
             }
 

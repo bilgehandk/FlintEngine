@@ -53,7 +53,11 @@ namespace Flint.Studio
             HalfHeight = needed > 0 ? math.clamp(needed, MinHalfHeight, MaxHalfHeight) : 4;
         }
 
-        /// <summary>Rounds to the nearest multiple of <paramref name="step"/>; a step of zero or less keeps the value.</summary>
-        public static float2 Snap(float2 value, float step) => step > 0 ? math.round(value / step) * step : value;
+        /// <summary>
+        /// Rounds to the nearest multiple of <paramref name="step"/>; with a step of zero or less only to four decimals,
+        /// which is far below a pixel and keeps the file readable.
+        /// </summary>
+        public static float2 Snap(float2 value, float step) =>
+            step > 0 ? math.round(value / step) * step : math.round(value * 10000) / 10000;
     }
 }

@@ -14,6 +14,8 @@ namespace Flint.Core
         /// <summary>Default when the frame is not interpolated.</summary>
         public ComponentView<PreviousPosition2D> Previous;
         public float Alpha;
+        /// <summary>Default when nothing is tilted.</summary>
+        public ComponentView<Tilt2D> Tilts;
         [NativeDisableUnsafePtrRestriction] public StreamedSprite* Stream;
         public int StreamCount;
         [NativeDisableUnsafePtrRestriction] public float4* StreamParts;
@@ -52,6 +54,12 @@ namespace Flint.Core
                     var entity = Sprites.Entities[i];
                     position = SpriteCulling.DrawPosition(entity, Positions.Data[Positions.IndexOf(entity)].Value, Previous, Alpha);
                     info = Table + (sprite.Sprite.Value - 1);
+                    if (Tilts.Count > 0)
+                    {
+                        // Culling used the untilted size, which a tilt only makes smaller.
+                        var tilt = Tilts.IndexOf(entity);
+                        if (tilt >= 0) sprite.Scale *= math.cos(Tilts.Data[tilt].Angles.yx);
+                    }
                 }
                 else
                 {

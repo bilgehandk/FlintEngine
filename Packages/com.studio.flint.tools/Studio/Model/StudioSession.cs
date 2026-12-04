@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Flint.Core;
 using Unity.Mathematics;
@@ -17,41 +18,61 @@ namespace Flint.Studio
 
         private readonly List<int> selection = new List<int>();
 
-        // Which document each step of the shared history belongs to: true for the tiles.
-        private readonly Stack<bool> done = new Stack<bool>();
-        private readonly Stack<bool> undone = new Stack<bool>();
+        // Which documents each step of the shared history belongs to; a step of several is undone together.
+        private readonly Stack<Part> done = new Stack<Part>();
+        private readonly Stack<Part> undone = new Stack<Part>();
         private int sceneDepth;
         private int tileDepth;
+        private int timelineDepth;
         private bool travelling;
 
+        [Flags]
+        private enum Part
+        {
+            Scene = 1,
+            Tiles = 2,
+            Timeline = 4,
+        }
+
         /// <summary>
-        /// Works on a scene, saved to <paramref name="path"/> when given, and on its tilemap (empty when not given).
+        /// Works on a scene, saved to <paramref name="path"/> when given, and on its tilemap and timelines (empty when
+        /// not given).
         /// </summary>
-        public StudioSession(SceneDocument document, string path = null, TilemapDocument tiles = null)
+        public StudioSession(SceneDocument document, string path = null, TilemapDocument tiles = null, TimelineDocument timeline = null)
         {
             Document = document ?? throw new ArgumentNullException(nameof(document));
             Path = path;
             Tiles = tiles ?? TilemapDocument.Empty();
             sceneDepth = document.UndoDepth;
             tileDepth = Tiles.UndoDepth;
+            Timeline = timeline ?? TimelineDocument.Empty();
+            timelineDepth = Timeline.UndoDepth;
             document.Changed += OnDocumentChanged;
             Tiles.Changed += OnTilesChanged;
+            Timeline.Changed += OnTimelineChanged;
         }
 
-        /// <summary>Opens a scene file and the tilemap of the same name, if there is one.</summary>
+        /// <summary>Opens a scene file with the tilemap and timelines of the same name, if there are any.</summary>
         public static StudioSession Open(string path, ComponentSchema schema)
         {
             var tiles = TilesPathOf(path);
+            var timeline = TimelinePathOf(path);
             return new StudioSession(SceneDocument.Parse(File.ReadAllText(path), schema), path,
-                File.Exists(tiles) ? TilemapDocument.Parse(File.ReadAllText(tiles)) : null);
+                File.Exists(tiles) ? TilemapDocument.Parse(File.ReadAllText(tiles)) : null,
+                File.Exists(timeline) ? TimelineDocument.Parse(File.ReadAllText(timeline)) : null);
         }
 
         /// <summary>The tilemap file that belongs to a scene file.</summary>
-        public static string TilesPathOf(string scenePath)
+        public static string TilesPathOf(string scenePath) => Beside(scenePath, ".tilemap.json");
+
+        /// <summary>The timeline file that belongs to a scene file.</summary>
+        public static string TimelinePathOf(string scenePath) => Beside(scenePath, ".timeline.json");
+
+        private static string Beside(string scenePath, string ending)
         {
             const string suffix = ".scene.json";
             var stem = scenePath.EndsWith(suffix, StringComparison.Ordinal) ? scenePath.Substring(0, scenePath.Length - suffix.Length) : scenePath;
-            return stem + ".tilemap.json";
+            return stem + ending;
         }
 
         /// <summary>What <see cref="SceneDocument.Validate"/> finds, and tiles whose sprite is missing (entity id -1).</summary>
@@ -92,29 +113,37 @@ namespace Flint.Studio
         public TilemapDocument Tiles { get; }
         /// <summary>The tilemap file, or null.</summary>
         public string TilesPath => Path == null ? null : TilesPathOf(Path);
-        /// <summary>Whether the scene or the tilemap has unsaved changes.</summary>
-        public bool IsDirty => Document.IsDirty || Tiles.IsDirty;
+        /// <summary>The keyframe clips of the scene.</summary>
+        public TimelineDocument Timeline { get; }
+        /// <summary>The timeline file, or null.</summary>
+        public string TimelinePath => Path == null ? null : TimelinePathOf(Path);
+        /// <summary>Whether the scene, the tilemap or the timelines have unsaved changes.</summary>
+        public bool IsDirty => Document.IsDirty || Tiles.IsDirty || Timeline.IsDirty;
         /// <summary>Whether <see cref="Undo"/> would do something.</summary>
         public bool CanUndo => done.Count > 0;
         /// <summary>Whether <see cref="Redo"/> would do something.</summary>
         public bool CanRedo => undone.Count > 0;
-        /// <summary>Name of the latest change of either document, or null.</summary>
-        public string UndoName => done.Count == 0 ? null : done.Peek() ? Tiles.UndoName : Document.UndoName;
+        /// <summary>Name of the latest change of any of the documents, or null.</summary>
+        public string UndoName => done.Count == 0 ? null
+            : (done.Peek() & Part.Scene) != 0 ? Document.UndoName : done.Peek() == Part.Tiles ? Tiles.UndoName : Timeline.UndoName;
         /// <summary>Name of the change to redo, or null.</summary>
-        public string RedoName => undone.Count == 0 ? null : undone.Peek() ? Tiles.RedoName : Document.RedoName;
+        public string RedoName => undone.Count == 0 ? null
+            : (undone.Peek() & Part.Scene) != 0 ? Document.RedoName : undone.Peek() == Part.Tiles ? Tiles.RedoName : Timeline.RedoName;
 
-        /// <summary>Reverts the latest change, whether it was made to the scene or to the tiles.</summary>
-        public void Undo() => Travel(done, undone, tiles =>
+        /// <summary>Reverts the latest change, whether it was made to the scene, the tiles or the timelines.</summary>
+        public void Undo() => Travel(done, undone, part =>
         {
-            if (tiles) Tiles.Undo();
-            else Document.Undo();
+            if ((part & Part.Timeline) != 0) Timeline.Undo();
+            if ((part & Part.Tiles) != 0) Tiles.Undo();
+            if ((part & Part.Scene) != 0) Document.Undo();
         });
 
         /// <summary>Applies the latest reverted change again.</summary>
-        public void Redo() => Travel(undone, done, tiles =>
+        public void Redo() => Travel(undone, done, part =>
         {
-            if (tiles) Tiles.Redo();
-            else Document.Redo();
+            if ((part & Part.Scene) != 0) Document.Redo();
+            if ((part & Part.Tiles) != 0) Tiles.Redo();
+            if ((part & Part.Timeline) != 0) Timeline.Redo();
         });
 
         /// <summary>Raised when the document or the selection changed.</summary>
@@ -128,8 +157,8 @@ namespace Flint.Studio
         public IReadOnlyList<int> Selection => selection;
 
         /// <summary>
-        /// Writes the scene file and, when there are tiles or already was a file, the tilemap. A failure leaves the old
-        /// files in place.
+        /// Writes the scene file and, when there are tiles or clips or already was a file, the tilemap and the
+        /// timelines. A failure leaves the old files in place.
         /// </summary>
         public void Save()
         {
@@ -138,15 +167,71 @@ namespace Flint.Studio
             Document.MarkSaved();
             if (!Tiles.IsEmpty || File.Exists(TilesPath)) Write(TilesPath, Tiles.ToJson());
             Tiles.MarkSaved();
+            if (!Timeline.IsEmpty || File.Exists(TimelinePath)) Write(TimelinePath, Timeline.ToJson());
+            Timeline.MarkSaved();
             Changed?.Invoke();
         }
 
-        private static void Write(string path, string text)
+        internal static void Write(string path, string text)
         {
             var temporary = path + ".tmp";
             File.WriteAllText(temporary, text);
             if (File.Exists(path)) File.Replace(temporary, path, null);
             else File.Move(temporary, path);
+        }
+
+        /// <summary>Renames an entity; references and its timelines follow, as one step.</summary>
+        public void Rename(int id, string name)
+        {
+            var old = Document.Find(id)?.Name ?? string.Empty;
+            var animated = old.Length > 0 && Timeline.ClipsOf(old).Count > 0;
+            if (animated && string.IsNullOrEmpty(name))
+                throw new FlintAssetException($"'{old}' has timelines, so it needs a name.");
+            Together(() =>
+            {
+                if (Document.Change("Rename", edit => edit.Rename(id, name)) && animated) Timeline.RenameEntity(old, name);
+            });
+        }
+
+        /// <summary>
+        /// Adds a clip for an entity and returns its index; an entity without a name is given one first, as clips find
+        /// their entity by name.
+        /// </summary>
+        public int AddTimeline(int id)
+        {
+            var entity = Document.Find(id) ?? throw new FlintAssetException("There is no such entity.");
+            var name = entity.Name;
+            var clip = 0;
+            Together(() =>
+            {
+                if (name.Length == 0)
+                {
+                    name = "entity";
+                    for (var i = 2; NameTaken(name); i++) name = "entity-" + i.ToString(CultureInfo.InvariantCulture);
+                    Document.Change("Rename", edit => edit.Rename(id, name));
+                }
+
+                clip = Timeline.Add(name);
+            });
+            return clip;
+        }
+
+        private bool NameTaken(string name)
+        {
+            foreach (var entity in Document.Entities)
+                if (entity.Name == name) return true;
+            return false;
+        }
+
+        // Everything the action changes becomes one step of the shared history.
+        private void Together(Action action)
+        {
+            var before = done.Count;
+            action();
+            var joined = default(Part);
+            var count = done.Count - before;
+            for (var i = 0; i < count; i++) joined |= done.Pop();
+            if (count > 0) done.Push(joined);
         }
 
         /// <summary>Replaces the selection.</summary>
@@ -278,37 +363,43 @@ namespace Flint.Studio
 
         private void OnDocumentChanged()
         {
-            Record(Document.UndoDepth, ref sceneDepth, false);
+            Record(Document.UndoDepth, ref sceneDepth, Part.Scene);
             selection.RemoveAll(id => Document.Find(id) == null);
             Changed?.Invoke();
         }
 
         private void OnTilesChanged()
         {
-            Record(Tiles.UndoDepth, ref tileDepth, true);
+            Record(Tiles.UndoDepth, ref tileDepth, Part.Tiles);
+            Changed?.Invoke();
+        }
+
+        private void OnTimelineChanged()
+        {
+            Record(Timeline.UndoDepth, ref timelineDepth, Part.Timeline);
             Changed?.Invoke();
         }
 
         // A deeper history of one document means it gained a step of its own.
-        private void Record(int depth, ref int known, bool tiles)
+        private void Record(int depth, ref int known, Part part)
         {
             if (!travelling && depth > known)
             {
-                done.Push(tiles);
+                done.Push(part);
                 undone.Clear();
             }
 
             known = depth;
         }
 
-        private void Travel(Stack<bool> from, Stack<bool> to, Action<bool> move)
+        private void Travel(Stack<Part> from, Stack<Part> to, Action<Part> move)
         {
             if (from.Count == 0) return;
-            var tiles = from.Peek();
+            var part = from.Peek();
             travelling = true;
             try
             {
-                move(tiles);
+                move(part);
             }
             finally
             {

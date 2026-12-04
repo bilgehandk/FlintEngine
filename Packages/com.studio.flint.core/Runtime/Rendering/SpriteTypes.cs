@@ -39,6 +39,17 @@ namespace Flint.Core
         public SpriteFlags Flags;
     }
 
+    /// <summary>
+    /// Turns the entity's <see cref="Sprite2D"/> about the axes that lie in the screen. Seen from straight ahead the
+    /// side turned away gets shorter, by the cosine of the angle, and past a quarter turn the mirrored back shows. The
+    /// turn about the third axis is <see cref="Sprite2D.Rotation"/>.
+    /// </summary>
+    public struct Tilt2D
+    {
+        /// <summary>Radians about the horizontal axis (x), which shortens the height, and the vertical axis (y), which shortens the width.</summary>
+        public float2 Angles;
+    }
+
     /// <summary>Static data of a sprite inside an atlas.</summary>
     public struct SpriteInfo
     {

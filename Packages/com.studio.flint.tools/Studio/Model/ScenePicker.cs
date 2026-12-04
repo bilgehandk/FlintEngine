@@ -12,14 +12,15 @@ namespace Flint.Studio
     public static class ScenePicker
     {
         /// <summary>The id of the entity drawn on top at a world point, or -1.</summary>
-        public static int Pick(SceneDocument document, Func<string, SpriteInfo?> sprites, float2 point, float markerRadius)
+        public static int Pick(SceneDocument document, Func<string, SpriteInfo?> sprites, float2 point, float markerRadius,
+            ScenePose pose = null)
         {
             var found = -1;
             (int layer, int sorted, float depth, int index) top = default;
             for (var i = 0; i < document.Entities.Count; i++)
             {
                 var id = document.Entities[i].Id;
-                if (!TryShape(document, sprites, id, out var shape)) continue;
+                if (!TryShape(document, sprites, id, out var shape, pose)) continue;
                 if (shape.Marker ? math.distance(point, shape.Position) > markerRadius : !shape.Contains(point)) continue;
 
                 // The renderer's order: layer, then unsorted below Y sorted, then lower positions on top, then file order.
@@ -33,12 +34,13 @@ namespace Flint.Studio
         }
 
         /// <summary>Ids of the entities a world rectangle touches, in file order.</summary>
-        public static IReadOnlyList<int> PickArea(SceneDocument document, Func<string, SpriteInfo?> sprites, Rect2D area, float markerRadius)
+        public static IReadOnlyList<int> PickArea(SceneDocument document, Func<string, SpriteInfo?> sprites, Rect2D area, float markerRadius,
+            ScenePose pose = null)
         {
             var result = new List<int>();
             foreach (var entity in document.Entities)
             {
-                if (!TryBounds(document, sprites, entity.Id, markerRadius, out var bounds)) continue;
+                if (!TryBounds(document, sprites, entity.Id, markerRadius, out var bounds, pose)) continue;
                 if (math.all(bounds.Min <= area.Max & area.Min <= bounds.Max)) result.Add(entity.Id);
             }
 
@@ -47,9 +49,11 @@ namespace Flint.Studio
 
         /// <summary>
         /// The sprite component of an entity with a position, as the renderer takes it; false when there is none or no
-        /// sprite is chosen. <see cref="Sprite2D.Sprite"/> is left empty: resolve <paramref name="name"/>.
+        /// sprite is chosen. <see cref="Sprite2D.Sprite"/> is left empty: resolve <paramref name="name"/>. With a
+        /// <paramref name="pose"/>, its entity is read as the clip has it.
         /// </summary>
-        public static bool TryReadSprite(SceneDocument document, int id, out string name, out Sprite2D sprite, out float2 position)
+        public static bool TryReadSprite(SceneDocument document, int id, out string name, out Sprite2D sprite, out float2 position,
+            ScenePose pose = null)
         {
             sprite = default;
             position = default;
@@ -61,22 +65,37 @@ namespace Flint.Studio
             var scale = document.Get(id, "flint.sprite", "Scale").AsVector(2);
             var flags = document.Get(id, "flint.sprite", "Flags");
             var sorted = flags.AsText() != null ? flags.AsText().Contains(nameof(SpriteFlags.YSort)) : ((int)flags.AsNumber() & 1) != 0;
+            var size = new float2(scale[0], scale[1]);
+            var tilt = document.Get(id, "flint.tilt", "Angles")?.AsVector(2);
+            var angles = tilt == null ? float2.zero : new float2(tilt[0], tilt[1]);
+            var rotation = (float)document.Get(id, "flint.sprite", "Rotation").AsNumber();
+            var color = document.Get(id, "flint.sprite", "Color").AsColor();
+            if (Posed(document, id, pose))
+            {
+                pose.Move(ref position);
+                pose.Change(ref size, ref angles, ref rotation, ref color);
+            }
+
             sprite = new Sprite2D
             {
-                Scale = new float2(scale[0], scale[1]),
-                Rotation = (float)document.Get(id, "flint.sprite", "Rotation").AsNumber(),
+                // The same foreshortening the renderer applies.
+                Scale = size * math.cos(angles.yx),
+                Rotation = rotation,
                 Layer = (short)document.Get(id, "flint.sprite", "Layer").AsNumber(),
-                Color = document.Get(id, "flint.sprite", "Color").AsColor(),
+                Color = color,
                 Flags = sorted ? SpriteFlags.YSort : SpriteFlags.None,
             };
             return true;
         }
 
+        private static bool Posed(SceneDocument document, int id, ScenePose pose) => pose != null && document.Find(id).Name == pose.Entity;
+
         /// <summary>The axis aligned bounds of what an entity covers; false when it has no position.</summary>
-        public static bool TryBounds(SceneDocument document, Func<string, SpriteInfo?> sprites, int id, float markerRadius, out Rect2D bounds)
+        public static bool TryBounds(SceneDocument document, Func<string, SpriteInfo?> sprites, int id, float markerRadius, out Rect2D bounds,
+            ScenePose pose = null)
         {
             bounds = default;
-            if (!TryShape(document, sprites, id, out var shape)) return false;
+            if (!TryShape(document, sprites, id, out var shape, pose)) return false;
             if (shape.Marker)
             {
                 bounds = new Rect2D(shape.Position - markerRadius, shape.Position + markerRadius);
@@ -111,15 +130,16 @@ namespace Flint.Studio
             }
         }
 
-        private static bool TryShape(SceneDocument document, Func<string, SpriteInfo?> sprites, int id, out Shape shape)
+        private static bool TryShape(SceneDocument document, Func<string, SpriteInfo?> sprites, int id, out Shape shape, ScenePose pose)
         {
             shape = default;
             var position = document.Get(id, "flint.position", "Value");
             if (position == null) return false;
             var at = position.AsVector(2);
             shape.Position = new float2(at[0], at[1]);
+            if (Posed(document, id, pose)) pose.Move(ref shape.Position);
 
-            var info = TryReadSprite(document, id, out var name, out var sprite, out _) ? sprites(name) : null;
+            var info = TryReadSprite(document, id, out var name, out var sprite, out _, pose) ? sprites(name) : null;
             if (info == null)
             {
                 shape.Marker = true;

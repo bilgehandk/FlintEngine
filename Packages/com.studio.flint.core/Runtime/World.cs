@@ -67,6 +67,13 @@ namespace Flint.Core
         public ComponentStore<T> Store<T>() where T : unmanaged =>
             Find<T>() ?? throw new InvalidOperationException($"{typeof(T).Name} is not registered.");
 
+        /// <summary>The store of a type if it is registered. Cache the result.</summary>
+        public bool TryStore<T>(out ComponentStore<T> store) where T : unmanaged
+        {
+            store = Find<T>();
+            return store != null;
+        }
+
         /// <summary>Creates an entity without components.</summary>
         public Entity CreateEntity()
         {

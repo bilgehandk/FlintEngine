@@ -12,6 +12,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 using Object = UnityEngine.Object;
+using TimelineProperty = Flint.Core.TimelineProperty;
 
 namespace Flint.Studio.Tests
 {
@@ -52,6 +53,7 @@ namespace Flint.Studio.Tests
 
             File.Delete(Scene);
             File.Delete(StudioSession.TilesPathOf(Scene));
+            File.Delete(StudioSession.TimelinePathOf(Scene));
         }
 
         private object Get(string field) => typeof(StudioWindow).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(window);
@@ -76,6 +78,141 @@ namespace Flint.Studio.Tests
         private void Key(KeyCode key, EventModifiers modifiers = EventModifiers.None) =>
             window.SendEvent(new Event { type = EventType.KeyDown, keyCode = key, modifiers = modifiers });
 
+        private TimelinePanel Animator => (TimelinePanel)Get("timeline");
+
+        private static void Click(Button button)
+        {
+            using var submit = NavigationSubmitEvent.GetPooled();
+            submit.target = button;
+            button.SendEvent(submit);
+        }
+
+        [UnityTest]
+        public IEnumerator Animator_KeysTheSelectedEntity_ShowsThePose_AndSavesIt()
+        {
+            yield return Open();
+            Run("Show animation");
+            window.Session.Select(Id("left"));
+            yield return null;
+            Assert.IsNull(Animator.Pose, "nothing to show without a clip");
+
+            Click(Animator.Q<Button>("timeline-new"));
+            yield return null;
+
+            Assert.AreEqual(1, window.Session.Timeline.Clips.Count);
+            Assert.AreEqual("left", window.Session.Timeline.Clips[0].Entity);
+            Assert.AreEqual(0, Animator.Clip);
+
+            Animator.Seek(0);
+            Click(Animator.Q<Button>("key-add-position.x"));
+            Animator.Seek(1);
+            Animator.Q<FloatField>("key-value-position.x").value = 4;
+            Animator.Q<FloatField>("key-value-rotation.y").value = 60;
+            yield return null;
+
+            var keys = window.Session.Timeline.Clips[0].Keys(TimelineProperty.PositionX);
+            CollectionAssert.AreEqual(new[] { 0f, 4f }, keys.Select(k => k.Value));
+            Animator.Seek(0.5f);
+            Assert.AreEqual(2, Animator.Q<FloatField>("key-value-position.x").value, 1e-3f);
+            Assert.IsTrue(ScenePicker.TryReadSprite(window.Session.Document, Id("left"), out _, out _, out var posed, Animator.Pose));
+            Assert.AreEqual(-2, posed.x, 1e-3f);
+            Assert.AreEqual(-4, window.Session.Document.Get(Id("left"), "flint.position", "Value").AsVector(2)[0], "the scene stays");
+
+            Run("Save");
+            Assert.IsTrue(File.Exists(StudioSession.TimelinePathOf(Scene)));
+            Run("Show assets");
+            Assert.IsNull(Animator.Pose, "a hidden animator poses nothing");
+        }
+
+        [UnityTest]
+        public IEnumerator Animator_LanesDragKeys_AndPlayingMovesThePlayhead()
+        {
+            yield return Open();
+            Run("Show animation");
+            window.Session.Select(Id("left"));
+            window.Session.AddTimeline(Id("left"));
+            window.Session.Timeline.SetKey(0, TimelineProperty.Alpha, 0, 1);
+            for (var i = 0; i < 4; i++) yield return null;
+            var lane = Animator.Q<TimelineLane>("lane-alpha");
+
+            lane.Down(lane.At(0), 1, false);
+            Assert.AreEqual((TimelineProperty.Alpha, 0), Animator.Key);
+            lane.Drag(lane.At(0.52f), false);
+            lane.Drag(lane.At(0.74f), false);
+            lane.Up();
+            Assert.AreEqual(0.75f, window.Session.Timeline.Clips[0].Keys(TimelineProperty.Alpha)[0].Time, 1e-3f);
+            Animator.Q<DropdownField>("timeline-ease").value = "step";
+            Assert.AreEqual(Core.Ease.Step, window.Session.Timeline.Clips[0].Keys(TimelineProperty.Alpha)[0].Ease);
+
+            lane.Down(lane.At(0.25f), 2, false);
+            lane.Up();
+            Assert.AreEqual(2, window.Session.Timeline.Clips[0].Keys(TimelineProperty.Alpha).Count);
+            Click(Animator.Q<Button>("timeline-remove-key"));
+            Assert.AreEqual(1, window.Session.Timeline.Clips[0].Keys(TimelineProperty.Alpha).Count);
+
+            var ruler = Animator.Q<TimelineLane>("timeline-ruler");
+            ruler.Down(ruler.At(0.5f), 1, false);
+            ruler.Up();
+            Assert.AreEqual(0.5f, Animator.Head, 1e-3f);
+            Animator.Advance(0.75f);
+            Assert.AreEqual(0.25f, Animator.Head, 1e-3f, "a looping clip starts over");
+            Animator.Playing = true;
+            Assert.IsTrue(Animator.Playing);
+            var start = Animator.Head;
+            var deadline = Time.realtimeSinceStartup + 5;
+            while (Animator.Head == start && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.AreNotEqual(start, Animator.Head);
+            Run("Show console");
+            Assert.IsFalse(Animator.Playing);
+        }
+
+        [UnityTest]
+        public IEnumerator Animator_Recording_TurnsADragIntoKeys()
+        {
+            yield return Open();
+            Run("Show animation");
+            window.Session.Select(Id("left"));
+            window.Session.AddTimeline(Id("left"));
+            Run("Tool: Move");
+            Animator.Recording = true;
+            Animator.Seek(0.5f);
+            for (var i = 0; i < 4; i++) yield return null;
+
+            var from = OnScreen(new float2(-4, 0));
+            Mouse(EventType.MouseDown, from);
+            Mouse(EventType.MouseDrag, from + new Vector2(80, 0));
+            Mouse(EventType.MouseUp, from + new Vector2(80, 0));
+
+            var keys = window.Session.Timeline.Clips[0].Keys(TimelineProperty.PositionX);
+            Assert.AreEqual(1, keys.Count);
+            Assert.AreEqual(80 / View.Viewport.PixelsPerUnit, keys[0].Value, 0.05f);
+            Assert.AreEqual(-4, window.Session.Document.Get(Id("left"), "flint.position", "Value").AsVector(2)[0], "recording leaves the scene alone");
+        }
+
+        [UnityTest]
+        public IEnumerator Console_ListsWhatTheEditorSaid_AndWhatWasLogged()
+        {
+            yield return Open();
+            Run("Show console");
+            Debug.LogWarning("flint console check");
+            Run("Save");
+            for (var i = 0; i < 4; i++) yield return null;
+
+            var log = (ConsoleLog)Get("log");
+            Assert.IsTrue(log.Entries.Any(e => e.Level == ConsoleLevel.Warning && e.Message == "flint console check"));
+            Assert.IsTrue(log.Entries.Any(e => e.Message.StartsWith("Saved ")));
+            var panel = (ConsolePanel)Get("console");
+            var list = panel.Q<ListView>("console-list");
+            Assert.AreEqual(log.Entries.Count, list.itemsSource.Count);
+            panel.Q<Toggle>("console-info").value = false;
+            Assert.Less(list.itemsSource.Count, log.Entries.Count);
+            list.SetSelection(list.itemsSource.Cast<ConsoleEntry>().ToList().FindIndex(e => e.Message == "flint console check"));
+            StringAssert.Contains("flint console check", panel.Q<Label>("console-detail").text);
+            Click(panel.Q<Button>("console-clear"));
+            for (var i = 0; i < 3; i++) yield return null;
+            Assert.AreEqual(0, list.itemsSource.Count);
+        }
+
         [UnityTest]
         public IEnumerator Window_OpensTheSceneFramed_AndListsIt()
         {
@@ -85,6 +222,41 @@ namespace Flint.Studio.Tests
             Assert.AreEqual(3, window.rootVisualElement.Q<HierarchyPanel>().Q<ListView>().itemsSource.Count);
             StringAssert.Contains("3 entities", ((Label)Get("statistics")).text);
             StringAssert.Contains("2 sprites in view", ((Label)Get("statistics")).text);
+        }
+
+        [UnityTest]
+        public IEnumerator Gizmos_MoveAlongAnAxis_TurnAndScaleTheSelection()
+        {
+            yield return Open();
+            var session = window.Session;
+            var left = Id("left");
+            session.Select(left);
+            window.rootVisualElement.Q<SceneViewPanel>().Focus();
+            Assert.AreEqual(0, View.SnapStep, "entities are placed freely unless snapping is chosen");
+            float[] Field(string key, string field) => session.Document.Get(left, key, field).AsVector(2);
+            Vector2 At(float x, float y) => OnScreen(new float2(Field("flint.position", "Value")[0], Field("flint.position", "Value")[1])) + new Vector2(x, y);
+            void Drag(Vector2 from, Vector2 to)
+            {
+                Mouse(EventType.MouseDown, from);
+                Mouse(EventType.MouseDrag, to);
+                Mouse(EventType.MouseUp, to);
+            }
+
+            Key(KeyCode.W);
+            Assert.AreEqual(SceneTool.Move, View.Tool);
+            Drag(At(45, 0), At(45 + View.Viewport.PixelsPerUnit, 40));
+            Assert.AreEqual(-3, Field("flint.position", "Value")[0], 0.05f);
+            Assert.AreEqual(0, Field("flint.position", "Value")[1], "the horizontal arm moves only sideways");
+
+            Key(KeyCode.E);
+            Drag(At(Gizmo.Radius, 0), At(0, -Gizmo.Radius));
+            Assert.AreEqual(math.PI / 2, (float)session.Document.Get(left, "flint.sprite", "Rotation").AsNumber(), 0.02f);
+
+            Key(KeyCode.R);
+            Drag(At(60, 0), At(30, 0));
+            Assert.AreEqual(8, Field("flint.sprite", "Scale")[0], 0.5f);
+            Assert.AreEqual(16, Field("flint.sprite", "Scale")[1]);
+            CollectionAssert.AreEqual(new[] { left }, session.Selection, "using a handle keeps the selection");
         }
 
         [UnityTest]
@@ -184,6 +356,7 @@ namespace Flint.Studio.Tests
 
             session.Select(Id("left"));
             View.Focus();
+            View.SnapStep = 0.5f;
             Key(KeyCode.RightArrow);
             Assert.AreEqual(-3.5f, session.Document.Get(Id("left"), "flint.position", "Value").AsVector(2)[0]);
             Key(KeyCode.LeftArrow);
@@ -218,7 +391,9 @@ namespace Flint.Studio.Tests
 
             Field<LongField>("Layer").value = 3;
             Assert.AreEqual(3, session.Document.Get(Id("right"), "flint.sprite", "Layer").AsNumber());
-            Field<FloatField>("Rotation").value = 1.5f;
+            // The turn is typed in degrees in the Transform section and written in radians.
+            inspector.Query<FloatField>().ToList().Single(f => f.tooltip == "rotation z").value = 85.94367f;
+            Assert.AreEqual(1.5, session.Document.Get(Id("right"), "flint.sprite", "Rotation").AsNumber(), 1e-3);
             Field<DropdownField>("Sprite").value = "ember";
             Field<DropdownField>("Shape").value = "Circle";
             Field<ColorField>("Color").value = Color.red;
@@ -239,6 +414,42 @@ namespace Flint.Studio.Tests
             Assert.AreEqual("right", session.Document.Find(session.Selection[0]).Name);
             name.value = "renamed";
             Assert.AreEqual("renamed", session.Document.Find(session.Selection[0]).Name);
+        }
+
+        [UnityTest]
+        public IEnumerator Inspector_HasATransformAndASpriteRenderer()
+        {
+            yield return Open();
+            var session = window.Session;
+            session.Select(Id("right"));
+            yield return null;
+            var inspector = window.rootVisualElement.Q<InspectorPanel>();
+            CollectionAssert.IsSupersetOf(inspector.Query<Foldout>().ToList().Select(f => f.text), new[] { "Transform", "Sprite Renderer", "Collider" });
+            FloatField Part(string tip) => inspector.Query<FloatField>().ToList().Single(f => f.tooltip == tip);
+            float[] Field(string key, string field) => session.Document.Get(Id("right"), key, field).AsVector(2);
+
+            Part("scale x").value = 2;
+            CollectionAssert.AreEqual(new[] { 2f, 16f }, Field("flint.sprite", "Scale"));
+            Part("rotation z").value = 90;
+            Assert.AreEqual(math.PI / 2, (float)session.Document.Get(Id("right"), "flint.sprite", "Rotation").AsNumber(), 1e-3f);
+            Part("rotation y").value = 60;
+            CollectionAssert.AreEqual(new[] { 0f, 1.0472f }, Field("flint.tilt", "Angles"), "the tilt is added when first used");
+            Part("rotation x").value = 30;
+            Assert.AreEqual(0.5236f, Field("flint.tilt", "Angles")[0], 1e-3f);
+            Assert.AreEqual(60, Part("rotation y").value, 0.01f);
+
+            inspector.Q<Toggle>("flip-x").value = true;
+            CollectionAssert.AreEqual(new[] { -2f, 16f }, Field("flint.sprite", "Scale"));
+            Assert.AreEqual(2, Part("scale x").value);
+            Assert.IsNotNull(inspector.Q<Image>("sprite-preview").image);
+
+            var collider = inspector.Query<Foldout>().ToList().Single(f => f.text == "Collider");
+            collider.value = false;
+            session.Select(Id("left"));
+            session.Select(Id("right"));
+            yield return null;
+            Assert.IsFalse(inspector.Query<Foldout>().ToList().Single(f => f.text == "Collider").value, "a closed section stays closed");
+            inspector.Query<Foldout>().ToList().Single(f => f.text == "Collider").value = true;
         }
 
         [UnityTest]
@@ -349,8 +560,8 @@ namespace Flint.Studio.Tests
             Assert.AreEqual(DisplayStyle.None, palette.resolvedStyle.display);
             Key(KeyCode.B);
             Assert.AreEqual(SceneTool.Paint, View.Tool);
-            Key(KeyCode.E);
-            Key(KeyCode.R);
+            Key(KeyCode.X);
+            Key(KeyCode.U);
             Key(KeyCode.G);
             Assert.AreEqual(SceneTool.Fill, View.Tool);
 

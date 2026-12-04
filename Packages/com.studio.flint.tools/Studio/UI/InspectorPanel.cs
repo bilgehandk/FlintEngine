@@ -20,13 +20,20 @@ namespace Flint.Studio
         private readonly List<Action> refreshers = new List<Action>();
         private readonly Func<IReadOnlyList<string>> sprites;
         private readonly Action<Action> attempt;
+        private const string Position = "flint.position";
+        private const string SpriteKey = "flint.sprite";
+        private const string TiltKey = "flint.tilt";
+        private const string FoldKey = "Flint.Studio.Closed.";
+        private readonly Func<string, (Texture texture, Rect uv)?> picture;
         private StudioSession session;
         private string shape;
 
-        public InspectorPanel(Func<IReadOnlyList<string>> sprites, Action<Action> attempt)
+        public InspectorPanel(Func<IReadOnlyList<string>> sprites, Action<Action> attempt,
+            Func<string, (Texture texture, Rect uv)?> picture = null)
         {
             this.sprites = sprites;
             this.attempt = attempt;
+            this.picture = picture;
             AddToClassList("panel");
             var header = new VisualElement();
             header.AddToClassList("panel-header");
@@ -80,7 +87,12 @@ namespace Flint.Studio
                 content.Add(many);
             }
 
-            foreach (var key in session.SharedComponents()) content.Add(Component(session.Document.Description(key)));
+            var shared = session.SharedComponents();
+            if (shared.Contains(Position) || shared.Contains(SpriteKey)) content.Add(Transform(shared));
+            if (shared.Contains(SpriteKey)) content.Add(SpriteRenderer(session.Document.Description(SpriteKey)));
+            foreach (var key in shared)
+                if (key != Position && key != SpriteKey && key != TiltKey)
+                    content.Add(Component(session.Document.Description(key)));
 
             var add = new Button { text = "Add Component" };
             add.AddToClassList("add-component");
@@ -106,25 +118,168 @@ namespace Flint.Studio
             var field = new TextField("Name") { isDelayed = true };
             field.AddToClassList("component");
             field.RegisterValueChangedCallback(e =>
-                attempt(() => session.Document.Change("Rename", edit => edit.Rename(id, e.newValue.Trim()))));
+                attempt(() => session.Rename(id, e.newValue.Trim())));
             refreshers.Add(() => field.SetValueWithoutNotify(session.Document.Find(id)?.Name ?? string.Empty));
             return field;
         }
 
         private VisualElement Component(ComponentDescription component)
         {
-            var box = new VisualElement();
-            box.AddToClassList("component");
-            var header = new VisualElement();
-            header.AddToClassList("component-header");
-            header.Add(new Label(component.Title) { tooltip = component.Key });
-            var spacer = new VisualElement();
-            spacer.AddToClassList("spacer");
-            header.Add(spacer);
-            header.Add(new Button(() => attempt(() => session.RemoveComponentFromSelection(component.Key)))
-                { text = "✕", tooltip = "Remove component" });
-            box.Add(header);
+            var box = Section(component.Title, component.Key, component.Key);
             foreach (var field in component.Fields) box.Add(Field(component.Key, field));
+            return box;
+        }
+
+        // A part of the inspector that folds away; which ones are closed is remembered.
+        private Foldout Section(string title, string tooltip, string removes)
+        {
+            var box = new Foldout { text = title, tooltip = tooltip, value = PlayerPrefs.GetInt(FoldKey + title, 0) == 0 };
+            box.AddToClassList("component");
+            box.RegisterValueChangedCallback(e =>
+            {
+                if (e.target == box) PlayerPrefs.SetInt(FoldKey + title, e.newValue ? 0 : 1);
+            });
+            if (removes != null)
+            {
+                var remove = new Button(() => attempt(() => session.RemoveComponentFromSelection(removes)))
+                    { text = "✕", tooltip = "Remove component" };
+                remove.AddToClassList("component-remove");
+                box.hierarchy.Add(remove);
+            }
+
+            return box;
+        }
+
+        // Where the entity is, how it is turned and how large it is, whichever components hold that.
+        private VisualElement Transform(IReadOnlyList<string> shared)
+        {
+            var positioned = shared.Contains(Position);
+            var box = Section("Transform", positioned ? Position : SpriteKey, positioned ? Position : null);
+            if (positioned) box.Add(Parts("Position", new[] { "x", "y" }, new[] { "x", "y" },
+                (id, part) => session.Document.Get(id, Position, "Value")?.AsVector(2)[part],
+                (edit, id, part, value) => SetPart(edit, id, Position, "Value", part, value)));
+            if (!shared.Contains(SpriteKey)) return box;
+            // The z turn lives in the sprite; the turns about x and y in a tilt, which is added when first needed.
+            box.Add(Parts("Rotation °", new[] { "X", "Y", "Z" }, new[] { "rotation x", "rotation y", "rotation z" },
+                (id, part) => Degrees(part == 2
+                    ? (float)session.Document.Get(id, SpriteKey, "Rotation").AsNumber()
+                    : session.Document.Get(id, TiltKey, "Angles")?.AsVector(2)[part] ?? 0),
+                (edit, id, part, value) =>
+                {
+                    var radians = Mathf.Round(value * Mathf.Deg2Rad * 10000) / 10000;
+                    if (part == 2)
+                    {
+                        edit.Set(id, SpriteKey, "Rotation", SceneValue.Number(radians));
+                        return;
+                    }
+
+                    var angles = session.Document.Get(id, TiltKey, "Angles")?.AsVector(2);
+                    if (angles == null)
+                    {
+                        if (radians == 0) return;
+                        edit.AddComponent(id, TiltKey);
+                        angles = new float[2];
+                    }
+
+                    angles[part] = radians;
+                    edit.Set(id, TiltKey, "Angles", SceneValue.Vector(angles));
+                }));
+            // The sign of the scale is the flip, which the sprite renderer shows.
+            box.Add(Parts("Scale", new[] { "X", "Y" }, new[] { "scale x", "scale y" },
+                (id, part) => Mathf.Abs(session.Document.Get(id, SpriteKey, "Scale").AsVector(2)[part]),
+                (edit, id, part, value) =>
+                {
+                    var flipped = session.Document.Get(id, SpriteKey, "Scale").AsVector(2)[part] < 0;
+                    SetPart(edit, id, SpriteKey, "Scale", part, flipped ? -value : value);
+                }));
+            return box;
+        }
+
+        private static float Degrees(float radians) => Mathf.Round(radians * Mathf.Rad2Deg * 100) / 100;
+
+        private void SetPart(SceneEdit edit, int id, string key, string field, int part, float value)
+        {
+            var values = session.Document.Get(id, key, field)?.AsVector(2);
+            if (values == null) return;
+            values[part] = value;
+            edit.Set(id, key, field, SceneValue.Vector(values));
+        }
+
+        // Numbers side by side, each editing one part of every selected entity.
+        private VisualElement Parts(string title, string[] captions, string[] tooltips, Func<int, int, float?> read,
+            Action<SceneEdit, int, int, float> write)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("unity-base-field");
+            row.AddToClassList("transform-row");
+            var label = new Label(title);
+            label.AddToClassList("unity-base-field__label");
+            row.Add(label);
+            for (var p = 0; p < captions.Length; p++)
+            {
+                var part = p;
+                var caption = new Label(captions[part].ToUpperInvariant());
+                caption.AddToClassList("axis");
+                caption.AddToClassList("axis-" + captions[part].ToLowerInvariant());
+                row.Add(caption);
+                var field = new FloatField { isDelayed = true, tooltip = tooltips[part] };
+                field.AddToClassList("axis-value");
+                field.RegisterValueChangedCallback(e => attempt(() => session.Document.Change($"Set {title}", edit =>
+                {
+                    foreach (var id in session.Selection) write(edit, id, part, e.newValue);
+                })));
+                refreshers.Add(() =>
+                {
+                    var values = session.Selection.Select(id => read(id, part)).Where(v => v.HasValue).Select(v => v.Value).Distinct().ToList();
+                    Show(field, values.Count > 0 ? values[0] : 0, values.Count > 1);
+                });
+                row.Add(field);
+            }
+
+            return row;
+        }
+
+        private VisualElement SpriteRenderer(ComponentDescription component)
+        {
+            var box = Section("Sprite Renderer", component.Key, component.Key);
+            var preview = new Image { name = "sprite-preview", scaleMode = ScaleMode.ScaleToFit };
+            preview.AddToClassList("sprite-preview");
+            box.Add(preview);
+            refreshers.Add(() =>
+            {
+                var name = session.SharedValue(SpriteKey, "Sprite")?.AsText();
+                var found = name == null || picture == null ? null : picture(name);
+                preview.image = found?.texture;
+                if (found != null) preview.uv = found.Value.uv;
+                preview.style.display = picture == null ? DisplayStyle.None : DisplayStyle.Flex;
+            });
+            foreach (var field in component.Fields)
+                if (field.Name != "Scale" && field.Name != "Rotation")
+                    box.Add(Field(component.Key, field));
+            var flips = new VisualElement();
+            flips.AddToClassList("flips");
+            for (var a = 0; a < 2; a++)
+            {
+                var axis = a;
+                var flip = new Toggle(axis == 0 ? "Flip X" : "Flip Y") { name = axis == 0 ? "flip-x" : "flip-y" };
+                flip.RegisterValueChangedCallback(e => attempt(() => session.Document.Change("Flip", edit =>
+                {
+                    foreach (var id in session.Selection)
+                    {
+                        var scale = session.Document.Get(id, SpriteKey, "Scale").AsVector(2);
+                        SetPart(edit, id, SpriteKey, "Scale", axis, e.newValue ? -Mathf.Abs(scale[axis]) : Mathf.Abs(scale[axis]));
+                    }
+                })));
+                refreshers.Add(() =>
+                {
+                    var values = session.Selection.Select(id => session.Document.Get(id, SpriteKey, "Scale").AsVector(2)[axis] < 0)
+                        .Distinct().ToList();
+                    Show(flip, values.Count > 0 && values[0], values.Count > 1);
+                });
+                flips.Add(flip);
+            }
+
+            box.Add(flips);
             return box;
         }
 

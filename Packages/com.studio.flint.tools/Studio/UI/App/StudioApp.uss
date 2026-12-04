@@ -28,6 +28,8 @@
 .app .unity-composite-field__field-spacer { display: none; }
 .app .status > Label { padding: 0; margin: 0 16px 0 0; }
 .app .tool-face > Label { margin: 0; padding: 0; }
+.app .transform-row > .unity-base-field__label { min-width: 74px; }
+.app .flips .unity-base-field__label { min-width: 50px; }
 .app .tool-rail .tool { margin: 0 0 4px 0; }
 .app .toolbar .unity-base-popup-field, .app .view-bar .unity-base-popup-field { margin: 0 4px 0 0; }
 .app .panel-header .unity-base-field { margin: 0 4px; }

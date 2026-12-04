@@ -87,9 +87,7 @@ namespace Flint.Studio
 
         private protected override void BuildBody(VisualElement root, VisualElement toolbar)
         {
-            var body = new VisualElement();
-            body.AddToClassList("stage");
-            body.Add(Elements());
+            var elements = Elements();
             canvas = new VisualElement { name = "ui-canvas", focusable = true };
             canvas.AddToClassList("viewport");
             screenBox = new VisualElement { name = "ui-screen", pickingMode = PickingMode.Ignore };
@@ -105,11 +103,9 @@ namespace Flint.Studio
                 Finish();
             });
             canvas.RegisterCallback<PointerCaptureOutEvent>(_ => Finish());
-            body.Add(canvas);
             properties = new ScrollView();
             properties.AddToClassList("ui-properties");
-            body.Add(properties);
-            root.Add(body);
+            root.Add(Dock.Sides("ui", elements, canvas, properties));
 
             problems = new Label { name = "ui-problems" };
             problems.AddToClassList("advice");

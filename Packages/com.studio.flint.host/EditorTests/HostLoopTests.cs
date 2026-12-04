@@ -85,6 +85,20 @@ namespace Flint.Host.EditorTests
         }
 
         [Test]
+        public void TheTiltsOfTheWorld_AreHandedToTheSpriteQueueWheneverTheyAreRegistered()
+        {
+            var app = new CountingApp();
+            using var loop = new HostLoop(app, 4);
+            loop.Frame(0.02f);
+            Assert.IsNull(app.LastQueue.Tilts);
+
+            var tilts = loop.World.Register<Tilt2D>(1);
+            loop.Frame(0.02f);
+
+            Assert.AreSame(tilts, app.LastQueue.Tilts);
+        }
+
+        [Test]
         public void HostLoop_Frame_TellsTheSourceWhatTheAppEdits()
         {
             var app = new TypingApp { EditedText = new TextBuffer(4) };

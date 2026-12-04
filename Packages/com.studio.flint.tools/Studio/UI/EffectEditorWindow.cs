@@ -175,8 +175,6 @@ namespace Flint.Studio
                 Refresh();
             }) { text = "Reload sprites" });
 
-            var body = new VisualElement();
-            body.AddToClassList("stage");
             var left = new VisualElement();
             left.AddToClassList("ui-elements");
             var presets = new VisualElement();
@@ -192,7 +190,6 @@ namespace Flint.Studio
             list.style.flexGrow = 1;
             left.Add(list);
             left.Add(new Button(RemoveEffect) { text = "Delete effect" });
-            body.Add(left);
 
             var middle = new VisualElement();
             middle.AddToClassList("anim-middle");
@@ -216,12 +213,10 @@ namespace Flint.Studio
             count = new Label { name = "effect-count" };
             controls.Add(count);
             middle.Add(controls);
-            body.Add(middle);
 
             properties = new ScrollView();
             properties.AddToClassList("ui-properties");
-            body.Add(properties);
-            root.Add(body);
+            root.Add(Dock.Sides("fx", left, middle, properties));
 
             problems = new Label { name = "effect-problems" };
             problems.AddToClassList("advice");
@@ -473,6 +468,8 @@ namespace Flint.Studio
         private void OnDisable()
         {
             StudioShell.Update -= Tick;
+            // The editor still runs a tick that was due when the window closed.
+            canPlay = false;
             pool?.Dispose();
             pool = null;
             particles?.Dispose();

@@ -37,9 +37,8 @@ namespace Flint.Studio
         {
             if (targets.Count == 0) return;
             var anchor = targets[0].start;
-            var applied = SceneViewport.Snap(anchor + delta, snap) - anchor;
-            // Without movement the pointer has not asked for snapping either.
-            if (math.all(delta == 0)) applied = 0;
+            // An axis the pointer did not move along has not asked for snapping either.
+            var applied = math.select(SceneViewport.Snap(anchor + delta, snap) - anchor, float2.zero, delta == 0);
             document.Change("Move", edit =>
             {
                 foreach (var (id, key, start) in targets)

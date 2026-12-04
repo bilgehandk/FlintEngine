@@ -176,6 +176,39 @@ namespace Flint.Host.EditorTests
                 Assert.AreEqual(-18, loop.Camera.Center.x, 0.01f, "between the entity at -40 and the right edge of the tiles at 4");
         }
 
+        // The drifter turns and tips while a second clip of it and one of a missing entity stay unplayed.
+        private const string Timeline = "{ \"format\": \"flint.timeline\", \"version\": 1, \"clips\": ["
+            + "{ \"entity\": \"player\", \"name\": \"enter\", \"length\": 1, \"tracks\": ["
+            + "{ \"property\": \"position.y\", \"keys\": [ { \"t\": 0, \"v\": 2 }, { \"t\": 1, \"v\": 4 } ] },"
+            + "{ \"property\": \"rotation.z\", \"keys\": [ { \"t\": 0, \"v\": 0 }, { \"t\": 1, \"v\": 90 } ] },"
+            + "{ \"property\": \"rotation.x\", \"keys\": [ { \"t\": 0, \"v\": 60 } ] } ] },"
+            + "{ \"entity\": \"player\", \"name\": \"other\", \"length\": 1, \"tracks\": [ { \"property\": \"position.y\", \"keys\": [ { \"t\": 0, \"v\": 99 } ] } ] },"
+            + "{ \"entity\": \"nobody\", \"name\": \"lost\", \"length\": 1, \"tracks\": [] } ] }";
+
+        [Test]
+        public void Play_PlaysTheFirstTimelineOfEveryEntity()
+        {
+            var content = Content(Player + ", " + Drifter).Add("level.timeline.bytes", TimelineJson.Compile(Timeline));
+            using var app = new ScenePlayApp(content, Schema(), "level.scene.bytes", new[] { "one.atlas.bytes" }, timelineFile: "level.timeline.bytes");
+            using var loop = new HostLoop(app, 256, spriteCapacity: 256);
+
+            loop.Frame(1.0 / 60);
+
+            var player = app.Entity("player");
+            Assert.IsTrue(app.Ready);
+            Assert.AreEqual(2, PositionOf(loop, app, "player").y, "posed at its start from the first frame");
+            Assert.AreEqual(2, loop.World.Store<PreviousPosition2D>().Get(player).Value.y, "and not slid there");
+            Assert.AreEqual(math.PI / 3, loop.World.Store<Tilt2D>().Get(player).Angles.x, 1e-5f);
+            Assert.IsFalse(loop.World.Store<Tilt2D>().Has(app.Entity("drifter")));
+
+            for (var i = 0; i < 90; i++) loop.Frame(1.0 / 60);
+
+            Assert.AreEqual(4, PositionOf(loop, app, "player").y, 1e-4f);
+            Assert.AreEqual(math.PI / 2, loop.World.Store<Sprite2D>().Get(player).Rotation, 1e-4f);
+            Action frame = () => loop.Frame(1.0 / 60);
+            AllocAssert.Zero(frame);
+        }
+
         [Test]
         public void Constructor_RejectsMissingArguments()
         {

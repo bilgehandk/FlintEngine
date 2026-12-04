@@ -187,6 +187,8 @@ namespace Flint.Host
             frame.DeltaTime = (float)deltaTime;
             // A stopped game shows where it is, not a moment between two steps.
             frame.Alpha = Paused ? 0.999999f : time.Alpha;
+            // Apps register their stores when they like, so the tilts are looked up every frame.
+            Sprites.Tilts = World.TryStore<Tilt2D>(out var tilts) ? tilts : null;
             using (RenderMarker.Auto()) app.Render(World, frame);
             camera = frame.ResolvedCamera;
             using (AudioMarker.Auto()) PlaySounds(deltaTime);

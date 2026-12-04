@@ -311,10 +311,60 @@ namespace Flint.Core.Tests
             CollectionAssert.AreEqual(order, DrawnColors(), $"seed {seed}");
         }
 
+        [TestCase(0, 60, 1f, 4f)]
+        [TestCase(60, 0, 2f, 2f)]
+        [TestCase(0, 180, -2f, 4f)]
+        [TestCase(180, 0, 2f, -4f)]
+        public void Queue_Tilt_ShortensTheSideTurnedAwayAndMirrorsTheBack(float aboutX, float aboutY, float width, float height)
+        {
+            var tilts = world.Register<Tilt2D>(4);
+            tilts.Add(Spawn(0, 0), new Tilt2D { Angles = math.radians(new float2(aboutX, aboutY)) });
+            queue.Tilts = tilts;
+
+            Prepare();
+
+            // The unit sprite is 2 x 4 around the pivot (0.5, 0.25).
+            AreClose(-0.5f * width, -0.25f * height, queue.Vertices[0].Position);
+            AreClose(0.5f * width, 0.75f * height, queue.Vertices[2].Position);
+        }
+
+        [Test]
+        public void Queue_Tilt_LeavesOtherSpritesAlone()
+        {
+            var tilts = world.Register<Tilt2D>(4);
+            Spawn(0, 0);
+            tilts.Add(Spawn(5, 0), new Tilt2D { Angles = new float2(0, 1) });
+            queue.Tilts = tilts;
+
+            Prepare();
+
+            AreClose(-1, -1, queue.Vertices[0].Position);
+            queue.Tilts = null;
+            Prepare();
+            AreClose(4, -1, queue.Vertices[4].Position);
+        }
+
+        [Test]
+        public void World_TryStore_AnswersWithoutThrowing()
+        {
+            Assert.IsFalse(world.TryStore<Tilt2D>(out var missing));
+            Assert.IsNull(missing);
+            var tilts = world.Register<Tilt2D>(4);
+            Assert.IsTrue(world.TryStore<Tilt2D>(out var found));
+            Assert.AreSame(tilts, found);
+        }
+
         [Test]
         public void Queue_Prepare_DoesNotAllocate()
         {
-            for (var i = 0; i < 100; i++) Spawn(i % 10, i % 7, flags: SpriteFlags.YSort);
+            var tilts = world.Register<Tilt2D>(64);
+            for (var i = 0; i < 50; i++)
+            {
+                var spawned = Spawn(i % 10, i % 7, flags: SpriteFlags.YSort);
+                if (i % 2 == 0) tilts.Add(spawned, new Tilt2D { Angles = 0.5f });
+            }
+
+            queue.Tilts = tilts;
             queue.Prepare(sprites, positions, table, view);
             Action prepare = Prepare;
             AllocAssert.Zero(prepare);

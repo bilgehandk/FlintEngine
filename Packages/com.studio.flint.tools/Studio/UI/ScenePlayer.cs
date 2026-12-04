@@ -110,11 +110,11 @@ namespace Flint.Studio
             host.ViewCamera = camera;
             host.SpriteMaterial = materials[0];
             host.AdditionalPageMaterials = materials.Skip(1).ToArray();
-            // A scene's tilemap is the file of the same name.
+            // A scene's tilemap and timelines are the files of the same name.
             var stem = sceneFile.EndsWith(SceneSuffix, StringComparison.Ordinal) ? sceneFile.Substring(0, sceneFile.Length - SceneSuffix.Length) : sceneFile;
-            var tilemap = File.Exists(Path.Combine(sourceFolder, stem + ".tilemap.json")) ? stem + ".tilemap.bytes" : null;
             var app = new ScenePlayApp(content, ContentSchemas.Create(), sceneFile, atlases.Select(n => n + ".atlas.bytes").ToArray(),
-                tilemapFile: tilemap);
+                tilemapFile: ContentCompiler.SceneSidecar(sourceFolder, stem, "tilemap"),
+                timelineFile: ContentCompiler.SceneSidecar(sourceFolder, stem, "timeline"));
             var player = new Player(host, app, new[] { hostObject, cameraObject, listener }, materials);
             try
             {

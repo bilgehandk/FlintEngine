@@ -28,6 +28,7 @@ namespace Flint.Tools.Tests
             var asset = (ScenePlayAsset)host.AppAsset;
             Assert.AreEqual("arcade.scene.bytes", asset.SceneFile);
             Assert.AreEqual("arcade.tilemap.bytes", asset.TilemapFile);
+            Assert.IsTrue(string.IsNullOrEmpty(asset.TimelineFile), "the scene has none");
             CollectionAssert.Contains(asset.AtlasFiles, "playground.atlas.bytes");
             var pages = new[] { host.SpriteMaterial }.Concat(host.AdditionalPageMaterials).ToArray();
             CollectionAssert.AreEqual(asset.AtlasFiles.Select(f => f.Replace(".atlas.bytes", "")), pages.Select(m => m.mainTexture.name));
