@@ -12,7 +12,8 @@ using Collider2D = Flint.Core.Collider2D;
 namespace Flint.Tools
 {
     /// <summary>
-    /// The window that looks into a running Flint game (<em>Flint → Play Inspector</em>): pause it, step it, go back,
+    /// The window that looks into a running Flint game (<em>Flint → Play Inspector</em>): pause it, step it, slow it
+    /// down, read what its frames cost, go back,
     /// pick an entity and change its component and script fields, and see the colliders in the Scene view.
     /// </summary>
     public sealed class PlayInspector : EditorWindow
@@ -106,6 +107,12 @@ namespace Flint.Tools
 
         private void DrawControls(HostLoop loop, FlintRewind history)
         {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                loop.Speed = EditorGUILayout.Slider("Speed", loop.Speed, 0, 4);
+            }
+
+            EditorGUILayout.LabelField(Timings(loop), EditorStyles.miniLabel);
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
                 loop.Paused = GUILayout.Toggle(loop.Paused, loop.Paused ? "Paused" : "Pause", EditorStyles.toolbarButton, GUILayout.Width(60));
@@ -134,6 +141,16 @@ namespace Flint.Tools
             }
 
             if (history.Full) EditorGUILayout.HelpBox("The history is full; what happens now is not remembered.", MessageType.Warning);
+        }
+
+        // Starts measuring a loop that nobody measured yet, and says what its frames cost on average.
+        internal string Timings(HostLoop loop)
+        {
+            loop.Profile ??= new FrameProfile(180);
+            var average = loop.Profile.Average();
+            var worst = loop.Profile.Worst();
+            return $"ms, average (worst) — Step {average.Step:0.00} ({worst.Step:0.00}) · Render {average.Render:0.00} ({worst.Render:0.00}) · "
+                   + $"Total {average.Total:0.00} ({worst.Total:0.00}) · {loop.Profile.Last.Quads} quads, {loop.Profile.Last.Batches} batches";
         }
 
         private void DrawList()

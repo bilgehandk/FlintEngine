@@ -37,7 +37,7 @@
 .app-bar .spacer { flex-grow: 1; }
 .app-tab.active { background-color: rgb(214, 90, 36); }
 .app-body { flex-grow: 1; }
-.play-bar { position: absolute; top: 8px; right: 8px; }
+.play-bar { position: absolute; top: 8px; right: 8px; flex-direction: row; }
 .overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(0, 0, 0, 0.55); }
 .dialog { width: 520px; max-height: 80%; padding: 14px; background-color: rgb(40, 42, 50); border-width: 1px; border-color: rgb(214, 90, 36); border-radius: 8px; }
 .dialog-title { -unity-font-style: bold; font-size: 14px; margin-bottom: 8px; }

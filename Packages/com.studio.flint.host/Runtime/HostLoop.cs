@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using Flint.Core;
 using Unity.Profiling;
 
@@ -98,6 +99,34 @@ namespace Flint.Host
         /// </summary>
         public bool Paused { get; set; }
 
+        /// <summary>The largest <see cref="Speed"/>.</summary>
+        public const float MaxSpeed = 16;
+
+        private float speed = 1;
+
+        /// <summary>
+        /// A factor on how fast the game runs, set from outside for inspecting it; like <see cref="Paused"/> the game
+        /// cannot undo it and does not see it. Held between 0 and <see cref="MaxSpeed"/>.
+        /// </summary>
+        public float Speed
+        {
+            get => speed;
+            set
+            {
+                if (!float.IsNaN(value)) speed = Math.Max(0, Math.Min(value, MaxSpeed));
+            }
+        }
+
+        /// <summary>Where every frame's timings go; null, the default, measures nothing.</summary>
+        public FrameProfile Profile { get; set; }
+
+        private static readonly float TicksToMilliseconds = 1000f / Stopwatch.Frequency;
+
+        // 0 without a profile, so that nothing is read from the clock.
+        private long Clock() => Profile == null ? 0 : Stopwatch.GetTimestamp();
+
+        private float Since(long start) => start == 0 ? 0 : (Stopwatch.GetTimestamp() - start) * TicksToMilliseconds;
+
         /// <summary>Lets the next frame of a <see cref="Paused"/> loop simulate one step.</summary>
         public void StepOnce() => stepAsked = Paused;
 
@@ -155,6 +184,9 @@ namespace Flint.Host
         {
             if (!(deltaTime > 0) || double.IsPositiveInfinity(deltaTime)) deltaTime = 0;
 
+            var sample = default(FrameSample);
+            var frameStart = Clock();
+
             var frameInput = default(InputState);
             if (input != null)
             {
@@ -165,11 +197,14 @@ namespace Flint.Host
                     mappedInput.Use(inputMap);
                 }
 
+                var inputStart = Clock();
                 using (InputMarker.Auto())
                 {
                     input.Poll(ref raw);
                     frameInput = latch.Sample(raw);
                 }
+
+                sample.Input = Since(inputStart);
             }
 
             // The pointer is mapped through what the player saw, the camera of the last render.
@@ -187,7 +222,7 @@ namespace Flint.Host
             }
             else
             {
-                steps = time.Advance(deltaTime * frame.TimeScale);
+                steps = time.Advance(deltaTime * frame.TimeScale * speed);
                 // A press made while paused belongs to the menu, not to the first step after resuming.
                 if (frame.TimeScale == 0) latch.DiscardEdges();
             }
@@ -195,6 +230,7 @@ namespace Flint.Host
             var loading = app as ILoadingApp;
             var wasLoading = loading != null && !loading.IsLoaded;
             var step = (float)time.Step;
+            var stepStart = Clock();
             for (var i = 0; i < steps; i++)
             {
                 var stepInput = latch.Consume();
@@ -205,6 +241,7 @@ namespace Flint.Host
                 steps = i + 1;
             }
 
+            sample.Step = Since(stepStart);
             if (wasLoading && loading.IsLoaded)
             {
                 latch.DiscardEdges();
@@ -222,12 +259,29 @@ namespace Flint.Host
             Sprites.Slices = World.TryStore<Sliced2D>(out var slices) ? slices : null;
             Sprites.Masks = World.TryStore<Mask2D>(out var masks) ? masks : null;
             Sprites.Masked = World.TryStore<Masked2D>(out var masked) ? masked : null;
+            var renderStart = Clock();
             using (RenderMarker.Auto()) app.Render(World, frame);
+            sample.Render = Since(renderStart);
             camera = frame.ResolvedCamera;
+            var audioStart = Clock();
             using (AudioMarker.Auto()) PlaySounds(deltaTime);
+            sample.Audio = Since(audioStart);
             if (drawer != null && !Muted)
             {
+                var drawStart = Clock();
                 using (DrawMarker.Auto()) drawer.Draw(Sprites);
+                sample.Draw = Since(drawStart);
+            }
+
+            // A profile attached while the frame ran has no beginning to measure from.
+            if (Profile != null && frameStart != 0)
+            {
+                sample.Total = Since(frameStart);
+                sample.Steps = steps;
+                sample.Entities = World.EntityCount;
+                sample.Quads = Sprites.QuadCount;
+                sample.Batches = Sprites.BatchCount;
+                Profile.Add(sample);
             }
 
             return steps;

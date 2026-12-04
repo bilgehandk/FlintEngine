@@ -55,6 +55,10 @@ namespace Flint.Host.EditorTests
                 Assert.AreEqual(2, loop.Sprites.QuadCount);
                 Assert.AreEqual(7, loop.World.Store<Marker>().Get(app.Entity("drifter")).Value);
                 Assert.AreEqual(Entity.Null, app.Entity("nobody"));
+                IEntityNames names = app;
+                Assert.AreEqual("drifter", names.NameOf(app.Entity("drifter")));
+                Assert.IsNull(names.NameOf(Entity.Null));
+                Assert.IsNull(names.NameOf(loop.World.CreateEntity()), "made after the scene");
             }
         }
 

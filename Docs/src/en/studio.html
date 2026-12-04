@@ -136,6 +136,14 @@
 <p>The first template adds small placeholder pictures drawn in code (<code>starter.atlas</code>). Templates are level layouts, <strong>not game rules</strong>: there is no jumping, card logic or combat in them.</p>
 <h2 id="play">Trying a scene</h2>
 <p><em>Play scene</em> runs the open scene with <code>ScenePlayApp</code>: the first timeline clip of every entity plays, velocities move, the arrows or WASD steer the entity called <code>player</code>, colliders without a velocity stop it, and the camera follows it. Game code does not run; use <em>Run game</em> for that. The project's frame settings are put back afterwards.</p>
+<h2 id="debugger">Profiler and debugger</h2>
+<div class="shots">
+<figure><img src="{assets}studio-debug.png" alt="A playing scene with colliders drawn and the debug panel on the right" loading="lazy"><figcaption>The debugger over a playing scene in the application</figcaption></figure>
+</div>
+<p>While a scene plays in the application, press <em>F1</em> or <em>Debug</em>. The panel shows what the last three seconds of frames cost (input, fixed steps, render, audio, draw and their total, average and worst, with a bar per frame), pauses the game, steps it once, runs it from 0.1 to 4 times its speed, lists the live entities by name, and shows the selected one's components; a changed value reaches the game. Colliders are drawn over the picture, the selected one in yellow. Closing the panel leaves the game running at its own speed.</p>
+<p>In the Unity editor the same is in <em>Flint → Play Inspector</em>, which can also go back in time.</p>
+<p>The numbers are the loop’s own clock readings; they work in release builds and cost nothing while nobody looks. <em>Draw</em> is the time to hand the sprites over, not the graphics card’s. There is no per-system breakdown, memory view or script debugger: break points belong to your IDE. A click on the panel also reaches the game’s pointer. Any game can measure itself:</p>
+<!-- snippet:profile -->
 <h2 id="components">Your game's components</h2>
 <p>Studio and the content compiler learn them from an <code>IContentSchema</code> in an editor assembly:</p>
 <!-- snippet:studio-schema -->

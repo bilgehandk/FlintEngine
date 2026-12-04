@@ -169,6 +169,23 @@ namespace Flint.Host.EditorTests
             Assert.AreEqual(1, app.Jumps);
         }
 
+        [Test]
+        public void Docs_ProfileExample_MeasuresFrames()
+        {
+            using var loop = new HostLoop(new Jumper(), 1);
+            // snippet:profile
+            loop.Profile = new FrameProfile(180);   // three seconds of frames
+            loop.Speed = 0.25f;                     // slow motion; the game does not see it
+            for (var i = 0; i < 60; i++) loop.Frame(1.0 / 60);
+
+            FrameSample average = loop.Profile.Average(), worst = loop.Profile.Worst();
+            var report = $"step {average.Step:0.00} ms, worst frame {worst.Total:0.00} ms";
+            loop.Profile = null;                    // nothing is measured again
+            // endsnippet
+            StringAssert.Contains("worst frame", report);
+            Assert.AreEqual(15, loop.Tick, 1);
+        }
+
         // snippet:loading
         public sealed class LevelApp : IFlintApp, IDisposable
         {

@@ -11,7 +11,7 @@ namespace Flint.Host
     /// the entity called <c>player</c>, which is stopped by solid tiles and by colliders that have no velocity, and the
     /// camera follows it, or shows the whole scene when there is none. The project's input map, if given, binds the keys.
     /// </summary>
-    public sealed class ScenePlayApp : IFlintApp, IInputMapApp, IDisposable
+    public sealed class ScenePlayApp : IFlintApp, IInputMapApp, IEntityNames, IDisposable
     {
         /// <summary>World units per second of the steered player.</summary>
         public const float PlayerSpeed = 8;
@@ -84,6 +84,13 @@ namespace Flint.Host
         {
             var index = scene?.IndexOf(name) ?? -1;
             return index >= 0 && index < created.Length ? created[index] : Core.Entity.Null;
+        }
+
+        /// <inheritdoc />
+        public string NameOf(Entity entity)
+        {
+            var index = Array.IndexOf(created, entity);
+            return index < 0 ? null : scene.NameOf(index);
         }
 
         /// <inheritdoc />

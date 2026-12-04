@@ -63,6 +63,14 @@ namespace Flint.Core
         /// <summary>Index of the entity called <paramref name="name"/>, or -1.</summary>
         public int IndexOf(string name) => name != null && names.TryGetValue(name, out var index) ? index : -1;
 
+        /// <summary>The name of the entity at an index, or null when it has none. Searches the names one by one.</summary>
+        public string NameOf(int index)
+        {
+            foreach (var pair in names)
+                if (pair.Value == index) return pair.Key;
+            return null;
+        }
+
         /// <summary>
         /// Resolves component types, versions, sprite names and references against a world, and upgrades old data.
         /// All problems are reported here, before the world is touched.

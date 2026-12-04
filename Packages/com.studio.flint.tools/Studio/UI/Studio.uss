@@ -2,6 +2,9 @@
 .toolbar { flex-direction: row; flex-shrink: 0; height: 30px; padding: 3px 6px; align-items: center; border-bottom-width: 1px; border-bottom-color: rgba(0,0,0,0.35); }
 .toolbar > * { margin-right: 4px; }
 .toolbar .spacer { flex-grow: 1; }
+.debug { position: absolute; top: 44px; right: 8px; bottom: 8px; width: 340px; padding: 4px; background-color: rgb(40, 42, 50); border-width: 1px; border-color: rgb(214, 90, 36); border-radius: 6px; }
+.debug .chosen { background-color: rgb(214, 90, 36); color: white; }
+.debug-title { -unity-font-style: bold; margin-top: 6px; }
 .toolbar .play { background-color: rgb(214, 90, 36); color: white; -unity-font-style: bold; padding-left: 14px; padding-right: 14px; }
 .panel { flex-grow: 1; min-width: 160px; }
 .panel-header { flex-direction: row; flex-shrink: 0; align-items: center; height: 24px; padding: 0 6px; border-bottom-width: 1px; border-bottom-color: rgba(0,0,0,0.3); -unity-font-style: bold; }

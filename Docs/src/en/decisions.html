@@ -358,3 +358,11 @@
 <tr><td>231</td><td>What does a map do to default keys?</td><td>A listed built-in button gets the map’s keys instead of its keyboard keys; pad defaults stay.</td></tr>
 <tr><td>232</td><td>Where do the files live?</td><td>One <code>mixer.json</code> and one <code>input.json</code> per project, compiled like other content.</td></tr>
 </tbody></table></div>
+<h2 id="round-43">Round 43: profiler and debugger</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>233</td><td>Where do the profiler’s numbers come from?</td><td>The loop reads the clock around its parts and keeps the last frames in a ring. Unity’s custom profiler markers cannot be relied on in release builds.</td></tr>
+<tr><td>234</td><td>What does it cost?</td><td>Nothing without a profile attached; with one, a few clock readings and no allocation.</td></tr>
+<tr><td>235</td><td>What does the debugger do?</td><td>Pause, single step, speed, live entities and values, colliders. Break points belong to the IDE.</td></tr>
+<tr><td>236</td><td>Speed or the game’s time scale?</td><td>A factor of its own, so that the game neither sees nor undoes it.</td></tr>
+<tr><td>237</td><td>Two debuggers?</td><td>The application gets a panel over the game; the editor keeps the Play Inspector, which gained speed and timings. Both read the same model.</td></tr>
+</tbody></table></div>

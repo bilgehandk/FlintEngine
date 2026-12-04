@@ -121,6 +121,12 @@ namespace Flint.Studio
             window.Run("Play");
             yield return Wait(90);
             Check(app.Playing, "the scene plays inside the application");
+            app.ToggleDebugger();
+            yield return new WaitForSeconds(0.5f);
+            Check(app.DebuggedFrames > 0, "the debugger measures the playing scene");
+            yield return Wait(60);
+            yield return Picture("2b-debug");
+            app.ToggleDebugger();
             yield return Picture("2-play");
             app.Stop();
 

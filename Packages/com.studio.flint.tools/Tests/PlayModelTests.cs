@@ -128,6 +128,28 @@ namespace Flint.Tools.Tests
             Assert.AreEqual(1, model.Entities.Count);
         }
 
+        private sealed class Named : IFlintApp, IEntityNames
+        {
+            public Entity Hero;
+            public void Initialize(World world) => Hero = world.CreateEntity();
+            public void FixedStep(World world, in InputState input, float deltaTime) { }
+            public void Render(World world, RenderFrame frame) { }
+            public string NameOf(Entity entity) => entity == Hero ? "hero" : null;
+        }
+
+        [Test]
+        public void AnAppThatNamesItsEntities_IsListedByThoseNames()
+        {
+            var game = new Named();
+            using var named = new HostLoop(game, 4);
+            var other = named.World.CreateEntity();
+
+            model.Refresh(named);
+
+            StringAssert.EndsWith("hero", model.Label(game.Hero));
+            Assert.AreEqual("#" + other.Index, model.Label(other));
+        }
+
         private sealed class Bare : IFlintApp
         {
             public void Initialize(World world) { }
@@ -151,7 +173,11 @@ namespace Flint.Tools.Tests
                 Paint(window);
                 CollectionAssert.AreEqual(new[] { apps[0].Hero, apps[0].Rock }, window.Model.Entities);
                 Assert.IsNotEmpty(window.Model.Scripts);
+                history.Loop.Frame(1.0 / 60);
+                StringAssert.Contains("Step", window.Timings(history.Loop));
+                Assert.IsNotNull(history.Loop.Profile, "the window measures what it shows");
 
+                history.Loop.Frame(1.0 / 60);
                 window.GoBack(40);
                 Paint(window);
 

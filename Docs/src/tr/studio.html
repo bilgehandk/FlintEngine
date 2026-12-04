@@ -136,6 +136,14 @@
 <p>Bu görüntüleri <code>tools/screenshots.sh</code> ile motorun kendisi çizer; editör düzenleri editörün yer tutucu çizimlerini kullanır.</p>
 <h2 id="play">Sahneyi denemek</h2>
 <p><em>Play scene</em> açık sahneyi <code>ScenePlayApp</code> ile çalıştırır: her entity'nin ilk zaman çizgisi klibi oynar, hızlar hareket eder, ok tuşları veya WASD <code>player</code> adlı entity'yi yönetir, hızı olmayan collider'lar onu durdurur, kamera onu izler. Oyun kodu çalışmaz; bunun için <em>Run game</em>. Projenin kare ayarları sonrasında geri yüklenir.</p>
+<h2 id="debugger">Profiler ve hata ayıklayıcı</h2>
+<div class="shots">
+<figure><img src="{assets}studio-debug.png" alt="Collider çizimleri ve sağda hata ayıklama paneliyle oynayan bir sahne" loading="lazy"><figcaption>Uygulamada oynayan sahnenin üstünde hata ayıklayıcı</figcaption></figure>
+</div>
+<p>Uygulamada bir sahne oynarken <em>F1</em> ya da <em>Debug</em> düğmesine basın. Panel son üç saniyelik karelerin maliyetini (girdi, sabit adımlar, render, ses, çizim ve toplam; ortalama ve en kötü, kare başına bir çubuk) gösterir, oyunu duraklatır, tek adım ilerletir, 0,1 ile 4 katı hız arasında çalıştırır, canlı entity'leri adlarıyla listeler ve seçilenin bileşenlerini gösterir; değiştirilen değer oyuna ulaşır. Collider'lar görüntünün üstüne çizilir, seçili olan sarıdır. Panel kapanınca oyun kendi hızında sürer.</p>
+<p>Unity editöründe aynısı <em>Flint → Play Inspector</em> penceresindedir; o ayrıca zamanda geri gidebilir.</p>
+<p>Sayılar döngünün kendi saat okumalarıdır; release derlemelerde de çalışır ve kimse bakmazken maliyeti yoktur. <em>Draw</em>, sprite'ları teslim etme süresidir, ekran kartınınki değil. Sistem başına döküm, bellek görünümü ya da betik hata ayıklayıcısı yoktur: kesme noktaları IDE'nizin işidir. Panele tıklamak oyunun işaretçisine de ulaşır. Her oyun kendini ölçebilir:</p>
+<!-- snippet:profile -->
 <h2 id="components">Oyununuzun component'leri</h2>
 <p>Studio ve içerik derleyicisi bunları editör assembly'sindeki bir <code>IContentSchema</code>'dan öğrenir:</p>
 <!-- snippet:studio-schema -->

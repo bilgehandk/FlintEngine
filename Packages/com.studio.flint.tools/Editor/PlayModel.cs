@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+#if UNITY_EDITOR || FLINT_STUDIO_APP
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Flint.Tools
 {
     /// <summary>
-    /// What the Play Inspector shows of a running game: its entities, and the components and scripts of the selected one.
+    /// What the Play Inspector and Studio's debugger show of a running game: its entities, and the components and scripts of the selected one.
     /// <see cref="Refresh"/> takes it from the game; nothing here is kept in step by itself.
     /// </summary>
     public sealed class PlayModel : IDisposable
@@ -23,6 +23,7 @@ namespace Flint.Tools
         private NativeList<Entity> all = new NativeList<Entity>(Allocator.Persistent);
         private World world;
         private BehaviourScene scene;
+        private IEntityNames names;
 
         /// <summary>The entities that match <see cref="Filter"/>, in slot order.</summary>
         public IReadOnlyList<Entity> Entities => shown;
@@ -47,6 +48,7 @@ namespace Flint.Tools
             scripts.Clear();
             world = loop?.World;
             scene = (loop?.App as ISceneApp)?.Scene;
+            names = loop?.App as IEntityNames;
             if (world == null)
             {
                 Selected = Entity.Null;
@@ -67,10 +69,12 @@ namespace Flint.Tools
             scene?.ScriptsOf(Selected, scripts);
         }
 
-        /// <summary>Slot, tag and script names of an entity.</summary>
+        /// <summary>Slot, name, tag and script names of an entity.</summary>
         public string Label(Entity entity)
         {
             var text = new StringBuilder("#").Append(entity.Index);
+            var name = names?.NameOf(entity);
+            if (name != null) text.Append("  ").Append(name);
             if (scene == null) return text.ToString();
             var tag = scene.TagOf(entity);
             if (tag != null) text.Append("  ").Append(tag);

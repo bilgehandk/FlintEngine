@@ -43,6 +43,7 @@ namespace Flint.Studio
         private Camera background;
         private EditorWindow current;
         private ScenePlayer.Player player;
+        private DebugLayer debugger;
         private Process build;
         private Action<int> buildDone;
         private Label buildLine;
@@ -54,6 +55,7 @@ namespace Flint.Studio
         /// <summary>The open project folder, or null.</summary>
         public string Project { get; private set; }
         internal bool Playing => player != null;
+        internal int DebuggedFrames => debugger != null ? player?.Host.Loop?.Profile?.Count ?? 0 : 0;
         internal bool Building => build != null;
         internal T Page<T>() where T : EditorWindow => pages.TryGetValue(typeof(T), out var page) ? (T)page : null;
 
@@ -92,6 +94,7 @@ namespace Flint.Studio
             root.Add(playBar);
             root.Add(overlay);
             playBar.style.display = overlay.style.display = DisplayStyle.None;
+            playBar.Add(new Button(ToggleDebugger) { name = "debug", text = "Debug (F1)" });
             playBar.Add(new Button(Stop) { name = "stop", text = "■  Stop (Esc)" });
             GenericMenu.Surface = root;
             Application.wantsToQuit += MayQuit;
@@ -275,9 +278,27 @@ namespace Flint.Studio
             root.Focus();
         }
 
+        internal void ToggleDebugger()
+        {
+            if (player == null) return;
+            if (debugger != null)
+            {
+                debugger.Close();
+                debugger = null;
+                root.Focus();
+                return;
+            }
+
+            debugger = new DebugLayer(() => player?.Host.Loop);
+            root.Add(debugger);
+            playBar.BringToFront();
+        }
+
         internal void Stop()
         {
             if (player == null) return;
+            debugger?.Close();
+            debugger = null;
             player.Dispose();
             player = null;
             bar.style.display = body.style.display = DisplayStyle.Flex;
@@ -350,6 +371,7 @@ namespace Flint.Studio
         {
             Update?.Invoke();
             if (player != null && Input.GetKeyDown(KeyCode.Escape)) Stop();
+            else if (player != null && Input.GetKeyDown(KeyCode.F1)) ToggleDebugger();
             if (build == null) return;
             if (build.HasExited)
             {
