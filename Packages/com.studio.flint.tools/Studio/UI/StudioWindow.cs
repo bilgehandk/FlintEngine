@@ -97,6 +97,7 @@ namespace Flint.Studio
                 scene.Frame(true);
             }, name => preview?.Picture(name));
             hierarchy.Menu += at => OpenMenu(StudioMenus.Entity, new Rect(at, Vector2.zero));
+            hierarchy.Reparent += (child, parent) => Attempt(() => session.SetParent(child, parent));
             scene = new SceneViewPanel(() => preview, text => pointer.text = text);
             scene.Redrawn += ShowStatistics;
             scene.Refused += message => Report(message, true);
@@ -177,7 +178,8 @@ namespace Flint.Studio
             scene.Pose = () => timeline.Pose;
             scene.Recorder = (id, mode, handle) =>
                 timeline.Recording && session.Document.Find(id).Name == session.Timeline.Clips[timeline.Clip].Entity
-                    ? new RecordSession(session.Timeline, timeline.Clip, timeline.Shown, mode, handle) : null;
+                    ? new RecordSession(session.Timeline, timeline.Clip, timeline.Shown, mode, handle,
+                        SceneHierarchy.ParentFrame(session.Document, id)) : null;
             console = new ConsolePanel(log);
             lower = new TabPanel();
             lower.Add("Assets", assets);
@@ -539,6 +541,9 @@ namespace Flint.Studio
                 new StudioCommand("Duplicate", "⌘D", () => Attempt(session.DuplicateSelection), Selected),
                 new StudioCommand("Delete", "⌫", () => Attempt(session.DeleteSelection), Selected),
                 new StudioCommand("Select all entities", "⌘A", () => session.SelectAll(), Open),
+                new StudioCommand("Parent selection", "", () => Attempt(session.ParentSelection),
+                    () => Selected() && session.Selection.Count > 1),
+                new StudioCommand("Unparent", "", () => Attempt(session.UnparentSelection), Selected),
                 new StudioCommand("Save as prefab", "", SaveAsPrefab, () => Selected() && session.Selection.Count == 1),
                 new StudioCommand("Hide selection", "", () =>
                 {

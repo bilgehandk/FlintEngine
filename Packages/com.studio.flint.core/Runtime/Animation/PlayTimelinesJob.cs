@@ -23,6 +23,10 @@ namespace Flint.Core
         public ComponentView<Sprite2D> Sprites;
         /// <summary>Tilts for the x and y rotation tracks; entities without one do not tilt.</summary>
         public ComponentView<Tilt2D> Tilts;
+        /// <summary>
+        /// Children, whose position, turn and size tracks change their local values; default when there are none.
+        /// </summary>
+        public ComponentView<Child2D> Children;
         /// <summary>The clips.</summary>
         public TimelineView Clips;
         /// <summary>Step length in seconds.</summary>
@@ -50,6 +54,8 @@ namespace Flint.Core
                 var position = Positions.IndexOf(entity);
                 var sprite = Sprites.IndexOf(entity);
                 var tilt = Tilts.IndexOf(entity);
+                // A child is placed from its local values, so those are what move.
+                var child = Children.IndexOf(entity);
                 for (var t = 0; t < clip.TrackCount; t++)
                 {
                     var track = Clips.Tracks[clip.FirstTrack + t];
@@ -57,10 +63,12 @@ namespace Flint.Core
                     switch (track.Property)
                     {
                         case TimelineProperty.PositionX:
-                            if (position >= 0) Positions.Data[position].Value.x = timeline.Position.x + value;
+                            if (child >= 0) Children.Data[child].Position.x = timeline.Position.x + value;
+                            else if (position >= 0) Positions.Data[position].Value.x = timeline.Position.x + value;
                             break;
                         case TimelineProperty.PositionY:
-                            if (position >= 0) Positions.Data[position].Value.y = timeline.Position.y + value;
+                            if (child >= 0) Children.Data[child].Position.y = timeline.Position.y + value;
+                            else if (position >= 0) Positions.Data[position].Value.y = timeline.Position.y + value;
                             break;
                         case TimelineProperty.RotationX:
                             if (tilt >= 0) Tilts.Data[tilt].Angles.x = timeline.Tilt.x + value;
@@ -69,13 +77,16 @@ namespace Flint.Core
                             if (tilt >= 0) Tilts.Data[tilt].Angles.y = timeline.Tilt.y + value;
                             break;
                         case TimelineProperty.RotationZ:
-                            if (sprite >= 0) Sprites.Data[sprite].Rotation = timeline.Rotation + value;
+                            if (child >= 0) Children.Data[child].Rotation = timeline.Rotation + value;
+                            else if (sprite >= 0) Sprites.Data[sprite].Rotation = timeline.Rotation + value;
                             break;
                         case TimelineProperty.ScaleX:
-                            if (sprite >= 0) Sprites.Data[sprite].Scale.x = timeline.Scale.x * value;
+                            if (child >= 0) Children.Data[child].Scale.x = timeline.Scale.x * value;
+                            else if (sprite >= 0) Sprites.Data[sprite].Scale.x = timeline.Scale.x * value;
                             break;
                         case TimelineProperty.ScaleY:
-                            if (sprite >= 0) Sprites.Data[sprite].Scale.y = timeline.Scale.y * value;
+                            if (child >= 0) Children.Data[child].Scale.y = timeline.Scale.y * value;
+                            else if (sprite >= 0) Sprites.Data[sprite].Scale.y = timeline.Scale.y * value;
                             break;
                         case TimelineProperty.Alpha:
                             if (sprite >= 0) Sprites.Data[sprite].Color = Faded(timeline.Color, value);

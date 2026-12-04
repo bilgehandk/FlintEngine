@@ -167,10 +167,15 @@ namespace Flint.Studio
         private readonly float2 position, scale;
         private readonly float rotation;
         private readonly IDisposable gesture;
+        private readonly Frame2D? parent;
 
-        /// <summary>Starts dragging a handle at <paramref name="time"/> seconds into a clip.</summary>
-        public RecordSession(TimelineDocument document, int clip, float time, GizmoMode mode, GizmoHandle handle)
+        /// <summary>
+        /// Starts dragging a handle at <paramref name="time"/> seconds into a clip. The keys of a child are written
+        /// within <paramref name="parent"/>, the frame of its parent.
+        /// </summary>
+        public RecordSession(TimelineDocument document, int clip, float time, GizmoMode mode, GizmoHandle handle, Frame2D? parent = null)
         {
+            this.parent = parent;
             this.document = document ?? throw new ArgumentNullException(nameof(document));
             this.clip = clip;
             this.time = time;
@@ -192,13 +197,22 @@ namespace Flint.Studio
             if (mode == GizmoMode.Move)
             {
                 if (snap > 0) moved = math.round(moved / snap) * snap;
-                if (handle != GizmoHandle.Y) Key(TimelineProperty.PositionX, position.x + moved.x);
-                if (handle != GizmoHandle.X) Key(TimelineProperty.PositionY, position.y + moved.y);
+                var along = new bool2(handle != GizmoHandle.Y, handle != GizmoHandle.X);
+                if (parent is Frame2D frame)
+                {
+                    moved = frame.ToLocal(new Frame2D(frame.Position + moved, 0, 1)).Position;
+                    // A turned parent spreads a straight drag over both of the child's axes.
+                    along |= math.abs(moved) > 1e-5f;
+                }
+
+                if (along.x) Key(TimelineProperty.PositionX, position.x + moved.x);
+                if (along.y) Key(TimelineProperty.PositionY, position.y + moved.y);
             }
             else if (mode == GizmoMode.Rotate)
             {
                 var turn = TransformSession.Turn(origin, from, to);
                 if (snap > 0) turn = math.round(turn / snap) * snap;
+                if (parent is Frame2D frame && frame.Scale.x * frame.Scale.y < 0) turn = -turn;
                 Key(TimelineProperty.RotationZ, rotation + math.degrees(turn));
             }
             else if (mode == GizmoMode.Scale)

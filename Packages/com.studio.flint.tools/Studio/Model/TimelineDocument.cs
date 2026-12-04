@@ -71,6 +71,19 @@ namespace Flint.Studio
             position.y += TimelineDocument.Sample(clip, TimelineProperty.PositionY, time);
         }
 
+        // The frame, which is the posed entity's own place within its parent, as the clip has it.
+        internal Frame2D Apply(in Frame2D frame)
+        {
+            var position = frame.Position;
+            var scale = frame.Scale;
+            var rotation = frame.Rotation;
+            float2 tilt = 0;
+            uint color = 0;
+            Move(ref position);
+            Change(ref scale, ref tilt, ref rotation, ref color);
+            return new Frame2D(position, rotation, scale);
+        }
+
         internal void Change(ref float2 scale, ref float2 tilt, ref float rotation, ref uint color)
         {
             scale.x *= TimelineDocument.Sample(clip, TimelineProperty.ScaleX, time);

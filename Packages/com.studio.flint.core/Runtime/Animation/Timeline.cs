@@ -99,6 +99,16 @@ namespace Flint.Core
                 Clip = clip, Speed = speed, Position = position.Value, Scale = sprite.Scale, Tilt = tilt.Angles,
                 Rotation = sprite.Rotation, Color = sprite.Color,
             };
+
+        /// <summary>
+        /// Like the other overload for a child, whose place, turn and size are its local ones, see <see cref="Child2D"/>.
+        /// </summary>
+        public static Timeline2D Play(TimelineId clip, in Child2D child, Sprite2D sprite, Tilt2D tilt, float speed = 1) =>
+            new Timeline2D
+            {
+                Clip = clip, Speed = speed, Position = child.Position, Scale = child.Scale, Tilt = tilt.Angles,
+                Rotation = child.Rotation, Color = sprite.Color,
+            };
     }
 
     internal static unsafe class TimelineMath

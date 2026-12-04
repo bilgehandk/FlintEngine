@@ -283,8 +283,7 @@ namespace Flint.Studio
                 if (at == null) continue;
                 var parts = at.AsVector(2);
                 var world = new float2(parts[0], parts[1]);
-                var pose = Posing;
-                if (pose != null && session.Document.Find(id).Name == pose.Entity) pose.Move(ref world);
+                if (SceneHierarchy.TryPosedFrame(session.Document, id, Posing, out var posed)) world = posed.Position;
                 origin = Viewport.WorldToScreen(world);
                 return true;
             }

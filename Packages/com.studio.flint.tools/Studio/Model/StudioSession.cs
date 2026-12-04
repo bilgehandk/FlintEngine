@@ -344,24 +344,54 @@ namespace Flint.Studio
             Select(id);
         }
 
-        /// <summary>Copies the selected entities and selects the copies.</summary>
+        /// <summary>
+        /// Makes an entity the child of another, keeping its place in the world; -1 sets it free, as one step.
+        /// </summary>
+        public void SetParent(int id, int parent) =>
+            Document.Change(parent < 0 ? "Unparent" : "Parent", edit => edit.SetParent(id, parent));
+
+        /// <summary>Makes the entities selected before the last one its children.</summary>
+        public void ParentSelection()
+        {
+            if (selection.Count < 2) return;
+            var parent = selection[selection.Count - 1];
+            Document.Change("Parent", edit =>
+            {
+                foreach (var id in selection)
+                    if (id != parent) edit.SetParent(id, parent);
+            });
+        }
+
+        /// <summary>Sets the selected entities free of their parents, where they are.</summary>
+        public void UnparentSelection() =>
+            Document.Change("Unparent", edit =>
+            {
+                foreach (var id in selection) edit.SetParent(id, -1);
+            });
+
+        /// <summary>Copies the selected entities, with their children, and selects the copies.</summary>
         public void DuplicateSelection()
         {
             var copies = new List<int>();
             Document.Change("Duplicate", edit =>
             {
-                foreach (var id in selection) copies.Add(edit.Duplicate(id));
+                // A selected child of a selected entity is copied with it.
+                foreach (var id in selection)
+                    if (!selection.Exists(other => other != id && SceneHierarchy.IsBelow(Document.Entities, id, other)))
+                        copies.Add(edit.Duplicate(id));
             });
             Select(copies.ToArray());
         }
 
-        /// <summary>Removes the selected entities.</summary>
+        /// <summary>Removes the selected entities and their children.</summary>
         public void DeleteSelection()
         {
             var ids = selection.ToArray();
             Document.Change("Delete", edit =>
             {
-                foreach (var id in ids) edit.Remove(id);
+                // A child may be gone already, with its parent.
+                foreach (var id in ids)
+                    if (edit.Contains(id)) edit.Remove(id);
             });
         }
 

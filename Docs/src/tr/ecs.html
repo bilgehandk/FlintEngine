@@ -26,6 +26,18 @@
 <h2 id="views">View ve Burst job</h2>
 <p><code>ComponentView&lt;T&gt;</code>, depoya açılan unmanaged penceredir. İki depoyu birleştirmek için birinin yoğun dizisinde yürüyüp diğerinde <code>IndexOf</code> çağrılır. Daha az elemanlı depoyu sürücü seçin.</p>
 <!-- snippet:gravity-system -->
+<h2 id="hierarchy">Ebeveyn ve çocuk</h2>
+<p><code>Child2D</code> taşıyan entity, yerini bir ebeveyne göre korur. <code>Hierarchy2D.Resolve</code> onun <code>Position2D</code> değerini, sprite'ı varsa <code>Sprite2D</code> dönmesini ve ölçeğini yazar. Çizim, çarpışma ve seçme aynı component'leri okur; ebeveyni olmayan entity hiçbir şey ödemez.</p>
+<!-- snippet:hierarchy -->
+<ul>
+<li><code>Child2D</code> içindeki yerel değerleri değiştirin; yazılan dünya değerleri bir sonraki çözümde yenilenir.</li>
+<li>Ebeveyn, çocuklarını <code>Sprite2D</code> değerleriyle döndürür ve ölçekler. Görünmeyen bir eksenin sprite'ı yoktur: kendi dönmesi sıfırdır; kendisi de çocuk olan eksen aldığı dönmeyi aktarır.</li>
+<li>Negatif ölçek konumu aynalar ve dönüşü ters çevirir.</li>
+<li>Depolama sırası ne olursa olsun çocuk, ebeveyninden sonra yerleştirilir. Döngüdeki ya da döngünün altındaki çocuklara dokunulmaz; sayıları <code>Unresolved</code> içindedir.</li>
+<li>Ebeveyni yok edilen çocuk, <code>DestroyOrphans</code> çağrılana kadar yerinde kalır.</li>
+<li>Çocuktaki zaman çizgisi onun yerel konumunu, dönmesini ve ölçeğini oynatır.</li>
+<li>10.000 çocuk 0,26 ms'de çözülür (medyan, Apple M2 Pro, editör; bütçe 1 ms) ve bellek ayırmaz.</li>
+</ul>
 <h2 id="command-buffer">Command buffer</h2>
 <p>Sistemler dünyayı doğrudan değiştirmez; yapısal değişiklikleri kaydeder ve frame sonunda oynatır.</p>
 <!-- snippet:commands -->

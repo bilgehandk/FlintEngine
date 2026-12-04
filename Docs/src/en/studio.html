@@ -28,6 +28,14 @@
 <tr><td>Scale</td><td>an arm for each axis and a square that scales both</td></tr>
 </tbody></table></div>
 <p>Handles keep their size at any zoom, work on the whole selection, and one drag is one undo step. In record mode they write keys instead, see <a href="#timeline">timeline</a>.</p>
+<h2 id="parents">Parents and children</h2>
+<p>The hierarchy is a tree. Drag a row onto another to make it a child, or below the list to free it; <em>Entity → Parent selection</em> makes the other selected entities children of the one selected last, and <em>Unparent</em> frees them. Neither moves anything on screen.</p>
+<ul>
+<li>Moving, turning or scaling a parent carries its children, with handles, in the Inspector and while a timeline is previewed.</li>
+<li>Moving a child changes its local offset in <code>flint.child</code>. Record mode writes a child's keys relative to its parent.</li>
+<li>Duplicating or deleting a parent takes its whole subtree. A parent that has no name gets one, because the file refers to it by name.</li>
+<li>The file always stores where children are; one edited by hand is put right when it is opened and counts as unsaved.</li>
+</ul>
 <h2 id="inspector">Inspector</h2>
 <p>Sections fold, and their state is remembered.</p>
 <ul>

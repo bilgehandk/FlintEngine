@@ -23,7 +23,7 @@
 <figure><img src="{assets}studio-atlas.png" alt="An atlas page and its settings in Studio" loading="lazy"><figcaption>An atlas page and its settings in Studio</figcaption></figure>
 </div>
 <h2 id="components">Components in content</h2>
-<p>Files name components by a <strong>stable key</strong> and a version, not by C# type name. A <code>ComponentSchema</code> connects keys to types. <code>CreateStandard()</code> knows <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code> and <code>flint.tween</code> (see <a href="collision.html">collision</a>); add your own:</p>
+<p>Files name components by a <strong>stable key</strong> and a version, not by C# type name. A <code>ComponentSchema</code> connects keys to types. <code>CreateStandard()</code> knows <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code>, <code>flint.child</code> (see <a href="ecs.html#hierarchy">parents and children</a>) and <code>flint.tween</code> (see <a href="collision.html">collision</a>); add your own:</p>
 <!-- snippet:content-component -->
 <h2 id="json">The JSON scene format</h2>
 <!-- snippet:content-json -->

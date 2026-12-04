@@ -209,6 +209,43 @@ namespace Flint.Host.EditorTests
             AllocAssert.Zero(frame);
         }
 
+        private const string Hat = "{ \"name\": \"hat\", \"components\": { \"flint.position\": {}, \"flint.sprite\": { \"Sprite\": \"a\" }, "
+            + "\"flint.child\": { \"Parent\": \"player\", \"Position\": [0, 1] } } }";
+
+        [Test]
+        public void Play_ChildrenFollowTheirParent_FromTheFirstFrame()
+        {
+            var (loop, app, input) = Start(Player + ", " + Hat);
+            using (loop)
+            using (app)
+            {
+                var hat = app.Entity("hat");
+                Assert.AreEqual(1, PositionOf(loop, app, "hat").y);
+                Assert.AreEqual(1, loop.World.Store<PreviousPosition2D>().Get(hat).Value.y, "and not slid there");
+                input.Next.Held = RawInput.Bit(InputButton.Right);
+                for (var i = 0; i < 60; i++) loop.Frame(1.0 / 60);
+                Assert.Greater(PositionOf(loop, app, "hat").x, 7);
+                Assert.AreEqual(PositionOf(loop, app, "player").x, PositionOf(loop, app, "hat").x, 1e-4f);
+                Action frame = () => loop.Frame(1.0 / 60);
+                AllocAssert.Zero(frame);
+            }
+        }
+
+        [Test]
+        public void Play_AChildsTimelineMovesItWithinItsParent()
+        {
+            const string clip = "{ \"format\": \"flint.timeline\", \"version\": 1, \"clips\": ["
+                + "{ \"entity\": \"hat\", \"name\": \"lift\", \"length\": 1, \"tracks\": ["
+                + "{ \"property\": \"position.y\", \"keys\": [ { \"t\": 0, \"v\": 0 }, { \"t\": 1, \"v\": 2 } ] } ] } ] }";
+            var content = Content(Player.Replace("\"flint.position\": {}", "\"flint.position\": { \"Value\": [5, 0] }") + ", " + Hat)
+                .Add("level.timeline.bytes", TimelineJson.Compile(clip));
+            using var app = new ScenePlayApp(content, Schema(), "level.scene.bytes", new[] { "one.atlas.bytes" }, timelineFile: "level.timeline.bytes");
+            using var loop = new HostLoop(app, 256, spriteCapacity: 256);
+            for (var i = 0; i < 90; i++) loop.Frame(1.0 / 60);
+            Assert.AreEqual(5, PositionOf(loop, app, "hat").x, 1e-4f);
+            Assert.AreEqual(3, PositionOf(loop, app, "hat").y, 1e-4f);
+        }
+
         [Test]
         public void Constructor_RejectsMissingArguments()
         {

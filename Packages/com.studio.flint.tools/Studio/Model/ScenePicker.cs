@@ -72,10 +72,12 @@ namespace Flint.Studio
             var angles = tilt == null ? float2.zero : new float2(tilt[0], tilt[1]);
             var rotation = (float)document.Get(id, "flint.sprite", "Rotation").AsNumber();
             var color = document.Get(id, "flint.sprite", "Color").AsColor();
-            if (Posed(document, id, pose))
+            if (Posed(document, id, pose)) pose.Change(ref size, ref angles, ref rotation, ref color);
+            if (SceneHierarchy.TryPosedFrame(document, id, pose, out var posed))
             {
-                pose.Move(ref position);
-                pose.Change(ref size, ref angles, ref rotation, ref color);
+                position = posed.Position;
+                rotation = posed.Rotation;
+                size = posed.Scale;
             }
 
             var turn = math.cos(angles.yx);
@@ -147,7 +149,7 @@ namespace Flint.Studio
             if (position == null) return false;
             var at = position.AsVector(2);
             shape.Position = new float2(at[0], at[1]);
-            if (Posed(document, id, pose)) pose.Move(ref shape.Position);
+            if (SceneHierarchy.TryPosedFrame(document, id, pose, out var posed)) shape.Position = posed.Position;
 
             var info = TryReadSprite(document, id, out var name, out var sprite, out _, pose) ? sprites(name) : null;
             if (info == null)

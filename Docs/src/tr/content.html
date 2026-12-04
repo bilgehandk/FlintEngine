@@ -23,7 +23,7 @@
 <figure><img src="{assets}studio-atlas.png" alt="Studio'da bir atlas sayfası ve ayarları" loading="lazy"><figcaption>Studio'da bir atlas sayfası ve ayarları</figcaption></figure>
 </div>
 <h2 id="components">İçerikteki component'ler</h2>
-<p>Dosyalar component'leri C# tip adıyla değil, <strong>sabit bir anahtar</strong> ve sürümle anar. Anahtarları tiplere <code>ComponentSchema</code> bağlar. <code>CreateStandard()</code> <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code> ve <code>flint.tween</code> (bkz. <a href="collision.html">çarpışma</a>)'ı bilir; kendinizinkini ekleyin:</p>
+<p>Dosyalar component'leri C# tip adıyla değil, <strong>sabit bir anahtar</strong> ve sürümle anar. Anahtarları tiplere <code>ComponentSchema</code> bağlar. <code>CreateStandard()</code> <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code>, <code>flint.child</code> (bkz. <a href="ecs.html#hierarchy">ebeveyn ve çocuk</a>) ve <code>flint.tween</code> (bkz. <a href="collision.html">çarpışma</a>)'ı bilir; kendinizinkini ekleyin:</p>
 <!-- snippet:content-component -->
 <h2 id="json">JSON sahne biçimi</h2>
 <!-- snippet:content-json -->

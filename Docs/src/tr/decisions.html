@@ -319,3 +319,11 @@
 <tr><td>207</td><td>Modeller nasıl girer?</td><td>İkili glTF’nin bir alt kümesi için kendi okuyucumuzla; paket eklenmez, Studio uygulamasında da çalışır.</td></tr>
 <tr><td>208</td><td>Önce ne yapılır?</td><td>macOS ve Web’de atılacak bir deneme ölçümü, sonra devam ya da dur kararı.</td></tr>
 </tbody></table></div>
+<h2 id="round-38">38. tur: ebeveyn ve çocuk</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve neden</th></tr></thead><tbody>
+<tr><td>209</td><td>İlişkiyi ne saklar?</td><td>Tek component, <code>Child2D</code>: ebeveyn ile yerel konum, dönme ve ölçek. Ebeveyni olmayan entity bir şey ödemez.</td></tr>
+<tr><td>210</td><td>Dünya değerleri nereye yazılır?</td><td><code>Position2D</code> ile sprite dönmesine ve ölçeğine; böylece çizim, çarpışma ve seçme değişmez. İkinci bir transform component'i yok.</td></tr>
+<tr><td>211</td><td>Çocuklar hangi sırayla yerleştirilir?</td><td>Burst job, depolama sırasından bağımsız olarak ebeveyni önce yerleştirir ve döngülere dokunmaz.</td></tr>
+<tr><td>212</td><td>Ebeveyn ölünce ne olur?</td><td>Oyun <code>DestroyOrphans</code> çağırana kadar hiçbir şey: yapısal değişiklik açıkça istenir.</td></tr>
+<tr><td>213</td><td>Studio dosyada ne saklar?</td><td>Hem yerel hem çıkan dünya değerlerini; sahneyi okuyan herkes çocukları oyunun koyacağı yerde görür. Ebeveyn değiştirmek dünya konumunu korur.</td></tr>
+</tbody></table></div>

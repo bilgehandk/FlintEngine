@@ -53,6 +53,7 @@ namespace Flint.Studio
             }
 
             document.Reset(loaded);
+            document.PutChildrenInPlace();
             return document;
         }
 
@@ -119,6 +120,7 @@ namespace Flint.Studio
             if (edit == null) throw new ArgumentNullException(nameof(edit));
             var working = new SceneEdit(this, Entities);
             edit(working);
+            SceneHierarchy.Settle(this, Entities, working.Entities);
             var changed = Write(working.Entities);
             if (changed == history.Text) return false;
             SceneJson.Compile(changed, schema);
@@ -209,6 +211,18 @@ namespace Flint.Studio
             }
 
             return result;
+        }
+
+        // A file written by hand may leave children where their parents do not put them; putting them there is a change
+        // that still has to be saved.
+        private void PutChildrenInPlace()
+        {
+            var settled = new List<SceneEntity>(Entities);
+            SceneHierarchy.Settle(this, null, settled);
+            var written = history.Text;
+            if (Write(settled) == written) return;
+            Reset(settled);
+            history.SetSaved(written);
         }
 
         private void Reset(IReadOnlyList<SceneEntity> entities) =>

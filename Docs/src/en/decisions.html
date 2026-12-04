@@ -319,3 +319,11 @@
 <tr><td>207</td><td>How do models get in?</td><td>Through a reader of our own for a subset of binary glTF, with no added package, so it also works in the Studio application.</td></tr>
 <tr><td>208</td><td>What comes first?</td><td>A throwaway measurement on macOS and the Web, then a decision to go on or stop.</td></tr>
 </tbody></table></div>
+<h2 id="round-38">Round 38: parents and children</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>209</td><td>What stores the relation?</td><td>One component, <code>Child2D</code>: the parent and the local offset, turn and scale. An entity without a parent pays nothing.</td></tr>
+<tr><td>210</td><td>Where do world values go?</td><td>Into <code>Position2D</code> and the sprite’s rotation and scale, so drawing, collision and picking do not change. No second transform component.</td></tr>
+<tr><td>211</td><td>In which order are children placed?</td><td>A Burst job places a parent before its children whatever the storage order, and leaves cycles alone.</td></tr>
+<tr><td>212</td><td>What happens when a parent dies?</td><td>Nothing until the game calls <code>DestroyOrphans</code>: structural changes are asked for.</td></tr>
+<tr><td>213</td><td>What does Studio keep in the file?</td><td>Both the local and the resulting world values, so every reader of a scene sees children where the game puts them. Reparenting keeps the world place.</td></tr>
+</tbody></table></div>

@@ -282,6 +282,40 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheHierarchy_ParentsByDragging_AndShowsTheTree()
+        {
+            yield return Open();
+            for (var i = 0; i < 3; i++) yield return null;
+            int left = Id("left"), right = Id("right");
+            var panel = window.rootVisualElement.Q<HierarchyPanel>();
+            VisualElement Row(int id) => panel.Query<VisualElement>(className: "entity-row").ToList().Single(r => (int)r.userData == id);
+            var empty = panel.Q<ListView>().worldBound.max - new Vector2(20, 8);
+
+            Mouse(EventType.MouseDown, Row(left).worldBound.center);
+            Mouse(EventType.MouseDrag, Row(right).worldBound.center);
+            Mouse(EventType.MouseUp, Row(right).worldBound.center);
+            for (var i = 0; i < 3; i++) yield return null;
+
+            Assert.AreEqual("right", window.Session.Document.Get(left, "flint.child", "Parent")?.AsText());
+            var items = panel.Q<ListView>().itemsSource.Cast<SceneEntity>().Select(e => e.Id).ToList();
+            Assert.AreEqual(items.IndexOf(right) + 1, items.IndexOf(left), "listed under its parent");
+            Assert.Greater(Row(left).resolvedStyle.paddingLeft, Row(right).resolvedStyle.paddingLeft, "and set further in");
+
+            Mouse(EventType.MouseDown, Row(left).worldBound.center);
+            Mouse(EventType.MouseDrag, empty);
+            Mouse(EventType.MouseUp, empty);
+            for (var i = 0; i < 3; i++) yield return null;
+
+            Assert.IsNull(window.Session.Document.Find(left).Component("flint.child"));
+            window.Session.Select(left, right);
+            Run("Parent selection");
+            Assert.AreEqual("right", window.Session.Document.Get(left, "flint.child", "Parent")?.AsText());
+            window.Session.Select(left);
+            Run("Unparent");
+            Assert.IsNull(window.Session.Document.Find(left).Component("flint.child"));
+        }
+
+        [UnityTest]
         public IEnumerator Window_OpensTheSceneFramed_AndListsIt()
         {
             yield return Open();

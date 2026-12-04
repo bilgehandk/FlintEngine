@@ -28,6 +28,14 @@
 <tr><td>Ölçekle (Scale)</td><td>her eksen için bir kol ve ikisini birden ölçekleyen kare</td></tr>
 </tbody></table></div>
 <p>Tutamaçlar her yakınlıkta aynı boydadır, bütün seçime uygulanır ve bir sürükleme tek geri alma adımıdır. Kayıt kipinde bunun yerine anahtar yazarlar, bkz. <a href="#timeline">zaman çizgisi</a>.</p>
+<h2 id="parents">Ebeveyn ve çocuk</h2>
+<p>Hierarchy bir ağaçtır. Bir satırı diğerinin üstüne sürüklemek onu çocuk yapar, listenin altına sürüklemek serbest bırakır; <em>Entity → Parent selection</em> seçili diğer entity'leri son seçilenin çocuğu yapar, <em>Unparent</em> ayırır. İkisi de ekranda hiçbir şeyi oynatmaz.</p>
+<ul>
+<li>Ebeveyni taşımak, döndürmek ya da ölçeklemek çocuklarını da götürür: tutamaçlarla, Inspector'da ve zaman çizgisi önizlenirken.</li>
+<li>Çocuğu taşımak <code>flint.child</code> içindeki yerel konumunu değiştirir. Kayıt modu çocuğun anahtarlarını ebeveynine göre yazar.</li>
+<li>Ebeveyni çoğaltmak ya da silmek tüm alt ağacı kapsar. Adsız ebeveyne ad verilir, çünkü dosya ona adıyla başvurur.</li>
+<li>Dosya çocukların durduğu yeri her zaman saklar; elle değiştirilmiş dosya açılırken düzeltilir ve kaydedilmemiş sayılır.</li>
+</ul>
 <h2 id="inspector">Inspector</h2>
 <p>Bölümler katlanır ve durumları hatırlanır.</p>
 <ul>

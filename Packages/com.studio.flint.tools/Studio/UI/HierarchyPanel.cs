@@ -9,7 +9,10 @@ using UnityEngine.UIElements;
 
 namespace Flint.Studio
 {
-    /// <summary>The entity list: search, multi selection, and the same order the file has.</summary>
+    /// <summary>
+    /// The entity list: search, multi selection, and the tree of parents and children, in the order of the file. Dragging
+    /// a row onto another makes it its child; dragging it below the list sets it free.
+    /// </summary>
     internal sealed class HierarchyPanel : VisualElement
     {
         private readonly List<SceneEntity> shown = new List<SceneEntity>();
@@ -17,6 +20,14 @@ namespace Flint.Studio
         private readonly ToolbarSearchField search;
         private StudioSession session;
         private bool syncing;
+        private readonly Dictionary<int, int> depths = new Dictionary<int, int>();
+        // The row a drag started on and where, or no entity.
+        private int dragged = -1;
+        private Vector2 pressed;
+        // A press that moves less is a click.
+        private const float DragStart = 6;
+        private const float Indent = 14;
+        private const float Margin = 6;
         private readonly Func<string, (Texture texture, Rect uv)?> picture;
 
         public HierarchyPanel(Action add, Action<int> frame, Func<string, (Texture texture, Rect uv)?> picture)
@@ -50,6 +61,33 @@ namespace Flint.Studio
                 foreach (var item in items) frame(((SceneEntity)item).Id);
             };
             Add(list);
+            RegisterCallback<PointerDownEvent>(e =>
+            {
+                dragged = e.button == 0 ? RowAt(e.position) : -1;
+                pressed = e.position;
+            }, TrickleDown.TrickleDown);
+            RegisterCallback<PointerUpEvent>(Drop, TrickleDown.TrickleDown);
+        }
+
+        /// <summary>A row was dragged onto another entity, or below the list, where the parent is -1.</summary>
+        public event Action<int, int> Reparent;
+
+        private void Drop(PointerUpEvent e)
+        {
+            var child = dragged;
+            dragged = -1;
+            if (child < 0 || e.button != 0 || Vector2.Distance(pressed, e.position) < DragStart) return;
+            if (!list.worldBound.Contains(e.position)) return;
+            var parent = RowAt(e.position);
+            if (parent != child) Reparent?.Invoke(child, parent);
+        }
+
+        // The entity of the row at a position of the window, or -1.
+        private int RowAt(Vector2 position)
+        {
+            for (var element = panel?.Pick(position); element != null && element != this; element = element.parent)
+                if (element.ClassListContains("entity-row")) return (int)element.userData;
+            return -1;
         }
 
         /// <summary>The right button was pressed on an entity, which is selected by then; the position is the window's.</summary>
@@ -66,7 +104,15 @@ namespace Flint.Studio
             syncing = true;
             shown.Clear();
             var query = search.value ?? string.Empty;
-            if (session != null) shown.AddRange(session.Document.Entities.Where(e => Matches(e, query)));
+            depths.Clear();
+            if (session != null)
+                foreach (var node in SceneHierarchy.Tree(session.Document))
+                {
+                    if (!Matches(node.Entity, query)) continue;
+                    shown.Add(node.Entity);
+                    // What a search finds is a plain list.
+                    depths[node.Entity.Id] = query.Length == 0 ? node.Depth : 0;
+                }
             list.RefreshItems();
             var selected = new List<int>();
             for (var i = 0; i < shown.Count; i++)
@@ -106,6 +152,7 @@ namespace Flint.Studio
             var label = row.Q<Label>();
             var image = row.Q<Image>();
             row.userData = entity.Id;
+            row.style.paddingLeft = Margin + Indent * depths[entity.Id];
             var eye = row.Q<Button>(className: "entity-eye");
             var hidden = session.IsHidden(entity.Id);
             eye.name = "eye-" + entity.Id;

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Flint.Core;
@@ -29,13 +30,51 @@ namespace Flint.Studio
             return entity.Id;
         }
 
-        /// <summary>Removes an entity; references to it become empty.</summary>
+        /// <summary>Removes an entity and its children; references to them become empty.</summary>
         public void Remove(int id)
         {
-            var at = IndexOf(id);
-            var name = Entities[at].Name;
-            Entities.RemoveAt(at);
-            if (name.Length > 0) Retarget(name, SceneValue.Null);
+            IndexOf(id);
+            var gone = new List<SceneEntity>(SceneHierarchy.Descendants(Entities, id)) { Entities[IndexOf(id)] };
+            foreach (var entity in gone) Entities.RemoveAt(IndexOf(entity.Id));
+            foreach (var entity in gone)
+                if (entity.Name.Length > 0) Retarget(entity.Name, SceneValue.Null);
+        }
+
+        /// <summary>Whether the scene, as this change has left it, still has the entity.</summary>
+        public bool Contains(int id) => Entities.Exists(e => e.Id == id);
+
+        /// <summary>
+        /// Makes an entity the child of another, which keeps its place in the world; -1 sets it free. An unnamed parent
+        /// is given a name, as children find their parent by name.
+        /// </summary>
+        public void SetParent(int id, int parent)
+        {
+            var child = Entities[IndexOf(id)];
+            if (parent < 0)
+            {
+                if (child.Component(SceneHierarchy.Child) != null) RemoveComponent(id, SceneHierarchy.Child);
+                return;
+            }
+
+            if (parent == id || SceneHierarchy.IsBelow(Entities, parent, id))
+                throw new FlintAssetException("An entity cannot be its own parent, nor the parent of its own parent.");
+            var above = Entities[IndexOf(parent)];
+            if (above.Component("flint.position") == null)
+                throw new FlintAssetException("A parent needs a position for its children to follow.");
+            var name = above.Name;
+            if (name.Length == 0) Rename(parent, name = FreeName("entity"));
+            if (child.Component("flint.position") == null) AddComponent(id, "flint.position");
+            if (child.Component(SceneHierarchy.Child) == null) AddComponent(id, SceneHierarchy.Child);
+            Set(id, SceneHierarchy.Child, "Parent", SceneValue.Text(name));
+        }
+
+        // The name itself when no entity has it, else the first free "name-N".
+        internal string FreeName(string name)
+        {
+            var candidate = name;
+            for (var number = 2; Entities.Exists(e => e.Name == candidate); number++)
+                candidate = name + "-" + number.ToString(CultureInfo.InvariantCulture);
+            return candidate;
         }
 
         // An entity of another document at the end, under its own name or the next free numbered one.
@@ -47,14 +86,50 @@ namespace Flint.Studio
             return copy.Id;
         }
 
-        /// <summary>Copies an entity behind the original, under the next free numbered name, and returns the copy's id.</summary>
+        /// <summary>
+        /// Copies an entity and its children behind the originals, under the next free numbered names; references among
+        /// them point at the copies. Returns the id of the copy of the entity.
+        /// </summary>
         public int Duplicate(int id)
         {
-            var at = IndexOf(id);
-            var source = Entities[at];
-            var copy = new SceneEntity(document.TakeId(), source.Name.Length == 0 ? string.Empty : NextName(source.Name), source.Components);
-            Entities.Insert(at + 1, copy);
-            return copy.Id;
+            var originals = new List<SceneEntity> { Entities[IndexOf(id)] };
+            originals.AddRange(SceneHierarchy.Descendants(Entities, id));
+            var at = 0;
+            foreach (var original in originals) at = Math.Max(at, IndexOf(original.Id));
+            var renamed = new Dictionary<string, string>(StringComparer.Ordinal);
+            var copies = new List<SceneEntity>(originals.Count);
+            foreach (var original in originals)
+            {
+                var name = original.Name.Length == 0 ? string.Empty : NextName(original.Name);
+                if (name.Length > 0) renamed.Add(original.Name, name);
+                var copy = new SceneEntity(document.TakeId(), name, original.Components);
+                copies.Add(copy);
+                // In the list at once, so that the next name is chosen around it.
+                Entities.Insert(++at, copy);
+            }
+
+            foreach (var copy in copies)
+            {
+                var index = IndexOf(copy.Id);
+                Entities[index] = Entities[index].WithComponents(Renamed(copy.Components, renamed));
+            }
+
+            return copies[0].Id;
+        }
+
+        private IReadOnlyList<SceneComponent> Renamed(IReadOnlyList<SceneComponent> components, Dictionary<string, string> names)
+        {
+            var result = new List<SceneComponent>(components);
+            for (var c = 0; c < result.Count; c++)
+            {
+                var description = document.Description(components[c].Key);
+                foreach (var field in components[c].Fields)
+                    if (description.Field(field.Key).Kind == FieldKind.Entity && field.Value.AsText() != null
+                        && names.TryGetValue(field.Value.AsText(), out var next))
+                        result[c] = result[c].With(field.Key, SceneValue.Text(next));
+            }
+
+            return result;
         }
 
         /// <summary>Renames an entity; references follow. A referenced entity cannot lose its name.</summary>

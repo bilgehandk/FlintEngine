@@ -26,6 +26,18 @@
 <h2 id="views">Views and Burst jobs</h2>
 <p><code>ComponentView&lt;T&gt;</code> is an unmanaged window onto a store. To join two stores, walk the dense array of one and call <code>IndexOf</code> on the other. Let the smaller store drive.</p>
 <!-- snippet:gravity-system -->
+<h2 id="hierarchy">Parents and children</h2>
+<p>An entity with <code>Child2D</code> keeps its place relative to a parent. <code>Hierarchy2D.Resolve</code> writes its <code>Position2D</code>, and the rotation and scale of its <code>Sprite2D</code> when it has one. Drawing, collision and picking read the same components as before; entities without a parent cost nothing.</p>
+<!-- snippet:hierarchy -->
+<ul>
+<li>Change the local values in <code>Child2D</code>; the written world values are replaced at the next resolve.</li>
+<li>A parent turns and scales its children with its <code>Sprite2D</code>. An invisible pivot has no sprite: its own turn is none, and a pivot that is itself a child passes on the turn it received.</li>
+<li>A negative scale mirrors offsets and turns the other way round.</li>
+<li>Children are placed after their parents however they are stored. Children in or below a cycle are left alone and counted in <code>Unresolved</code>.</li>
+<li>A child of a destroyed parent stays where it is until <code>DestroyOrphans</code> is called.</li>
+<li>A timeline on a child animates its local position, turn and scale.</li>
+<li>10,000 children resolve in 0.26 ms (median, Apple M2 Pro, editor; budget 1 ms) without allocating.</li>
+</ul>
 <h2 id="command-buffer">Command buffer</h2>
 <p>Systems do not change the world's structure directly; they record changes and play them back.</p>
 <!-- snippet:commands -->
