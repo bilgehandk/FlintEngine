@@ -16,6 +16,8 @@ namespace Flint.Core
         public float Alpha;
         /// <summary>Default when nothing is tilted.</summary>
         public ComponentView<Tilt2D> Tilts;
+        /// <summary>Default when no sprite has a far side.</summary>
+        public ComponentView<Back2D> Backs;
         [NativeDisableUnsafePtrRestriction] public StreamedSprite* Stream;
         public int StreamCount;
         [NativeDisableUnsafePtrRestriction] public float4* StreamParts;
@@ -58,7 +60,19 @@ namespace Flint.Core
                     {
                         // Culling used the untilted size, which a tilt only makes smaller.
                         var tilt = Tilts.IndexOf(entity);
-                        if (tilt >= 0) sprite.Scale *= math.cos(Tilts.Data[tilt].Angles.yx);
+                        if (tilt >= 0)
+                        {
+                            var turn = math.cos(Tilts.Data[tilt].Angles.yx);
+                            // Turned about one axis past a quarter: the far side faces the viewer.
+                            if (turn.x * turn.y < 0 && TryBack(entity, out var back))
+                            {
+                                sprite.Sprite = back;
+                                info = Table + (back.Value - 1);
+                                turn = math.abs(turn);
+                            }
+
+                            sprite.Scale *= turn;
+                        }
                     }
                 }
                 else
@@ -87,6 +101,16 @@ namespace Flint.Core
             }
 
             *BatchCount = batches;
+        }
+
+        private bool TryBack(Entity entity, out SpriteId sprite)
+        {
+            sprite = default;
+            if (Backs.Count == 0) return false;
+            var index = Backs.IndexOf(entity);
+            if (index < 0) return false;
+            sprite = Backs.Data[index].Sprite;
+            return (uint)(sprite.Value - 1) < (uint)TableCount;
         }
 
         // The sprite that shows only (left, bottom, right, top) of the picture, around the same pivot point.

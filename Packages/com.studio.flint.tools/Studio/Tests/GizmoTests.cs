@@ -104,5 +104,29 @@ namespace Flint.Studio.Tests
             Assert.AreEqual(1, sprite.Scale.x, 1e-5f);
             Assert.AreEqual(3, sprite.Scale.y, 1e-5f);
         }
+
+        [Test]
+        public void ASpriteTurnedAway_IsReadWithItsBack_NotMirrored()
+        {
+            var document = Two();
+            document.Change("Turn over", edit =>
+            {
+                edit.AddComponent(Id(document, "a"), "flint.tilt");
+                edit.Set(Id(document, "a"), "flint.tilt", "Angles", SceneValue.Vector(0, math.PI));
+            });
+            Assert.IsTrue(ScenePicker.TryReadSprite(document, Id(document, "a"), out var front, out var mirrored, out _));
+            Assert.Less(mirrored.Scale.x, 0, "without a back the front shows mirrored");
+
+            document.Change("Back", edit =>
+            {
+                edit.AddComponent(Id(document, "a"), "flint.back");
+                edit.Set(Id(document, "a"), "flint.back", "Sprite", SceneValue.Text("rear"));
+            });
+
+            Assert.IsTrue(ScenePicker.TryReadSprite(document, Id(document, "a"), out var name, out var sprite, out _));
+            Assert.AreNotEqual(front, name);
+            Assert.AreEqual("rear", name);
+            Assert.AreEqual(-mirrored.Scale.x, sprite.Scale.x, 1e-5f);
+        }
     }
 }

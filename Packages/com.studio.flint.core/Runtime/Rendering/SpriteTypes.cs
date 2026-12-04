@@ -50,6 +50,17 @@ namespace Flint.Core
         public float2 Angles;
     }
 
+    /// <summary>
+    /// The other side of a <see cref="Sprite2D"/> with a <see cref="Tilt2D"/>, such as the back of a card: while the
+    /// entity is turned away, this sprite is drawn instead, not mirrored. It is drawn where the front would be, so give
+    /// both the same size and pivot.
+    /// </summary>
+    public struct Back2D
+    {
+        /// <summary>The picture of the far side; without one the front shows mirrored.</summary>
+        public SpriteId Sprite;
+    }
+
     /// <summary>Static data of a sprite inside an atlas.</summary>
     public struct SpriteInfo
     {

@@ -37,6 +37,8 @@ namespace Flint.Core
 
         /// <summary>The tilts of the component sprites, or null, the default, when nothing is tilted.</summary>
         public ComponentStore<Tilt2D> Tilts { get; set; }
+        /// <summary>The far sides of tilted sprites, or null, the default, when none has one.</summary>
+        public ComponentStore<Back2D> Backs { get; set; }
 
         /// <summary>Visible quads of the last preparation.</summary>
         public int QuadCount => quadCount == null ? 0 : *quadCount;
@@ -149,6 +151,7 @@ namespace Flint.Core
                     Previous = previous,
                     Alpha = alpha,
                     Tilts = Tilts == null ? default : Tilts.View(),
+                    Backs = Backs == null ? default : Backs.View(),
                     Stream = streamed == null ? null : streamed->Ptr,
                     StreamCount = streamCount,
                     StreamParts = streamed == null ? null : stream.Parts,

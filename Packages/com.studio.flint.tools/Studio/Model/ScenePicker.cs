@@ -76,10 +76,18 @@ namespace Flint.Studio
                 pose.Change(ref size, ref angles, ref rotation, ref color);
             }
 
+            var turn = math.cos(angles.yx);
+            var back = document.Get(id, "flint.back", "Sprite")?.AsText();
+            if (turn.x * turn.y < 0 && back != null)
+            {
+                name = back;
+                turn = math.abs(turn);
+            }
+
             sprite = new Sprite2D
             {
-                // The same foreshortening the renderer applies.
-                Scale = size * math.cos(angles.yx),
+                // The same foreshortening, and the same far side, as the renderer.
+                Scale = size * turn,
                 Rotation = rotation,
                 Layer = (short)document.Get(id, "flint.sprite", "Layer").AsNumber(),
                 Color = color,

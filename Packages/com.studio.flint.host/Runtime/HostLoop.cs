@@ -189,6 +189,7 @@ namespace Flint.Host
             frame.Alpha = Paused ? 0.999999f : time.Alpha;
             // Apps register their stores when they like, so the tilts are looked up every frame.
             Sprites.Tilts = World.TryStore<Tilt2D>(out var tilts) ? tilts : null;
+            Sprites.Backs = World.TryStore<Back2D>(out var backs) ? backs : null;
             using (RenderMarker.Auto()) app.Render(World, frame);
             camera = frame.ResolvedCamera;
             using (AudioMarker.Auto()) PlaySounds(deltaTime);

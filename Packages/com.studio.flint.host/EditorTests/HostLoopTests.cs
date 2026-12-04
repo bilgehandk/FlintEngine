@@ -99,6 +99,20 @@ namespace Flint.Host.EditorTests
         }
 
         [Test]
+        public void TheFarSidesOfTheWorld_AreHandedToTheSpriteQueueWheneverTheyAreRegistered()
+        {
+            var app = new CountingApp();
+            using var loop = new HostLoop(app, 4);
+            loop.Frame(0.02f);
+            Assert.IsNull(app.LastQueue.Backs);
+
+            var backs = loop.World.Register<Back2D>(1);
+            loop.Frame(0.02f);
+
+            Assert.AreSame(backs, app.LastQueue.Backs);
+        }
+
+        [Test]
         public void HostLoop_Frame_TellsTheSourceWhatTheAppEdits()
         {
             var app = new TypingApp { EditedText = new TextBuffer(4) };

@@ -30,6 +30,18 @@ namespace Flint.Core.Perf
             }
 
             queue.Tilts = tilts;
+            // Half of the tilted sprites are turned away and show their back.
+            if (tilt)
+            {
+                var backs = world.Register<Back2D>(count);
+                for (var i = 0; i < count; i += 2)
+                {
+                    tilts.Get(tilts.EntityAt(i)).Angles = 2.5f;
+                    backs.Add(tilts.EntityAt(i), new Back2D { Sprite = sprite });
+                }
+
+                queue.Backs = backs;
+            }
             var view = new Rect2D(-100, 100);
             Action prepare = interpolate
                 ? () => queue.Prepare(sprites, positions, table, view, previous, 0.5f)
