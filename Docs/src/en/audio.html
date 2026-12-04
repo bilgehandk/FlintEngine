@@ -17,4 +17,14 @@
 <p>A <code>MusicPlayer</code> holds one current looping track on two decks. <code>Play</code> fades it in and the previous one out; asking again for the current track only changes its volume; going back during a crossfade picks the old track up where it is. <code>Volume</code> scales all music, and muted music keeps playing. Fades run in real time, also while the simulation is paused.</p>
 <!-- snippet:music -->
 <p>The tracks are ordinary clips in <code>FlintHost.Sounds</code>. <code>UnityAudioOutput</code> adds two looping audio sources the first time music is played. For long tracks choose the <em>Streaming</em> load type in Unity's import settings. A loop is only as seamless as its file.</p>
-<div class="note"><strong>Not there yet:</strong> stopping or fading a sound effect, mixer groups, positional audio and a pause for sounds. Audio output has been checked by its settings in tests, not by listening on a device or in a browser.</div>
+<h2 id="mixer">Mixer</h2>
+<p><code>mixer.json</code> names the buses of a game. Every bus plays through <em>master</em>, music through the bus called <em>music</em>, and a sound through the bus the file gives it. A bus has a volume, a mute, a low pass filter, and may be <em>ducked</em>: turned down while another bus plays.</p>
+<!-- snippet:mixer -->
+<ul>
+<li>The host reads <code>IMixerApp.Mixing</code> every frame; a different object replaces the buses. The game changes volumes, mutes and cut-offs through <code>AudioMixer</code> while it runs.</li>
+<li>Volumes reach sounds that are already playing. Ducking moves in real time over the attack and release times.</li>
+<li>Unity filters a whole game object, so a voice or music deck that is muffled for the first time moves to a child object of the host and stays there: at most one per voice and two for music. Nothing is created per sound.</li>
+<li><strong>Web builds have no low pass filter</strong>; volumes and ducking work there.</li>
+</ul>
+<p>A mixer frame with 32 buses ducked by one another and 256 voices takes well under 0.1 ms and allocates nothing (<code>audio.mixer.frame</code>).</p>
+<div class="note"><strong>Not there yet:</strong> stopping or fading a sound effect, effects other than the low pass filter (reverb, compression), buses within buses, positional audio and a pause for sounds. Audio output has been checked by its settings in tests, not by listening on a device or in a browser.</div>

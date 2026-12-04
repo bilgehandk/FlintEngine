@@ -7,15 +7,19 @@ namespace Flint.Host
 {
     /// <summary>
     /// A fixed set of 2D audio sources on one game object, one per voice, and two looping ones once music is played.
-    /// No game object is created per sound.
+    /// No game object is created per sound. Unity filters a whole game object, so a voice or deck that is muffled for the
+    /// first time moves to a child object of its own and stays there. Web builds have no audio filters.
     /// </summary>
-    public sealed class UnityAudioOutput : IAudioOutput, IMusicOutput, IDisposable
+    public sealed class UnityAudioOutput : IMixedAudioOutput, IMusicOutput, IDisposable
     {
         private readonly AudioClip[] clips;
         private AudioSource[] sources;
         private readonly GameObject owner;
         private readonly AudioSource[] music = new AudioSource[MusicPlayer.Decks];
         private readonly int[] started = new int[MusicPlayer.Decks];
+        // The filters of the voices that were ever muffled, and of the decks.
+        private AudioLowPassFilter[] filters;
+        private readonly AudioLowPassFilter[] musicFilters = new AudioLowPassFilter[MusicPlayer.Decks];
 
         /// <summary>
         /// Adds <paramref name="voices"/> audio sources to <paramref name="owner"/>. The clips, which need distinct
@@ -42,7 +46,8 @@ namespace Flint.Host
             // Validates the names before anything is added to the game object.
             Catalog = new SoundCatalog(names, lengths);
             sources = new AudioSource[voices];
-            for (var i = 0; i < voices; i++) sources[i] = Source(false);
+            filters = new AudioLowPassFilter[voices];
+            for (var i = 0; i < voices; i++) sources[i] = Source(owner, false);
         }
 
         /// <summary>Names and lengths of the clips.</summary>
@@ -83,7 +88,7 @@ namespace Flint.Host
             {
                 // The game object may be on its way out.
                 if (owner == null) return;
-                source = music[deck] = Source(true);
+                source = music[deck] = Source(owner, true);
             }
 
             source.volume = state.Volume;
@@ -93,9 +98,65 @@ namespace Flint.Host
             source.Play();
         }
 
-        private AudioSource Source(bool loop)
+        /// <inheritdoc />
+        public void Mix(int voice, float volume, float lowPass)
         {
-            var source = owner.AddComponent<AudioSource>();
+            if (sources == null) return;
+            if ((uint)voice >= (uint)sources.Length) throw new ArgumentOutOfRangeException(nameof(voice));
+            if (sources[voice] == null) return;
+            sources[voice].volume = volume;
+            Filter(ref sources[voice], ref filters[voice], lowPass);
+        }
+
+        /// <inheritdoc />
+        public void MixMusic(int deck, float lowPass)
+        {
+            if (sources == null) return;
+            if ((uint)deck >= (uint)music.Length) throw new ArgumentOutOfRangeException(nameof(deck));
+            if (music[deck] != null) Filter(ref music[deck], ref musicFilters[deck], lowPass);
+        }
+
+        private void Filter(ref AudioSource source, ref AudioLowPassFilter filter, float cutoff)
+        {
+            if (!(cutoff > 0))
+            {
+                if (filter != null) filter.enabled = false;
+                return;
+            }
+
+            if (filter == null)
+            {
+                if (owner == null) return;
+                filter = Move(ref source);
+            }
+
+            filter.cutoffFrequency = cutoff;
+            filter.enabled = true;
+        }
+
+        // Once per voice: the source continues where it was, on a child that can have a filter of its own.
+        private AudioLowPassFilter Move(ref AudioSource source)
+        {
+            var child = new GameObject("Flint Filtered Voice");
+            child.transform.SetParent(owner.transform, false);
+            var moved = Source(child, source.loop);
+            moved.clip = source.clip;
+            moved.volume = source.volume;
+            moved.pitch = source.pitch;
+            if (source.isPlaying)
+            {
+                moved.timeSamples = source.timeSamples;
+                moved.Play();
+            }
+
+            Remove(source);
+            source = moved;
+            return child.AddComponent<AudioLowPassFilter>();
+        }
+
+        private static AudioSource Source(GameObject on, bool loop)
+        {
+            var source = on.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.loop = loop;
             source.spatialBlend = 0;
@@ -106,16 +167,23 @@ namespace Flint.Host
         public void Dispose()
         {
             if (sources == null) return;
-            foreach (var source in sources) Remove(source);
-            foreach (var source in music) Remove(source);
+            for (var i = 0; i < sources.Length; i++) Release(sources[i], filters[i]);
+            for (var i = 0; i < music.Length; i++) Release(music[i], musicFilters[i]);
             sources = null;
         }
 
-        private static void Remove(AudioSource source)
+        // A voice with a filter owns its game object.
+        private static void Release(AudioSource source, AudioLowPassFilter filter)
         {
-            if (source == null) return;
-            if (Application.isPlaying) UnityEngine.Object.Destroy(source);
-            else UnityEngine.Object.DestroyImmediate(source);
+            if (filter != null) Remove(filter.gameObject);
+            else Remove(source);
+        }
+
+        private static void Remove(UnityEngine.Object removed)
+        {
+            if (removed == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(removed);
+            else UnityEngine.Object.DestroyImmediate(removed);
         }
     }
 }

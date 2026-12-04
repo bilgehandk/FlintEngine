@@ -349,3 +349,12 @@
 <tr><td>225</td><td>Katmanlar nasıl adlandırılır?</td><td><code>layers.json</code>; sahneler adı, sırasıyla yazar. İkili biçim değişmez.</td></tr>
 <tr><td>226</td><td>Kullanılan katmanı yeniden adlandırmak?</td><td>Adını anan dosyalar söylenerek reddedilir. Sahne dosyalarını kullanıcıdan habersiz yeniden yazmak daha kötüdür.</td></tr>
 </tbody></table></div>
+<h2 id="round-42">Tur 42: mikser ve girdi haritası</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve neden</th></tr></thead><tbody>
+<tr><td>227</td><td>Unity Audio Mixer olmadan ses nasıl karıştırılır?</td><td>Core kanalları, kısmayı ve kesim frekanslarını sayı olarak tutar; host bunları ses kanallarına uygular. AudioMixer varlığı editör dışında yazılamaz ve Studio editörsüz çalışır.</td></tr>
+<tr><td>228</td><td>Hangi efektler?</td><td>Alçak geçiren filtre ve kısma: menülerin, duraklatmanın ve diyalogların istediği. Yankı ve sıkıştırma yok.</td></tr>
+<tr><td>229</td><td>Filtre nereye takılır?</td><td>Unity oyun nesnesini filtreler; filtrelenen ses bir kez alt nesne alır. Havuz sabit kalır.</td></tr>
+<tr><td>230</td><td>Oyunun kendi eylemleri nasıl saklanır?</td><td>Düğme maskelerinin boş bitleri olarak; kilitleyici, tekrar ve geri sarma değişmez. 48 eylem.</td></tr>
+<tr><td>231</td><td>Harita varsayılan tuşlara ne yapar?</td><td>Listelenen yerleşik düğme klavye tuşları yerine haritanınkileri alır; oyun kolu varsayılanları kalır.</td></tr>
+<tr><td>232</td><td>Dosyalar nerede durur?</td><td>Proje başına bir <code>mixer.json</code> ve bir <code>input.json</code>; diğer içerik gibi derlenir.</td></tr>
+</tbody></table></div>

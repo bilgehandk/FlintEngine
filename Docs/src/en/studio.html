@@ -46,6 +46,8 @@
 <h2 id="layers">Sorting layers, slices and masks</h2>
 <p><em>Window → Open sorting layers</em> edits <code>layers.json</code>: add a layer, give it a name and a value, save. A layer that a scene or prefab file names cannot be renamed or removed; change those files first. Once there are layers, the Inspector's Sprite Renderer shows <em>Layer</em> as a list of names and <em>Order</em> inside it; <em>(number)</em> goes back to a plain value.</p>
 <p>The components <code>flint.sliced</code>, <code>flint.mask</code> and <code>flint.masked</code> are added with <em>Add Component</em>; the scene view draws them as the game will, and a sliced sprite is picked over its whole size. A mask has no outline of its own in the view yet.</p>
+<h2 id="audio-input">Mixer and input map</h2>
+<p><em>Window → Open mixer</em> edits <code>mixer.json</code>: add buses, set volume, mute, low pass cut-off and which bus ducks which, and list the sounds that go through a bus (by clip name). <em>Window → Open input map</em> edits <code>input.json</code>: add an action, press <em>+ Key</em> and then the key, or write a key's name for pad buttons; a click on a key removes it. Both save with ⌘S / Ctrl+S and undo like every document. <em>Play</em> in Studio uses the input map; it plays no sounds.</p>
 <h2 id="timeline">Timeline: animating position, rotation and scale</h2>
 <div class="shots">
 <figure><img src="{assets}studio-timeline.png" alt="The Animation tab with tracks and keys for the selected entity" loading="lazy"><figcaption>The Animation tab at the bottom of Studio</figcaption></figure>

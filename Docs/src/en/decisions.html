@@ -349,3 +349,12 @@
 <tr><td>225</td><td>How are layers named?</td><td><code>layers.json</code>; scenes write the name, with an order. The binary format does not change.</td></tr>
 <tr><td>226</td><td>Renaming a layer in use?</td><td>Refused with the files that name it. Rewriting scene files behind the user's back is worse.</td></tr>
 </tbody></table></div>
+<h2 id="round-42">Round 42: mixer and input map</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>227</td><td>How is sound mixed without Unity’s Audio Mixer?</td><td>Core owns buses, ducking and cut-offs as numbers; the host applies them to its voices. An AudioMixer asset cannot be written outside the editor, and Studio runs without it.</td></tr>
+<tr><td>228</td><td>Which effects?</td><td>Low pass and ducking: what menus, pauses and dialogue need. Reverb and compression are not there.</td></tr>
+<tr><td>229</td><td>Where does a filter go?</td><td>Unity filters a game object, so a filtered voice gets a child object, once. The pool stays fixed.</td></tr>
+<tr><td>230</td><td>How are own input actions stored?</td><td>As more bits of the button masks, so the latch, replays and rewind need no change. 48 actions.</td></tr>
+<tr><td>231</td><td>What does a map do to default keys?</td><td>A listed built-in button gets the map’s keys instead of its keyboard keys; pad defaults stay.</td></tr>
+<tr><td>232</td><td>Where do the files live?</td><td>One <code>mixer.json</code> and one <code>input.json</code> per project, compiled like other content.</td></tr>
+</tbody></table></div>

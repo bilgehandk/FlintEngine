@@ -247,6 +247,24 @@ namespace Flint.Host.EditorTests
         }
 
         [Test]
+        public void Play_HandsTheProjectsInputMapToTheLoop()
+        {
+            var map = InputJson.Compile("{ \"format\": \"flint.input\", \"version\": 1, \"actions\": [ { \"name\": \"jump\", \"keys\": [ \"F\" ] } ] }");
+            var content = Content(Player).Add("input.bytes", map);
+            using var app = new ScenePlayApp(content, Schema(), "level.scene.bytes", new[] { "one.atlas.bytes" }, inputFile: "input.bytes");
+            using var loop = new HostLoop(app, 256, spriteCapacity: 256);
+
+            loop.Frame(1.0 / 60);
+
+            Assert.IsTrue(app.Ready);
+            Assert.AreEqual("jump", app.InputMap[0].Name);
+
+            using var missing = new ScenePlayApp(Content(Player), Schema(), "level.scene.bytes", new[] { "one.atlas.bytes" }, inputFile: "input.bytes");
+            using var other = new HostLoop(missing, 256, spriteCapacity: 256);
+            Assert.Throws<InvalidOperationException>(() => other.Frame(1.0 / 60));
+        }
+
+        [Test]
         public void Constructor_RejectsMissingArguments()
         {
             var content = new MemoryAssetProvider();

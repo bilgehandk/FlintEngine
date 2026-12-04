@@ -56,6 +56,35 @@ namespace Flint.Tools.Tests
         }
 
         [Test]
+        public void Compiler_CompilesTheMixerAndTheInputMap()
+        {
+            File.WriteAllText(Path.Combine(source, "mixer.json"),
+                "{ \"format\": \"flint.mixer\", \"version\": 1, \"buses\": [ { \"name\": \"effects\" } ] }");
+            File.WriteAllText(Path.Combine(source, "input.json"),
+                "{ \"format\": \"flint.input\", \"version\": 1, \"actions\": [ { \"name\": \"jump\", \"keys\": [ \"Space\" ] } ] }");
+
+            Compile();
+
+            Assert.DoesNotThrow(() => MixerAsset.Load(File.ReadAllBytes(Path.Combine(binaries, "mixer.bytes"))));
+            Assert.AreEqual("jump", InputMap.Load(File.ReadAllBytes(Path.Combine(binaries, "input.bytes")))[0].Name);
+            Assert.AreEqual("input.bytes", ContentCompiler.ProjectFile(source, "input"));
+            Assert.IsNull(ContentCompiler.ProjectFile(source, "layers.missing"));
+        }
+
+        [TestCase("Spcae")]
+        [TestCase("32")]
+        public void Compiler_RefusesAKeyThatDoesNotExist(string key)
+        {
+            File.WriteAllText(Path.Combine(source, "input.json"),
+                "{ \"format\": \"flint.input\", \"version\": 1, \"actions\": [ { \"name\": \"jump\", \"keys\": [ \"" + key + "\" ] } ] }");
+
+            var error = Assert.Throws<FlintAssetException>(Compile);
+
+            StringAssert.Contains("input.json", error.Message);
+            StringAssert.Contains(key, error.Message);
+        }
+
+        [Test]
         public void Compiler_Scene_TakesLinkedPrefabsFromTheSameFolder()
         {
             File.WriteAllText(Path.Combine(source, "mover.prefab.json"),

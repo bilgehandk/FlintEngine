@@ -573,6 +573,8 @@ namespace Flint.Studio
                 new StudioCommand("Open effect editor", "", () => EffectEditorWindow.Open()),
                 new StudioCommand("Open table editor", "", () => TableEditorWindow.Open()),
                 new StudioCommand("Open sorting layers", "", () => LayersWindow.Open()),
+                new StudioCommand("Open mixer", "", () => MixerWindow.Open()),
+                new StudioCommand("Open input map", "", () => InputMapWindow.Open()),
                 new StudioCommand("Reload sprites", "", Reload),
                 new StudioCommand("Toggle hierarchy", "", () => ToggleDock("dock-left")),
                 new StudioCommand("Toggle inspector", "", () => ToggleDock("dock-right")),

@@ -12,6 +12,9 @@ namespace Flint.Core
         /// <summary>Changes whenever the track has to start from its beginning.</summary>
         public readonly int Start;
 
+        /// <summary>The same deck, louder or quieter by a factor from 0 to 1.</summary>
+        public MusicDeck Scaled(float gain) => new MusicDeck(Track, Volume * Math.Max(0, Math.Min(gain, 1)), Start);
+
         internal MusicDeck(SoundId track, float volume, int start)
         {
             Track = track;

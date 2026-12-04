@@ -125,6 +125,50 @@ namespace Flint.Host.EditorTests
             Assert.IsNotNull(source);
         }
 
+        // snippet:input-map
+        public sealed class Jumper : IFlintApp, IInputMapApp
+        {
+            // Normally input.bytes, compiled from the project's input.json and loaded like any content.
+            private const string Keys = @"{ ""format"": ""flint.input"", ""version"": 1, ""actions"": [
+              { ""name"": ""jump"", ""keys"": [""Space"", ""JoystickButton0""] },
+              { ""name"": ""Back"", ""keys"": [""Q""] } ] }";
+
+            private InputActionId jump;
+
+            public InputMap InputMap { get; private set; }
+            public int Jumps { get; private set; }
+
+            public void Initialize(World world)
+            {
+                InputMap = InputJson.Parse(Keys);
+                jump = InputMap.Find("jump");
+            }
+
+            public void FixedStep(World world, in InputState input, float deltaTime)
+            {
+                if (input.WasPressed(jump)) Jumps++;
+            }
+
+            public void Render(World world, RenderFrame frame) { }
+        }
+        // endsnippet
+
+        private sealed class Mapped : IMappedInputSource
+        {
+            private ulong jump;
+            public void Use(InputMap map) => jump = map.Find("jump").Mask;
+            public void Poll(ref RawInput input) => input = new RawInput { Pressed = jump, Held = jump };
+        }
+
+        [Test]
+        public void Docs_InputMapExample_Jumps()
+        {
+            var app = new Jumper();
+            using var loop = new HostLoop(app, 1, input: new Mapped());
+            loop.Frame(1.0 / 60);
+            Assert.AreEqual(1, app.Jumps);
+        }
+
         // snippet:loading
         public sealed class LevelApp : IFlintApp, IDisposable
         {

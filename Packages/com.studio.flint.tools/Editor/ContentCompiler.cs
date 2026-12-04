@@ -14,7 +14,8 @@ namespace Flint.Tools
     /// Turns source content into what the player loads. In the source folder every <c>name.atlas</c> directory of PNG files
     /// becomes a texture <c>name.png</c> and <c>name.atlas.bytes</c>, and every <c>name.scene.json</c> becomes
     /// <c>name.scene.bytes</c>. A prefab, <c>name.prefab.json</c>, is a scene of one entity and becomes
-    /// <c>name.prefab.bytes</c>. Both may name the sorting layers of <c>layers.json</c>.
+    /// <c>name.prefab.bytes</c>. Both may name the sorting layers of <c>layers.json</c>. A project has at most one
+    /// <c>mixer.json</c> and one <c>input.json</c>.
     /// </summary>
     public static class ContentCompiler
     {
@@ -152,6 +153,8 @@ namespace Flint.Tools
             CompileFiles(sourceFolder, binaryFolder, "*.dialogue.json", DialogueJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.table.json", TableJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.timeline.json", TimelineJson.Compile);
+            CompileFiles(sourceFolder, binaryFolder, "mixer.json", MixerJson.Compile);
+            CompileFiles(sourceFolder, binaryFolder, "input.json", json => InputJson.Compile(json, IsKeyName));
         }
 
         /// <summary>
@@ -160,6 +163,16 @@ namespace Flint.Tools
         /// </summary>
         public static string SceneSidecar(string sourceFolder, string scene, string kind) =>
             File.Exists(Path.Combine(sourceFolder, $"{scene}.{kind}.json")) ? $"{scene}.{kind}.bytes" : null;
+
+        /// <summary>
+        /// The compiled name of a file a project has once, such as <c>input.bytes</c> for the kind <c>input</c>, when the
+        /// source folder has it; otherwise null.
+        /// </summary>
+        public static string ProjectFile(string sourceFolder, string kind) =>
+            File.Exists(Path.Combine(sourceFolder, kind + ".json")) ? kind + ".bytes" : null;
+
+        // Enum.TryParse would also take numbers.
+        private static bool IsKeyName(string name) => Enum.IsDefined(typeof(KeyCode), name);
 
         // Every font becomes name.font.bytes, so a name may be used once in the whole folder.
         private static void RefuseFontsWrittenTwice(string sourceFolder)

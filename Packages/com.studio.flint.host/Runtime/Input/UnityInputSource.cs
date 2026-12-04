@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Flint.Core;
 using Unity.Mathematics;
 using UnityEngine;
@@ -25,10 +26,12 @@ namespace Flint.Host
     /// Keyboard, gamepad, mouse and touch input. The pointer follows the first finger that touched until it lifts;
     /// without touches it follows the mouse. While the application is unfocused nothing is held.
     /// </summary>
-    public sealed class UnityInputSource : ITextInputSource
+    public sealed class UnityInputSource : ITextInputSource, IMappedInputSource
     {
         private readonly IInputBackend backend;
         private readonly KeyBinding[] bindings;
+        // What is polled: every bound key and the bits it sets.
+        private (KeyCode key, ulong mask)[] bound;
         // The finger that drives the pointer, or -1.
         private int primary = -1;
         // Fingers that are down but not primary, one bit per id (ids are small integers).
@@ -46,6 +49,29 @@ namespace Flint.Host
         {
             this.backend = backend ?? throw new ArgumentNullException(nameof(backend));
             this.bindings = bindings != null ? (KeyBinding[])bindings.Clone() : DefaultBindings();
+            Use(null);
+        }
+
+        /// <summary>
+        /// A built-in button the map lists is pressed by the map's keys instead of its keyboard keys; its pad buttons stay.
+        /// The map's own actions are added. Names that are no <see cref="KeyCode"/> bind nothing.
+        /// </summary>
+        public void Use(InputMap map)
+        {
+            var listed = 0UL;
+            for (var i = 0; map != null && i < map.Count; i++)
+                if (map[i].IsBuiltIn) listed |= map[i].Id.Mask;
+            var result = new List<(KeyCode, ulong)>(bindings.Length);
+            foreach (var binding in bindings)
+            {
+                var mask = RawInput.Bit(binding.Button);
+                if ((listed & mask) == 0 || binding.Key >= KeyCode.JoystickButton0) result.Add((binding.Key, mask));
+            }
+
+            for (var i = 0; map != null && i < map.Count; i++)
+                foreach (var name in map[i].Keys)
+                    if (Enum.TryParse(name, out KeyCode key)) result.Add((key, map[i].Id.Mask));
+            bound = result.ToArray();
         }
 
         /// <summary><see cref="DefaultBindings(RuntimePlatform)"/> for the running platform.</summary>
@@ -136,13 +162,12 @@ namespace Flint.Host
                 return;
             }
 
-            for (var i = 0; i < bindings.Length; i++)
+            for (var i = 0; i < bound.Length; i++)
             {
-                var binding = bindings[i];
-                var bit = RawInput.Bit(binding.Button);
-                if (backend.GetKey(binding.Key)) result.Held |= bit;
-                if (backend.GetKeyDown(binding.Key)) result.Pressed |= bit;
-                if (backend.GetKeyUp(binding.Key)) result.Released |= bit;
+                var (key, mask) = bound[i];
+                if (backend.GetKey(key)) result.Held |= mask;
+                if (backend.GetKeyDown(key)) result.Pressed |= mask;
+                if (backend.GetKeyUp(key)) result.Released |= mask;
             }
 
             result.Axis = new float2(backend.GetAxis("Horizontal"), backend.GetAxis("Vertical"));

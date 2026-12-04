@@ -236,6 +236,65 @@ namespace Flint.Host.EditorTests
             Assert.AreEqual(Bit(InputButton.Start), Poll().Held);
         }
 
+        private static InputMap Map() => InputMap.Load(InputJson.Compile(@"{ ""format"": ""flint.input"", ""version"": 1, ""actions"": [
+          { ""name"": ""jump"", ""keys"": [""F""] },
+          { ""name"": ""Primary"", ""keys"": [""G""] },
+          { ""name"": ""Back"", ""keys"": [] },
+          { ""name"": ""odd"", ""keys"": [""NoSuchKey""] } ] }"));
+
+        [Test]
+        public void InputSource_AMap_ReplacesTheKeysOfListedButtons_AndAddsActions()
+        {
+            source = new UnityInputSource(backend, UnityInputSource.DefaultBindings(RuntimePlatform.WindowsPlayer));
+            var map = Map();
+            source.Use(map);
+            foreach (var key in new[] { KeyCode.F, KeyCode.Space, KeyCode.Escape, KeyCode.W }) backend.Held.Add(key);
+            Assert.AreEqual(map.Find("jump").Mask | Bit(InputButton.Up), Poll().Held, "Space and Escape are no longer bound");
+
+            backend.Held.Clear();
+            backend.Held.Add(KeyCode.G);
+            backend.Held.Add(KeyCode.JoystickButton6);
+            Assert.AreEqual(Bit(InputButton.Primary) | Bit(InputButton.Back), Poll().Held, "pads keep their defaults");
+
+            backend.Held.Clear();
+            backend.Held.Add(KeyCode.Space);
+            source.Use(null);
+            Assert.AreEqual(Bit(InputButton.Primary), Poll().Held, "without a map the bindings are as constructed");
+        }
+
+        [Test]
+        public void InputSource_WithAMap_PollsWithoutAllocating()
+        {
+            source.Use(Map());
+            backend.Held.Add(KeyCode.F);
+            Action poll = () => source.Poll(ref raw);
+            AllocAssert.Zero(poll);
+        }
+
+        private sealed class MapApp : IFlintApp, IInputMapApp
+        {
+            public InputMap InputMap { get; set; }
+            public InputState Seen;
+            public void Initialize(World world) { }
+            public void FixedStep(World world, in InputState input, float deltaTime) => Seen = input;
+            public void Render(World world, RenderFrame frame) { }
+        }
+
+        [Test]
+        public void HostLoop_HandsTheAppsMapToItsSource()
+        {
+            var app = new MapApp();
+            using var loop = new HostLoop(app, 1, input: source);
+            backend.Held.Add(KeyCode.F);
+            loop.Frame(1.0 / 60);
+            Assert.AreEqual(0UL, app.Seen.Held);
+
+            app.InputMap = Map();
+            loop.Frame(1.0 / 60);
+
+            Assert.IsTrue(app.Seen.IsHeld(app.InputMap.Find("jump")));
+        }
+
         [Test]
         public void InputSource_Mouse_DrivesThePointerInNormalizedCoordinates()
         {

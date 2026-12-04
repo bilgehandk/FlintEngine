@@ -35,6 +35,11 @@ namespace Flint.Core
         public const ushort TableKind = 13;
         /// <summary>Kind of a file of keyframe clips.</summary>
         public const ushort TimelineKind = 14;
+        // 15 and 16 are kept for meshes and materials.
+        /// <summary>Kind of an audio mixer file.</summary>
+        public const ushort MixerKind = 17;
+        /// <summary>Kind of an input map file.</summary>
+        public const ushort InputKind = 18;
         private const uint Magic = 0x544E4C46; // "FLNT"
 
         public static byte[] Pack(ushort kind, Action<ContentWriter> write)

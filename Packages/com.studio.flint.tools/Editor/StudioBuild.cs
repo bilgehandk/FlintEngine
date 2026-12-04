@@ -108,7 +108,8 @@ namespace Flint.Tools
 
             var asset = ScriptableObject.CreateInstance<ScenePlayAsset>();
             asset.Set(scene + ".scene.bytes", atlases.Select(a => a + ".atlas.bytes").ToArray(),
-                ContentCompiler.SceneSidecar(sourceFolder, scene, "tilemap"), ContentCompiler.SceneSidecar(sourceFolder, scene, "timeline"));
+                ContentCompiler.SceneSidecar(sourceFolder, scene, "tilemap"), ContentCompiler.SceneSidecar(sourceFolder, scene, "timeline"),
+                ContentCompiler.ProjectFile(sourceFolder, "input"));
             AssetDatabase.CreateAsset(asset, $"{folder}/Play.asset");
 
             var host = UnityEngine.Object.FindAnyObjectByType<FlintHost>();

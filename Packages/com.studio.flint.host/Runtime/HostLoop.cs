@@ -25,6 +25,16 @@ namespace Flint.Host
         private readonly IAudioOutput audioOutput;
         private readonly VoicePool voices;
         private readonly IMusicOutput musicOutput;
+        private readonly IMixedAudioOutput mixedOutput;
+        private readonly IMixerApp mixerApp;
+        private MixerAsset mixing;
+        // What each voice plays and how loud it was asked for, and the voices of this frame's requests.
+        private readonly SoundId[] voiceSounds;
+        private readonly float[] voiceVolumes;
+        private readonly int[] requestVoices;
+        private readonly IInputMapApp mapApp;
+        private readonly IMappedInputSource mappedInput;
+        private InputMap inputMap;
         // Real time, which keeps running while the simulation is paused.
         private double audioClock;
         private bool stepAsked;
@@ -35,7 +45,8 @@ namespace Flint.Host
         /// <paramref name="audio"/> when nothing should be heard; the loop owns none of them. An app that is an
         /// <see cref="IAudioApp"/> gets <see cref="Audio"/> and <paramref name="sounds"/>, which share
         /// <paramref name="voices"/> voices; an <see cref="IMusicApp"/> gets <see cref="Music"/>, heard when
-        /// <paramref name="audio"/> is an <see cref="IMusicOutput"/> too.
+        /// <paramref name="audio"/> is an <see cref="IMusicOutput"/> too. An <see cref="IMixerApp"/> gets
+        /// <see cref="Mixer"/>, and the map of an <see cref="IInputMapApp"/> goes to an <see cref="IMappedInputSource"/>.
         /// </summary>
         public HostLoop(IFlintApp app, int entityCapacity, ISpriteDrawer drawer = null, int spriteCapacity = 1024,
             IInputSource input = null, SoundCatalog sounds = null, IAudioOutput audio = null, int voices = 16)
@@ -48,6 +59,14 @@ namespace Flint.Host
             audioOutput = audio;
             this.voices = new VoicePool(voices);
             Audio = new AudioQueue(64);
+            requestVoices = new int[64];
+            voiceSounds = new SoundId[voices];
+            voiceVolumes = new float[voices];
+            Mixer = new AudioMixer();
+            mixedOutput = audio as IMixedAudioOutput;
+            mixerApp = app as IMixerApp;
+            mapApp = app as IInputMapApp;
+            mappedInput = input as IMappedInputSource;
             World = new World(entityCapacity);
             Sprites = new SpriteRenderQueue(spriteCapacity);
             frame = new RenderFrame(Sprites) { Screen = ScreenInfo.FromPixels(1920, 1080) };
@@ -60,6 +79,7 @@ namespace Flint.Host
                 (app as IHapticApp)?.BindHaptics(Haptics);
                 (app as IAudioApp)?.BindAudio(Audio, this.sounds);
                 (app as IMusicApp)?.BindMusic(Music, this.sounds);
+                mixerApp?.BindMixer(Mixer);
                 app.Initialize(World);
             }
             catch
@@ -97,6 +117,9 @@ namespace Flint.Host
 
         /// <summary>The music asked for, faded in real time after every render.</summary>
         public MusicPlayer Music { get; }
+
+        /// <summary>The buses sounds and music go through; configured from <see cref="IMixerApp.Mixing"/>.</summary>
+        public AudioMixer Mixer { get; }
 
         /// <summary>Vibrations asked for during the current frame.</summary>
         public HapticQueue Haptics { get; }
@@ -136,6 +159,12 @@ namespace Flint.Host
             if (input != null)
             {
                 if (input is ITextInputSource typing) typing.Edit(Paused ? null : (app as ITextApp)?.EditedText);
+                if (mappedInput != null && mapApp != null && !ReferenceEquals(mapApp.InputMap, inputMap))
+                {
+                    inputMap = mapApp.InputMap;
+                    mappedInput.Use(inputMap);
+                }
+
                 using (InputMarker.Auto())
                 {
                     input.Poll(ref raw);
@@ -206,20 +235,63 @@ namespace Flint.Host
 
         private void PlaySounds(double deltaTime)
         {
+            if (mixerApp != null && !ReferenceEquals(mixerApp.Mixing, mixing))
+            {
+                mixing = mixerApp.Mixing;
+                Mixer.Configure(mixing, sounds);
+            }
+
             audioClock += deltaTime;
+            // Voices are given out first, so that this frame's sounds already duck what they should.
             for (var i = 0; i < Audio.Count; i++)
             {
                 var request = Audio[i];
-                var voice = voices.Acquire(request, audioClock, sounds.Length(request.Sound));
-                if (voice >= 0 && !Muted) audioOutput?.Play(voice, request.Sound, request.Volume, request.Pitch);
+                var voice = requestVoices[i] = voices.Acquire(request, audioClock, sounds.Length(request.Sound));
+                if (voice < 0) continue;
+                voiceSounds[voice] = request.Sound;
+                voiceVolumes[voice] = request.Volume;
+            }
+
+            Music.Update((float)deltaTime);
+            var playing = 0u;
+            for (var voice = 0; voice < voices.Count; voice++)
+                if (voices.IsBusy(voice, audioClock)) playing |= 1u << Mixer.BusOf(voiceSounds[voice]).Index;
+            for (var deck = 0; deck < MusicPlayer.Decks; deck++)
+                if (Music.Deck(deck).Volume > 0) playing |= 1u << Mixer.MusicBus.Index;
+            Mixer.Update((float)deltaTime, playing);
+
+            for (var i = 0; i < Audio.Count; i++)
+            {
+                var request = Audio[i];
+                var voice = requestVoices[i];
+                if (voice < 0 || Muted) continue;
+                var bus = Mixer.BusOf(request.Sound);
+                var volume = request.Volume * Mixer.Gain(bus);
+                mixedOutput?.Mix(voice, volume, Mixer.LowPass(bus));
+                audioOutput?.Play(voice, request.Sound, volume, request.Pitch);
             }
 
             Audio.Clear();
             var shake = Haptics.Take(audioClock);
             if (shake != Haptic.None && !Muted) HapticOutput?.Play(shake);
-            Music.Update((float)deltaTime);
-            if (musicOutput == null || Muted) return;
-            for (var deck = 0; deck < MusicPlayer.Decks; deck++) musicOutput.Music(deck, Music.Deck(deck));
+            if (Muted) return;
+            if (mixedOutput != null)
+            {
+                for (var voice = 0; voice < voices.Count; voice++)
+                {
+                    if (!voices.IsBusy(voice, audioClock)) continue;
+                    var bus = Mixer.BusOf(voiceSounds[voice]);
+                    mixedOutput.Mix(voice, voiceVolumes[voice] * Mixer.Gain(bus), Mixer.LowPass(bus));
+                }
+            }
+
+            if (musicOutput == null) return;
+            var gain = Mixer.Gain(Mixer.MusicBus);
+            for (var deck = 0; deck < MusicPlayer.Decks; deck++)
+            {
+                musicOutput.Music(deck, Music.Deck(deck).Scaled(gain));
+                mixedOutput?.MixMusic(deck, Mixer.LowPass(Mixer.MusicBus));
+            }
         }
 
         // What the loop itself remembers between frames.

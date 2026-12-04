@@ -83,5 +83,11 @@ namespace Flint.Core
         public bool WasPressed(InputButton button) => (Pressed & RawInput.Bit(button)) != 0;
         /// <summary>Whether the button went up.</summary>
         public bool WasReleased(InputButton button) => (Released & RawInput.Bit(button)) != 0;
+        /// <summary>Whether the action of an <see cref="InputMap"/> is down.</summary>
+        public bool IsHeld(InputActionId action) => (Held & action.Mask) != 0;
+        /// <summary>Whether the action went down.</summary>
+        public bool WasPressed(InputActionId action) => (Pressed & action.Mask) != 0;
+        /// <summary>Whether the action went up.</summary>
+        public bool WasReleased(InputActionId action) => (Released & action.Mask) != 0;
     }
 }

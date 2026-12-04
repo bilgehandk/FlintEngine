@@ -46,6 +46,8 @@
 <h2 id="layers">Sıralama katmanları, dilim ve maske</h2>
 <p><em>Window → Open sorting layers</em> <code>layers.json</code> dosyasını düzenler: katman ekleyin, ad ve değer verin, kaydedin. Bir sahne ya da prefab dosyasının adını andığı katman yeniden adlandırılamaz ve silinemez; önce o dosyaları değiştirin. Katman olduğunda Inspector'ın Sprite Renderer bölümü <em>Layer</em>'ı ad listesi, içindeki sırayı <em>Order</em> olarak gösterir; <em>(number)</em> düz değere döner.</p>
 <p><code>flint.sliced</code>, <code>flint.mask</code> ve <code>flint.masked</code> component'leri <em>Add Component</em> ile eklenir; sahne görünümü onları oyunun çizeceği gibi çizer, dilimli sprite tüm boyutundan seçilir. Maskenin görünümde henüz kendi çerçevesi yoktur.</p>
+<h2 id="audio-input">Mikser ve girdi haritası</h2>
+<p><em>Window → Open mixer</em> <code>mixer.json</code> dosyasını düzenler: kanal ekleyin, ses düzeyini, susturmayı, alçak geçiren kesim frekansını ve hangi kanalın hangisini kıstığını ayarlayın, bir kanaldan geçen sesleri klip adıyla yazın. <em>Window → Open input map</em> <code>input.json</code> dosyasını düzenler: eylem ekleyin, <em>+ Key</em> düğmesine ve ardından tuşa basın, oyun kolu düğmeleri için tuş adını yazın; bir tuşa tıklamak onu kaldırır. İkisi de ⌘S / Ctrl+S ile kaydedilir ve her belge gibi geri alınır. Studio'daki <em>Play</em> girdi haritasını kullanır; ses çalmaz.</p>
 <h2 id="timeline">Zaman çizgisi: konum, dönme ve ölçek animasyonu</h2>
 <div class="shots">
 <figure><img src="{assets}studio-timeline.png" alt="Seçili entity'nin izleri ve anahtarlarıyla Animation sekmesi" loading="lazy"><figcaption>Studio'nun altındaki Animation sekmesi</figcaption></figure>

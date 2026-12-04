@@ -30,6 +30,8 @@ namespace Flint.Studio
             ("UI", typeof(UiDesignerWindow)),
             ("Data", typeof(TableEditorWindow)),
             ("Layers", typeof(LayersWindow)),
+            ("Mixer", typeof(MixerWindow)),
+            ("Input", typeof(InputMapWindow)),
         };
 
         private readonly Dictionary<Type, EditorWindow> pages = new Dictionary<Type, EditorWindow>();

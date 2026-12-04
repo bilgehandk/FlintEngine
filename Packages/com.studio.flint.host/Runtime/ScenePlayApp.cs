@@ -9,9 +9,9 @@ namespace Flint.Host
     /// <summary>
     /// Plays one compiled scene without game code, to try a level: the first timeline of every entity plays, children follow their parents, entities with a velocity move, the move input steers
     /// the entity called <c>player</c>, which is stopped by solid tiles and by colliders that have no velocity, and the
-    /// camera follows it, or shows the whole scene when there is none.
+    /// camera follows it, or shows the whole scene when there is none. The project's input map, if given, binds the keys.
     /// </summary>
-    public sealed class ScenePlayApp : IFlintApp, IDisposable
+    public sealed class ScenePlayApp : IFlintApp, IInputMapApp, IDisposable
     {
         /// <summary>World units per second of the steered player.</summary>
         public const float PlayerSpeed = 8;
@@ -31,6 +31,8 @@ namespace Flint.Host
         private TileLevel level;
         private AssetRequest tilemapRequest;
         private AssetRequest timelineRequest;
+        private readonly string inputFile;
+        private AssetRequest inputRequest;
         private ComponentStore<Timeline2D> timelines;
         private ComponentStore<Tilt2D> tilts;
         private AssetRequest[] requests;
@@ -52,11 +54,12 @@ namespace Flint.Host
         /// Plays <paramref name="sceneFile"/> with the sprites of <paramref name="atlasFiles"/>, in the order of their
         /// materials. <paramref name="capacity"/> is the room of each component store;
         /// <paramref name="tilemapFile"/> and <paramref name="timelineFile"/> are the scene's tilemap and timelines, if
-        /// it has them.
+        /// it has them, and <paramref name="inputFile"/> the project's input map.
         /// </summary>
         public ScenePlayApp(IAssetProvider assets, ComponentSchema schema, string sceneFile, IReadOnlyList<string> atlasFiles,
-            int capacity = 4096, string tilemapFile = null, string timelineFile = null)
+            int capacity = 4096, string tilemapFile = null, string timelineFile = null, string inputFile = null)
         {
+            this.inputFile = inputFile;
             this.tilemapFile = tilemapFile;
             this.timelineFile = timelineFile;
             this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
@@ -72,6 +75,9 @@ namespace Flint.Host
 
         /// <summary>Whether the content arrived and the scene was built.</summary>
         public bool Ready { get; private set; }
+
+        /// <inheritdoc />
+        public InputMap InputMap { get; private set; }
 
         /// <summary>The entity with this name in the scene, or <see cref="Core.Entity.Null"/>.</summary>
         public Entity Entity(string name)
@@ -100,6 +106,7 @@ namespace Flint.Host
             for (var i = 0; i < atlasFiles.Length; i++) requests[i + 1] = assets.Load(atlasFiles[i]);
             if (tilemapFile != null) tilemapRequest = assets.Load(tilemapFile);
             if (timelineFile != null) timelineRequest = assets.Load(timelineFile);
+            if (inputFile != null) inputRequest = assets.Load(inputFile);
         }
 
         /// <inheritdoc />
@@ -111,6 +118,7 @@ namespace Flint.Host
                     if (!requests[i].IsDone) return;
                 if (tilemapRequest != null && !tilemapRequest.IsDone) return;
                 if (timelineRequest != null && !timelineRequest.IsDone) return;
+                if (inputRequest != null && !inputRequest.IsDone) return;
                 Build(world);
                 return;
             }
@@ -218,6 +226,8 @@ namespace Flint.Host
             tilemapRequest = null;
             timelineRequest?.Dispose();
             timelineRequest = null;
+            inputRequest?.Dispose();
+            inputRequest = null;
             clips.Dispose();
             level?.Dispose();
             level = null;
@@ -250,6 +260,11 @@ namespace Flint.Host
             using (var template = scene.Bind(world, schema, library)) created = template.Instantiate().ToArray();
             player = Entity("player");
             if (timelineRequest != null) StartTimelines(world);
+            if (inputRequest != null)
+            {
+                if (!inputRequest.Succeeded) throw new InvalidOperationException($"The scene could not be loaded: {inputRequest.Error}");
+                InputMap = InputMap.Load(inputRequest.GetBytes());
+            }
 
             Follow();
 

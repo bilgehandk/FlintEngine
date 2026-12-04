@@ -114,7 +114,8 @@ namespace Flint.Studio
             var stem = sceneFile.EndsWith(SceneSuffix, StringComparison.Ordinal) ? sceneFile.Substring(0, sceneFile.Length - SceneSuffix.Length) : sceneFile;
             var app = new ScenePlayApp(content, ContentSchemas.Create(), sceneFile, atlases.Select(n => n + ".atlas.bytes").ToArray(),
                 tilemapFile: ContentCompiler.SceneSidecar(sourceFolder, stem, "tilemap"),
-                timelineFile: ContentCompiler.SceneSidecar(sourceFolder, stem, "timeline"));
+                timelineFile: ContentCompiler.SceneSidecar(sourceFolder, stem, "timeline"),
+                inputFile: ContentCompiler.ProjectFile(sourceFolder, "input"));
             var player = new Player(host, app, new[] { hostObject, cameraObject, listener }, materials);
             try
             {
