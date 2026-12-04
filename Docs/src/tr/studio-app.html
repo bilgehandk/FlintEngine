@@ -9,12 +9,12 @@
 <pre><code>tools/studio_app.sh macos      # Builds/Studio/macOS/Flint Studio.app
 tools/studio_app.sh windows    # Builds/Studio/Windows/Flint Studio.exe
 tools/studio_app.sh open       # macOS uygulamasını bu depo ile açar</code></pre>
-<p>Windows derlemesi Unity'nin <em>Windows Build Support (Mono)</em> modülünü ister. Editörde aynı işlem <em>Flint → Build Studio App</em> menüsündedir. macOS uygulaması yaklaşık 107 MB'tır. <code>Windows</code> klasörünün tamamını bir Windows bilgisayara kopyalayıp <code>Flint Studio.exe</code> dosyasını başlat.</p>
+<p>Windows derlemesi Unity'nin <em>Windows Build Support (Mono)</em> modülünü ister. Editörde aynı işlem <em>Flint → Build Studio App</em> menüsündedir. macOS uygulaması yaklaşık 107 MB'tır. <code>FLINT_STUDIO_OUT=klasör</code> uygulamayı başka yerde derler ve sınar; örneğin her zamanki açıkken. <code>Windows</code> klasörünün tamamını bir Windows bilgisayara kopyalayıp <code>Flint Studio.exe</code> dosyasını başlat.</p>
 <h2 id="start">Başlat ve proje oluştur</h2>
 <ol>
 <li>Uygulamayı başlat. <em>New project…</em> üst klasörü ve bir ad sorar; motorun kendi kopyası, ilk sahne ve başlangıç görselleriyle bir proje yazar. Unity, git ya da ağ gerekmez.</li>
 <li><em>Open project…</em> Flint kullanan herhangi bir Unity projesini açar, örneğin bu deponun bir kopyasını. Komut satırında <code>-project &lt;klasör&gt;</code> doğrudan açar.</li>
-<li><em>Scene</em>, <em>Animation</em>, <em>Effects</em> ve <em>UI</em> sekmeleri <a href="studio.html">Flint Studio</a> pencereleridir ve aynı JSON dosyaları üzerinde çalışır.</li>
+<li><em>Scene</em>, <em>Animation</em>, <em>Effects</em>, <em>UI</em> ve <em>Data</em> sekmeleri <a href="studio.html">Flint Studio</a> pencereleridir ve aynı JSON dosyaları üzerinde çalışır.</li>
 </ol>
 <div class="shots">
 <figure><img src="{assets}studio-app-effects.png" alt="Uygulamada parçacıklar uçarken efekt editörü" loading="lazy"><figcaption>Uygulamada efekt editörü</figcaption></figure>

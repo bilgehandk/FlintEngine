@@ -1,5 +1,5 @@
 <h1>Kart ve tahta oyunları</h1>
-<p class="lead">Kart, tahta ve bulmaca oyunları için dört küçük parça: bir şeyi alıp bırakmak, hamleyi geri almak, hücreli bir tahta ve bir el kart. Entity tutmazlar, hiçbir şey çizmezler; sprite'larla, arayüzle ya da bir testte çalışırlar.</p>
+<p class="lead">Kart, tahta ve bulmaca oyunları için küçük parçalar: bir şeyi alıp bırakmak, hamleyi geri almak, hücreli bir tahta, bir el kart ve match-3 tahtasının kuralları. Entity tutmazlar, hiçbir şey çizmezler; sprite'larla, arayüzle ya da bir testte çalışırlar.</p>
 <h2 id="drag">Sürükle bırak</h2>
 <p><code>PointerDrag</code> anlık kipli arayüz gibi çalışır: her adımda neyin alınabileceğini ve nereye gidebileceğini söyler, ne olduğunu okursun. Hiçbir şey kaydedilmez; elden çıkan kart artık bildirilmez, o kadar. Neredeyse kımıldamayan basış bir dokunmadır; her hedefin dışında biten ya da bırakması hiç gelmeyen sürükleme iptal olur.</p>
 <!-- snippet:duel-drag -->
@@ -8,9 +8,19 @@
 <p>Sıra tabanlı bir oyunun bütün konumunu tek bir düz struct'ta tut (deste ve el <code>FixedList</code> olabilir). O zaman hamle, bir kopyayı geri koyarak alınır: <code>UndoHistory&lt;T&gt;</code> en yeni durumları sabit bir dizide hatırlar. Hamle başına geri alma kodu yoktur; aynı struct bilgisayar rakibin hamle denemesine, testlerin de oyunları karşılaştırmasına yarar.</p>
 <!-- snippet:duel-undo -->
 <h2 id="grid">Tahta ve el</h2>
-<p><code>BoardGrid</code> bir noktanın hangi hücrede olduğunu (<code>TryCell</code>) ve bir hücrenin yerini (<code>CellRect</code>, <code>Center</code>) söyler. <code>HandLayout.Slot</code> bir sıradaki kartları bir noktanın çevresine dizer; genişliğe sığmayacak kadar çoksa birbirine yaklaştırır.</p>
+<p><code>BoardGrid</code> bir noktanın hangi hücrede olduğunu (<code>TryCell</code>) ve bir hücrenin yerini (<code>CellRect</code>, <code>Center</code>) söyler. <code>HandLayout.Slot</code> bir sıradaki kartları bir noktanın çevresine dizer; genişliğe sığmayacak kadar çoksa birbirine yaklaştırır. <code>HandLayout.Fan</code> kartları bir yay üzerinde yelpaze tutar ve her kartın dönüşünü de verir.</p>
+<h2 id="match">Match-3</h2>
+<p><code>MatchBoard</code> match-3 oyununun taşlarını ve kurallarını tutar: türü olan hücreler, boşlar ve duvarlar; aynı tohum hep aynı oyunu verir. Hiçbir şey çizmez.</p>
+<div class="table"><table><thead><tr><th>Soru</th><th>Üye</th></tr></thead><tbody>
+<tr><td>hazır çizgisi olmayan, hamlesi olan yeni tahta</td><td><code>Deal</code></td></tr>
+<tr><td>hangi çizgiler var; üçlü, dörtlü, beşli mi, köşe mi?</td><td><code>FindMatches</code>, <code>Group</code>, <code>MatchShape</code></td></tr>
+<tr><td>bu ikisi yer değiştirebilir mi?</td><td><code>CanSwap</code>, <code>TrySwap</code></td></tr>
+<tr><td>onları kaldır, taşlar düşsün</td><td><code>Clear</code>, <code>Collapse</code>, <code>Fall</code></td></tr>
+<tr><td>hamle kaldı mı? kalmadıysa karıştır</td><td><code>TryFindMove</code>, <code>Shuffle</code></td></tr>
+</tbody></table></div>
+<p>32 × 32 tahtada bir turun performans testlerindeki bütçesi 2 ms'dir ve bellek ayırmaz. <a href="sample-game.html#jewels">Jewels örneği</a> bunun üzerine kuruludur.</p>
 <h2 id="sample">Örnek</h2>
-<p>Dördü de <a href="sample-game.html#duel">kart düellosunda</a> kullanılır.</p>
+<p>Sürükleme, geri alma, ızgara ve el <a href="sample-game.html#duel">kart düellosunda</a>; match-3 tahtası <a href="sample-game.html#jewels">Jewels</a> örneğinde kullanılır.</p>
 <h2 id="unity">Unity'den geliyorsan</h2>
 <div class="table"><table><thead><tr><th>Unity'de</th><th>Flint'te</th></tr></thead><tbody>
 <tr><td><code>IBeginDragHandler</code>, <code>IDropHandler</code></td><td><code>PointerDrag.Source</code> ve <code>Target</code></td></tr>

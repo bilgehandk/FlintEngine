@@ -8,7 +8,7 @@
 <li>Speed 0 holds, negative speed plays backwards.</li>
 <li>A clip that plays once stays on its last frame and sets <code>Finished</code>; set <code>Time</code> to 0 to play it again. To change clips, assign a new component.</li>
 <li>An unknown clip is left alone. A time or speed that is not finite restarts the clip.</li>
-<li>There are no state machines, blending, events or tweening.</li>
+<li>There are no state machines, blending or events. To move, turn and scale over time use <a href="#timelines">timelines</a> or <a href="ui.html#tween">tweens</a>.</li>
 </ul>
 <!-- demo:animation -->
 <div class="shots">
@@ -17,5 +17,9 @@
 <h2 id="content">Clips in content</h2>
 <p><code>name.anim.json</code> compiles to <code>name.anim.bytes</code>. A frame is a sprite name, lasting 1/<code>fps</code> seconds, or an object with its own <code>duration</code>. <code>AnimationLibrary.Add</code> resolves the sprite names and fails before adding anything when one is missing.</p>
 <div class="note"><strong>Limit:</strong> scene files cannot refer to clips yet, and a <code>ComponentSchema</code> refuses components that hold an <code>AnimationId</code>. Add <code>SpriteAnimation2D</code> from code after instantiating.</div>
+<h2 id="timelines">Keyframe timelines</h2>
+<p>A <strong>timeline clip</strong> belongs to an entity of a scene and holds keys for position X and Y, rotation X, Y and Z, scale X and Y and opacity, each key with its easing, and ends once, loops or runs back and forth. <a href="studio.html#timeline">Studio</a> edits them. <code>Timeline2D.Play</code> remembers how the entity looks now and the clip works from there, so one clip serves entities anywhere. <code>PlayTimelinesJob</code> runs in the fixed step and writes only what the clip has tracks for.</p>
+<!-- snippet:timeline -->
+<p>The file is <code>name.timeline.json</code>, with rotations in degrees. Playing 10,000 timelines takes 0.67 ms (Apple M2 Pro, editor, Burst). A clip changes sprites' transform and opacity only; changing the picture is the job of the sprite clips above.</p>
 <h2 id="cost">Cost</h2>
 <p>100,000 animated sprites take 0.50 ms (Apple M2 Pro, editor, one worker, Burst). The first version took 1.9 ms: finding the frame with a binary search made every step wait for the previous load. Clips of up to 16 frames are now counted through, longer ones are halved down to that size first.</p>

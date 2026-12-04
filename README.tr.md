@@ -147,7 +147,8 @@ new IntegrateVelocityJob
 | Oyun hissi | Sprite animasyonu, tween, Burst parçacıkları, ses efekti ve müzik, menü ve skor ekranı |
 | Dünya | Kutu ve daire çarpışması, tile seviyeleri |
 | İçerik | Atlas paketleyici, binary'ye derlenen JSON sahneler, prefab, kaydetme |
-| Editör | **Flint Studio**: sahne ve tile, şablonlar, cihaz ekranı önizlemesi, atlas ve performans sekmeleri, UI tasarımcısı, animasyon ve efekt editörleri |
+| Editör | **Flint Studio**: sahne ve tile, taşıma, döndürme ve ölçek tutamaçları, anahtar kare zaman çizgisi, boyutlanan paneller, konsol, prefab, tablolar, sayfa dilimleme, şablonlar, cihaz ekranı önizlemesi, UI tasarımcısı, animasyon ve efekt editörleri |
+| Kart ve match-3 | Sürükleme, geri alma, yelpaze el, iki yüzlü kartlar, [match-3 kuralları](https://bilgehandk.github.io/FlintEngine/tr/genres.html) |
 | Paketleme | Boyut denetimli komut satırı build'i |
 
 ## Editör: Flint Studio
@@ -167,7 +168,7 @@ tools/studio_app.sh open
 </p>
 
 <p align="center">
-  <img src="Docs/src/assets/studio.png" alt="Flint Studio" width="720">
+  <img src="Docs/src/assets/studio-timeline.png" alt="Flint Studio animasyon zaman çizgisi" width="720">
 </p>
 
 Telefon ya da masaüstü ekranını görün, atlas ve performans bütçelerini denetleyin, menü tasarlayın:

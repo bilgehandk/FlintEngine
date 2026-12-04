@@ -8,6 +8,9 @@
 <tr><td><code>name.anim.json</code></td><td><code>name.anim.bytes</code></td><td><code>AnimationAsset</code> → <code>AnimationLibrary</code> (<a href="animation.html">animation</a>)</td></tr>
 <tr><td><code>name.font.json</code></td><td><code>name.font.bytes</code></td><td><code>FontAsset</code> → <code>BitmapFont</code> (<a href="text.html">text</a>)</td></tr>
 <tr><td><code>name.tilemap.json</code></td><td><code>name.tilemap.bytes</code></td><td><code>TileMapAsset</code> → <code>TileLevel</code> (<a href="collision.html#files">tilemaps</a>)</td></tr>
+<tr><td><code>name.timeline.json</code></td><td><code>name.timeline.bytes</code></td><td><code>TimelineAsset</code> → <code>TimelineLibrary</code> (<a href="animation.html#timelines">timelines</a>)</td></tr>
+<tr><td><code>name.table.json</code></td><td><code>name.table.bytes</code></td><td><code>DataTable</code> (<a href="story.html">data tables</a>)</td></tr>
+<tr><td><code>name.prefab.json</code></td><td><code>name.prefab.bytes</code></td><td><code>SceneAsset</code> → <code>SceneTemplate</code> (<a href="#prefab-files">prefabs</a>)</td></tr>
 </tbody></table></div>
 <p><code>ContentCompiler.CompileFolder</code> does the work; <em>Flint → Compile Game Content</em> compiles <code>Assets/Game/Source</code> into <code>Assets/Game/Generated</code> and <code>Assets/StreamingAssets/Flint</code>. Results are committed, and the test <code>Playground_CommittedContent_MatchesItsSources</code> fails when they are stale. Files that would not change are not rewritten.</p>
 <h2 id="atlas">Atlases</h2>
@@ -20,7 +23,7 @@
 <figure><img src="{assets}studio-atlas.png" alt="An atlas page and its settings in Studio" loading="lazy"><figcaption>An atlas page and its settings in Studio</figcaption></figure>
 </div>
 <h2 id="components">Components in content</h2>
-<p>Files name components by a <strong>stable key</strong> and a version, not by C# type name. A <code>ComponentSchema</code> connects keys to types. <code>CreateStandard()</code> knows <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code> and <code>flint.tween</code> (see <a href="collision.html">collision</a>); add your own:</p>
+<p>Files name components by a <strong>stable key</strong> and a version, not by C# type name. A <code>ComponentSchema</code> connects keys to types. <code>CreateStandard()</code> knows <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code> and <code>flint.tween</code> (see <a href="collision.html">collision</a>); add your own:</p>
 <!-- snippet:content-component -->
 <h2 id="json">The JSON scene format</h2>
 <!-- snippet:content-json -->
@@ -44,6 +47,8 @@
 <p><code>SceneAsset.Load</code> checks the whole file: header, length, checksum, counts, ordering and index ranges. <code>Bind</code> then matches it against code. Every failure is a <code>FlintAssetException</code> raised <strong>before the world changes</strong>.</p>
 <!-- diagram:bind -->
 <p><code>Instantiate</code> copies the prepared components into their stores, patches entity references and adds the offset to positions. It allocates nothing on the managed heap, so a scene works as a prefab during play. It is a structural change: call it between systems, not while one iterates.</p>
+<h2 id="prefab-files">Prefab files</h2>
+<p><code>name.prefab.json</code> is a scene file with one entity; <a href="studio.html#prefabs">Studio</a> writes and places them. It compiles to <code>name.prefab.bytes</code>, which loads like any scene: <code>SceneAsset.Load(bytes).Bind(schema, sprites)</code> once, then <code>Instantiate</code> whenever one is needed.</p>
 <h2 id="saving">Saving</h2>
 <!-- snippet:content-save -->
 <p>Only components in the schema are captured. References must point inside the captured list; sprites are stored by name, so a save survives a repacked atlas.</p>
@@ -56,7 +61,7 @@
 <div class="table"><table><thead><tr><th>Offset</th><th>Bytes</th><th>Field</th></tr></thead><tbody>
 <tr><td>0</td><td>4</td><td>magic <code>FLNT</code></td></tr>
 <tr><td>4</td><td>2</td><td>container version, 1</td></tr>
-<tr><td>6</td><td>2</td><td>kind: 1 scene, 2 atlas, 3 anim, 4 font, 5 tilemap</td></tr>
+<tr><td>6</td><td>2</td><td>kind: 1 scene, 2 atlas, 3 anim, 4 font, 5 tilemap, 6 UI, 7 effects, 8 TrueType font, 9 screen, 10 save, 11 texts, 12 talks, 13 table, 14 timeline</td></tr>
 <tr><td>8</td><td>4</td><td>payload length</td></tr>
 <tr><td>12</td><td>4</td><td>reserved, zero</td></tr>
 <tr><td>16</td><td>8</td><td>xxHash3-64 of the payload</td></tr>

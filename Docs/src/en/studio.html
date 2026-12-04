@@ -1,22 +1,64 @@
 <h1>Flint Studio (the editor)</h1>
 <p class="lead">A 2D editor for Flint inside the Unity editor: scenes and tiles, screen previews, atlases, performance budgets and interface design.</p>
 <div class="note"><strong>What it is and is not:</strong> Studio is a window of the Unity editor and also <a href="studio-app.html">an application of its own</a>, still young. It edits scene files and imports pictures. See <a href="#genres">what each genre still needs</a>.</div>
-<p><img src="{assets}studio.png" alt="Flint Studio with the top-down RPG template open" style="max-width:100%;border-radius:8px"></p>
+<p><img src="{assets}studio-app.png" alt="Flint Studio with the top-down RPG template open" style="max-width:100%;border-radius:8px"></p>
 <h2 id="open">Opening it</h2>
 <p><em>Flint → Studio</em>, or <a href="studio-app.html">without the Unity editor</a>. It opens the <code>*.scene.json</code> files in <code>Assets/Game/Source</code> and draws them with the engine's own render queue and sprite shader, from atlases compiled out of the same folder.</p>
+<h2 id="window">The window: menus and docks</h2>
+<p>A menu bar (<em>File, Edit, Entity, Tools, View, Window</em>) holds every command, and <code>⌘K</code> finds any of them by name. The hierarchy is on the left, the inspector, performance and atlas tabs on the right, and the assets, animation and console tabs at the bottom. Drag the line between two parts to resize them; sizes are remembered, and <em>View → Toggle …</em> hides a side and brings it back.</p>
 <h2 id="controls">Controls</h2>
 <div class="table"><table><thead><tr><th>Action</th><th>Input</th></tr></thead><tbody>
 <tr><td>Zoom at the pointer / pan</td><td>wheel / right or middle drag, or ⌥ drag</td></tr>
 <tr><td>Select / add to the selection / select an area</td><td>click / ⇧ or ⌘ click / drag empty space</td></tr>
-<tr><td>Move, snapping to the grid</td><td>drag the selection; hold ⌘ for no snapping; arrows nudge</td></tr>
+<tr><td>Tools: select, move, rotate, scale</td><td><code>V</code>, <code>W</code>, <code>E</code>, <code>R</code></td></tr>
+<tr><td>Move, snapping to the grid</td><td>drag the selection or a handle; ⌘ switches snapping the other way for the moment; arrows nudge</td></tr>
 <tr><td>Frame the selection / the scene</td><td><code>F</code> / <code>⇧F</code></td></tr>
 <tr><td>Undo, redo, save</td><td><code>⌘Z</code>, <code>⇧⌘Z</code>, <code>⌘S</code></td></tr>
 <tr><td>Add, duplicate, delete, select all</td><td><code>⇧⌘N</code>, <code>⌘D</code>, <code>⌫</code>, <code>⌘A</code></td></tr>
+<tr><td>Menu of an entity</td><td>right click it in the hierarchy</td></tr>
 <tr><td>Every command by name</td><td><code>⌘K</code></td></tr>
 <tr><td>Play scene</td><td>the button or <code>⌥⌘P</code>: saves, compiles and tries the open scene</td></tr>
 <tr><td>Run game</td><td>saves, compiles and plays the main scene with the game's own code</td></tr>
-<tr><td>Place a sprite</td><td>drag it from Assets into the scene, or double click it</td></tr>
+<tr><td>Place a sprite or a prefab</td><td>drag it from Assets into the scene, or double click it</td></tr>
 </tbody></table></div>
+<h2 id="handles">Move, rotate and scale handles</h2>
+<div class="table"><table><thead><tr><th>Tool</th><th>Handles</th></tr></thead><tbody>
+<tr><td>Move</td><td>an arrow for each axis and a square that moves freely</td></tr>
+<tr><td>Rotate</td><td>a ring; with snapping on it turns in steps of 15°</td></tr>
+<tr><td>Scale</td><td>an arm for each axis and a square that scales both</td></tr>
+</tbody></table></div>
+<p>Handles keep their size at any zoom, work on the whole selection, and one drag is one undo step. In record mode they write keys instead, see <a href="#timeline">timeline</a>.</p>
+<h2 id="inspector">Inspector</h2>
+<p>Sections fold, and their state is remembered.</p>
+<ul>
+<li><strong>Transform:</strong> position X and Y, rotation about X, Y and Z in degrees, scale X and Y. Turning about X or Y adds a <a href="rendering.html#tilt">tilt</a> when first needed.</li>
+<li><strong>Sprite Renderer:</strong> a picture of the sprite, color, layer, flags, <em>Flip X</em> and <em>Flip Y</em>.</li>
+<li><strong>Other components</strong> show their fields; several entities are edited at once.</li>
+</ul>
+<h2 id="timeline">Timeline: animating position, rotation and scale</h2>
+<div class="shots">
+<figure><img src="{assets}studio-timeline.png" alt="The Animation tab with tracks and keys for the selected entity" loading="lazy"><figcaption>The Animation tab at the bottom of Studio</figcaption></figure>
+</div>
+<p>Select an entity with a name and press <em>+ Clip</em> in the <em>Animation</em> tab. A clip has eight tracks: position X and Y, rotation X, Y and Z, scale X and Y, and opacity. Values are relative to how the entity is placed: positions are added, scale and opacity multiply.</p>
+<div class="table"><table><thead><tr><th>To do</th><th>How</th></tr></thead><tbody>
+<tr><td>Write a key</td><td>type a value at the playhead, or double click a track</td></tr>
+<tr><td>Record</td><td>switch on <em>● Record</em>, put the playhead somewhere, then move, rotate or scale in the scene view</td></tr>
+<tr><td>Move or delete a key</td><td>drag it (steps of 0.05 s, ⌘ for any time); <code>⌫</code> or <em>Delete key</em></td></tr>
+<tr><td>Shape the movement</td><td>choose the easing of a key: linear, quadIn, quadOut, quadInOut, cubicOut, sineInOut, backOut, step</td></tr>
+<tr><td>Choose the end</td><td>once, loop or pingpong, and the length in seconds</td></tr>
+<tr><td>Preview</td><td><em>▶ Play</em> or <code>Space</code>; drag the ruler to scrub</td></tr>
+</tbody></table></div>
+<p>Clips are saved with the scene into <code>name.timeline.json</code>. <em>Play scene</em> starts the first clip of every entity; how a game plays them is on the <a href="animation.html#timelines">animation page</a>.</p>
+<h2 id="prefabs">Prefabs and hiding</h2>
+<p><em>Entity → Save as prefab</em> writes the selected entity into <code>name.prefab.json</code> and asks before replacing one. Drag it from Assets into a scene to place a copy; a game spawns it from the compiled file (<a href="content.html#prefab-files">content</a>). Copies placed earlier do not change when the prefab does.</p>
+<p>The eye in the hierarchy, or <em>Hide selection</em>, keeps an entity out of the scene view and out of clicking. Hiding is only for editing: the file and the game are not touched.</p>
+<h2 id="tables">Table editor</h2>
+<div class="shots">
+<figure><img src="{assets}studio-tables.png" alt="The table editor with columns and rows" loading="lazy"><figcaption>The table editor</figcaption></figure>
+</div>
+<p><em>Window → Open table editor</em>, or a double click on a table in Assets, edits <code>*.table.json</code> files: cards, items, levels. Add, copy, move and delete rows; add columns of a chosen type. A value that does not fit its column is not taken. See <a href="story.html">data tables</a> for reading them in a game.</p>
+<h2 id="console">Console</h2>
+<p>The <em>Console</em> tab collects messages of the editor and of the game. Switch information, warnings and errors on and off, search the text, and choose a line to read it whole. The same message in a row is counted instead of repeated.</p>
 <h2 id="screens">Screens: phones and desktops</h2>
 <p>Choose a device above the scene view: the part it shows when the game's camera starts is framed, the rest dimmed, and a green line marks what notches and home bars leave free. <em>Sideways</em> turns phones and tablets, <em>Height</em> is how many world units the camera shows, <code>⇧S</code> frames the screen. The camera starts on the entity called <code>player</code>. Offered: iPhone SE, 16e and 16 Pro Max, two Android shapes, an 11 inch iPad, 1080p, 1440p, ultrawide and Steam Deck. The safe area values are the usual ones of each device, for planning; the game reads the real ones.</p>
 <h2 id="atlas">Atlas tab</h2>
@@ -35,10 +77,10 @@
 <div class="note">These are estimates from the scene file. Entities that game code creates are not counted, and a scene inside its budgets still has to be <a href="performance.html">measured</a> on the device.</div>
 <h2 id="designer">UI designer</h2>
 <p><img src="{assets}ui-designer.png" alt="The UI designer with a menu on an upright phone" loading="lazy" style="max-width:100%;border-radius:8px"></p>
-<p><em>Flint → UI Designer</em> (also a button in Studio) edits <code>*.ui.json</code> files: add panels, labels, numbers, buttons, toggles, sliders and bars; drag to move, drag the lower right corner to resize, arrows nudge. Changing the anchor keeps the element where it is. The line below the canvas names every element that leaves the safe area on some offered screen. The canvas shows places and sizes; the game draws with its own font and colors. How a game uses the file is on the <a href="ui.html#files">interface page</a>.</p>
+<p><em>Flint → UI Designer</em> (also in Studio's <em>Window</em> menu) edits <code>*.ui.json</code> files: add panels, labels, numbers, buttons, toggles, sliders and bars; drag to move, drag the lower right corner to resize, arrows nudge. Changing the anchor keeps the element where it is. The line below the canvas names every element that leaves the safe area on some offered screen. The canvas shows places and sizes; the game draws with its own font and colors. How a game uses the file is on the <a href="ui.html#files">interface page</a>.</p>
 <h2 id="animation">Animation editor</h2>
 <p><img src="{assets}studio-animation.png" alt="The animation editor with the coin clip" loading="lazy" style="max-width:100%;border-radius:8px"></p>
-<p><em>Flint → Animation Editor</em> (also the <em>Animation</em> button in Studio, or a double click on a clip in Assets) edits <code>*.anim.json</code> files.</p>
+<p><em>Flint → Animation Editor</em> (also in Studio's <em>Window</em> menu, or a double click on a clip in Assets) edits <code>*.anim.json</code> files.</p>
 <div class="table"><table><thead><tr><th>To do</th><th>How</th></tr></thead><tbody>
 <tr><td>Make a clip</td><td>filter the sprites, for example <code>coin</code>, and press <em>New clip from the sprites shown</em></td></tr>
 <tr><td>Add a frame</td><td>click a sprite: it goes after the selected frame</td></tr>
@@ -49,9 +91,10 @@
 <p>A change that the content compiler would refuse is not made. The line at the bottom names missing sprites and clip names that another file also uses, which a game cannot load together. Files are written one clip per line, so a diff shows what changed.</p>
 <h2 id="effects">Effect editor</h2>
 <p><img src="{assets}studio-effects.png" alt="The effect editor with the confetti preset" loading="lazy" style="max-width:100%;border-radius:8px"></p>
-<p><em>Flint → Effect Editor</em> (also the <em>Effects</em> button in Studio) edits <code>*.fx.json</code> files. Start from a preset (pickup sparkle, explosion, dust, smoke, confetti, rain), change the values on the right and watch: the preview runs the engine's own particle pool and sprite renderer, repeating bursts or flowing at the rate. <em>Burst</em> emits once, <code>Space</code> pauses, <em>View</em> zooms. A value the compiler would refuse is not taken. See <a href="particles.html">particles</a>.</p>
+<p><em>Flint → Effect Editor</em> (also in Studio's <em>Window</em> menu) edits <code>*.fx.json</code> files. Start from a preset (pickup sparkle, explosion, dust, smoke, confetti, rain), change the values on the right and watch: the preview runs the engine's own particle pool and sprite renderer, repeating bursts or flowing at the rate. <em>Burst</em> emits once, <code>Space</code> pauses, <em>View</em> zooms. A value the compiler would refuse is not taken. See <a href="particles.html">particles</a>.</p>
 <h2 id="assets">Assets</h2>
-<p>The panel lists the sprites, scenes, animation clips and fonts of the source folder, with a filter by name and kind. Double click a scene to open it. Drop PNG files from the desktop onto it, or use <em>Import picture…</em>, to copy them into the <code>sprites</code> atlas; a name another sprite already has is refused.</p>
+<p>A grid of the sprites, scenes, prefabs, tables, animation clips and fonts of the source folder, with a search box, a filter by kind and a slider for the size of the pictures. Double click opens a scene, a clip or a table. Drop PNG files from the desktop onto it, or use <em>Import picture…</em>, to copy them into the <code>sprites</code> atlas; a name another sprite already has is refused.</p>
+<p><em>Slice sprite sheet…</em> cuts a picture into cells of the width and height next to it and adds them to that atlas as <code>name-0</code>, <code>name-1</code>… from the top left. Empty cells are skipped, and if one name is taken nothing is added.</p>
 <h2 id="templates">New scenes from templates</h2>
 <div class="table"><table><thead><tr><th>Template</th><th>Layout</th></tr></thead><tbody>
 <tr><td>Empty scene</td><td>nothing</td></tr>
@@ -71,7 +114,7 @@
 <p>These pictures are drawn by the engine itself with <code>tools/screenshots.sh</code>; the editor layouts use its placeholder art.</p>
 <p>The first template adds small placeholder pictures drawn in code (<code>starter.atlas</code>). Templates are level layouts, <strong>not game rules</strong>: there is no jumping, card logic or combat in them.</p>
 <h2 id="play">Trying a scene</h2>
-<p><em>Play scene</em> runs the open scene with <code>ScenePlayApp</code>: velocities move, the arrows or WASD steer the entity called <code>player</code>, colliders without a velocity stop it, and the camera follows it. Game code does not run; use <em>Run game</em> for that. The project's frame settings are put back afterwards.</p>
+<p><em>Play scene</em> runs the open scene with <code>ScenePlayApp</code>: the first timeline clip of every entity plays, velocities move, the arrows or WASD steer the entity called <code>player</code>, colliders without a velocity stop it, and the camera follows it. Game code does not run; use <em>Run game</em> for that. The project's frame settings are put back afterwards.</p>
 <h2 id="components">Your game's components</h2>
 <p>Studio and the content compiler learn them from an <code>IContentSchema</code> in an editor assembly:</p>
 <!-- snippet:studio-schema -->
@@ -81,8 +124,8 @@
 <div class="table"><table><thead><tr><th>Tool</th><th>Key</th><th>What it does</th></tr></thead><tbody>
 <tr><td>Select</td><td><code>V</code></td><td>entities, as above</td></tr>
 <tr><td>Paint</td><td><code>B</code></td><td>drag to paint without gaps; ⇧ erases</td></tr>
-<tr><td>Erase</td><td><code>E</code></td><td>drag to erase</td></tr>
-<tr><td>Rectangle</td><td><code>R</code></td><td>fill the dragged rectangle; ⇧ erases it</td></tr>
+<tr><td>Erase</td><td><code>X</code></td><td>drag to erase</td></tr>
+<tr><td>Rectangle</td><td><code>U</code></td><td>fill the dragged rectangle; ⇧ erases it</td></tr>
 <tr><td>Fill</td><td><code>G</code></td><td>replace the connected area under the pointer</td></tr>
 </tbody></table></div>
 <p>The palette above the view holds the kinds of tile. Add one with <em>+ Tile</em> or by double clicking a sprite in Assets, and mark which kinds are solid; solid tiles are outlined while painting. The map has no size to choose: it grows with what you paint and shrinks again. A stroke is one undo step, and undo walks through scene and tile changes in the order you made them. Saving writes <code>name.tilemap.json</code> next to the scene.</p>
@@ -102,20 +145,24 @@
 <p>The editing model (<code>Flint.Studio.Model</code>) uses no Unity types, which a test enforces, and holds the behaviour: <code>SceneDocument</code> (text, validation, undo), <code>StudioSession</code> (selection and operations), <code>SceneViewport</code>, <code>ScenePicker</code> and <code>DragSession</code>. The window (<code>Flint.Studio</code>) only presents it, so another front end could reuse the model.</p>
 <h2 id="genres">What each genre still needs</h2>
 <div class="table"><table><thead><tr><th>Genre</th><th>Usable today</th><th>Missing in the engine</th><th>Missing in Studio</th></tr></thead><tbody>
-<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound</td><td>—</td><td>—</td></tr>
-<tr><td>Pixel platformer</td><td>tile movement, animation, pixel-perfect camera</td><td>slopes and one-way tiles, jumping, camera follow tools</td><td>—</td></tr>
-<tr><td>Card game</td><td>sprites, text, touch</td><td>dragging cards (the gestures exist, the pieces do not), scrolling lists</td><td>prefab editing</td></tr>
-<tr><td>RPG</td><td>Y sorting, collision, saving scenes</td><td>several tile layers, dialogue boxes, pathfinding, scene switching, save games</td><td>data tables</td></tr>
-<tr><td>Action</td><td>collision at thousands of bodies, animation, pooled sound</td><td>camera shake, gamepad testing</td><td>collider handles</td></tr>
+<tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound, camera shake</td><td>store services</td><td>—</td></tr>
+<tr><td>Pixel platformer</td><td>tile movement, animation, pixel-perfect camera, camera follow</td><td>slopes and one-way tiles, jumping</td><td>—</td></tr>
+<tr><td>Card game</td><td>dragging, fanned hands, card turning, tables, scrolling lists</td><td>—</td><td>prefab overrides</td></tr>
+<tr><td>Match three</td><td>the board rules, timelines, particles, tables</td><td>—</td><td>a level editor of its own</td></tr>
+<tr><td>RPG</td><td>Y sorting, collision, tile layers, path finding, talks, saving, data tables</td><td>—</td><td>layer and talk editors</td></tr>
+<tr><td>Action</td><td>collision at thousands of bodies, animation, pooled sound, camera shake</td><td>gamepads not tried on hardware</td><td>collider handles</td></tr>
 </tbody></table></div>
+<p>Card and match three games in detail, next to Unity and Godot: <a href="genres.html">what it takes</a>.</p>
 <h2 id="limits">Limits of this version</h2>
 <ul>
-<li>No rotate or scale handles, copy and paste, prefabs, or play inside the scene view.</li>
-<li>One tile layer per scene; no stamping several tiles at once, auto tiling or removing a kind from the palette.</li>
-<li>Dragged sprites go into the scene; assets cannot be renamed, moved or deleted from the panel, and imports always go to the <code>sprites</code> atlas.</li>
-<li><em>Play scene</em> has no game logic, animation or sound, and only the player is stopped by walls.</li>
+<li>No parents and children between entities, copy and paste, or play inside the scene view.</li>
+<li>Prefabs have one entity and no overrides.</li>
+<li>No curve editor, animation events or blending between timeline clips.</li>
+<li>One tile layer per scene in Studio; no stamping several tiles at once, or removing a kind from the palette.</li>
+<li>Assets cannot be renamed, moved or deleted from the panel, and imports and slices always go to the <code>sprites</code> atlas.</li>
+<li><em>Play scene</em> has no game logic or sound, and only the player is stopped by walls.</li>
 <li>A new picture appears after <em>Reload sprites</em> if it was added outside Studio.</li>
-<li>Used on macOS only. Keyboard shortcuts and dropping files from the desktop were not tried by hand.</li>
+<li>Used on macOS only. Keyboard shortcuts, dragging and dropping files from the desktop were not tried by hand.</li>
 </ul>
 <h2 id="tests">What the tests prove</h2>
 <p>The model has behaviour tests for every operation, including that the sample scene survives a load and save byte for byte. The window tests open the real window and click, drag, type into the inspector and use the palette (<code>tools/test.sh playmode</code>, needs a GPU).</p>

@@ -153,7 +153,8 @@ Text uses [TrueType fonts compiled into the atlas](https://bilgehandk.github.io/
 | Game feel | Sprite animation, tweens, Burst particles, sound effects and music, menus and HUD |
 | World | Box and circle collision, tile levels |
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
-| Editor | **Flint Studio**: scenes and tiles, templates, device screen previews, atlas and performance tabs, UI designer, animation and effect editors |
+| Editor | **Flint Studio**: scenes and tiles, move, rotate and scale handles, keyframe timelines, resizable panels, console, prefabs, tables, sheet slicing, templates, device screen previews, UI designer, animation and effect editors |
+| Cards and match three | Dragging, undo, fanned hands, two sided cards, [match three rules](https://bilgehandk.github.io/FlintEngine/genres.html) |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor
@@ -173,7 +174,7 @@ tools/studio_app.sh open
 </p>
 
 <p align="center">
-  <img src="Docs/src/assets/studio.png" alt="Flint Studio" width="720">
+  <img src="Docs/src/assets/studio-timeline.png" alt="The animation timeline in Flint Studio" width="720">
 </p>
 
 See any phone or desktop screen, check atlases and performance budgets, and design menus:

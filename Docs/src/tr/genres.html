@@ -1,0 +1,67 @@
+<h1>Kart oyunu ve match-3: neler gerekir</h1>
+<p class="lead">Unity ve Godot kılavuzlarının kart oyunu ya da match-3 yapan birine verdikleri ve bunların Flint'te nerede olduğu. Bir kontrol listesi gibi oku: her satır ya vardır ya da eksikler arasında yazılıdır.</p>
+<h2 id="decisions">Kararlar</h2>
+<p>Her soru için "kıdemli bir motor mühendisi ne cevap verirdi" diye sorularak kapatıldı.</p>
+<div class="table"><table><thead><tr><th>Soru</th><th>Cevap</th></tr></thead><tbody>
+<tr><td>Nesneleri yığın halinde duran 3D match-3?</td><td>Hayır. Flint yalnız 2D çizer; bu projenin kuralı. Derinlik, sprite'ları X ve Y etrafında döndürerek, ölçek, gölge ve katmanlarla hissettirilir.</td></tr>
+<tr><td>Tahtanın kuralları nerede durur?</td><td>Düz bir modülde, <code>MatchBoard</code>: entity yok, çizim yok, aynı tohum aynı oyunu verir, bir test oynayabilir.</td></tr>
+<tr><td>Kart nasıl ters döner?</td><td>Tek bir anahtar kare izi: Y dönmesi 0'dan 180'e. <code>flint.back</code> component'i sprite'a arka yüzünü verir.</td></tr>
+<tr><td>Kartlar ve bölümler nerede tanımlanır?</td><td>Studio'da ızgarada düzenlenen, sürüm kontrolünde metin olarak duran veri tablolarında.</td></tr>
+<tr><td>Unity'nin override'lı prefab'ları kopyalanacak mı?</td><td>Henüz değil. Prefab, Studio'nun yerleştirdiği ve oyunun doğurabildiği tek entity'li bir dosyadır; yerleştirilen kopyalar sonraki değişiklikleri izlemez.</td></tr>
+<tr><td>Betik dili?</td><td>Hayır. Oyunlar C# ile yazılır.</td></tr>
+</tbody></table></div>
+<h2 id="card">Kart oyunu</h2>
+<div class="table"><table><thead><tr><th>İhtiyaç</th><th>Unity / Godot</th><th>Flint</th></tr></thead><tbody>
+<tr><td>Atlasta kart görselleri</td><td>Sprite Atlas, Sprite Editor / SpriteFrames</td><td><code>*.atlas</code> klasörleri, Studio'da içe aktarma ve sayfa dilimleme</td></tr>
+<tr><td>Yelpaze şeklinde el</td><td>yerleşim betiği / özel Control</td><td><code>HandLayout.Fan</code> ve <code>Slot</code></td></tr>
+<tr><td>Yığınlara sürükleme</td><td>drag handler'lar / <code>_gui_input</code></td><td><code>PointerDrag</code></td></tr>
+<tr><td>Kartı çevirme</td><td>Animator klibi / AnimationPlayer</td><td>Y dönme izi ve <code>flint.back</code></td></tr>
+<tr><td>Dağıtma ve taşıma</td><td>coroutine, DOTween / Tween</td><td><code>Tween2D</code>, tween dizileri, zaman çizgileri</td></tr>
+<tr><td>Kart tanımları</td><td>ScriptableObject / Resource</td><td><code>*.table.json</code> ve Tablo editörü</td></tr>
+<tr><td>Tekrar oynatılabilen karıştırma</td><td>tohumlu <code>Random</code></td><td><code>FlintRandom.Shuffle</code></td></tr>
+<tr><td>Geri alma, kayıt</td><td>kendi kodun</td><td><code>UndoHistory&lt;T&gt;</code>, <a href="saving.html">kayıt</a></td></tr>
+<tr><td>İki dilde menü ve HUD</td><td>UI Toolkit, Localization / Control, çeviriler</td><td><a href="ui.html">arayüz</a>, metin tabloları, UI tasarımcısı</td></tr>
+<tr><td>Bilgisayar rakip</td><td>kendi kodun</td><td>kart düellosundaki gibi düz bir durum struct'ı üzerinde kendi kodun</td></tr>
+</tbody></table></div>
+<h2 id="match">Match-3 oyunu</h2>
+<div class="table"><table><thead><tr><th>İhtiyaç</th><th>Unity / Godot</th><th>Flint</th></tr></thead><tbody>
+<tr><td>Boşluklu ve duvarlı tahta</td><td>Tilemap, diziler / TileMapLayer</td><td><code>MatchBoard</code>, <code>BoardGrid</code></td></tr>
+<tr><td>Çizgi, L ve T şekillerini bulma</td><td>kendi kodun</td><td><code>FindMatches</code>, <code>MatchShape</code></td></tr>
+<tr><td>Geçerli takas, ipucu, tıkanan tahta</td><td>kendi kodun</td><td><code>TrySwap</code>, <code>TryFindMove</code>, <code>Shuffle</code></td></tr>
+<tr><td>Düşme ve yeniden doldurma</td><td>tween'li kendi kodun</td><td><code>Collapse</code> ve düşüş listesi</td></tr>
+<tr><td>Patlama, sarsıntı, ses, titreşim</td><td>Particle System, Cinemachine / GPUParticles2D</td><td><a href="particles.html">parçacıklar</a>, kamera sarsıntısı, <a href="audio.html">ses</a></td></tr>
+<tr><td>Nabız atan, ezilen taşlar</td><td>Animation penceresi / AnimationPlayer</td><td>anahtar kareli animatör</td></tr>
+<tr><td>Bölüm tanımları</td><td>ScriptableObject / Resource</td><td>veri tabloları, sahneler ve prefab'lar</td></tr>
+<tr><td>Telefonlar: güvenli alan, farklı oranlar</td><td>Game penceresi / multiple resolutions</td><td>sahne görünümünde cihaz çerçeveleri, arayüzde güvenli alan</td></tr>
+</tbody></table></div>
+<h2 id="code">Match-3'te bir tur</h2>
+<p><a href="sample-game.html#jewels">Jewels örneğinden</a>: kararı tahta verir, oyun yalnız gösterir.</p>
+<!-- snippet:match-turn -->
+<h2 id="editor">Editör, yan yana</h2>
+<div class="table"><table><thead><tr><th>Unity / Godot</th><th>Flint Studio</th></tr></thead><tbody>
+<tr><td>Hierarchy / Scene dock</td><td>aramalı, sağ tık menülü ve göz işaretli entity listesi; ebeveyn-çocuk ağacı yok</td></tr>
+<tr><td>Taşı, döndür, ölçekle araçlı sahne görünümü</td><td>var, hizalamalı</td></tr>
+<tr><td>Inspector</td><td>Transform, Sprite Renderer ve component bölümleri, aynı anda birden çok entity</td></tr>
+<tr><td>Animation penceresi / AnimationPlayer</td><td>klipler, anahtarlar, yumuşatma, kayıt kipi, önizleme; eğri editörü ve metot izi yok</td></tr>
+<tr><td>Prefab / örneklenen sahneler</td><td>yerleştirme ve doğurma; override yok</td></tr>
+<tr><td>ScriptableObject / Resource denetçisi</td><td>Tablo editörü</td></tr>
+<tr><td>Console / Output</td><td>düzeyli ve aramalı Konsol sekmesi</td></tr>
+<tr><td>Project penceresi / FileSystem dock</td><td>aramalı, türlü ve boyutu ayarlanır varlık ızgarası; klasör gezme yok</td></tr>
+<tr><td>Profiler</td><td>Performans sekmesinde tahminler; gerçek ölçümler <a href="performance.html">benchmark'lardan</a> gelir</td></tr>
+</tbody></table></div>
+<h2 id="missing">Hâlâ eksik</h2>
+<ul>
+<li>Entity'ler arasında ebeveyn-çocuk ilişkisi ve onunla birlikte hareket.</li>
+<li>Prefab override'ları ve yerleştirilmiş kopyaların güncellenmesi.</li>
+<li>Eğri editörü, animasyon olayları ve klipler arası geçiş.</li>
+<li>Dünya sprite'ları için maske ve 9 dilim, adlandırılmış sıralama katmanları.</li>
+<li>Efektli ses kanalları, girdi haritası editörü, Studio içinde canlı profiler ve hata ayıklayıcı.</li>
+<li>Mağaza servisleri: satın alma, reklam, liderlik tablosu.</li>
+<li>3D olan her şey.</li>
+</ul>
+<h2 id="sources">Kaynaklar</h2>
+<ul>
+<li><a href="https://docs.unity.com/en-us/engine/6000.3/manual">Unity 6.3 Kılavuzu</a></li>
+<li><a href="https://docs.godotengine.org/en/stable/tutorials/index.html">Godot dokümanları, eğitimler</a></li>
+</ul>
+<p>İki kılavuzun yalnızca bölüm ve pencere özet sayfaları okundu; yukarıdaki satırlar onlara dayanır, her sayfaya değil.</p>

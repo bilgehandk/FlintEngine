@@ -301,3 +301,13 @@
 <tr><td>195</td><td>New projects without Unity or git?</td><td>The application carries copies of the three packages and puts them inside the new project.</td></tr>
 <tr><td>196</td><td>IL2CPP is missing for a desktop target?</td><td>The application builds that game with Mono and says so; command line and CI builds still fail.</td></tr>
 </tbody></table></div>
+<h2 id="round-36">Round 36: closer to Unity and Godot</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>197</td><td>What do card and match three games need first?</td><td>Keyframe movement, turning a card over, rules for a board and tables for content. They were taken from the section pages of the Unity and Godot manuals and listed with what is still missing.</td></tr>
+<tr><td>198</td><td>3D match three?</td><td>No: the project is 2D only. Turning about X and Y is a foreshortening of the quad, which keeps one pipeline.</td></tr>
+<tr><td>199</td><td>How are position, rotation and scale animated?</td><td>Keyframe tracks played by a Burst job, relative to the look at the start, in a file of their own beside the scene.</td></tr>
+<tr><td>200</td><td>A curve editor?</td><td>Not now. Eight named easings per key cover the usual movements.</td></tr>
+<tr><td>201</td><td>Where do the rules of a match three board live?</td><td>In a plain engine module, so games and tests share them.</td></tr>
+<tr><td>202</td><td>Prefabs?</td><td>A one entity scene file. Overrides need identity between file and copies, which scenes do not store yet.</td></tr>
+<tr><td>203</td><td>Panels that can be resized?</td><td>Split views with remembered sizes. Free docking would be much more work for little gain.</td></tr>
+</tbody></table></div>

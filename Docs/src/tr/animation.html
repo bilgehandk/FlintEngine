@@ -8,7 +8,7 @@
 <li>Hız 0 durdurur, eksi hız geriye oynatır.</li>
 <li>Bir kez oynayan klip son karede kalır ve <code>Finished</code> olur; yeniden oynatmak için <code>Time</code>'ı 0 yapın. Klip değiştirmek için yeni component atayın.</li>
 <li>Bilinmeyen klibe dokunulmaz. Sonlu olmayan zaman veya hız klibi baştan başlatır.</li>
-<li>Durum makinesi, geçiş harmanlama, olay ve tween yoktur.</li>
+<li>Durum makinesi, geçiş harmanlama ve olay yoktur. Zaman içinde taşımak, döndürmek ve ölçeklemek için <a href="#timelines">zaman çizgileri</a> ya da <a href="ui.html#tween">tween'ler</a>.</li>
 </ul>
 <!-- demo:animation -->
 <div class="shots">
@@ -17,5 +17,9 @@
 <h2 id="content">İçerikte klipler</h2>
 <p><code>ad.anim.json</code>, <code>ad.anim.bytes</code> dosyasına derlenir. Kare ya 1/<code>fps</code> saniye süren bir sprite adıdır ya da kendi <code>duration</code>'ı olan bir nesnedir. <code>AnimationLibrary.Add</code> sprite adlarını çözer ve biri yoksa hiçbir şey eklemeden hata verir.</p>
 <div class="note"><strong>Sınır:</strong> sahne dosyaları henüz klibe başvuramaz ve <code>ComponentSchema</code>, <code>AnimationId</code> içeren component'leri reddeder. <code>SpriteAnimation2D</code>'yi örnekledikten sonra koddan ekleyin.</div>
+<h2 id="timelines">Anahtar kareli zaman çizgileri</h2>
+<p><strong>Zaman çizgisi klibi</strong> bir sahnenin entity'sine aittir; konum X ve Y, dönme X, Y ve Z, ölçek X ve Y ve saydamlık için, her biri kendi yumuşatmasıyla anahtarlar tutar; bir kez biter, döner ya da gidip gelir. <a href="studio.html#timeline">Studio</a> bunları düzenler. <code>Timeline2D.Play</code> entity'nin o anki hâlini hatırlar ve klip oradan çalışır; böylece tek klip her yerdeki entity'ye yarar. <code>PlayTimelinesJob</code> sabit adımda çalışır ve yalnız klibin izi olan şeyleri yazar.</p>
+<!-- snippet:timeline -->
+<p>Dosya <code>ad.timeline.json</code>'dur ve dönmeler derece olarak yazılır. 10.000 zaman çizgisini oynatmak 0,67 ms sürer (Apple M2 Pro, editör, Burst). Klip yalnız dönüşümü ve saydamlığı değiştirir; resmi değiştirmek yukarıdaki sprite kliplerinin işidir.</p>
 <h2 id="cost">Maliyet</h2>
 <p>100.000 animasyonlu sprite 0,50 ms sürer (Apple M2 Pro, editör, tek worker, Burst). İlk sürüm 1,9 ms sürüyordu: kareyi ikili aramayla bulmak her adımı bir önceki bellek okumasına bağlıyordu. Artık 16 kareye kadar klipler sayılarak geçiliyor, uzunlar önce bu boya kadar ikiye bölünüyor.</p>

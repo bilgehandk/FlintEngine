@@ -9,12 +9,12 @@
 <pre><code>tools/studio_app.sh macos      # Builds/Studio/macOS/Flint Studio.app
 tools/studio_app.sh windows    # Builds/Studio/Windows/Flint Studio.exe
 tools/studio_app.sh open       # opens the macOS application on this repository</code></pre>
-<p>The Windows build needs Unity's <em>Windows Build Support (Mono)</em> module. In the editor the same is in <em>Flint → Build Studio App</em>. The macOS application is about 107 MB. Copy the whole <code>Windows</code> folder to a Windows computer and start <code>Flint Studio.exe</code>.</p>
+<p>The Windows build needs Unity's <em>Windows Build Support (Mono)</em> module. In the editor the same is in <em>Flint → Build Studio App</em>. The macOS application is about 107 MB. <code>FLINT_STUDIO_OUT=folder</code> builds and self-tests it somewhere else, for example while the usual one is running. Copy the whole <code>Windows</code> folder to a Windows computer and start <code>Flint Studio.exe</code>.</p>
 <h2 id="start">Start and make a project</h2>
 <ol>
 <li>Start the application. <em>New project…</em> asks for a parent folder and a name and writes a project with its own copy of the engine, a first scene and starter art. No Unity, git or network is involved.</li>
 <li><em>Open project…</em> opens any Unity project that uses Flint, for example a clone of this repository. <code>-project &lt;folder&gt;</code> on the command line opens it directly.</li>
-<li>The tabs <em>Scene</em>, <em>Animation</em>, <em>Effects</em> and <em>UI</em> are the windows of <a href="studio.html">Flint Studio</a>, working on the same JSON files.</li>
+<li>The tabs <em>Scene</em>, <em>Animation</em>, <em>Effects</em>, <em>UI</em> and <em>Data</em> are the windows of <a href="studio.html">Flint Studio</a>, working on the same JSON files.</li>
 </ol>
 <div class="shots">
 <figure><img src="{assets}studio-app-effects.png" alt="The effect editor in the application, with particles flying" loading="lazy"><figcaption>The effect editor in the application</figcaption></figure>

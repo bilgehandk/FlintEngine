@@ -1,0 +1,67 @@
+<h1>Card games and match-3: what it takes</h1>
+<p class="lead">What the Unity and Godot manuals give someone who builds a card game or a match-3 game, and where each of those things is in Flint. Read it as a checklist: every row is either there, or listed as missing.</p>
+<h2 id="decisions">Decisions</h2>
+<p>These were settled by asking, for each question, what a senior engine engineer would answer.</p>
+<div class="table"><table><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>
+<tr><td>3D match-3, with objects in a pile?</td><td>No. Flint draws 2D only; that is a rule of the project. Depth is suggested by turning sprites about X and Y, by scale, shadows and layers.</td></tr>
+<tr><td>Who holds the rules of a board?</td><td>A plain module, <code>MatchBoard</code>: no entities, no drawing, the same seed gives the same game, and a test can play it.</td></tr>
+<tr><td>How does a card turn over?</td><td>One keyframe track: rotation Y from 0 to 180. A <code>flint.back</code> component gives the sprite its other side.</td></tr>
+<tr><td>Where are cards and levels described?</td><td>In data tables, edited in a grid in Studio, kept as text in version control.</td></tr>
+<tr><td>Copy Unity's prefabs with overrides?</td><td>Not yet. A prefab is a file with one entity that Studio places and the game can spawn; placed copies do not follow later changes.</td></tr>
+<tr><td>A scripting language?</td><td>No. Games are C#.</td></tr>
+</tbody></table></div>
+<h2 id="card">A card game</h2>
+<div class="table"><table><thead><tr><th>Need</th><th>Unity / Godot</th><th>Flint</th></tr></thead><tbody>
+<tr><td>Card art in an atlas</td><td>Sprite Atlas, Sprite Editor / SpriteFrames</td><td><code>*.atlas</code> folders, import and sheet slicing in Studio</td></tr>
+<tr><td>A hand in a fan</td><td>layout script / custom Control</td><td><code>HandLayout.Fan</code> and <code>Slot</code></td></tr>
+<tr><td>Dragging onto piles</td><td>drag handlers / <code>_gui_input</code></td><td><code>PointerDrag</code></td></tr>
+<tr><td>Turning a card over</td><td>Animator clip / AnimationPlayer</td><td>rotation Y track and <code>flint.back</code></td></tr>
+<tr><td>Dealing and moving</td><td>coroutines, DOTween / Tween</td><td><code>Tween2D</code>, tween sequences, timelines</td></tr>
+<tr><td>Card definitions</td><td>ScriptableObject / Resource</td><td><code>*.table.json</code> and the Table editor</td></tr>
+<tr><td>Shuffling that can be replayed</td><td><code>Random</code> with a seed</td><td><code>FlintRandom.Shuffle</code></td></tr>
+<tr><td>Undo, saving</td><td>own code</td><td><code>UndoHistory&lt;T&gt;</code>, <a href="saving.html">saving</a></td></tr>
+<tr><td>Menus and HUD in two languages</td><td>UI Toolkit, Localization / Control, translations</td><td><a href="ui.html">UI</a>, text tables, the UI designer</td></tr>
+<tr><td>A computer opponent</td><td>own code</td><td>own code over a plain state struct, as in the card duel</td></tr>
+</tbody></table></div>
+<h2 id="match">A match-3 game</h2>
+<div class="table"><table><thead><tr><th>Need</th><th>Unity / Godot</th><th>Flint</th></tr></thead><tbody>
+<tr><td>A board with holes and walls</td><td>Tilemap, arrays / TileMapLayer</td><td><code>MatchBoard</code>, <code>BoardGrid</code></td></tr>
+<tr><td>Finding lines, L and T shapes</td><td>own code</td><td><code>FindMatches</code>, <code>MatchShape</code></td></tr>
+<tr><td>Valid swaps, hints, a stuck board</td><td>own code</td><td><code>TrySwap</code>, <code>TryFindMove</code>, <code>Shuffle</code></td></tr>
+<tr><td>Falling and refilling</td><td>own code with tweens</td><td><code>Collapse</code> and its list of falls</td></tr>
+<tr><td>Bursts, shake, sound, haptics</td><td>Particle System, Cinemachine / GPUParticles2D</td><td><a href="particles.html">particles</a>, camera shake, <a href="audio.html">audio</a></td></tr>
+<tr><td>Pieces that pulse and squash</td><td>Animation window / AnimationPlayer</td><td>the keyframe animator</td></tr>
+<tr><td>Level definitions</td><td>ScriptableObject / Resource</td><td>data tables, scenes and prefabs</td></tr>
+<tr><td>Phones: safe area, many shapes</td><td>Game view / multiple resolutions</td><td>device frames in the scene view, safe area in UI</td></tr>
+</tbody></table></div>
+<h2 id="code">A turn of a match-3 game</h2>
+<p>From the <a href="sample-game.html#jewels">Jewels sample</a>: the board decides, the game only shows it.</p>
+<!-- snippet:match-turn -->
+<h2 id="editor">The editor, side by side</h2>
+<div class="table"><table><thead><tr><th>Unity / Godot</th><th>Flint Studio</th></tr></thead><tbody>
+<tr><td>Hierarchy / Scene dock</td><td>entity list with search, context menu and eye; no parent and child tree</td></tr>
+<tr><td>Scene view with move, rotate, scale</td><td>yes, with snapping</td></tr>
+<tr><td>Inspector</td><td>Transform, Sprite Renderer and component sections, several entities at once</td></tr>
+<tr><td>Animation window / AnimationPlayer</td><td>clips, keys, easing, record mode, preview; no curve editor, no method tracks</td></tr>
+<tr><td>Prefabs / instanced scenes</td><td>place and spawn; no overrides</td></tr>
+<tr><td>ScriptableObject / Resource inspector</td><td>Table editor</td></tr>
+<tr><td>Console / Output</td><td>Console tab with levels and search</td></tr>
+<tr><td>Project window / FileSystem dock</td><td>asset grid with search, kinds and sizes; no folders to browse</td></tr>
+<tr><td>Profiler</td><td>estimates in the Performance tab; real timings come from the <a href="performance.html">benchmarks</a></td></tr>
+</tbody></table></div>
+<h2 id="missing">Still missing</h2>
+<ul>
+<li>Parents and children between entities, and with them grouped movement.</li>
+<li>Prefab overrides and updating placed copies.</li>
+<li>A curve editor, animation events and blending between clips.</li>
+<li>Sprite masks and 9-slice for world sprites, named sorting layers.</li>
+<li>Audio buses with effects, an input map editor, a live profiler and debugger inside Studio.</li>
+<li>Store services: purchases, ads, leaderboards.</li>
+<li>Anything 3D.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://docs.unity.com/en-us/engine/6000.3/manual">Unity 6.3 Manual</a></li>
+<li><a href="https://docs.godotengine.org/en/stable/tutorials/index.html">Godot documentation, tutorials</a></li>
+</ul>
+<p>Only the section and window overview pages of both manuals were read; the rows above are a reading of those, not of every page.</p>

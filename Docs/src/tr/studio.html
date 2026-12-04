@@ -1,22 +1,64 @@
 <h1>Flint Studio (editör)</h1>
 <p class="lead">Unity editörünün içinde Flint için 2D editör: sahne ve tile, ekran önizlemeleri, atlas, performans bütçeleri ve arayüz tasarımı.</p>
 <div class="note"><strong>Ne olduğu ve olmadığı:</strong> Studio hem Unity editörünün bir penceresi hem de <a href="studio-app.html">kendi başına bir uygulamadır</a>; henüz gençtir. Sahne dosyalarını düzenler ve resim içe aktarır. Bkz. <a href="#genres">her türün hâlâ neye ihtiyacı var</a>.</div>
-<p><img src="{assets}studio.png" alt="Üstten bakışlı RPG şablonu açıkken Flint Studio" style="max-width:100%;border-radius:8px"></p>
+<p><img src="{assets}studio-app.png" alt="Üstten bakışlı RPG şablonu açıkken Flint Studio" style="max-width:100%;border-radius:8px"></p>
 <h2 id="open">Açmak</h2>
 <p><em>Flint → Studio</em> ya da <a href="studio-app.html">Unity editörü olmadan</a>. <code>Assets/Game/Source</code> içindeki <code>*.scene.json</code> dosyalarını açar ve aynı klasörden derlenen atlaslarla, motorun kendi render kuyruğu ve sprite shader'ıyla çizer.</p>
+<h2 id="window">Pencere: menüler ve paneller</h2>
+<p>Her komut menü çubuğundadır (<em>File, Edit, Entity, Tools, View, Window</em>); <code>⌘K</code> adıyla bulur. Solda hiyerarşi, sağda inspector, performans ve atlas sekmeleri, altta asset, animasyon ve konsol sekmeleri durur. İki bölüm arasındaki çizgiyi sürükleyerek boyutlandırın; boyutlar hatırlanır, <em>View → Toggle …</em> bir yanı gizler ve geri getirir.</p>
 <h2 id="controls">Kontroller</h2>
 <div class="table"><table><thead><tr><th>Eylem</th><th>Girdi</th></tr></thead><tbody>
 <tr><td>İşaretçide yakınlaştır / kaydır</td><td>tekerlek / sağ ya da orta tuşla sürükle, veya ⌥ sürükle</td></tr>
 <tr><td>Seç / seçime ekle / alan seç</td><td>tıkla / ⇧ ya da ⌘ tıkla / boşlukta sürükle</td></tr>
-<tr><td>Izgaraya yapışarak taşı</td><td>seçimi sürükle; yapışmasız için ⌘ basılı tut; oklar küçük adım atar</td></tr>
+<tr><td>Araçlar: seç, taşı, döndür, ölçekle</td><td><code>V</code>, <code>W</code>, <code>E</code>, <code>R</code></td></tr>
+<tr><td>Izgaraya yapışarak taşı</td><td>seçimi ya da bir tutamacı sürükle; ⌘ yapışmayı o anlık tersine çevirir; oklar küçük adım atar</td></tr>
 <tr><td>Seçimi / sahneyi çerçevele</td><td><code>F</code> / <code>⇧F</code></td></tr>
 <tr><td>Geri al, yinele, kaydet</td><td><code>⌘Z</code>, <code>⇧⌘Z</code>, <code>⌘S</code></td></tr>
 <tr><td>Ekle, çoğalt, sil, tümünü seç</td><td><code>⇧⌘N</code>, <code>⌘D</code>, <code>⌫</code>, <code>⌘A</code></td></tr>
+<tr><td>Entity menüsü</td><td>hiyerarşide sağ tıkla</td></tr>
 <tr><td>Adıyla her komut</td><td><code>⌘K</code></td></tr>
 <tr><td>Sahneyi oynat</td><td>düğme ya da <code>⌥⌘P</code>: kaydeder, derler ve açık sahneyi dener</td></tr>
 <tr><td>Oyunu çalıştır</td><td>kaydeder, derler ve ana sahneyi oyunun kendi koduyla oynatır</td></tr>
-<tr><td>Sprite yerleştir</td><td>Assets'ten sahneye sürükleyin ya da çift tıklayın</td></tr>
+<tr><td>Sprite ya da prefab yerleştir</td><td>Assets'ten sahneye sürükleyin ya da çift tıklayın</td></tr>
 </tbody></table></div>
+<h2 id="handles">Taşıma, döndürme ve ölçek tutamaçları</h2>
+<div class="table"><table><thead><tr><th>Araç</th><th>Tutamaçlar</th></tr></thead><tbody>
+<tr><td>Taşı (Move)</td><td>her eksen için bir ok ve serbest taşıyan kare</td></tr>
+<tr><td>Döndür (Rotate)</td><td>bir halka; yapışma açıkken 15° adımlarla döner</td></tr>
+<tr><td>Ölçekle (Scale)</td><td>her eksen için bir kol ve ikisini birden ölçekleyen kare</td></tr>
+</tbody></table></div>
+<p>Tutamaçlar her yakınlıkta aynı boydadır, bütün seçime uygulanır ve bir sürükleme tek geri alma adımıdır. Kayıt kipinde bunun yerine anahtar yazarlar, bkz. <a href="#timeline">zaman çizgisi</a>.</p>
+<h2 id="inspector">Inspector</h2>
+<p>Bölümler katlanır ve durumları hatırlanır.</p>
+<ul>
+<li><strong>Transform:</strong> konum X ve Y, derece olarak X, Y ve Z etrafında dönme, ölçek X ve Y. X ya da Y etrafında döndürmek, ilk gerektiğinde bir <a href="rendering.html#tilt">tilt</a> ekler.</li>
+<li><strong>Sprite Renderer:</strong> sprite'ın resmi, renk, katman, bayraklar, <em>Flip X</em> ve <em>Flip Y</em>.</li>
+<li><strong>Diğer component'ler</strong> alanlarını gösterir; birden çok entity birlikte düzenlenir.</li>
+</ul>
+<h2 id="timeline">Zaman çizgisi: konum, dönme ve ölçek animasyonu</h2>
+<div class="shots">
+<figure><img src="{assets}studio-timeline.png" alt="Seçili entity'nin izleri ve anahtarlarıyla Animation sekmesi" loading="lazy"><figcaption>Studio'nun altındaki Animation sekmesi</figcaption></figure>
+</div>
+<p>Adı olan bir entity seçip <em>Animation</em> sekmesinde <em>+ Clip</em>'e basın. Bir klipte sekiz iz vardır: konum X ve Y, dönme X, Y ve Z, ölçek X ve Y, saydamlık. Değerler entity'nin yerleştirildiği hâle görelidir: konum eklenir, ölçek ve saydamlık çarpılır.</p>
+<div class="table"><table><thead><tr><th>Yapmak istediğin</th><th>Nasıl</th></tr></thead><tbody>
+<tr><td>Anahtar yazmak</td><td>oynatma çizgisinde değeri yazın ya da bir ize çift tıklayın</td></tr>
+<tr><td>Kaydetmek</td><td><em>● Record</em>'u açın, oynatma çizgisini bir yere koyun, sonra sahne görünümünde taşıyın, döndürün ya da ölçekleyin</td></tr>
+<tr><td>Anahtarı taşımak, silmek</td><td>sürükleyin (0,05 sn adım; ⌘ ile serbest); <code>⌫</code> ya da <em>Delete key</em></td></tr>
+<tr><td>Hareketi biçimlendirmek</td><td>anahtarın yumuşatmasını seçin: linear, quadIn, quadOut, quadInOut, cubicOut, sineInOut, backOut, step</td></tr>
+<tr><td>Sonunu seçmek</td><td>once, loop ya da pingpong ve saniye olarak uzunluk</td></tr>
+<tr><td>Önizlemek</td><td><em>▶ Play</em> ya da <code>Space</code>; cetveli sürükleyerek gezin</td></tr>
+</tbody></table></div>
+<p>Klipler sahneyle birlikte <code>ad.timeline.json</code> dosyasına kaydedilir. <em>Play scene</em> her entity'nin ilk klibini başlatır; bir oyunun nasıl oynattığı <a href="animation.html#timelines">animasyon sayfasında</a>.</p>
+<h2 id="prefabs">Prefab'lar ve gizleme</h2>
+<p><em>Entity → Save as prefab</em> seçili entity'yi <code>ad.prefab.json</code> dosyasına yazar; var olanı değiştirmeden önce sorar. Kopya yerleştirmek için Assets'ten sahneye sürükleyin; oyun derlenmiş dosyadan doğurur (<a href="content.html#prefab-files">içerik</a>). Prefab değişince önceden yerleştirilen kopyalar değişmez.</p>
+<p>Hiyerarşideki göz ya da <em>Hide selection</em>, bir entity'yi sahne görünümünden ve tıklamadan çıkarır. Gizleme yalnız düzenleme içindir: dosyaya ve oyuna dokunmaz.</p>
+<h2 id="tables">Tablo editörü</h2>
+<div class="shots">
+<figure><img src="{assets}studio-tables.png" alt="Sütun ve satırlarıyla tablo editörü" loading="lazy"><figcaption>Tablo editörü</figcaption></figure>
+</div>
+<p><em>Window → Open table editor</em> ya da Assets'te bir tabloya çift tıklama <code>*.table.json</code> dosyalarını düzenler: kartlar, eşyalar, bölümler. Satır ekleyin, kopyalayın, taşıyın, silin; seçtiğiniz türde sütun ekleyin. Sütununa uymayan değer alınmaz. Oyunda okunuşu için bkz. <a href="story.html">veri tabloları</a>.</p>
+<h2 id="console">Konsol</h2>
+<p><em>Console</em> sekmesi editörün ve oyunun mesajlarını toplar. Bilgi, uyarı ve hataları açıp kapatın, metinde arayın, bir satırı seçip tamamını okuyun. Art arda gelen aynı mesaj tekrar yazılmaz, sayılır.</p>
 <h2 id="screens">Ekranlar: telefon ve masaüstü</h2>
 <p>Sahne görünümünün üstünden bir cihaz seçin: oyunun kamerası başladığında cihazın gösterdiği bölüm çerçevelenir, gerisi karartılır; yeşil çizgi çentik ve ana ekran çubuğunun boş bıraktığı alanı gösterir. <em>Sideways</em> telefon ve tableti çevirir, <em>Height</em> kameranın kaç dünya birimi gösterdiğidir, <code>⇧S</code> ekranı kadraja alır. Kamera <code>player</code> adlı entity'den başlar. Seçenekler: iPhone SE, 16e ve 16 Pro Max, iki Android oranı, 11 inç iPad, 1080p, 1440p, ultrawide ve Steam Deck. Güvenli alan değerleri her cihazın alışılmış değerleridir, planlama içindir; oyun gerçek değeri okur.</p>
 <h2 id="atlas">Atlas sekmesi</h2>
@@ -35,10 +77,10 @@
 <div class="note">Bunlar sahne dosyasından tahmindir. Oyun kodunun yarattığı entity'ler sayılmaz; bütçe içindeki sahne yine de cihazda <a href="performance.html">ölçülmelidir</a>.</div>
 <h2 id="designer">UI tasarımcısı</h2>
 <p><img src="{assets}ui-designer.png" alt="Dik telefonda bir menüyle UI tasarımcısı" loading="lazy" style="max-width:100%;border-radius:8px"></p>
-<p><em>Flint → UI Designer</em> (Studio'da düğmesi de var) <code>*.ui.json</code> dosyalarını düzenler: panel, yazı, sayı, düğme, anahtar, kaydırıcı ve çubuk ekleyin; sürükleyerek taşıyın, sağ alt köşeden boyutlandırın, oklarla küçük adım atın. Çapayı değiştirmek öğeyi yerinde tutar. Tuvalin altındaki satır, sunulan ekranların birinde güvenli alandan taşan her öğeyi adıyla yazar. Tuval yer ve boyutu gösterir; oyun kendi fontu ve renkleriyle çizer. Oyunun dosyayı nasıl kullandığı <a href="ui.html#files">arayüz sayfasında</a>.</p>
+<p><em>Flint → UI Designer</em> (Studio'nun <em>Window</em> menüsünde de var) <code>*.ui.json</code> dosyalarını düzenler: panel, yazı, sayı, düğme, anahtar, kaydırıcı ve çubuk ekleyin; sürükleyerek taşıyın, sağ alt köşeden boyutlandırın, oklarla küçük adım atın. Çapayı değiştirmek öğeyi yerinde tutar. Tuvalin altındaki satır, sunulan ekranların birinde güvenli alandan taşan her öğeyi adıyla yazar. Tuval yer ve boyutu gösterir; oyun kendi fontu ve renkleriyle çizer. Oyunun dosyayı nasıl kullandığı <a href="ui.html#files">arayüz sayfasında</a>.</p>
 <h2 id="animation">Animasyon editörü</h2>
 <p><img src="{assets}studio-animation.png" alt="Coin klibiyle animasyon editörü" loading="lazy" style="max-width:100%;border-radius:8px"></p>
-<p><em>Flint → Animation Editor</em> (Studio'daki <em>Animation</em> düğmesi ya da Assets'te bir klibe çift tıklama) <code>*.anim.json</code> dosyalarını düzenler.</p>
+<p><em>Flint → Animation Editor</em> (Studio'nun <em>Window</em> menüsü ya da Assets'te bir klibe çift tıklama) <code>*.anim.json</code> dosyalarını düzenler.</p>
 <div class="table"><table><thead><tr><th>Yapmak istediğin</th><th>Nasıl</th></tr></thead><tbody>
 <tr><td>Klip oluşturmak</td><td>sprite'ları süz (örneğin <code>coin</code>) ve <em>New clip from the sprites shown</em>'e bas</td></tr>
 <tr><td>Kare eklemek</td><td>bir sprite'a tıkla: seçili karenin arkasına gelir</td></tr>
@@ -49,9 +91,10 @@
 <p>İçerik derleyicisinin reddedeceği değişiklik yapılmaz. Alttaki satır eksik sprite'ları ve başka bir dosyanın da kullandığı klip adlarını yazar; oyun ikisini birlikte yükleyemez. Dosyalar satır başına bir klip olarak yazılır, diff neyin değiştiğini gösterir.</p>
 <h2 id="effects">Efekt editörü</h2>
 <p><img src="{assets}studio-effects.png" alt="Konfeti hazır ayarıyla efekt editörü" loading="lazy" style="max-width:100%;border-radius:8px"></p>
-<p><em>Flint → Effect Editor</em> (Studio'daki <em>Effects</em> düğmesi de açar) <code>*.fx.json</code> dosyalarını düzenler. Bir hazır ayardan başlayın (toplama kıvılcımı, patlama, toz, duman, konfeti, yağmur), sağdaki değerleri değiştirip izleyin: önizleme motorun kendi parçacık havuzunu ve sprite çizimini kullanır; patlamayı tekrarlar ya da hızına göre akıtır. <em>Burst</em> bir kez yayar, <code>Space</code> duraklatır, <em>View</em> yakınlaştırır. Derleyicinin reddedeceği değer alınmaz. Bkz. <a href="particles.html">parçacıklar</a>.</p>
+<p><em>Flint → Effect Editor</em> (Studio'nun <em>Window</em> menüsü de açar) <code>*.fx.json</code> dosyalarını düzenler. Bir hazır ayardan başlayın (toplama kıvılcımı, patlama, toz, duman, konfeti, yağmur), sağdaki değerleri değiştirip izleyin: önizleme motorun kendi parçacık havuzunu ve sprite çizimini kullanır; patlamayı tekrarlar ya da hızına göre akıtır. <em>Burst</em> bir kez yayar, <code>Space</code> duraklatır, <em>View</em> yakınlaştırır. Derleyicinin reddedeceği değer alınmaz. Bkz. <a href="particles.html">parçacıklar</a>.</p>
 <h2 id="assets">Asset'ler</h2>
-<p>Panel kaynak klasördeki sprite'ları, sahneleri, animasyon kliplerini ve fontları ada ve türe göre süzerek listeler. Sahneye çift tıklayınca açılır. <code>sprites</code> atlasına kopyalamak için masaüstünden PNG bırakın ya da <em>Import picture…</em> komutunu kullanın; başka bir sprite'ın adı reddedilir.</p>
+<p>Kaynak klasördeki sprite, sahne, prefab, tablo, animasyon klibi ve fontların ızgarası: arama kutusu, türe göre süzgeç ve resim boyutu kaydırıcısı. Çift tıklama sahneyi, klibi ya da tabloyu açar. <code>sprites</code> atlasına kopyalamak için masaüstünden PNG bırakın ya da <em>Import picture…</em> komutunu kullanın; başka bir sprite'ın adı reddedilir.</p>
+<p><em>Slice sprite sheet…</em> bir resmi yanında yazılı genişlik ve yükseklikte hücrelere keser ve sol üstten <code>ad-0</code>, <code>ad-1</code>… adlarıyla o atlasa ekler. Boş hücreler atlanır; tek bir ad bile doluysa hiçbir şey eklenmez.</p>
 <h2 id="templates">Şablondan yeni sahne</h2>
 <div class="table"><table><thead><tr><th>Şablon</th><th>Yerleşim</th></tr></thead><tbody>
 <tr><td>Empty scene</td><td>boş</td></tr>
@@ -71,7 +114,7 @@
 </div>
 <p>Bu görüntüleri <code>tools/screenshots.sh</code> ile motorun kendisi çizer; editör düzenleri editörün yer tutucu çizimlerini kullanır.</p>
 <h2 id="play">Sahneyi denemek</h2>
-<p><em>Play scene</em> açık sahneyi <code>ScenePlayApp</code> ile çalıştırır: hızlar hareket eder, ok tuşları veya WASD <code>player</code> adlı entity'yi yönetir, hızı olmayan collider'lar onu durdurur, kamera onu izler. Oyun kodu çalışmaz; bunun için <em>Run game</em>. Projenin kare ayarları sonrasında geri yüklenir.</p>
+<p><em>Play scene</em> açık sahneyi <code>ScenePlayApp</code> ile çalıştırır: her entity'nin ilk zaman çizgisi klibi oynar, hızlar hareket eder, ok tuşları veya WASD <code>player</code> adlı entity'yi yönetir, hızı olmayan collider'lar onu durdurur, kamera onu izler. Oyun kodu çalışmaz; bunun için <em>Run game</em>. Projenin kare ayarları sonrasında geri yüklenir.</p>
 <h2 id="components">Oyununuzun component'leri</h2>
 <p>Studio ve içerik derleyicisi bunları editör assembly'sindeki bir <code>IContentSchema</code>'dan öğrenir:</p>
 <!-- snippet:studio-schema -->
@@ -81,8 +124,8 @@
 <div class="table"><table><thead><tr><th>Araç</th><th>Tuş</th><th>Ne yapar?</th></tr></thead><tbody>
 <tr><td>Select</td><td><code>V</code></td><td>entity'ler, yukarıdaki gibi</td></tr>
 <tr><td>Paint</td><td><code>B</code></td><td>sürükleyerek boşluksuz boya; ⇧ siler</td></tr>
-<tr><td>Erase</td><td><code>E</code></td><td>sürükleyerek sil</td></tr>
-<tr><td>Rectangle</td><td><code>R</code></td><td>sürüklenen dikdörtgeni doldur; ⇧ siler</td></tr>
+<tr><td>Erase</td><td><code>X</code></td><td>sürükleyerek sil</td></tr>
+<tr><td>Rectangle</td><td><code>U</code></td><td>sürüklenen dikdörtgeni doldur; ⇧ siler</td></tr>
 <tr><td>Fill</td><td><code>G</code></td><td>işaretçinin altındaki bağlı alanı değiştir</td></tr>
 </tbody></table></div>
 <p>Görünümün üstündeki palet tile türlerini tutar. <em>+ Tile</em> ile ya da Assets'te bir sprite'a çift tıklayarak ekleyin ve hangilerinin katı olduğunu işaretleyin; boyarken katı tile'lar çerçevelenir. Harita için boyut seçilmez: boyadıkça büyür, sildikçe küçülür. Bir fırça darbesi tek geri alma adımıdır; geri al, sahne ve tile değişikliklerini yaptığınız sırayla dolaşır. Kaydetmek sahnenin yanına <code>ad.tilemap.json</code> yazar.</p>
@@ -102,20 +145,24 @@
 <p>Düzenleme modeli (<code>Flint.Studio.Model</code>) hiçbir Unity tipi kullanmaz (bunu bir test zorlar) ve davranışı barındırır: <code>SceneDocument</code> (metin, doğrulama, geri alma), <code>StudioSession</code> (seçim ve işlemler), <code>SceneViewport</code>, <code>ScenePicker</code> ve <code>DragSession</code>. Pencere (<code>Flint.Studio</code>) yalnızca sunar; başka bir arayüz aynı modeli kullanabilir.</p>
 <h2 id="genres">Her türün hâlâ neye ihtiyacı var?</h2>
 <div class="table"><table><thead><tr><th>Tür</th><th>Bugün kullanılabilen</th><th>Motorda eksik</th><th>Studio'da eksik</th></tr></thead><tbody>
-<tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses</td><td>—</td><td>—</td></tr>
-<tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera</td><td>eğim ve tek yönlü tile, zıplama, kamera takip araçları</td><td>—</td></tr>
-<tr><td>Kart oyunu</td><td>sprite, metin, dokunma</td><td>kart sürükleme (hareket tanıma var, parçalar yok), kaydırılabilir liste</td><td>prefab düzenleme</td></tr>
-<tr><td>RPG</td><td>Y sıralama, çarpışma, sahne kaydetme</td><td>birden çok tile katmanı, diyalog kutuları, yol bulma, sahne geçişi, oyun kaydı</td><td>veri tabloları</td></tr>
-<tr><td>Aksiyon</td><td>binlerce gövdede çarpışma, animasyon, havuzlu ses</td><td>kamera sarsıntısı, gamepad denemesi</td><td>collider tutamaçları</td></tr>
+<tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses, kamera sarsıntısı</td><td>mağaza servisleri</td><td>—</td></tr>
+<tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera, kamera takibi</td><td>eğim ve tek yönlü tile, zıplama</td><td>—</td></tr>
+<tr><td>Kart oyunu</td><td>sürükleme, yelpaze el, kart çevirme, tablolar, kaydırılan liste</td><td>—</td><td>prefab override</td></tr>
+<tr><td>Match-3</td><td>tahta kuralları, zaman çizgileri, parçacıklar, tablolar</td><td>—</td><td>ayrı bir bölüm editörü</td></tr>
+<tr><td>RPG</td><td>Y sıralama, çarpışma, tile katmanları, yol bulma, diyalog, kayıt, veri tabloları</td><td>—</td><td>katman ve diyalog editörleri</td></tr>
+<tr><td>Aksiyon</td><td>binlerce gövdede çarpışma, animasyon, havuzlu ses, kamera sarsıntısı</td><td>gamepad donanımda denenmedi</td><td>collider tutamaçları</td></tr>
 </tbody></table></div>
+<p>Kart ve match-3 oyunları, Unity ve Godot ile yan yana ayrıntılı olarak: <a href="genres.html">neler gerekir</a>.</p>
 <h2 id="limits">Bu sürümün sınırları</h2>
 <ul>
-<li>Döndürme/ölçek tutamacı, kopyala yapıştır, prefab ve sahne görünümünde oynatma yok.</li>
-<li>Sahne başına tek tile katmanı; birden çok tile'ı damgalama, otomatik döşeme ve paletten tür silme yok.</li>
-<li>Sürüklenen sprite sahneye gider; panelden asset yeniden adlandırılamaz, taşınamaz, silinemez; içe aktarma hep <code>sprites</code> atlasınadır.</li>
-<li><em>Play scene</em>'de oyun mantığı, animasyon ve ses yoktur; duvarlar yalnızca oyuncuyu durdurur.</li>
+<li>Entity'ler arasında ebeveyn-çocuk, kopyala-yapıştır ve sahne görünümünde oynatma yok.</li>
+<li>Prefab tek entity'dir ve override yoktur.</li>
+<li>Eğri editörü, animasyon olayı ve zaman çizgisi klipleri arasında harmanlama yok.</li>
+<li>Studio'da sahne başına tek tile katmanı; birden çok tile'ı damgalama ve paletten tür silme yok.</li>
+<li>Panelden asset yeniden adlandırılamaz, taşınamaz, silinemez; içe aktarma ve dilimleme hep <code>sprites</code> atlasınadır.</li>
+<li><em>Play scene</em>'de oyun mantığı ve ses yoktur; duvarlar yalnızca oyuncuyu durdurur.</li>
 <li>Studio dışından eklenen resim <em>Reload sprites</em> sonrası görünür.</li>
-<li>Yalnızca macOS'ta kullanıldı. Klavye kısayolları ve masaüstünden dosya bırakma elle denenmedi.</li>
+<li>Yalnızca macOS'ta kullanıldı. Klavye kısayolları, sürükleme ve masaüstünden dosya bırakma elle denenmedi.</li>
 </ul>
 <h2 id="tests">Testler neyi kanıtlıyor?</h2>
 <p>Modelin her işlemi için davranış testi vardır; örnek sahnenin yükle-kaydet sonrası bayt bayt aynı kaldığı da buna dahildir. Pencere testleri gerçek pencereyi açar; tıklar, sürükler, inspector'a yazar ve paleti kullanır (<code>tools/test.sh playmode</code>, GPU gerekir).</p>

@@ -70,6 +70,13 @@
 <figure class="phone"><img src="{assets}duel-over.png" alt="Kazanılan düello" loading="lazy"><figcaption>Oyun sonu</figcaption></figure>
 </div>
 <p>Kurallar düz bir struct ve iki fonksiyondur, ekranı bilmez: testler iki bilgisayar arasında 200 düello oynar ve iki tarafın da kazandığını görür. Oyun ekransız olarak sürükleyerek, dokunarak ve tuşlarla da oynanır; bilgisayarın cevabıyla birlikte bir tur hiç bellek ayırmaz. Henüz telefonda denenmedi.</p>
+<h2 id="jewels">Beşinci örnek: Jewels</h2>
+<p>Bir match-3 oyunu: komşu taşları yer değiştirip üç ya da daha uzun çizgiler yapın; bir oyun yirmi hamledir. Taşı komşusuna sürükleyin, birine sonra ötekine dokunun ya da ok tuşları ve Space kullanın. Uzun çizgiler ve köşeler daha çok puandır, art arda düşen çizgiler katlanır, beş saniye sonra bir ipucu nabız atar, tıkanan tahta karıştırılır. En iyi skor kaydedilir. <em>Flint → Play Jewels</em>'i seçin ya da ayrı bir program için <em>Flint → Build Jewels App (macOS)</em>. Çizimleri <code>tools/jewels_art.py</code> yapar.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}jewels-start.png" alt="Yeni taş tahtası" loading="lazy"><figcaption>Yeni oyun</figcaption></figure>
+<figure class="phone"><img src="{assets}jewels-pop.png" alt="Kıvılcımlarla patlayan çizgi" loading="lazy"><figcaption>Patlayan çizgi</figcaption></figure>
+</div>
+<p>Kurallar motorun <a href="board.html#match">match-3 tahtasıdır</a>; oyun yalnız hücre başına bir entity'yi hareket ettirir. Testler ekransız oynar; duran bir kare bellek ayırmaz. Henüz telefonda denenmedi.</p>
 <h2 id="save">Kayıt</h2>
 <p><code>ISaveStore</code> anahtarla tam sayı okur ve yazar. Oyuna dışarıdan verilir: player'da <code>PlayerPrefsSaveStore</code>, testlerde <code>MemorySaveStore</code>. Yalnızca bir şey olduğunda yazılır.</p>
 <h2 id="verified">Neler kontrol edildi</h2>

@@ -341,6 +341,7 @@ namespace Game.Jewels
             else Selected = math.all(cell == Selected) ? new int2(-1, -1) : cell;
         }
 
+        // snippet:match-turn
         private void Swap(int2 a, int2 b)
         {
             Selected = -1;
@@ -433,6 +434,8 @@ namespace Game.Jewels
 
             Rest();
         }
+
+        // endsnippet
 
         private void Rest()
         {

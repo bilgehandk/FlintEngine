@@ -39,6 +39,43 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void Docs_TimelineExample_TurnsACardOver()
+        {
+            var file = TimelineJson.Compile(
+                @"{ ""format"": ""flint.timeline"", ""version"": 1, ""clips"": [
+                     { ""entity"": ""card"", ""name"": ""flip"", ""length"": 0.4, ""loop"": ""once"", ""tracks"": [
+                       { ""property"": ""rotation.y"", ""keys"": [ { ""t"": 0, ""v"": 0, ""ease"": ""quadInOut"" }, { ""t"": 0.4, ""v"": 180 } ] } ] } ] }");
+            using var world = new World(4);
+            var positions = world.Register<Position2D>(4);
+            var sprites = world.Register<Sprite2D>(4);
+            var card = world.CreateEntity();
+            positions.Add(card, default);
+            sprites.Add(card, new Sprite2D { Color = uint.MaxValue, Scale = 1 });
+
+            // snippet:timeline
+            // Once, when the content has arrived. Keep the library as long as the entities play.
+            using var timelines = new TimelineLibrary();
+            timelines.Add(TimelineAsset.Load(file));
+            var playing = world.Register<Timeline2D>(4);
+            var tilts = world.Register<Tilt2D>(4);
+
+            // Turn the card over, from the way it looks now.
+            tilts.Add(card, default);
+            playing.Add(card, Timeline2D.Play(timelines.Find("card", "flip"), positions.Get(card), sprites.Get(card), tilts.Get(card)));
+
+            // In every FixedStep:
+            new PlayTimelinesJob
+            {
+                Timelines = playing.View(), Positions = positions.View(), Sprites = sprites.View(), Tilts = tilts.View(),
+                Clips = timelines.View(), DeltaTime = 0.5f,
+            }.Run();
+            // endsnippet
+
+            Assert.AreEqual(math.PI, tilts.Get(card).Angles.y, 1e-4f);
+            Assert.IsTrue(playing.Get(card).Finished);
+        }
+
+        [Test]
         public void Docs_ParticleExample_BurstsAndDraws()
         {
             using var sprites = new SpriteLibrary();

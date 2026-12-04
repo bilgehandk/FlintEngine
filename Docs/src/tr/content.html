@@ -8,6 +8,9 @@
 <tr><td><code>name.anim.json</code></td><td><code>name.anim.bytes</code></td><td><code>AnimationAsset</code> → <code>AnimationLibrary</code> (<a href="animation.html">animasyon</a>)</td></tr>
 <tr><td><code>name.font.json</code></td><td><code>name.font.bytes</code></td><td><code>FontAsset</code> → <code>BitmapFont</code> (<a href="text.html">metin</a>)</td></tr>
 <tr><td><code>name.tilemap.json</code></td><td><code>name.tilemap.bytes</code></td><td><code>TileMapAsset</code> → <code>TileLevel</code> (<a href="collision.html#files">tilemap</a>)</td></tr>
+<tr><td><code>name.timeline.json</code></td><td><code>name.timeline.bytes</code></td><td><code>TimelineAsset</code> → <code>TimelineLibrary</code> (<a href="animation.html#timelines">zaman çizgileri</a>)</td></tr>
+<tr><td><code>name.table.json</code></td><td><code>name.table.bytes</code></td><td><code>DataTable</code> (<a href="story.html">veri tabloları</a>)</td></tr>
+<tr><td><code>name.prefab.json</code></td><td><code>name.prefab.bytes</code></td><td><code>SceneAsset</code> → <code>SceneTemplate</code> (<a href="#prefab-files">prefab'lar</a>)</td></tr>
 </tbody></table></div>
 <p>İşi <code>ContentCompiler.CompileFolder</code> yapar; <em>Flint → Compile Game Content</em>, <code>Assets/Game/Source</code>'u <code>Assets/Game/Generated</code> ve <code>Assets/StreamingAssets/Flint</code> içine derler. Çıktılar commit edilir; eskidiklerinde <code>Playground_CommittedContent_MatchesItsSources</code> testi düşer. Değişmeyecek dosyalar yeniden yazılmaz.</p>
 <h2 id="atlas">Atlaslar</h2>
@@ -20,7 +23,7 @@
 <figure><img src="{assets}studio-atlas.png" alt="Studio'da bir atlas sayfası ve ayarları" loading="lazy"><figcaption>Studio'da bir atlas sayfası ve ayarları</figcaption></figure>
 </div>
 <h2 id="components">İçerikteki component'ler</h2>
-<p>Dosyalar component'leri C# tip adıyla değil, <strong>sabit bir anahtar</strong> ve sürümle anar. Anahtarları tiplere <code>ComponentSchema</code> bağlar. <code>CreateStandard()</code> <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code> ve <code>flint.tween</code> (bkz. <a href="collision.html">çarpışma</a>)'ı bilir; kendinizinkini ekleyin:</p>
+<p>Dosyalar component'leri C# tip adıyla değil, <strong>sabit bir anahtar</strong> ve sürümle anar. Anahtarları tiplere <code>ComponentSchema</code> bağlar. <code>CreateStandard()</code> <code>flint.position</code>, <code>flint.previous-position</code>, <code>flint.velocity</code>, <code>flint.sprite</code>, <code>flint.collider</code>, <code>flint.tile-body</code>, <code>flint.persistent</code>, <code>flint.tilt</code>, <code>flint.back</code> ve <code>flint.tween</code> (bkz. <a href="collision.html">çarpışma</a>)'ı bilir; kendinizinkini ekleyin:</p>
 <!-- snippet:content-component -->
 <h2 id="json">JSON sahne biçimi</h2>
 <!-- snippet:content-json -->
@@ -44,6 +47,8 @@
 <p><code>SceneAsset.Load</code> tüm dosyayı denetler: başlık, uzunluk, checksum, sayılar, sıralama ve index aralıkları. Ardından <code>Bind</code> dosyayı kodla eşler. Her hata, <strong>dünya değişmeden önce</strong> fırlatılan bir <code>FlintAssetException</code>'dır.</p>
 <!-- diagram:bind -->
 <p><code>Instantiate</code> hazırlanmış component'leri depolara kopyalar, entity referanslarını düzeltir ve offset'i konumlara ekler. Yönetilen bellekte hiç ayırma yapmaz; sahne oyun sırasında prefab gibi kullanılabilir. Yapısal bir değişikliktir: sistemler arasında çağırın, biri gezinirken değil.</p>
+<h2 id="prefab-files">Prefab dosyaları</h2>
+<p><code>ad.prefab.json</code> tek entity'li bir sahne dosyasıdır; <a href="studio.html#prefabs">Studio</a> yazar ve yerleştirir. <code>ad.prefab.bytes</code> olarak derlenir ve her sahne gibi yüklenir: bir kez <code>SceneAsset.Load(bytes).Bind(schema, sprites)</code>, sonra gerektikçe <code>Instantiate</code>.</p>
 <h2 id="saving">Kaydetme</h2>
 <!-- snippet:content-save -->
 <p>Yalnızca şemadaki component'ler alınır. Referanslar alınan listenin içini göstermeli; sprite'lar adla saklandığı için kayıt, yeniden paketlenmiş atlasla da açılır.</p>
@@ -56,7 +61,7 @@
 <div class="table"><table><thead><tr><th>Konum</th><th>Bayt</th><th>Alan</th></tr></thead><tbody>
 <tr><td>0</td><td>4</td><td>sihirli değer <code>FLNT</code></td></tr>
 <tr><td>4</td><td>2</td><td>kapsayıcı sürümü, 1</td></tr>
-<tr><td>6</td><td>2</td><td>tür: 1 sahne, 2 atlas, 3 anim, 4 font, 5 tilemap</td></tr>
+<tr><td>6</td><td>2</td><td>tür: 1 sahne, 2 atlas, 3 anim, 4 font, 5 tilemap, 6 UI, 7 efekt, 8 TrueType font, 9 ekran, 10 kayıt, 11 metinler, 12 diyaloglar, 13 tablo, 14 zaman çizgisi</td></tr>
 <tr><td>8</td><td>4</td><td>veri uzunluğu</td></tr>
 <tr><td>12</td><td>4</td><td>ayrılmış, sıfır</td></tr>
 <tr><td>16</td><td>8</td><td>verinin xxHash3-64'ü</td></tr>
