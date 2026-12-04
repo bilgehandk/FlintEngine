@@ -246,6 +246,76 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator Animator_CurveView_DragsKeysAndHandles()
+        {
+            yield return Open();
+            Run("Show animation");
+            window.Session.Select(Id("left"));
+            window.Session.AddTimeline(Id("left"));
+            window.Session.Timeline.SetKey(0, TimelineProperty.RotationZ, 0, 0);
+            window.Session.Timeline.SetKey(0, TimelineProperty.RotationZ, 1, 90);
+            for (var i = 0; i < 4; i++) yield return null;
+            var lane = Animator.Q<TimelineLane>("lane-rotation.z");
+            lane.Down(lane.At(0), 1, false);
+            lane.Up();
+
+            Animator.Q<Toggle>("timeline-curve").value = true;
+            for (var i = 0; i < 4; i++) yield return null;
+            var view = Animator.Q<CurveView>("curve-view");
+            Assert.AreEqual(DisplayStyle.Flex, view.resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.None, lane.parent.resolvedStyle.display, "the curve takes the place of the rows");
+
+            var before = window.Session.Timeline.Clips[0].Keys(TimelineProperty.RotationZ)[0];
+            var handle = view.HandlePoint(0);
+            view.Down(handle, false);
+            view.Drag(handle + new Vector2(20, -30), false);
+            view.Up();
+            var key = window.Session.Timeline.Clips[0].Keys(TimelineProperty.RotationZ)[0];
+            Assert.AreEqual(Core.Ease.Curve, key.Ease);
+            Assert.Greater(key.Curve.x, 0.333f);
+            Assert.Greater(key.Curve.y, 0.333f, "up is a larger value");
+            window.Session.Undo();
+            Assert.AreEqual(before.Ease, window.Session.Timeline.Clips[0].Keys(TimelineProperty.RotationZ)[0].Ease, "one drag, one step");
+
+            for (var i = 0; i < 2; i++) yield return null;
+            view.Down(view.PointOf(1, 90), false);
+            view.Drag(view.PointOf(0.5f, 45), false);
+            view.Up();
+            var moved = window.Session.Timeline.Clips[0].Keys(TimelineProperty.RotationZ)[1];
+            Assert.AreEqual(0.5f, moved.Time, 1e-3f);
+            Assert.AreEqual(45, moved.Value, 1.5f);
+            Assert.AreEqual((TimelineProperty.RotationZ, 1), Animator.Key);
+
+            Animator.Q<Toggle>("timeline-curve").value = false;
+            for (var i = 0; i < 2; i++) yield return null;
+            Assert.AreEqual(DisplayStyle.Flex, lane.parent.resolvedStyle.display);
+        }
+
+        [UnityTest]
+        public IEnumerator Animator_EventLane_AddsNamesMovesAndRemovesEvents()
+        {
+            yield return Open();
+            Run("Show animation");
+            window.Session.Select(Id("left"));
+            window.Session.AddTimeline(Id("left"));
+            for (var i = 0; i < 4; i++) yield return null;
+            var lane = Animator.Q<TimelineLane>("lane-events");
+
+            lane.Down(lane.At(0.25f), 2, false);
+            lane.Up();
+            Assert.AreEqual("event", window.Session.Timeline.Clips[0].Events.Single().Name);
+            Animator.Q<TextField>("timeline-event").value = "hit";
+            Assert.AreEqual("hit", window.Session.Timeline.Clips[0].Events[0].Name);
+
+            lane.Down(lane.At(0.25f), 1, false);
+            lane.Drag(lane.At(0.75f), false);
+            lane.Up();
+            Assert.AreEqual(0.75f, window.Session.Timeline.Clips[0].Events[0].Time, 1e-3f);
+            Click(Animator.Q<Button>("timeline-remove-key"));
+            Assert.IsEmpty(window.Session.Timeline.Clips[0].Events);
+        }
+
+        [UnityTest]
         public IEnumerator Animator_LanesDragKeys_AndPlayingMovesThePlayhead()
         {
             yield return Open();

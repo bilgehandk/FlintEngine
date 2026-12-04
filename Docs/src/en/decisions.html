@@ -335,3 +335,9 @@
 <tr><td>217</td><td>Prefabs of several entities?</td><td>Not now: overrides per child need identities that scene files do not store.</td></tr>
 <tr><td>218</td><td>A missing prefab file?</td><td>The scene does not compile and says which. Studio keeps showing the last form it read.</td></tr>
 </tbody></table></div>
+<h2 id="round-40">Round 40: curves, events, blending</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>219</td><td>Which curve?</td><td>A cubic Bézier per key, as in CSS and Godot. It replaces decision 200; old files read as before.</td></tr>
+<tr><td>220</td><td>How do events reach the game?</td><td>The job writes them into a queue of fixed size that the game reads after the step: no delegates, no allocation.</td></tr>
+<tr><td>221</td><td>How are clips blended?</td><td><code>CrossFade</code> samples the old and the new clip and mixes them. State machines stay game code.</td></tr>
+</tbody></table></div>

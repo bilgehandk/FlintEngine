@@ -52,7 +52,9 @@
 <tr><td>Write a key</td><td>type a value at the playhead, or double click a track</td></tr>
 <tr><td>Record</td><td>switch on <em>● Record</em>, put the playhead somewhere, then move, rotate or scale in the scene view</td></tr>
 <tr><td>Move or delete a key</td><td>drag it (steps of 0.05 s, ⌘ for any time); <code>⌫</code> or <em>Delete key</em></td></tr>
-<tr><td>Shape the movement</td><td>choose the easing of a key: linear, quadIn, quadOut, quadInOut, cubicOut, sineInOut, backOut, step</td></tr>
+<tr><td>Shape the movement</td><td>choose the easing of a key: linear, quadIn, quadOut, quadInOut, cubicOut, sineInOut, backOut, step, or <em>curve</em></td></tr>
+<tr><td>Edit as a curve</td><td>choose a key and switch on <em>∿ Curve</em>: drag keys in time and value, and the two handles of the stretch after the key</td></tr>
+<tr><td>Add an event</td><td>double click the <em>Events</em> row, then type its name; drag to move, <em>Delete key</em> to remove</td></tr>
 <tr><td>Choose the end</td><td>once, loop or pingpong, and the length in seconds</td></tr>
 <tr><td>Preview</td><td><em>▶ Play</em> or <code>Space</code>; drag the ruler to scrub</td></tr>
 </tbody></table></div>
@@ -169,9 +171,9 @@
 <p>Card and match three games in detail, next to Unity and Godot: <a href="genres.html">what it takes</a>.</p>
 <h2 id="limits">Limits of this version</h2>
 <ul>
-<li>No parents and children between entities, copy and paste, or play inside the scene view.</li>
-<li>Prefabs have one entity and no overrides.</li>
-<li>No curve editor, animation events or blending between timeline clips.</li>
+<li>No copy and paste, or play inside the scene view.</li>
+<li>Prefabs have one entity; there are no variants.</li>
+<li>No animation state machine editor.</li>
 <li>One tile layer per scene in Studio; no stamping several tiles at once, or removing a kind from the palette.</li>
 <li>Assets cannot be renamed, moved or deleted from the panel, and imports and slices always go to the <code>sprites</code> atlas.</li>
 <li><em>Play scene</em> has no game logic or sound, and only the player is stopped by walls.</li>

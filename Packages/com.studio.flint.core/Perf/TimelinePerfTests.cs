@@ -48,6 +48,25 @@ namespace Flint.Core.Perf
                 Clips = library.View(), DeltaTime = 1f / 60,
             }.Run();
             PerfGate.Measure("timeline.play.10k", 2.0, step, samples: 100);
+
+            // Every timeline in the middle of a blend, with events to report and curves to follow.
+            var busy = new[]
+            {
+                new TimelineTrackData(TimelineProperty.PositionX, new[] { new TimelineKey(0, 0, new float4(0.42f, 0, 0.58f, 1)), new TimelineKey(2, 4) }),
+                new TimelineTrackData(TimelineProperty.RotationZ, new[] { new TimelineKey(0, 0), new TimelineKey(2, 3) }),
+            };
+            library.Add(new TimelineAsset(new[]
+            {
+                new TimelineClipData("e", "busy", 2, TimelineLoop.Loop, busy, new[] { new TimelineMarker(1, "tick") }),
+            }));
+            for (var i = 0; i < timelines.Count; i++) timelines.Get(timelines.EntityAt(i)).CrossFade(library.Find("e", "busy"), 1000);
+            using var events = new TimelineEvents(1024);
+            Action blending = () => new PlayTimelinesJob
+            {
+                Timelines = timelines.View(), Positions = positions.View(), Sprites = sprites.View(), Tilts = tilts.View(),
+                Clips = library.View(), Events = events.View(), DeltaTime = 1f / 60,
+            }.Run();
+            PerfGate.Measure("timeline.blend.10k", 3.0, blending, samples: 100);
         }
     }
 }

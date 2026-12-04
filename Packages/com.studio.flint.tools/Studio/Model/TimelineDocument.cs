@@ -13,10 +13,14 @@ namespace Flint.Studio
     public sealed class EditedTimeline
     {
         private static readonly TimelineKey[] None = new TimelineKey[0];
+        private static readonly TimelineMarker[] Quiet = new TimelineMarker[0];
         private readonly TimelineKey[][] tracks;
+        private readonly TimelineMarker[] events;
 
-        internal EditedTimeline(string entity, string name, float length, TimelineLoop loop, TimelineKey[][] tracks)
+        internal EditedTimeline(string entity, string name, float length, TimelineLoop loop, TimelineKey[][] tracks,
+            TimelineMarker[] events = null)
         {
+            this.events = events ?? Quiet;
             Entity = entity;
             Name = name;
             Length = length;
@@ -35,18 +39,22 @@ namespace Flint.Studio
 
         /// <summary>The keys of a property in ascending time; empty when it has no track.</summary>
         public IReadOnlyList<TimelineKey> Keys(TimelineProperty property) => tracks[(int)property] ?? None;
+        /// <summary>The events in order of time.</summary>
+        public IReadOnlyList<TimelineMarker> Events => events;
 
         internal static TimelineKey[][] NoTracks() => new TimelineKey[(int)TimelineProperty.Alpha + 1][];
 
         internal EditedTimeline With(string entity = null, string name = null, float? length = null, TimelineLoop? loop = null) =>
-            new EditedTimeline(entity ?? Entity, name ?? Name, length ?? Length, loop ?? Loop, tracks);
+            new EditedTimeline(entity ?? Entity, name ?? Name, length ?? Length, loop ?? Loop, tracks, events);
 
         internal EditedTimeline WithKeys(TimelineProperty property, TimelineKey[] keys)
         {
             var copy = (TimelineKey[][])tracks.Clone();
             copy[(int)property] = keys.Length == 0 ? null : keys;
-            return new EditedTimeline(Entity, Name, Length, Loop, copy);
+            return new EditedTimeline(Entity, Name, Length, Loop, copy, events);
         }
+
+        internal EditedTimeline WithEvents(TimelineMarker[] next) => new EditedTimeline(Entity, Name, Length, Loop, tracks, next);
     }
 
     /// <summary>How one entity looks at one moment of a clip, for showing it in the scene view.</summary>
@@ -104,6 +112,8 @@ namespace Flint.Studio
     {
         // Keys closer than this are the same moment.
         private const float SameTime = 0.0005f;
+        // The handles a key gets when it is first given a curve of its own: soft at both ends.
+        private static readonly float4 Soft = new float4(0.42f, 0, 0.58f, 1);
 
         private readonly History<EditedTimeline[]> history;
 
@@ -217,7 +227,7 @@ namespace Flint.Studio
             Edit("Set key", clip, property, keys =>
             {
                 var at = IndexAt(keys, time);
-                if (at >= 0) keys[at] = new TimelineKey(keys[at].Time, value, keys[at].Ease);
+                if (at >= 0) keys[at] = keys[at].With(keys[at].Time, value);
                 else keys.Insert(keys.Count(k => k.Time < time), new TimelineKey(time, value));
             });
         }
@@ -228,7 +238,12 @@ namespace Flint.Studio
 
         /// <summary>Changes how a track leaves a key.</summary>
         public void SetEase(int clip, TimelineProperty property, int key, Ease ease) =>
-            Edit("Set easing", clip, property, keys => keys[key] = new TimelineKey(keys[key].Time, keys[key].Value, ease));
+            Edit("Set easing", clip, property, keys =>
+            {
+                var old = keys[key];
+                keys[key] = ease != Ease.Curve ? new TimelineKey(old.Time, old.Value, ease)
+                    : new TimelineKey(old.Time, old.Value, old.Ease == Ease.Curve ? old.Curve : Soft);
+            });
 
         /// <summary>
         /// Moves a key to another time, kept inside the clip; a key already there gives way. Returns the new index.
@@ -244,10 +259,78 @@ namespace Flint.Studio
                 var there = IndexAt(keys, time);
                 if (there >= 0) keys.RemoveAt(there);
                 index = keys.Count(k => k.Time < time);
-                keys.Insert(index, new TimelineKey(time, moved.Value, moved.Ease));
+                keys.Insert(index, moved.With(time, moved.Value));
             });
             return index;
         }
+
+        /// <summary>
+        /// Gives the way a track leaves a key a curve of its own, see <see cref="Easing.Bezier"/>; the handle times are
+        /// kept between 0 and 1.
+        /// </summary>
+        public void SetCurve(int clip, TimelineProperty property, int key, float4 curve)
+        {
+            curve.x = math.saturate(curve.x);
+            curve.z = math.saturate(curve.z);
+            for (var i = 0; i < 4; i++) curve[i] = Quantized(curve[i], 10000);
+            Edit("Set curve", clip, property, keys => keys[key] = new TimelineKey(keys[key].Time, keys[key].Value, curve));
+        }
+
+        /// <summary>The values of a property at evenly spread times from the start of a clip to its end.</summary>
+        public void Trace(int clip, TimelineProperty property, float[] into)
+        {
+            var edited = Clips[clip];
+            var data = edited.Keys(property).Count == 0 ? null : Single(edited, property);
+            for (var i = 0; i < into.Length; i++)
+            {
+                var value = Rest(property);
+                data?.TrySample(property, edited.Length * i / math.max(into.Length - 1, 1), out value);
+                into[i] = value;
+            }
+        }
+
+        /// <summary>Adds an event and returns its index among the events of the clip.</summary>
+        public int AddEvent(int clip, float time, string name)
+        {
+            var index = 0;
+            EditEvents("Add event", clip, events => index = Insert(events, clip, new TimelineMarker(time, name)));
+            return index;
+        }
+
+        /// <summary>Moves an event to another time, kept inside the clip, and returns its new index.</summary>
+        public int MoveEvent(int clip, int index, float time)
+        {
+            var moved = index;
+            EditEvents("Move event", clip, events =>
+            {
+                var name = events[index].Name;
+                events.RemoveAt(index);
+                moved = Insert(events, clip, new TimelineMarker(time, name));
+            });
+            return moved;
+        }
+
+        /// <summary>Gives an event another name.</summary>
+        public void RenameEvent(int clip, int index, string name) =>
+            EditEvents("Rename event", clip, events => events[index] = new TimelineMarker(events[index].Time, name ?? string.Empty));
+
+        /// <summary>Removes an event.</summary>
+        public void RemoveEvent(int clip, int index) => EditEvents("Remove event", clip, events => events.RemoveAt(index));
+
+        private int Insert(List<TimelineMarker> events, int clip, TimelineMarker marker)
+        {
+            var time = Quantized(math.clamp(marker.Time, 0, Clips[clip].Length), 1000);
+            var at = events.Count(e => e.Time <= time);
+            events.Insert(at, new TimelineMarker(time, marker.Name ?? string.Empty));
+            return at;
+        }
+
+        private void EditEvents(string name, int clip, Action<List<TimelineMarker>> edit) => Replace(name, clip, c =>
+        {
+            var events = c.Events.ToList();
+            edit(events);
+            return c.WithEvents(events.ToArray());
+        });
 
         /// <summary>Makes every change until the result is disposed a single undo step.</summary>
         public IDisposable Gesture(string name) => history.Gesture(name);
@@ -274,12 +357,17 @@ namespace Flint.Studio
 
         internal static float Sample(EditedTimeline clip, TimelineProperty property, float time)
         {
-            var keys = clip.Keys(property);
-            if (keys.Count == 0) return Rest(property);
-            // The engine's own sampling, on a clip of this one track in the file's units.
-            new TimelineClipData("pose", "pose", math.max(clip.Length, keys[keys.Count - 1].Time), TimelineLoop.Once,
-                new[] { new TimelineTrackData(property, keys) }).TrySample(property, time, out var value);
+            if (clip.Keys(property).Count == 0) return Rest(property);
+            Single(clip, property).TrySample(property, time, out var value);
             return value;
+        }
+
+        // A clip of this one track in the file's units, to sample it as the engine does.
+        private static TimelineClipData Single(EditedTimeline clip, TimelineProperty property)
+        {
+            var keys = clip.Keys(property);
+            return new TimelineClipData("pose", "pose", math.max(clip.Length, keys[keys.Count - 1].Time), TimelineLoop.Once,
+                new[] { new TimelineTrackData(property, keys) });
         }
 
         private static int IndexAt(IReadOnlyList<TimelineKey> keys, float time)
@@ -318,8 +406,8 @@ namespace Flint.Studio
             var tracks = EditedTimeline.NoTracks();
             foreach (var track in clip.Tracks)
                 tracks[(int)track.Property] = track.Keys.Select(k => !TimelineJson.IsAngle(track.Property) ? k
-                    : new TimelineKey(k.Time, Quantized(math.degrees(k.Value), 10000), k.Ease)).ToArray();
-            return new EditedTimeline(clip.Entity, clip.Name, clip.Length, clip.Loop, tracks);
+                    : k.With(k.Time, Quantized(math.degrees(k.Value), 10000))).ToArray();
+            return new EditedTimeline(clip.Entity, clip.Name, clip.Length, clip.Loop, tracks, clip.Events.ToArray());
         }).ToArray();
 
         // One key per line, so that version control shows exactly what changed.
@@ -334,7 +422,21 @@ namespace Flint.Studio
                 to.Append(", \"name\": ");
                 SceneValue.Quote(to, clip.Name);
                 to.Append(", \"length\": ").Append(Number(clip.Length));
-                to.Append(", \"loop\": \"").Append(TimelineJson.NameOf(clip.Loop)).Append("\", \"tracks\": [");
+                to.Append(", \"loop\": \"").Append(TimelineJson.NameOf(clip.Loop)).Append('"');
+                if (clip.Events.Count > 0)
+                {
+                    to.Append(", \"events\": [");
+                    for (var e = 0; e < clip.Events.Count; e++)
+                    {
+                        to.Append(e == 0 ? " { \"t\": " : ", { \"t\": ").Append(Number(clip.Events[e].Time)).Append(", \"name\": ");
+                        SceneValue.Quote(to, clip.Events[e].Name);
+                        to.Append(" }");
+                    }
+
+                    to.Append(" ]");
+                }
+
+                to.Append(", \"tracks\": [");
                 var first = true;
                 for (var p = TimelineProperty.PositionX; p <= TimelineProperty.Alpha; p++)
                 {
@@ -347,6 +449,12 @@ namespace Flint.Studio
                         to.Append(k == 0 ? "\n        { \"t\": " : ",\n        { \"t\": ").Append(Number(keys[k].Time));
                         to.Append(", \"v\": ").Append(Number(keys[k].Value));
                         if (keys[k].Ease != Ease.Linear) to.Append(", \"ease\": \"").Append(TimelineJson.NameOf(keys[k].Ease)).Append('"');
+                        if (keys[k].Ease == Ease.Curve)
+                        {
+                            var curve = keys[k].Curve;
+                            to.Append(", \"curve\": [").Append(Number(curve.x)).Append(", ").Append(Number(curve.y)).Append(", ")
+                                .Append(Number(curve.z)).Append(", ").Append(Number(curve.w)).Append(']');
+                        }
                         to.Append(" }");
                     }
 

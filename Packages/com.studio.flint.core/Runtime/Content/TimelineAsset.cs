@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Mathematics;
 
 namespace Flint.Core
 {
@@ -22,7 +23,9 @@ namespace Flint.Core
                     throw new ArgumentException($"{property}: every key must be later than the one before, from zero on.");
                 if (float.IsNaN(key.Value) || float.IsInfinity(key.Value))
                     throw new ArgumentException($"{property}: key values must be finite.");
-                if ((uint)key.Ease > (uint)Ease.Step) throw new ArgumentException($"{property}: unknown ease {(int)key.Ease}.");
+                if ((uint)key.Ease > (uint)Ease.Curve) throw new ArgumentException($"{property}: unknown ease {(int)key.Ease}.");
+                if (!math.all(math.isfinite(key.Curve)) || math.any(key.Curve.xz < 0) || math.any(key.Curve.xz > 1))
+                    throw new ArgumentException($"{property}: the times of a curve's handles must lie between 0 and 1.");
                 previous = key.Time;
                 this.keys[i] = key;
             }
@@ -37,13 +40,34 @@ namespace Flint.Core
         internal TimelineKey[] Array => keys;
     }
 
+    /// <summary>A named moment inside a clip, reported while the clip plays.</summary>
+    public readonly struct TimelineMarker
+    {
+        /// <summary>Creates a marker.</summary>
+        public TimelineMarker(float time, string name)
+        {
+            Time = time;
+            Name = name;
+        }
+
+        /// <summary>Seconds from the start of the clip.</summary>
+        public float Time { get; }
+        /// <summary>What the game looks for.</summary>
+        public string Name { get; }
+    }
+
     /// <summary>One named keyframe clip of one entity.</summary>
     public sealed class TimelineClipData
     {
         private readonly TimelineTrackData[] tracks;
+        private readonly TimelineMarker[] events;
 
-        /// <summary>Creates a clip. Each property has at most one track and no key lies past the length.</summary>
-        public TimelineClipData(string entity, string name, float length, TimelineLoop loop, IReadOnlyList<TimelineTrackData> tracks)
+        /// <summary>
+        /// Creates a clip. Each property has at most one track, no key or event lies past the length and events are in
+        /// order of time.
+        /// </summary>
+        public TimelineClipData(string entity, string name, float length, TimelineLoop loop, IReadOnlyList<TimelineTrackData> tracks,
+            IReadOnlyList<TimelineMarker> events = null)
         {
             if (string.IsNullOrEmpty(entity)) throw new ArgumentException("A timeline needs an entity.", nameof(entity));
             if (string.IsNullOrEmpty(name)) throw new ArgumentException("A timeline needs a name.", nameof(name));
@@ -64,6 +88,18 @@ namespace Flint.Core
                 this.tracks[i] = track;
             }
 
+            this.events = new TimelineMarker[events?.Count ?? 0];
+            var before = 0f;
+            for (var i = 0; i < this.events.Length; i++)
+            {
+                var marker = events[i];
+                if (string.IsNullOrEmpty(marker.Name)) throw new ArgumentException($"Timeline '{name}' has an event without a name.", nameof(events));
+                if (!(marker.Time >= before) || marker.Time > length)
+                    throw new ArgumentException($"Timeline '{name}': events must be in order of time, within the clip.", nameof(events));
+                before = marker.Time;
+                this.events[i] = marker;
+            }
+
             Entity = entity;
             Name = name;
             Length = length;
@@ -80,6 +116,8 @@ namespace Flint.Core
         public TimelineLoop Loop { get; }
         /// <summary>The tracks, at most one per property.</summary>
         public IReadOnlyList<TimelineTrackData> Tracks => tracks;
+        /// <summary>The events, in order of time.</summary>
+        public IReadOnlyList<TimelineMarker> Events => events;
 
         /// <summary>
         /// The value of a property at <paramref name="time"/> seconds inside the clip; false when it has no track.
@@ -108,6 +146,8 @@ namespace Flint.Core
     /// <summary>A set of keyframe clips, stored in a binary content file. Add it to a <see cref="TimelineLibrary"/>.</summary>
     public sealed class TimelineAsset
     {
+        // Set in the stored loop mode when events follow the tracks, so that files without any read as before.
+        private const int HasEvents = 0x100;
         private readonly TimelineClipData[] clips;
 
         /// <summary>Creates an asset from clips whose names are unique per entity.</summary>
@@ -137,7 +177,7 @@ namespace Flint.Core
                 writer.String(clip.Entity);
                 writer.String(clip.Name);
                 writer.Single(clip.Length);
-                writer.Int32((int)clip.Loop);
+                writer.Int32((int)clip.Loop | (clip.Events.Count > 0 ? HasEvents : 0));
                 writer.Int32(clip.Tracks.Count);
                 foreach (var track in clip.Tracks)
                 {
@@ -148,10 +188,30 @@ namespace Flint.Core
                         writer.Single(key.Time);
                         writer.Single(key.Value);
                         writer.Int32((int)key.Ease);
+                        if (key.Ease != Ease.Curve) continue;
+                        for (var h = 0; h < 4; h++) writer.Single(key.Curve[h]);
                     }
+                }
+
+                if (clip.Events.Count == 0) continue;
+                writer.Int32(clip.Events.Count);
+                foreach (var marker in clip.Events)
+                {
+                    writer.Single(marker.Time);
+                    writer.String(marker.Name);
                 }
             }
         });
+
+        private static TimelineKey ReadKey(ContentReader reader)
+        {
+            var time = reader.Single();
+            var value = reader.Single();
+            var ease = (Ease)reader.Int32();
+            return ease == Ease.Curve
+                ? new TimelineKey(time, value, new float4(reader.Single(), reader.Single(), reader.Single(), reader.Single()))
+                : new TimelineKey(time, value, ease);
+        }
 
         /// <summary>Reads the binary timeline format. Throws <see cref="FlintAssetException"/> for anything malformed.</summary>
         public static TimelineAsset Load(byte[] bytes)
@@ -166,18 +226,20 @@ namespace Flint.Core
                     var entity = reader.String();
                     var name = reader.String();
                     var length = reader.Single();
-                    var loop = (TimelineLoop)reader.Int32();
+                    var mode = reader.Int32();
+                    var loop = (TimelineLoop)(mode & ~HasEvents);
                     var tracks = new TimelineTrackData[reader.Count("track", 5 * sizeof(int))];
                     for (var t = 0; t < tracks.Length; t++)
                     {
                         var property = (TimelineProperty)reader.Int32();
                         var keys = new TimelineKey[reader.Count("key", 3 * sizeof(int))];
-                        for (var k = 0; k < keys.Length; k++)
-                            keys[k] = new TimelineKey(reader.Single(), reader.Single(), (Ease)reader.Int32());
+                        for (var k = 0; k < keys.Length; k++) keys[k] = ReadKey(reader);
                         tracks[t] = new TimelineTrackData(property, keys);
                     }
 
-                    clips[c] = new TimelineClipData(entity, name, length, loop, tracks);
+                    var events = new TimelineMarker[(mode & HasEvents) == 0 ? 0 : reader.Count("event", 2 + sizeof(float))];
+                    for (var e = 0; e < events.Length; e++) events[e] = new TimelineMarker(reader.Single(), reader.String());
+                    clips[c] = new TimelineClipData(entity, name, length, loop, tracks, events);
                 }
 
                 reader.End();

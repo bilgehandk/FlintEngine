@@ -29,7 +29,7 @@
 <tr><td>Flint Scene'in kamerası</td><td>Başlangıç kamera konumu ve boyutu</td></tr>
 <tr><td>Script'ler</td><td>Inspector değerleriyle kopyalar</td></tr>
 </tbody></table></div>
-<div class="note"><strong>Bugünkü sınırlar:</strong> Üst nesneler yalnız gruplar; oyunda parent-child transform yok. Alt entity'li prefab reddedilir. Tile haritaları hâlâ Flint Studio'da boyanır ve atlas bir menü komutuyla derlenir. Yeniden kullanılan prefab; alanları sayı, metin, vektör, referans ya da bunların dizi ve listeleri ise bellek ayırmaz; kendi sınıflarınızdan alanı olan script serileştirilmiş biçiminden geri okunur ve bu bellek ayırır. Bake edilen sahne, ikili içerik dosyalarından biri değil, Unity sahnesinin içinde serileştirilmiş veridir. Telefonda ya da player build'inde çalıştırılmadı.</div>
+<div class="note"><strong>Bugünkü sınırlar:</strong> Üst nesneler bake edilirken yalnız gruplar; bake <a href="ecs.html#hierarchy">ebeveyn-çocuk ilişkisi</a> kurmaz. Alt entity'li prefab reddedilir. Tile haritaları hâlâ Flint Studio'da boyanır ve atlas bir menü komutuyla derlenir. Yeniden kullanılan prefab; alanları sayı, metin, vektör, referans ya da bunların dizi ve listeleri ise bellek ayırmaz; kendi sınıflarınızdan alanı olan script serileştirilmiş biçiminden geri okunur ve bu bellek ayırır. Bake edilen sahne, ikili içerik dosyalarından biri değil, Unity sahnesinin içinde serileştirilmiş veridir. Telefonda ya da player build'inde çalıştırılmadı.</div>
 <h2 id="tests">Testlerin kanıtladıkları</h2>
 <ul>
 <li>Transform, sprite, renk, sıralama, collider, tile body ve kamera oyuna ulaşır.</li>

@@ -44,13 +44,30 @@ namespace Flint.Core
         /// <summary>How the track moves from this key to the next one.</summary>
         public readonly Ease Ease;
 
+        /// <summary>The two handles of <see cref="Core.Ease.Curve"/>, see <see cref="Easing.Bezier"/>; zero otherwise.</summary>
+        public readonly float4 Curve;
+
         /// <summary>Creates a key.</summary>
         public TimelineKey(float time, float value, Ease ease = Ease.Linear)
         {
             Time = time;
             Value = value;
             Ease = ease;
+            Curve = default;
         }
+
+        /// <summary>Creates a key that moves to the next one along a curve of its own.</summary>
+        public TimelineKey(float time, float value, float4 curve)
+        {
+            Time = time;
+            Value = value;
+            Ease = Ease.Curve;
+            Curve = curve;
+        }
+
+        /// <summary>The key at another time and with another value, leaving it the same way.</summary>
+        public TimelineKey With(float time, float value) =>
+            Ease == Ease.Curve ? new TimelineKey(time, value, Curve) : new TimelineKey(time, value, Ease);
     }
 
     /// <summary>Handle of a clip in a <see cref="TimelineLibrary"/>. The default value is "no clip".</summary>
@@ -78,6 +95,11 @@ namespace Flint.Core
         /// <summary>Playback rate: 1 is normal, 0 holds, negative plays backwards.</summary>
         public float Speed;
         internal int finished;
+        internal int started;
+        internal TimelineId from;
+        internal float fromTime;
+        internal float fade;
+        internal float faded;
         /// <summary>Position the position tracks add to.</summary>
         public float2 Position;
         /// <summary>Scale the scale tracks multiply.</summary>
@@ -91,6 +113,26 @@ namespace Flint.Core
 
         /// <summary>Whether a clip that plays once has reached its end in the direction of play.</summary>
         public bool Finished => finished != 0;
+
+        /// <summary>Whether a <see cref="CrossFade"/> is still under way.</summary>
+        public bool Fading => from.Value != 0;
+
+        /// <summary>
+        /// Starts another clip of the entity from its beginning and blends into it over <paramref name="duration"/>
+        /// seconds, while the clip that was playing runs on underneath. Both are relative to the same base values.
+        /// Calling it again during a blend starts from the newer of the two clips.
+        /// </summary>
+        public void CrossFade(TimelineId clip, float duration)
+        {
+            from = duration > 0 ? Clip : default;
+            fromTime = Time;
+            fade = duration;
+            faded = 0;
+            Clip = clip;
+            Time = 0;
+            started = 0;
+            finished = 0;
+        }
 
         /// <summary>A timeline starting at the beginning of a clip, relative to what the entity looks like now.</summary>
         public static Timeline2D Play(TimelineId clip, Position2D position, Sprite2D sprite, Tilt2D tilt, float speed = 1) =>
@@ -129,7 +171,9 @@ namespace Flint.Core
 
             var from = keys[low];
             var to = keys[high];
-            return math.lerp(from.Value, to.Value, Easing.Apply(from.Ease, (time - from.Time) / (to.Time - from.Time)));
+            var share = (time - from.Time) / (to.Time - from.Time);
+            var eased = from.Ease == Ease.Curve ? Easing.Bezier(from.Curve, share) : Easing.Apply(from.Ease, share);
+            return math.lerp(from.Value, to.Value, eased);
         }
 
         // The stored time for a time that has run on: clamped, or wrapped into one period.

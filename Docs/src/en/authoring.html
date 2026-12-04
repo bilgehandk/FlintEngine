@@ -29,7 +29,7 @@
 <tr><td>Camera of the Flint Scene</td><td>Starting camera position and size</td></tr>
 <tr><td>Scripts</td><td>Copies with the Inspector values</td></tr>
 </tbody></table></div>
-<div class="note"><strong>Limits today:</strong> Parent objects only group things; there is no parent and child transform in the game. Prefabs with child entities are refused. Tile maps are still painted in Flint Studio, and the atlas is compiled with a menu command. A reused prefab allocates nothing when its fields are numbers, text, vectors, references, or arrays and lists of these; a script with fields of your own classes is read back from its serialized form, which allocates. The baked scene is serialized data inside the Unity scene, not one of the binary content files. Not run on a phone or in a player build.</div>
+<div class="note"><strong>Limits today:</strong> Parent objects only group things when baked; the bake does not create <a href="ecs.html#hierarchy">parent and child relations</a>. Prefabs with child entities are refused. Tile maps are still painted in Flint Studio, and the atlas is compiled with a menu command. A reused prefab allocates nothing when its fields are numbers, text, vectors, references, or arrays and lists of these; a script with fields of your own classes is read back from its serialized form, which allocates. The baked scene is serialized data inside the Unity scene, not one of the binary content files. Not run on a phone or in a player build.</div>
 <h2 id="tests">What the tests prove</h2>
 <ul>
 <li>Transform, sprite, colour, order, collider, tile body and camera arrive in the game.</li>

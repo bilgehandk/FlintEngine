@@ -11,6 +11,14 @@ namespace Flint.Core
         public TimelineLoop Loop;
         public int FirstTrack;
         public int TrackCount;
+        public int FirstEvent;
+        public int EventCount;
+    }
+
+    internal struct MarkerRecord
+    {
+        public float Time;
+        public int Name;
     }
 
     internal struct TrackRecord
@@ -26,10 +34,12 @@ namespace Flint.Core
         [NativeDisableUnsafePtrRestriction] internal readonly TimelineRecord* Clips;
         [NativeDisableUnsafePtrRestriction] internal readonly TrackRecord* Tracks;
         [NativeDisableUnsafePtrRestriction] internal readonly TimelineKey* Keys;
+        [NativeDisableUnsafePtrRestriction] internal readonly MarkerRecord* Events;
         internal readonly int Count;
 
-        internal TimelineView(TimelineRecord* clips, TrackRecord* tracks, TimelineKey* keys, int count)
+        internal TimelineView(TimelineRecord* clips, TrackRecord* tracks, TimelineKey* keys, MarkerRecord* events, int count)
         {
+            Events = events;
             Clips = clips;
             Tracks = tracks;
             Keys = keys;
@@ -44,6 +54,8 @@ namespace Flint.Core
         private NativeList<TimelineRecord> clips = new NativeList<TimelineRecord>(8, Allocator.Persistent);
         private NativeList<TrackRecord> tracks = new NativeList<TrackRecord>(32, Allocator.Persistent);
         private NativeList<TimelineKey> keys = new NativeList<TimelineKey>(128, Allocator.Persistent);
+        private NativeList<MarkerRecord> events = new NativeList<MarkerRecord>(32, Allocator.Persistent);
+        private readonly List<string> eventNames = new List<string>();
 
         /// <summary>
         /// Adds every clip of an asset. Throws <see cref="FlintAssetException"/> before adding anything when an entity
@@ -61,7 +73,9 @@ namespace Flint.Core
                 var record = new TimelineRecord
                 {
                     Length = clip.Length, Loop = clip.Loop, FirstTrack = tracks.Length, TrackCount = clip.Tracks.Count,
+                    FirstEvent = events.Length, EventCount = clip.Events.Count,
                 };
+                foreach (var marker in clip.Events) events.Add(new MarkerRecord { Time = marker.Time, Name = EventId(marker.Name) });
                 foreach (var track in clip.Tracks)
                 {
                     tracks.Add(new TrackRecord { Property = track.Property, FirstKey = keys.Length, KeyCount = track.Keys.Count });
@@ -95,9 +109,26 @@ namespace Flint.Core
             return false;
         }
 
+        /// <summary>
+        /// The number a <see cref="TimelineEvent"/> carries for an event name; the same for every clip. Ask once and
+        /// compare numbers.
+        /// </summary>
+        public int EventId(string name)
+        {
+            if (string.IsNullOrEmpty(name)) throw new ArgumentException("An event needs a name.", nameof(name));
+            var at = eventNames.IndexOf(name);
+            if (at >= 0) return at + 1;
+            eventNames.Add(name);
+            return eventNames.Count;
+        }
+
+        /// <summary>The name behind a number from <see cref="EventId"/>.</summary>
+        public string NameOfEvent(int id) =>
+            (uint)(id - 1) < (uint)eventNames.Count ? eventNames[id - 1] : throw new ArgumentOutOfRangeException(nameof(id));
+
         /// <summary>The clips for <see cref="PlayTimelinesJob"/>.</summary>
         public TimelineView View() => new TimelineView(clips.GetUnsafeReadOnlyPtr(), tracks.GetUnsafeReadOnlyPtr(),
-            keys.GetUnsafeReadOnlyPtr(), clips.Length);
+            keys.GetUnsafeReadOnlyPtr(), events.GetUnsafeReadOnlyPtr(), clips.Length);
 
         /// <inheritdoc />
         public void Dispose()
@@ -106,6 +137,7 @@ namespace Flint.Core
             clips.Dispose();
             tracks.Dispose();
             keys.Dispose();
+            events.Dispose();
         }
     }
 }

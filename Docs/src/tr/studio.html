@@ -52,7 +52,9 @@
 <tr><td>Anahtar yazmak</td><td>oynatma çizgisinde değeri yazın ya da bir ize çift tıklayın</td></tr>
 <tr><td>Kaydetmek</td><td><em>● Record</em>'u açın, oynatma çizgisini bir yere koyun, sonra sahne görünümünde taşıyın, döndürün ya da ölçekleyin</td></tr>
 <tr><td>Anahtarı taşımak, silmek</td><td>sürükleyin (0,05 sn adım; ⌘ ile serbest); <code>⌫</code> ya da <em>Delete key</em></td></tr>
-<tr><td>Hareketi biçimlendirmek</td><td>anahtarın yumuşatmasını seçin: linear, quadIn, quadOut, quadInOut, cubicOut, sineInOut, backOut, step</td></tr>
+<tr><td>Hareketi biçimlendirmek</td><td>anahtarın yumuşatmasını seçin: linear, quadIn, quadOut, quadInOut, cubicOut, sineInOut, backOut, step ya da <em>curve</em></td></tr>
+<tr><td>Eğri olarak düzenlemek</td><td>bir anahtar seçip <em>∿ Curve</em>'ü açın: anahtarları zaman ve değerde, anahtardan sonraki bölümün iki kontrol noktasını sürükleyin</td></tr>
+<tr><td>Olay eklemek</td><td><em>Events</em> satırına çift tıklayıp adını yazın; taşımak için sürükleyin, silmek için <em>Delete key</em></td></tr>
 <tr><td>Sonunu seçmek</td><td>once, loop ya da pingpong ve saniye olarak uzunluk</td></tr>
 <tr><td>Önizlemek</td><td><em>▶ Play</em> ya da <code>Space</code>; cetveli sürükleyerek gezin</td></tr>
 </tbody></table></div>
@@ -169,9 +171,9 @@
 <p>Kart ve match-3 oyunları, Unity ve Godot ile yan yana ayrıntılı olarak: <a href="genres.html">neler gerekir</a>.</p>
 <h2 id="limits">Bu sürümün sınırları</h2>
 <ul>
-<li>Entity'ler arasında ebeveyn-çocuk, kopyala-yapıştır ve sahne görünümünde oynatma yok.</li>
-<li>Prefab tek entity'dir ve override yoktur.</li>
-<li>Eğri editörü, animasyon olayı ve zaman çizgisi klipleri arasında harmanlama yok.</li>
+<li>Kopyala-yapıştır ve sahne görünümünde oynatma yok.</li>
+<li>Prefab tek entity'dir; varyant yoktur.</li>
+<li>Animasyon durum makinesi editörü yoktur.</li>
 <li>Studio'da sahne başına tek tile katmanı; birden çok tile'ı damgalama ve paletten tür silme yok.</li>
 <li>Panelden asset yeniden adlandırılamaz, taşınamaz, silinemez; içe aktarma ve dilimleme hep <code>sprites</code> atlasınadır.</li>
 <li><em>Play scene</em>'de oyun mantığı ve ses yoktur; duvarlar yalnızca oyuncuyu durdurur.</li>

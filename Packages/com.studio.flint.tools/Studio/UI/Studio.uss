@@ -148,6 +148,7 @@
 .timeline-value.keyed > .unity-base-field__input { color: rgb(255, 165, 90); }
 .timeline-pin { width: 20px; padding: 0; margin: 0; }
 .timeline-lane { flex-grow: 1; overflow: hidden; background-color: rgb(30, 32, 40); }
+.curve-view { height: 170px; flex-shrink: 0; overflow: hidden; margin-left: 220px; background-color: rgb(30, 32, 40); }
 .timeline-ruler { background-color: rgb(40, 42, 50); }
 .timeline-mark { position: absolute; top: 0; width: 34px; font-size: 9px; -unity-text-align: upper-center; color: rgb(170, 175, 190); padding: 0; margin: 0; }
 .console { flex-grow: 1; }

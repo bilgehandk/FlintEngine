@@ -27,13 +27,15 @@ namespace Flint.Studio
 
         private readonly Action<Action> attempt;
         private readonly DropdownField clips, loop, ease;
-        private readonly TextField clipName;
+        private readonly TextField clipName, eventName;
         private readonly FloatField length, time;
         private readonly Button add, remove, first, removeKey;
-        private readonly Toggle play, record;
+        private readonly Toggle play, record, curves;
+        private readonly CurveView curve;
+        private int? marker;
         private readonly Label empty;
         private readonly VisualElement body;
-        private readonly TimelineLane ruler;
+        private readonly TimelineLane ruler, events;
         private readonly List<(TimelineProperty property, FloatField value, TimelineLane lane)> rows =
             new List<(TimelineProperty, FloatField, TimelineLane)>();
 
@@ -58,6 +60,7 @@ namespace Flint.Studio
             {
                 chosen = math.max(clips.index, 0);
                 key = null;
+                marker = null;
                 head = 0;
                 Refresh();
             });
@@ -89,8 +92,17 @@ namespace Flint.Studio
             {
                 if (key.HasValue) attempt(() => session.Timeline.SetEase(Clip, key.Value.property, key.Value.index, (Ease)ease.index));
             });
-            removeKey = Press("timeline-remove-key", "Delete key", "Delete the chosen key", DeleteKey);
-            foreach (var item in new VisualElement[] { clips, add, clipName, length, loop, first, remove, play, record, time, ease, removeKey })
+            removeKey = Press("timeline-remove-key", "Delete key", "Delete the chosen key or event", DeleteKey);
+            eventName = new TextField { name = "timeline-event", isDelayed = true, tooltip = "Name of the chosen event" };
+            eventName.AddToClassList("timeline-name");
+            eventName.RegisterValueChangedCallback(e =>
+            {
+                if (marker.HasValue) attempt(() => session.Timeline.RenameEvent(Clip, marker.Value, e.newValue.Trim()));
+            });
+            curves = new Toggle { name = "timeline-curve", text = "∿ Curve", tooltip = "The chosen track as a curve, with its keys and handles" };
+            curves.AddToClassList("timeline-switch");
+            curves.RegisterValueChangedCallback(_ => ShowCurve());
+            foreach (var item in new VisualElement[] { clips, add, clipName, length, loop, first, remove, play, record, curves, time, ease, removeKey, eventName })
                 bar.Add(item);
             Add(bar);
 
@@ -105,6 +117,11 @@ namespace Flint.Studio
             ruler = new TimelineLane(this, null) { name = "timeline-ruler" };
             top.Add(ruler);
             body.Add(top);
+            var moments = Row(out var told);
+            told.Add(new Label("Events"));
+            events = new TimelineLane(this, null, true) { name = "lane-events" };
+            moments.Add(events);
+            body.Add(moments);
             foreach (var (property, title, axis) in Rows)
             {
                 var file = TimelineJson.NameOf(property);
@@ -128,6 +145,8 @@ namespace Flint.Studio
                 rows.Add((property, value, lane));
             }
 
+            curve = new CurveView(this) { name = "curve-view" };
+            body.Add(curve);
             Add(body);
             RegisterCallback<KeyDownEvent>(e =>
             {
@@ -212,6 +231,7 @@ namespace Flint.Studio
             chosen = 0;
             head = 0;
             key = null;
+            marker = null;
             Playing = false;
             Refresh();
         }
@@ -259,6 +279,7 @@ namespace Flint.Studio
             if (Clip < 0)
             {
                 key = null;
+                marker = null;
                 Playing = false;
                 clipName.SetValueWithoutNotify(string.Empty);
             }
@@ -271,9 +292,11 @@ namespace Flint.Studio
                 first.SetEnabled(chosen > 0);
                 head = math.min(head, clip.Loop == TimelineLoop.PingPong ? 2 * clip.Length : clip.Length);
                 if (key.HasValue && key.Value.index >= clip.Keys(key.Value.property).Count) key = null;
+                if (marker >= clip.Events.Count) marker = null;
             }
 
             ShowKey();
+            ShowCurve();
             ShowHead();
         }
 
@@ -281,8 +304,72 @@ namespace Flint.Studio
         internal void Pick(TimelineProperty property, int index)
         {
             key = (property, index);
+            marker = null;
             ShowKey();
+            ShowCurve();
             Seek(session.Timeline.Clips[Clip].Keys(property)[index].Time);
+        }
+
+        // Picks an event and puts the playhead on it.
+        internal void PickEvent(int index)
+        {
+            marker = index;
+            key = null;
+            ShowKey();
+            ShowCurve();
+            Seek(session.Timeline.Clips[Clip].Events[index].Time);
+        }
+
+        /// <summary>The event picked in its lane.</summary>
+        public int? Event => marker;
+
+        internal IReadOnlyList<TimelineMarker> Events => Clip < 0 ? new TimelineMarker[0] : session.Timeline.Clips[Clip].Events;
+
+        internal IDisposable BeginEventDrag() => session.Timeline.Gesture("Move event");
+
+        internal void DragEvent(float seconds, bool free)
+        {
+            if (!marker.HasValue) return;
+            if (!free) seconds = Snap(seconds);
+            attempt(() =>
+            {
+                marker = session.Timeline.MoveEvent(Clip, marker.Value, seconds);
+                Seek(session.Timeline.Clips[Clip].Events[marker.Value].Time);
+            });
+        }
+
+        internal void AddEvent(float seconds) =>
+            attempt(() => PickEvent(session.Timeline.AddEvent(Clip, math.clamp(Snap(seconds), 0, Length), "event")));
+
+        // The values of a track, evenly spread over the clip.
+        internal void Trace(TimelineProperty property, float[] into) => session.Timeline.Trace(Clip, property, into);
+
+        internal IDisposable BeginCurveDrag(string name) => session.Timeline.Gesture(name);
+
+        // Moves the chosen key to a time and a value.
+        internal void DragKeyTo(float seconds, float value, bool free)
+        {
+            if (!key.HasValue) return;
+            DragKey(seconds, free);
+            var (property, index) = key.Value;
+            attempt(() => session.Timeline.SetKey(Clip, property, session.Timeline.Clips[Clip].Keys(property)[index].Time, value));
+        }
+
+        internal void Bend(float4 handles)
+        {
+            if (!key.HasValue) return;
+            attempt(() => session.Timeline.SetCurve(Clip, key.Value.property, key.Value.index, handles));
+        }
+
+        private static float Snap(float seconds) => math.round(seconds / SnapSeconds) * SnapSeconds;
+
+        // The curve of the chosen key's track stands where the rows of the properties are.
+        private void ShowCurve()
+        {
+            var on = curves.value && Clip >= 0;
+            foreach (var (_, _, lane) in rows) lane.parent.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
+            curve.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            curve.MarkDirtyRepaint();
         }
 
         internal IReadOnlyList<TimelineKey> KeysOf(TimelineProperty property) =>
@@ -295,7 +382,7 @@ namespace Flint.Studio
         internal void DragKey(float seconds, bool free)
         {
             if (!key.HasValue) return;
-            if (!free) seconds = math.round(seconds / SnapSeconds) * SnapSeconds;
+            if (!free) seconds = Snap(seconds);
             var property = key.Value.property;
             attempt(() =>
             {
@@ -305,11 +392,11 @@ namespace Flint.Studio
             });
         }
 
-        internal void Scrub(float seconds, bool free) => Seek(free ? seconds : math.round(seconds / SnapSeconds) * SnapSeconds);
+        internal void Scrub(float seconds, bool free) => Seek(free ? seconds : Snap(seconds));
 
         internal void AddKey(TimelineProperty property, float seconds)
         {
-            seconds = math.clamp(math.round(seconds / SnapSeconds) * SnapSeconds, 0, Length);
+            seconds = math.clamp(Snap(seconds), 0, Length);
             attempt(() =>
             {
                 session.Timeline.SetKey(Clip, property, seconds, session.Timeline.ValueAt(Clip, property, seconds));
@@ -321,6 +408,14 @@ namespace Flint.Studio
 
         private void DeleteKey()
         {
+            if (marker.HasValue)
+            {
+                var index = marker.Value;
+                marker = null;
+                attempt(() => session.Timeline.RemoveEvent(Clip, index));
+                return;
+            }
+
             if (!key.HasValue) return;
             var gone = key.Value;
             key = null;
@@ -339,7 +434,9 @@ namespace Flint.Studio
         private void ShowKey()
         {
             ease.SetEnabled(key.HasValue);
-            removeKey.SetEnabled(key.HasValue);
+            removeKey.SetEnabled(key.HasValue || marker.HasValue);
+            eventName.SetEnabled(marker.HasValue);
+            eventName.SetValueWithoutNotify(marker.HasValue ? session.Timeline.Clips[Clip].Events[marker.Value].Name : string.Empty);
             if (key.HasValue)
                 ease.SetValueWithoutNotify(TimelineJson.NameOf(session.Timeline.Clips[Clip].Keys(key.Value.property)[key.Value.index].Ease));
         }
@@ -357,7 +454,9 @@ namespace Flint.Studio
                 }
 
             ruler.Show();
+            events.Show();
             foreach (var (_, _, lane) in rows) lane.Show();
+            curve.MarkDirtyRepaint();
             if (active) Posed?.Invoke();
         }
 
@@ -378,8 +477,8 @@ namespace Flint.Studio
     }
 
     /// <summary>
-    /// The strip of one property, or the ruler when there is none: the playhead, and the keys as diamonds. Press to
-    /// scrub, drag a diamond to move its key, double click to add one.
+    /// The strip of one property, of the events, or the ruler when it is neither: the playhead, and the keys or events as
+    /// diamonds. Press to scrub, drag a diamond to move it, double click to add one.
     /// </summary>
     internal sealed class TimelineLane : VisualElement
     {
@@ -389,16 +488,18 @@ namespace Flint.Studio
 
         private readonly TimelinePanel panel;
         private readonly TimelineProperty? property;
+        private readonly bool events;
         private readonly List<Label> marks = new List<Label>();
         private IDisposable gesture;
         private bool scrubbing;
 
-        public TimelineLane(TimelinePanel panel, TimelineProperty? property)
+        public TimelineLane(TimelinePanel panel, TimelineProperty? property, bool events = false)
         {
             this.panel = panel;
             this.property = property;
+            this.events = events;
             AddToClassList("timeline-lane");
-            if (property == null)
+            if (property == null && !events)
             {
                 AddToClassList("timeline-ruler");
                 for (var i = 0; i <= Ticks; i += 2)
@@ -436,20 +537,22 @@ namespace Flint.Studio
 
         public void Down(float x, int clicks, bool free)
         {
-            if (property.HasValue)
+            if (property.HasValue || events)
             {
-                var keys = panel.KeysOf(property.Value);
-                for (var i = 0; i < keys.Count; i++)
+                var times = Times();
+                for (var i = 0; i < times.Count; i++)
                 {
-                    if (math.abs(At(keys[i].Time) - x) > Reach) continue;
-                    panel.Pick(property.Value, i);
-                    gesture = panel.BeginKeyDrag();
+                    if (math.abs(At(times[i]) - x) > Reach) continue;
+                    if (events) panel.PickEvent(i);
+                    else panel.Pick(property.Value, i);
+                    gesture = events ? panel.BeginEventDrag() : panel.BeginKeyDrag();
                     return;
                 }
 
                 if (clicks == 2)
                 {
-                    panel.AddKey(property.Value, TimeAt(x));
+                    if (events) panel.AddEvent(TimeAt(x));
+                    else panel.AddKey(property.Value, TimeAt(x));
                     return;
                 }
             }
@@ -460,9 +563,14 @@ namespace Flint.Studio
 
         public void Drag(float x, bool free)
         {
-            if (gesture != null) panel.DragKey(TimeAt(x), free);
+            if (gesture != null && events) panel.DragEvent(TimeAt(x), free);
+            else if (gesture != null) panel.DragKey(TimeAt(x), free);
             else if (scrubbing) panel.Scrub(TimeAt(x), free);
         }
+
+        private IReadOnlyList<float> Times() => events
+            ? panel.Events.Select(e => e.Time).ToList()
+            : panel.KeysOf(property.Value).Select(k => k.Time).ToList();
 
         public void Up()
         {
@@ -496,29 +604,23 @@ namespace Flint.Studio
                 Line(painter, new Vector2(x, property.HasValue ? 0 : height - 5), new Vector2(x, height));
             }
 
-            if (property.HasValue)
+            if (property.HasValue || events)
             {
-                var keys = panel.KeysOf(property.Value);
+                var times = Times();
                 var middle = height / 2;
-                if (keys.Count > 1)
+                if (property.HasValue && times.Count > 1)
                 {
                     painter.strokeColor = new Color(1, 0.62f, 0.3f, 0.45f);
                     painter.lineWidth = 2;
-                    Line(painter, new Vector2(At(keys[0].Time), middle), new Vector2(At(keys[keys.Count - 1].Time), middle));
+                    Line(painter, new Vector2(At(times[0]), middle), new Vector2(At(times[times.Count - 1]), middle));
                 }
 
-                for (var i = 0; i < keys.Count; i++)
+                for (var i = 0; i < times.Count; i++)
                 {
-                    var chosen = panel.Key.HasValue && panel.Key.Value.property == property && panel.Key.Value.index == i;
-                    var center = new Vector2(At(keys[i].Time), middle);
-                    painter.fillColor = chosen ? Color.white : new Color(1, 0.62f, 0.3f);
-                    painter.BeginPath();
-                    painter.MoveTo(center + new Vector2(0, -6));
-                    painter.LineTo(center + new Vector2(5, 0));
-                    painter.LineTo(center + new Vector2(0, 6));
-                    painter.LineTo(center + new Vector2(-5, 0));
-                    painter.ClosePath();
-                    painter.Fill();
+                    var chosen = events ? panel.Event == i
+                        : panel.Key.HasValue && panel.Key.Value.property == property && panel.Key.Value.index == i;
+                    Diamond(painter, new Vector2(At(times[i]), middle),
+                        chosen ? Color.white : events ? new Color(0.55f, 0.85f, 0.5f) : new Color(1, 0.62f, 0.3f));
                 }
             }
 
@@ -528,7 +630,19 @@ namespace Flint.Studio
             Line(painter, new Vector2(head, 0), new Vector2(head, height));
         }
 
-        private static void Line(Painter2D painter, Vector2 from, Vector2 to)
+        internal static void Diamond(Painter2D painter, Vector2 center, Color color)
+        {
+            painter.fillColor = color;
+            painter.BeginPath();
+            painter.MoveTo(center + new Vector2(0, -6));
+            painter.LineTo(center + new Vector2(5, 0));
+            painter.LineTo(center + new Vector2(0, 6));
+            painter.LineTo(center + new Vector2(-5, 0));
+            painter.ClosePath();
+            painter.Fill();
+        }
+
+        internal static void Line(Painter2D painter, Vector2 from, Vector2 to)
         {
             painter.BeginPath();
             painter.MoveTo(from);
