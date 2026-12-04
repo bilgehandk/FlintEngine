@@ -3,6 +3,9 @@
   "rootNamespace": "Game.Tests",
   "references": [
     "Game",
+    "Game.Jewels3D",
+    "Flint.Core3D",
+    "Flint.Host3D",
     "Game.Editor",
     "Flint.Host",
     "Flint.Core",

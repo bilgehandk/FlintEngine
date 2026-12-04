@@ -150,7 +150,7 @@ new IntegrateVelocityJob
 | İçerik | Atlas paketleyici, binary'ye derlenen JSON sahneler, prefab, kaydetme |
 | Editör | **Flint Studio**: sahne ve tile, taşıma, döndürme ve ölçek tutamaçları, anahtar kare zaman çizgisi, boyutlanan paneller, konsol, prefab, tablolar, sayfa dilimleme, şablonlar, cihaz ekranı önizlemesi, UI tasarımcısı, animasyon ve efekt editörleri |
 | Kart ve match-3 | Sürükleme, geri alma, yelpaze el, iki yüzlü kartlar, [match-3 kuralları](https://bilgehandk.github.io/FlintEngine/tr/genres.html) |
-| 3D | Kart, tahta ve bulmaca oyunları için yapılıyor ([plan](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37)). [Çekirdek, çizim ve model dosyaları](https://bilgehandk.github.io/FlintEngine/tr/three-d.html) hazır; Studio görünümü yok |
+| 3D | Kart, tahta ve bulmaca oyunları için yapılıyor ([plan](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37)). [Çekirdek, çizim, model dosyaları ve seçme](https://bilgehandk.github.io/FlintEngine/tr/three-d.html) hazır, bir [match-3 örneği](https://bilgehandk.github.io/FlintEngine/tr/sample-game.html#jewels-3d) ile; Studio görünümü yok |
 | Paketleme | Boyut denetimli komut satırı build'i |
 
 ## Editör: Flint Studio
@@ -196,6 +196,12 @@ Kart ve tahta oyunları için ilk 3D çizim (kodla yapıldı; henüz 3D editör 
 
 <p align="center">
   <img src="Docs/src/assets/three-d-table.png" alt="Gölgeli 3D kart masası" width="720">
+</p>
+
+Tahtası 3D olan match-3 örneği, iOS Simülatöründe:
+
+<p align="center">
+  <img src="Docs/src/assets/jewels-3d.png" alt="3D Jewels" width="236">
 </p>
 
 Yaygın oyun türleri için hazır başlangıç düzenleri gelir:

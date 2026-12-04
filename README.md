@@ -156,7 +156,7 @@ Text uses [TrueType fonts compiled into the atlas](https://bilgehandk.github.io/
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
 | Editor | **Flint Studio**: scenes and tiles, move, rotate and scale handles, keyframe timelines, resizable panels, console, prefabs, tables, sheet slicing, templates, device screen previews, UI designer, animation and effect editors |
 | Cards and match three | Dragging, undo, fanned hands, two sided cards, [match three rules](https://bilgehandk.github.io/FlintEngine/genres.html) |
-| 3D | Being built for card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core, drawing and model files](https://bilgehandk.github.io/FlintEngine/three-d.html) are there; the Studio view is not |
+| 3D | Being built for card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core, drawing, model files and picking](https://bilgehandk.github.io/FlintEngine/three-d.html) are there, with a [match three sample](https://bilgehandk.github.io/FlintEngine/sample-game.html#jewels-3d); the Studio view is not |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor
@@ -202,6 +202,12 @@ The first 3D drawing, for card and board games (made in code; there is no 3D edi
 
 <p align="center">
   <img src="Docs/src/assets/three-d-table.png" alt="A 3D card table with shadows" width="720">
+</p>
+
+The match three sample with its board in 3D, in the iOS Simulator:
+
+<p align="center">
+  <img src="Docs/src/assets/jewels-3d.png" alt="Jewels in 3D" width="236">
 </p>
 
 It starts you off with layouts for common genres:

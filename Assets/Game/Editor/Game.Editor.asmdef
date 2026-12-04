@@ -8,6 +8,7 @@
     "Flint.Core",
     "Flint.Core3D",
     "Flint.Host3D",
+    "Game.Jewels3D",
     "Flint.Studio",
     "Flint.Studio.Model",
     "Unity.Mathematics",

@@ -9,6 +9,46 @@ namespace Flint.Core3D
         public float3 Origin;
         /// <summary>Where it goes, one unit long.</summary>
         public float3 Direction;
+
+        /// <summary>The point at a distance from the start.</summary>
+        public float3 At(float distance) => Origin + Direction * distance;
+
+        /// <summary>Where the ray crosses the plane through <paramref name="point"/>, from either side.</summary>
+        public bool TryHitPlane(float3 point, float3 normal, out float distance)
+        {
+            var closing = math.dot(Direction, normal);
+            distance = math.abs(closing) < 1e-8f ? -1 : math.dot(point - Origin, normal) / closing;
+            return distance >= 0;
+        }
+
+        /// <summary>
+        /// Where the ray enters a box along the axes, given by its middle and half size; 0 when it starts inside. The
+        /// direction need not be one unit long: the distance then counts in directions.
+        /// </summary>
+        public bool TryHitBox(float3 center, float3 extents, out float distance)
+        {
+            var start = Origin - center;
+            var enter = 0f;
+            var leave = float.MaxValue;
+            distance = 0;
+            for (var axis = 0; axis < 3; axis++)
+            {
+                if (math.abs(Direction[axis]) < 1e-12f)
+                {
+                    if (math.abs(start[axis]) > extents[axis]) return false;
+                    continue;
+                }
+
+                var a = (-extents[axis] - start[axis]) / Direction[axis];
+                var b = (extents[axis] - start[axis]) / Direction[axis];
+                enter = math.max(enter, math.min(a, b));
+                leave = math.min(leave, math.max(a, b));
+                if (enter > leave) return false;
+            }
+
+            distance = enter;
+            return true;
+        }
     }
 
     /// <summary>A camera that looks along its +z axis. Screen points are (0, 0) at the bottom left and (1, 1) at the top right.</summary>

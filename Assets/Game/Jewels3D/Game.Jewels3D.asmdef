@@ -1,0 +1,15 @@
+{
+  "name": "Game.Jewels3D",
+  "rootNamespace": "Game.Jewels3D",
+  "references": [
+    "Game",
+    "Flint.Host",
+    "Flint.Host3D",
+    "Flint.Core",
+    "Flint.Core3D",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics"
+  ],
+  "allowUnsafeCode": true
+}

@@ -77,6 +77,12 @@
 <figure class="phone"><img src="{assets}jewels-pop.png" alt="Kıvılcımlarla patlayan çizgi" loading="lazy"><figcaption>Patlayan çizgi</figcaption></figure>
 </div>
 <p>Kurallar motorun <a href="board.html#match">match-3 tahtasıdır</a>; oyun yalnız hücre başına bir entity'yi hareket ettirir. Testler ekransız oynar; duran bir kare bellek ayırmaz. Henüz telefonda denenmedi.</p>
+<h2 id="jewels-3d">Altıncı örnek: 3D Jewels</h2>
+<p>Aynı match-3, tahtası bir masaya yatırılmış hâlde: eğik bir kameranın altında karoların üstünde dönen taşlar. Kurallar, skor, sesler, kıvılcımlar ve arayüz beşinci örneğinkidir; 3D uygulama yalnız şeylerin nerede olduğunu söyler ve onları mesh’lerle gösterir. <em>Flint → Play Jewels 3D</em>, <em>Flint → Build Jewels 3D App (macOS)</em> ya da <em>Flint → Build Jewels 3D (Web)</em> seçin. Modelleri Blender’da <code>tools/jewels3d_models.py</code> üretir.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}jewels-3d.png" alt="Telefon ekranında 3D match-3 tahtası, ilk hamleden sonra" loading="lazy"><figcaption>iOS Simülatöründe, bir hamle sonrası</figcaption></figure>
+</div>
+<p>Testler onu ekransız ve play mode’da gerçek bir host üzerinde oynar; duran bir kare bellek ayırmaz. Ayrıca Web build’inden tarayıcıda ve iOS Simülatöründe (iPhone 16, iOS 18.6) oynandı; macOS build’i açılıyor. Fiziksel telefonda denenmedi, kare süreleri ölçülmedi.</p>
 <h2 id="save">Kayıt</h2>
 <p><code>ISaveStore</code> anahtarla tam sayı okur ve yazar. Oyuna dışarıdan verilir: player'da <code>PlayerPrefsSaveStore</code>, testlerde <code>MemorySaveStore</code>. Yalnızca bir şey olduğunda yazılır.</p>
 <h2 id="verified">Neler kontrol edildi</h2>

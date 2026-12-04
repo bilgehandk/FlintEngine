@@ -5,7 +5,7 @@
 </div>
 <h2 id="scope">What it is, and what it is not</h2>
 <p>Flint stays a 2D engine. <code>Flint.Core3D</code> adds what a card table or a 3D match-3 needs: transforms, a camera, culling and batches of mesh instances. There is no Unity Physics, no GameObject or renderer per entity, no skeletal animation.</p>
-<div class="note"><strong>Under construction.</strong> The core, the drawing and model files are here and tested. A sample game with picking and the Studio view are the next stages of the <a href="roadmap.html">plan</a>.</div>
+<div class="note"><strong>Under construction.</strong> The core, the drawing, model files, picking and a <a href="sample-game.html#jewels-3d">sample game</a> are here and tested. The Studio view is the next stage of the <a href="roadmap.html">plan</a>.</div>
 <h2 id="components">Components</h2>
 <div class="table"><table><thead><tr><th>Component</th><th>Meaning</th><th>Without it</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x right, y up, z into the screen</td><td>the entity is not drawn</td></tr>
@@ -33,6 +33,11 @@
 <figure><img src="{assets}three-d-above.png" alt="The same world through an orthographic camera looking down" loading="lazy"><figcaption>The same world through an orthographic camera looking down</figcaption></figure>
 </div>
 <p>Both pictures are taken by <code>tools/screenshots.sh</code> from meshes made in code and the card art of the Pisti sample.</p>
+<h2 id="picking">Picking</h2>
+<p>A tap is a ray from the camera. <code>MeshStage.TryPick</code> gives the entity of the nearest mesh it meets, testing the box around each mesh, turned and scaled with it, in a Burst job. There are no colliders and nothing to keep in step: what has a <code>Mesh3D</code> can be picked.</p>
+<!-- snippet:mesh-pick -->
+<p>A box is generous around a round or pointed mesh. A board game that knows where its cells are can meet a plane instead, as the <a href="sample-game.html#jewels-3d">3D Jewels sample</a> does: its rules ask where on the board a screen point is, and where on the screen a cell is.</p>
+<!-- snippet:tap-ray -->
 <h2 id="models">Models</h2>
 <p>Put a binary glTF file, <code>gem.glb</code>, into the source folder. The content compiler turns it into <code>gem.mesh.bytes</code> and, when it is textured, <code>gem.material.bytes</code>. Flint reads these files itself: no package, and nothing of it is needed at run time.</p>
 <div class="table"><table><thead><tr><th>A model may have</th><th>Refused with a message</th></tr></thead><tbody>
@@ -60,4 +65,4 @@
 <!-- snippet:model-load -->
 <div class="note">Flint Studio does not show 3D entities yet, and its <em>Play scene</em> refuses a scene that names meshes. Offsets given to <code>Instantiate</code> move 2D positions only.</div>
 <h2 id="cost">Cost</h2>
-<p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>
+<p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Picking among 5,000 turned meshes takes about 0.05 ms (budget 1 ms). Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>

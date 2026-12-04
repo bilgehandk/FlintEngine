@@ -38,6 +38,19 @@
         "8767"
       ],
       "port": 8767
+    },
+    {
+      "name": "jewels3d-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "tools/serve_web.py",
+        "Builds/Jewels3DWeb",
+        "--results",
+        "Artifacts/bench/web-jewels3d",
+        "--port",
+        "8768"
+      ],
+      "port": 8768
     }
   ]
 }

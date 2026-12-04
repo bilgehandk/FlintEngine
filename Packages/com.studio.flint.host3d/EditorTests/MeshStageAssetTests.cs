@@ -77,6 +77,23 @@ namespace Flint.Host3D.Tests
         }
 
         [Test]
+        public void AScreenPoint_PicksTheMeshUnderIt()
+        {
+            using var stage = new MeshStage();
+            var id = stage.AddMesh("board", Quad());
+            stage.View = Camera3D.Orthographic(new float3(2, 1, -10), quaternion.identity, 4, 0.1f, 100);
+            using var world = new World(4);
+            ComponentSchema.CreateStandard().Add3D().RegisterStores(world, 4);
+            var e = world.CreateEntity();
+            world.Store<Position3D>().Add(e, default);
+            world.Store<Mesh3D>().Add(e, new Mesh3D { Mesh = id });
+
+            Assert.IsTrue(stage.TryPick(world, 0.5f, 1, out var hit));
+            Assert.AreEqual(e, hit);
+            Assert.IsFalse(stage.TryPick(world, new float2(0.95f, 0.5f), 1, out _));
+        }
+
+        [Test]
         public void WhatTheStageMade_GoesWithIt()
         {
             var stage = new MeshStage();

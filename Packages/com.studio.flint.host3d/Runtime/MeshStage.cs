@@ -199,6 +199,16 @@ namespace Flint.Host3D
             Queue.Prepare(drawn, positions, rotations, scales, table, View, aspect, previous, alpha);
         }
 
+        /// <summary>
+        /// The mesh of <paramref name="world"/> under a screen point, from (0, 0) bottom left to (1, 1), as
+        /// <see cref="View"/> sees it at an aspect ratio of width / height; see <see cref="MeshPicking"/>.
+        /// </summary>
+        public bool TryPick(World world, float2 screen, float aspect, out Entity entity)
+        {
+            ThrowIfDisposed();
+            return MeshPicking.TryPick(world, table, View.ScreenRay(screen, aspect), out entity, out _);
+        }
+
         /// <inheritdoc />
         public void Present(Camera over)
         {

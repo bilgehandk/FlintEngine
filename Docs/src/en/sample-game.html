@@ -77,6 +77,12 @@
 <figure class="phone"><img src="{assets}jewels-pop.png" alt="A line bursting into sparks" loading="lazy"><figcaption>A line bursts</figcaption></figure>
 </div>
 <p>The rules are the engine's <a href="board.html#match">match three board</a>; the game only moves one entity per cell. Tests play it headless, and a resting frame allocates nothing. Not tried on a phone yet.</p>
+<h2 id="jewels-3d">Sixth sample: Jewels in 3D</h2>
+<p>The same match three with its board lying on a table: turning gems on tiles under a tilted camera. The rules, the score, the sounds, the sparks and the interface are those of the fifth sample; the 3D app only answers where things are and shows them with meshes. Choose <em>Flint → Play Jewels 3D</em>, <em>Flint → Build Jewels 3D App (macOS)</em> or <em>Flint → Build Jewels 3D (Web)</em>. The models are made by <code>tools/jewels3d_models.py</code> in Blender.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}jewels-3d.png" alt="The match three board in 3D on a phone screen, after the first move" loading="lazy"><figcaption>In the iOS Simulator, after one move</figcaption></figure>
+</div>
+<p>Tests play it headless and on a real host in play mode; a resting frame allocates nothing. It was also played in a browser from the Web build and in the iOS Simulator (iPhone 16, iOS 18.6); the macOS build starts. Not tried on a physical phone, and its frame times are not measured.</p>
 <h2 id="save">Saving</h2>
 <p><code>ISaveStore</code> reads and writes whole numbers by key. The game receives one: <code>PlayerPrefsSaveStore</code> in the player, <code>MemorySaveStore</code> in tests. It is written only when something happens.</p>
 <h2 id="verified">What was checked</h2>

@@ -52,6 +52,7 @@ namespace Game.Jewels
         private const float FallTime = 0.12f;
         private const float DragStart = 0.45f;
         private const float HintAfter = 5;
+        private const float RestingScale = 0.94f;
         private static readonly string[] Kinds = { "ruby", "amber", "topaz", "emerald", "sapphire" };
         // The middle of cell (0, 0).
         private static readonly float2 Origin = new float2(-(Columns - 1) * 0.5f, -4.4f);
@@ -59,6 +60,9 @@ namespace Game.Jewels
         private readonly IAssetProvider assets;
         private readonly ISaveStore store;
         private readonly ulong seed;
+        // Who draws the board when the game itself does not.
+        private readonly IJewelsView elsewhere;
+        private readonly float[] sizes = new float[Cells];
         private AssetRequest atlasRequest, fontRequest, effectRequest;
         private SpriteLibrary library;
         private BitmapFont font;
@@ -96,8 +100,9 @@ namespace Game.Jewels
         private ulong games;
 
         /// <summary>Creates the game over the compiled content and a save store.</summary>
-        public JewelsApp(IAssetProvider assets, ISaveStore store, ulong seed = 1)
+        public JewelsApp(IAssetProvider assets, ISaveStore store, ulong seed = 1, IJewelsView view = null)
         {
+            elsewhere = view;
             this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
             this.store = store ?? throw new ArgumentNullException(nameof(store));
             this.seed = seed;
@@ -121,7 +126,21 @@ namespace Game.Jewels
         public bool Hinting => phase == JewelsPhase.Waiting && idle >= HintAfter;
 
         /// <summary>Where a cell is on the screen of the latest frame, from (0,0) bottom left to (1,1).</summary>
-        public float2 ScreenOf(int2 cell) => (Home(cell) - view.Min) / (view.Max - view.Min);
+        public float2 ScreenOf(int2 cell) => (Shown(Home(cell)) - view.Min) / (view.Max - view.Min);
+        /// <summary>Columns and rows of the board.</summary>
+        public static int2 Size => new int2(Columns, Rows);
+        /// <summary>The middle of a cell on the board.</summary>
+        public static float2 MiddleOf(int2 cell) => Home(cell);
+        /// <summary>The cell the frame is on: the chosen one, or where the keys are.</summary>
+        public int2 Marked => grabbed || Selected.x < 0 ? Cursor : Selected;
+
+        /// <summary>The tile of a cell; only once the content has loaded.</summary>
+        public JewelsTile Tile(int2 cell)
+        {
+            if (!Inside(cell) || phase == JewelsPhase.Loading) throw new ArgumentOutOfRangeException(nameof(cell));
+            var i = cell.y * Columns + cell.x;
+            return new JewelsTile(board[cell], positions.Get(gems[i]).Value, previous.Get(gems[i]).Value, sizes[i] / RestingScale);
+        }
 
         /// <inheritdoc />
         public void BindAudio(AudioQueue queue, SoundCatalog sounds)
@@ -258,19 +277,32 @@ namespace Game.Jewels
             var cell = library.Find("jewel-cell");
             for (var i = 0; i < Cells; i++)
             {
+                if (elsewhere != null)
+                {
+                    gems[i] = Place(world, Home(CellOf(i)));
+                    continue;
+                }
+
                 Make(world, Home(CellOf(i)), new Sprite2D { Sprite = cell, Color = uint.MaxValue, Scale = 1 });
-                gems[i] = Make(world, Home(CellOf(i)), new Sprite2D { Sprite = faces[1], Color = uint.MaxValue, Scale = 0.94f, Layer = 10 });
+                gems[i] = Make(world, Home(CellOf(i)), new Sprite2D { Sprite = faces[1], Color = uint.MaxValue, Scale = RestingScale, Layer = 10 });
             }
 
-            frameMark = Make(world, 0, new Sprite2D { Sprite = library.Find("jewel-frame"), Color = 0, Scale = 1, Layer = 20 });
+            if (elsewhere == null)
+                frameMark = Make(world, 0, new Sprite2D { Sprite = library.Find("jewel-frame"), Color = 0, Scale = 1, Layer = 20 });
             NewGame();
         }
 
-        private Entity Make(World world, float2 at, in Sprite2D sprite)
+        private Entity Place(World world, float2 at)
         {
             var e = world.CreateEntity();
             positions.Add(e, new Position2D { Value = at });
             previous.Add(e, new PreviousPosition2D { Value = at });
+            return e;
+        }
+
+        private Entity Make(World world, float2 at, in Sprite2D sprite)
+        {
+            var e = Place(world, at);
             sprites.Add(e, sprite);
             return e;
         }
@@ -313,12 +345,12 @@ namespace Game.Jewels
             if (input.WasPressed(InputButton.Pointer))
             {
                 idle = 0;
-                pressed = CellAt(input.PointerWorld);
-                pressedAt = input.PointerWorld;
+                pressedAt = OnBoard(input.PointerWorld);
+                pressed = CellAt(pressedAt);
             }
 
             if (pressed.x < 0) return;
-            var drag = input.PointerWorld - pressedAt;
+            var drag = OnBoard(input.PointerWorld) - pressedAt;
             if (math.cmax(math.abs(drag)) > DragStart)
             {
                 var way = math.abs(drag.x) > math.abs(drag.y) ? new int2((int)math.sign(drag.x), 0) : new int2(0, (int)math.sign(drag.y));
@@ -386,9 +418,9 @@ namespace Game.Jewels
                 var group = board.Group(g);
                 var bonus = group.Shape == MatchShape.Five ? 60 : group.Shape == MatchShape.Corner ? 40 : group.Shape == MatchShape.Four ? 20 : 0;
                 points += group.Count * 10 + bonus;
-                for (var i = 0; i < group.Count; i++) particles.Burst(pop, Home(board.MatchedCell(group.First + i)));
+                for (var i = 0; i < group.Count; i++) particles.Burst(pop, Shown(Home(board.MatchedCell(group.First + i))));
                 if (bonus == 0) continue;
-                particles.Burst(special, Home(group.Pivot));
+                particles.Burst(special, Shown(Home(group.Pivot)));
                 big = true;
             }
 
@@ -487,22 +519,28 @@ namespace Game.Jewels
             for (var i = 0; i < Cells; i++)
             {
                 var cell = CellOf(i);
+                var scale = RestingScale;
+                if (phase == JewelsPhase.Popping && board.IsMatched(cell)) scale *= shrink;
+                else if (Hinting && (math.all(cell == hintA) || math.all(cell == hintB))) scale *= 1 + 0.12f * math.sin(idle * 9);
+                else if (math.all(cell == Selected)) scale *= 1.1f;
+                sizes[i] = scale;
+                if (elsewhere != null) continue;
                 ref var sprite = ref sprites.Get(gems[i]);
                 var kind = board[cell];
                 sprite.Sprite = faces[kind == MatchBoard.Empty ? 1 : kind];
                 sprite.Color = kind == MatchBoard.Empty ? 0 : uint.MaxValue;
-                var scale = 0.94f;
-                if (phase == JewelsPhase.Popping && board.IsMatched(cell)) scale *= shrink;
-                else if (Hinting && (math.all(cell == hintA) || math.all(cell == hintB))) scale *= 1 + 0.12f * math.sin(idle * 9);
-                else if (math.all(cell == Selected)) scale *= 1.1f;
                 sprite.Scale = scale;
             }
 
-            var marked = grabbed ? Cursor : Selected.x >= 0 ? Selected : Cursor;
-            positions.Get(frameMark).Value = Home(marked);
-            previous.Get(frameMark).Value = Home(marked);
+            if (elsewhere != null) return;
+            positions.Get(frameMark).Value = Home(Marked);
+            previous.Get(frameMark).Value = Home(Marked);
             sprites.Get(frameMark).Color = phase == JewelsPhase.Over ? 0 : Selected.x >= 0 ? uint.MaxValue : 0x60FFFFFFu;
         }
+
+        private float2 OnBoard(float2 shown) => elsewhere?.BoardAt(shown) ?? shown;
+
+        private float2 Shown(float2 onBoard) => elsewhere?.ShownAt(onBoard) ?? onBoard;
 
         private void Play(SoundId sound, float volume) => audio?.Play(sound, volume);
 

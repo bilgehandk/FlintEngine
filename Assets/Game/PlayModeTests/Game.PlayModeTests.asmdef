@@ -1,0 +1,25 @@
+{
+  "name": "Game.PlayModeTests",
+  "rootNamespace": "Game.PlayModeTests",
+  "references": [
+    "Game",
+    "Game.Jewels3D",
+    "Flint.Core",
+    "Flint.Core3D",
+    "Flint.Host",
+    "Flint.Host3D",
+    "Flint.TestSupport",
+    "Unity.Collections",
+    "Unity.Mathematics",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false
+}

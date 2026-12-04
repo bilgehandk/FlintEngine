@@ -29,20 +29,23 @@ namespace Game.Editor
 
         /// <summary>Creates the scene, the material and the asset of the game, from the sources in Assets/Game/Source.</summary>
         [MenuItem("Flint/Set Up Jewels")]
-        public static void Apply()
+        public static void Apply() => Apply<JewelsAsset>(ScenePath, AssetPath, 256);
+
+        // The scene of a form of the game: the 3D one differs in its asset and room for entities.
+        internal static void Apply<T>(string scenePath, string assetPath, int entityCapacity) where T : FlintAppAsset
         {
             ContentCompiler.CompileGame();
-            SceneBootstrap.Create(ScenePath, MaterialPath);
+            SceneBootstrap.Create(scenePath, MaterialPath);
 
             var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
             material.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
             EditorUtility.SetDirty(material);
 
-            var asset = AssetDatabase.LoadAssetAtPath<JewelsAsset>(AssetPath);
+            var asset = AssetDatabase.LoadAssetAtPath<T>(assetPath);
             if (asset == null)
             {
-                asset = ScriptableObject.CreateInstance<JewelsAsset>();
-                AssetDatabase.CreateAsset(asset, AssetPath);
+                asset = ScriptableObject.CreateInstance<T>();
+                AssetDatabase.CreateAsset(asset, assetPath);
             }
 
             var scene = EditorSceneManager.GetActiveScene();
@@ -61,7 +64,7 @@ namespace Game.Editor
                             ?? throw new FileNotFoundException($"There is no sound at {SoundPaths[i]}.");
             host.Sounds = sounds;
             var settings = new SerializedObject(host);
-            settings.FindProperty("entityCapacity").intValue = 256;
+            settings.FindProperty("entityCapacity").intValue = entityCapacity;
             settings.FindProperty("spriteCapacity").intValue = 1024;
             settings.ApplyModifiedPropertiesWithoutUndo();
 
@@ -72,18 +75,23 @@ namespace Game.Editor
 
         /// <summary>Opens the Jewels scene and starts play mode: the one-click way to try the game.</summary>
         [MenuItem("Flint/Play Jewels")]
-        public static void Play()
+        public static void Play() => Play(ScenePath, Apply);
+
+        internal static void Play(string scenePath, Action apply)
         {
             if (EditorApplication.isPlaying) return;
-            if (!File.Exists(ScenePath)) Apply();
+            if (!File.Exists(scenePath)) apply();
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            EditorSceneManager.OpenScene(ScenePath);
+            EditorSceneManager.OpenScene(scenePath);
             EditorApplication.EnterPlaymode();
         }
 
         /// <summary>Builds Builds/Jewels/Jewels.app, a program that opens with a double click (Mono, so no IL2CPP module is needed).</summary>
         [MenuItem("Flint/Build Jewels App (macOS)")]
-        public static void BuildMacOS()
+        public static void BuildMacOS() => Build(Apply, ScenePath, AppPath, "Jewels", BuildTarget.StandaloneOSX);
+
+        // Builds one scene alone for the Mac or the Web and puts the project's player settings back.
+        internal static void Build(Action apply, string scenePath, string output, string name, BuildTarget player)
         {
             var code = 1;
             var target = NamedBuildTarget.Standalone;
@@ -93,21 +101,24 @@ namespace Game.Editor
             var height = PlayerSettings.defaultScreenHeight;
             var product = PlayerSettings.productName;
             var scenes = EditorBuildSettings.scenes;
+            var compression = PlayerSettings.WebGL.compressionFormat;
             try
             {
-                Apply();
+                apply();
                 PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.Mono2x);
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
                 PlayerSettings.defaultScreenWidth = 540;
                 PlayerSettings.defaultScreenHeight = 960;
-                PlayerSettings.productName = "Jewels";
-                Directory.CreateDirectory(Path.GetDirectoryName(AppPath));
+                PlayerSettings.productName = name;
+                // As the project's own server and its build profiles expect it.
+                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+                Directory.CreateDirectory(Path.GetDirectoryName(output));
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { ScenePath },
-                    locationPathName = AppPath,
-                    target = BuildTarget.StandaloneOSX,
-                    targetGroup = BuildTargetGroup.Standalone,
+                    scenes = new[] { scenePath },
+                    locationPathName = output,
+                    target = player,
+                    targetGroup = BuildPipeline.GetBuildTargetGroup(player),
                     options = BuildOptions.StrictMode,
                 });
                 code = report.summary.result == BuildResult.Succeeded ? 0 : 1;
@@ -124,10 +135,11 @@ namespace Game.Editor
                 PlayerSettings.defaultScreenHeight = height;
                 PlayerSettings.productName = product;
                 EditorBuildSettings.scenes = scenes;
+                PlayerSettings.WebGL.compressionFormat = compression;
                 AssetDatabase.SaveAssets();
             }
 
-            Debug.Log($"Jewels build finished with exit code {code}.");
+            Debug.Log($"{name} build finished with exit code {code}.");
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
     }

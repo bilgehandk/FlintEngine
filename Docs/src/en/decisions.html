@@ -390,3 +390,9 @@
 <tr><td>251</td><td>Where does the texture go?</td><td>Into the material file as the PNG or JPEG it came as: one file, loaded at run time, no import step. A compressed texture format would be a later step.</td></tr>
 <tr><td>252</td><td>Several materials in one model?</td><td>Plain colours are baked into vertex colours, so such a model is still one draw group. Only one texture.</td></tr>
 </tbody></table></div>
+<h2 id="round-47">Round 47: picking and the 3D sample</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>253</td><td>What does a tap test against?</td><td>The box of each mesh, turned and scaled with it, in a Burst job. No colliders: nothing is built or kept in step, and 5,000 meshes cost well under a millisecond.</td></tr>
+<tr><td>254</td><td>How is the 2D game made 3D without copying its rules?</td><td>A view the rules are given: board point under a screen point, screen point over a board point. Without it the game draws sprites as before.</td></tr>
+<tr><td>255</td><td>Which plane does a tap on the board meet?</td><td>The one at the height of the gems, not the table: the player aims at what is seen, and a tilted camera would otherwise shift every tap upward.</td></tr>
+</tbody></table></div>
