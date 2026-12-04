@@ -171,6 +171,7 @@ namespace Flint.Studio
                 else if (entry.Kind == AssetKind.Table) TableEditorWindow.OpenFile(entry.Path.Replace('\\', '/'));
             };
             assets.Import += Import;
+            assets.Slice += () => Run("Slice sprite sheet…");
             timeline = new TimelinePanel(Attempt);
             timeline.Posed += () => scene.Redraw();
             scene.Pose = () => timeline.Pose;
@@ -286,6 +287,14 @@ namespace Flint.Studio
             Reload();
             Report($"Imported {imported} picture(s) into the sprites atlas.");
         }
+
+        /// <summary>Cuts a sheet into the sprites atlas, with the cell size of the asset panel.</summary>
+        internal void SliceSheet(string file) => Attempt(() =>
+        {
+            var names = SpriteSheet.Slice(SourceFolder, "sprites", file, assets.CellWidth.value, assets.CellHeight.value);
+            Reload();
+            Report($"Cut {Path.GetFileName(file)} into {names.Count} sprites.");
+        });
 
         // After pictures were added or changed.
         private void Reload()
@@ -579,6 +588,7 @@ namespace Flint.Studio
                 {
                     StudioShell.PickPicture(file => Import(new[] { file }));
                 }),
+                new StudioCommand("Slice sprite sheet…", "", () => StudioShell.PickPicture(SliceSheet)),
                 new StudioCommand("Reload scene from disk", "", () => Load(scenePath, null), () => Open() && !session.IsDirty),
                 new StudioCommand("Play", "⌥⌘P", PlayScene, Open),
                 new StudioCommand("Run game", "", RunGame, Open),

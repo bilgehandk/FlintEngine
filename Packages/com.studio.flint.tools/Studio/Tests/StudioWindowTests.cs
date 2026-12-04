@@ -141,6 +141,21 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASheetThatDoesNotFitTheCellSize_SaysWhy()
+        {
+            yield return Open();
+            var sheet = new Texture2D(10, 10);
+            File.WriteAllBytes("Temp/FlintSheet.png", sheet.EncodeToPNG());
+            Object.DestroyImmediate(sheet);
+            window.rootVisualElement.Q<IntegerField>("slice-width").value = 3;
+
+            window.SliceSheet("Temp/FlintSheet.png");
+
+            StringAssert.Contains("not a whole number", ((Label)Get("status")).text);
+            File.Delete("Temp/FlintSheet.png");
+        }
+
+        [UnityTest]
         public IEnumerator Animator_KeysTheSelectedEntity_ShowsThePose_AndSavesIt()
         {
             yield return Open();

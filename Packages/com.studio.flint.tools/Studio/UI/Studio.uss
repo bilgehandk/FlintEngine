@@ -229,3 +229,19 @@
 .entity-hidden .row {
     opacity: 0.45;
 }
+
+/* Cutting sprite sheets */
+.slice-bar {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 2px 4px;
+}
+
+.slice-bar .unity-integer-field {
+    width: 90px;
+}
+
+.slice-bar .unity-integer-field > .unity-label {
+    min-width: 30px;
+}

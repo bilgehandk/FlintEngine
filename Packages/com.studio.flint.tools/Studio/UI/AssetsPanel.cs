@@ -52,6 +52,14 @@ namespace Flint.Studio
             thumbnail = size;
             header.Add(size);
             Add(header);
+            var slicing = new VisualElement();
+            slicing.AddToClassList("slice-bar");
+            CellWidth = new IntegerField("Cell") { name = "slice-width", value = 16, tooltip = "Width of one cell of a sprite sheet, in pixels" };
+            CellHeight = new IntegerField("×") { name = "slice-height", value = 16, tooltip = "Height of one cell, in pixels" };
+            slicing.Add(CellWidth);
+            slicing.Add(CellHeight);
+            slicing.Add(new Button(() => Slice?.Invoke()) { name = "slice-sheet", text = "Slice sheet…", tooltip = "Cut a PNG that holds a grid of sprites into single sprites" });
+            Add(slicing);
             grid.contentContainer.AddToClassList("asset-grid");
             grid.style.flexGrow = 1;
             Add(grid);
@@ -70,6 +78,12 @@ namespace Flint.Studio
         public event Action<AssetEntry, Vector2> Dropped;
         /// <summary>An asset was double clicked.</summary>
         public event Action<AssetEntry> Chosen;
+        /// <summary>A sprite sheet is to be chosen and cut.</summary>
+        public event Action Slice;
+        /// <summary>Width of a cell of a sheet to cut.</summary>
+        public IntegerField CellWidth { get; }
+        /// <summary>Height of a cell of a sheet to cut.</summary>
+        public IntegerField CellHeight { get; }
         /// <summary>Files were dropped from outside.</summary>
         public event Action<string[]> Import;
 

@@ -34,7 +34,7 @@ namespace Flint.Studio
         /// <summary>The menu bar.</summary>
         public static readonly IReadOnlyList<StudioMenu> All = new[]
         {
-            new StudioMenu("File", "New scene: *", null, "Save", "Reload scene from disk", null, "Import picture…", "Reload sprites",
+            new StudioMenu("File", "New scene: *", null, "Save", "Reload scene from disk", null, "Import picture…", "Slice sprite sheet…", "Reload sprites",
                 null, "Play", "Run game"),
             new StudioMenu("Edit", "Undo", "Redo", null, "Duplicate", "Delete", "Select all entities"),
             new StudioMenu("Entity", "Add entity", "Save as prefab", null, "Hide selection", "Show all hidden"),
