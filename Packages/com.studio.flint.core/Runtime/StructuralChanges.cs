@@ -11,7 +11,9 @@ namespace Flint.Core
         public static bool Destroy(EntityRegistry* registry, StoreData** stores, int storeCount, Entity entity)
         {
             if (!registry->IsAlive(entity)) return false;
-            for (var i = 0; i < storeCount; i++) stores[i]->Remove(entity);
+            // Most registered types are in nobody's hands; an empty store is passed without a look into its lookup.
+            for (var i = 0; i < storeCount; i++)
+                if (stores[i]->Count != 0) stores[i]->Remove(entity);
             return registry->Destroy(entity);
         }
     }
