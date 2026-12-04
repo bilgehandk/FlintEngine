@@ -36,7 +36,7 @@ namespace Flint.Studio
             var header = new VisualElement();
             header.AddToClassList("panel-header");
             header.Add(new Label("Assets"));
-            kind = new DropdownField(new[] { "All", "Sprite", "Scene", "Animation", "Font", "Tilemap" }.ToList(), 0);
+            kind = new DropdownField(new[] { "All" }.Concat(Enum.GetNames(typeof(AssetKind))).ToList(), 0) { name = "asset-kind" };
             kind.RegisterValueChangedCallback(_ => Draw());
             header.Add(kind);
             search.RegisterValueChangedCallback(_ => Draw());
@@ -107,7 +107,7 @@ namespace Flint.Studio
             }
             else
             {
-                var icon = new Label(entry.Problem != null ? "⚠" : entry.Kind == AssetKind.Scene ? "▦" : entry.Kind == AssetKind.Animation ? "▶" : entry.Kind == AssetKind.Font ? "Aa" : "▤");
+                var icon = new Label(entry.Problem != null ? "⚠" : Icon(entry.Kind));
                 icon.AddToClassList("asset-picture");
                 icon.style.width = icon.style.height = side;
                 tile.Add(icon);
@@ -157,6 +157,10 @@ namespace Flint.Studio
             tile.RegisterCallback<PointerCaptureOutEvent>(_ => EndDrag());
             return tile;
         }
+
+        private static string Icon(AssetKind kind) =>
+            kind == AssetKind.Scene ? "▦" : kind == AssetKind.Animation ? "▶" : kind == AssetKind.Font ? "Aa"
+            : kind == AssetKind.Effect ? "✦" : kind == AssetKind.Interface ? "▣" : "▤";
 
         private void EndDrag()
         {

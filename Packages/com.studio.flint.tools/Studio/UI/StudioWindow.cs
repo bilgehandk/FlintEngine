@@ -163,6 +163,7 @@ namespace Flint.Studio
                 else if (entry.Kind == AssetKind.Animation) AnimationEditorWindow.OpenFile(entry.Path.Replace('\\', '/'), entry.Name);
                 else if (entry.Kind == AssetKind.Effect) EffectEditorWindow.OpenFile(entry.Path.Replace('\\', '/'), entry.Name);
                 else if (entry.Kind == AssetKind.Interface) UiDesignerWindow.OpenFile(entry.Path.Replace('\\', '/'));
+                else if (entry.Kind == AssetKind.Table) TableEditorWindow.OpenFile(entry.Path.Replace('\\', '/'));
             };
             assets.Import += Import;
             timeline = new TimelinePanel(Attempt);
@@ -352,6 +353,7 @@ namespace Flint.Studio
             bar.Add(new Button(() => Run("Open animation editor")) { text = "Animation", tooltip = "Edit sprite animations" });
             bar.Add(new Button(() => Run("Open effect editor")) { text = "Effects", tooltip = "Edit particle effects" });
             bar.Add(new Button(() => Run("Open UI designer")) { text = "UI designer", tooltip = "Design menus and HUDs" });
+            bar.Add(new Button(() => Run("Open table editor")) { text = "Tables", tooltip = "Edit data tables, such as cards and levels" });
             bar.Add(new Button(() => Run("Run game")) { text = "Run game", tooltip = "Save, compile and play the main scene with the game's own code" });
             var play = new Button(() => Run("Play")) { text = "▶  Play scene", tooltip = "Save, compile and try this scene: arrows steer the entity called player  ⌥⌘P" };
             play.AddToClassList("play");
@@ -483,6 +485,7 @@ namespace Flint.Studio
                 new StudioCommand("Open UI designer", "", () => UiDesignerWindow.Open()),
                 new StudioCommand("Open animation editor", "", () => AnimationEditorWindow.Open()),
                 new StudioCommand("Open effect editor", "", () => EffectEditorWindow.Open()),
+                new StudioCommand("Open table editor", "", () => TableEditorWindow.Open()),
                 new StudioCommand("Reload sprites", "", Reload),
                 new StudioCommand("Toggle hierarchy", "", () => ToggleDock("dock-left")),
                 new StudioCommand("Toggle inspector", "", () => ToggleDock("dock-right")),

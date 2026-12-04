@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Flint.Studio
 {
@@ -119,6 +120,10 @@ namespace Flint.Studio
             yield return Picture("4-effects");
             app.Show(typeof(UiDesignerWindow));
             yield return Picture("5-ui");
+            app.Show(typeof(TableEditorWindow));
+            var tables = app.Page<TableEditorWindow>();
+            yield return Wait(5);
+            Check(tables.rootVisualElement.Q("table-grid") != null, "the table editor opens");
 
             var made = Path.Combine(folder, "new-project");
             if (Directory.Exists(made)) Directory.Delete(made, true);

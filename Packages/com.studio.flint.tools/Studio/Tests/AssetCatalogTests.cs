@@ -57,6 +57,19 @@ namespace Flint.Studio.Tests
         }
 
         [Test]
+        public void Scan_ListsTables_AndSaysWhyOneCannotBeUsed()
+        {
+            Put("Source/cards.table.json", "{ \"format\": \"flint.table\", \"version\": 1, \"columns\": [ { \"name\": \"id\", \"type\": \"text\" } ], \"rows\": [] }");
+            Put("Source/broken.table.json", "{");
+
+            var all = AssetCatalog.Scan(source);
+
+            CollectionAssert.AreEqual(new[] { "Table broken", "Table cards" }, all.Select(a => $"{a.Kind} {a.Name}").ToArray());
+            Assert.IsNotNull(all[0].Problem);
+            Assert.IsNull(all[1].Problem);
+        }
+
+        [Test]
         public void Scan_ListsInterfacesAndEffects_AndBrokenEffectFiles()
         {
             Put("Source/hud.ui.json", "{}");

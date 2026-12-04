@@ -155,3 +155,42 @@
 .console-error { color: rgb(255, 120, 90); }
 .console-warning { color: rgb(255, 205, 90); }
 .console-detail { max-height: 80px; padding: 4px 8px; white-space: normal; overflow: hidden; border-top-width: 1px; border-top-color: rgba(0,0,0,0.35); }
+
+/* Table editor */
+.table-grid {
+    flex-grow: 1;
+    padding: 6px;
+}
+
+.table-line {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.table-header {
+    margin-bottom: 2px;
+}
+
+.table-row.chosen {
+    background-color: rgba(255, 140, 66, 0.18);
+}
+
+.table-cell {
+    width: 150px;
+    margin: 1px;
+}
+
+.table-title {
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+
+.table-number {
+    width: 40px;
+    margin: 1px;
+    -unity-text-align: middle-center;
+}
+
+.table-name {
+    width: 140px;
+}

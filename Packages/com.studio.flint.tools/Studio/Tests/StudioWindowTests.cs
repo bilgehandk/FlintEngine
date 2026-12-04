@@ -88,6 +88,17 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator Assets_CanBeNarrowedToEveryKind_AndTablesOpenInTheirEditor()
+        {
+            yield return Open();
+
+            var kinds = window.rootVisualElement.Q<DropdownField>("asset-kind").choices;
+
+            CollectionAssert.AreEqual(new[] { "All" }.Concat(System.Enum.GetNames(typeof(AssetKind))), kinds);
+            Assert.IsTrue(window.CreateCommands().Any(c => c.Name == "Open table editor"));
+        }
+
+        [UnityTest]
         public IEnumerator Animator_KeysTheSelectedEntity_ShowsThePose_AndSavesIt()
         {
             yield return Open();

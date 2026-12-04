@@ -24,6 +24,8 @@ namespace Flint.Studio
         Interface,
         /// <summary>A particle effect.</summary>
         Effect,
+        /// <summary>A data table.</summary>
+        Table,
     }
 
     /// <summary>One thing the asset panel shows.</summary>
@@ -76,6 +78,19 @@ namespace Flint.Studio
                 entries.Add(new AssetEntry(AssetKind.Interface, Stem(file, ".ui.json"), file));
             foreach (var file in Directory.GetFiles(sourceFolder, "*.font.json"))
                 entries.Add(new AssetEntry(AssetKind.Font, Stem(file, ".font.json"), file));
+            foreach (var file in Directory.GetFiles(sourceFolder, "*.table.json"))
+            {
+                try
+                {
+                    TableJson.Parse(File.ReadAllText(file));
+                    entries.Add(new AssetEntry(AssetKind.Table, Stem(file, ".table.json"), file));
+                }
+                catch (FlintAssetException exception)
+                {
+                    entries.Add(new AssetEntry(AssetKind.Table, Stem(file, ".table.json"), file, problem: exception.Message));
+                }
+            }
+
             foreach (var file in Directory.GetFiles(sourceFolder, "*.fx.json"))
             {
                 try
