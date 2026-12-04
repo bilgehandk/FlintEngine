@@ -64,7 +64,7 @@ case "${1:-all}" in
     for platform in EditMode PlayMode; do
       # Both with a graphics device: the editor window tests run in EditMode.
       GRAPHICS=1 run "coverage-$platform" "$platform" -enableCodeCoverage -coverageResultsPath "$ROOT/Artifacts/coverage" \
-        -coverageOptions "generateAdditionalMetrics;generateHtmlReport;assemblyFilters:+Flint.Core,+Flint.Host,+Flint.Tools,+Flint.Studio.Model,+Flint.Studio" \
+        -coverageOptions "generateAdditionalMetrics;generateHtmlReport;assemblyFilters:+Flint.Core,+Flint.Core3D,+Flint.Host,+Flint.Tools,+Flint.Studio.Model,+Flint.Studio" \
         -debugCodeOptimization --burst-disable-compilation
     done
     python3 tools/coverage_gate.py Artifacts/coverage || FAILED=1 ;;

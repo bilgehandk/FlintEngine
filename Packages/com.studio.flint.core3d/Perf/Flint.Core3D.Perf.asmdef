@@ -1,0 +1,27 @@
+{
+  "name": "Flint.Core3D.Perf",
+  "rootNamespace": "Flint.Core3D.Perf",
+  "references": [
+    "Flint.Core3D",
+    "Flint.Core",
+    "Flint.TestSupport",
+    "Unity.PerformanceTesting",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false,
+  "allowUnsafeCode": true
+}

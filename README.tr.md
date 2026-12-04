@@ -149,7 +149,7 @@ new IntegrateVelocityJob
 | İçerik | Atlas paketleyici, binary'ye derlenen JSON sahneler, prefab, kaydetme |
 | Editör | **Flint Studio**: sahne ve tile, taşıma, döndürme ve ölçek tutamaçları, anahtar kare zaman çizgisi, boyutlanan paneller, konsol, prefab, tablolar, sayfa dilimleme, şablonlar, cihaz ekranı önizlemesi, UI tasarımcısı, animasyon ve efekt editörleri |
 | Kart ve match-3 | Sürükleme, geri alma, yelpaze el, iki yüzlü kartlar, [match-3 kuralları](https://bilgehandk.github.io/FlintEngine/tr/genres.html) |
-| 3D | Motorda henüz yok. Kart, tahta ve bulmaca oyunları için [kararlaştırıldı](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37) ve deneniyor |
+| 3D | Kart, tahta ve bulmaca oyunları için yapılıyor ([plan](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37)). [Çekirdeği](https://bilgehandk.github.io/FlintEngine/tr/three-d.html) hazır; henüz bir şey çizilmiyor |
 | Paketleme | Boyut denetimli komut satırı build'i |
 
 ## Editör: Flint Studio

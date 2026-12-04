@@ -1,0 +1,7 @@
+{
+  "name": "Flint.Core3D",
+  "rootNamespace": "Flint.Core3D",
+  "references": ["Flint.Core", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+  "allowUnsafeCode": true,
+  "noEngineReferences": false
+}

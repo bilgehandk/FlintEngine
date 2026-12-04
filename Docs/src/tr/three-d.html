@@ -1,0 +1,18 @@
+<h1>Tahta ve kart için 3D</h1>
+<p class="lead">Kart, tahta ve bulmaca oyunları için gerçek 3D nesneler; birkaç mesh’in örnekleri olarak çizilir.</p>
+<h2 id="scope">Ne olduğu ve ne olmadığı</h2>
+<p>Flint 2D bir motor olarak kalır. <code>Flint.Core3D</code>, bir kart masasının ya da 3D match-3’ün gerektirdiklerini ekler: dönüşümler, kamera, culling ve mesh örneği partileri. Unity Physics yok, entity başına GameObject veya renderer yok, iskelet animasyonu yok.</p>
+<div class="note"><strong>Yapım aşamasında.</strong> Çekirdek hazır ve testli. Çizim, model yükleme, seçme ve Studio görünümü <a href="roadmap.html">planın</a> sonraki aşamaları; çizici gelene kadar ekranda bir şey görünmez.</div>
+<h2 id="components">Bileşenler</h2>
+<div class="table"><table><thead><tr><th>Bileşen</th><th>Anlamı</th><th>Yoksa</th></tr></thead><tbody>
+<tr><td><code>Position3D</code></td><td>x sağa, y yukarı, z ekranın içine</td><td>entity çizilmez</td></tr>
+<tr><td><code>Rotation3D</code></td><td>quaternion; tamamı sıfırsa yok sayılır</td><td>dönmemiş</td></tr>
+<tr><td><code>Scale3D</code></td><td>eksen başına çarpan</td><td>mesh’in boyu</td></tr>
+<tr><td><code>Mesh3D</code></td><td>mesh, malzeme ve renk</td><td>çizilecek bir şey yok</td></tr>
+<tr><td><code>Previous3D</code></td><td>adımdan önceki dönüşüm; <code>SnapshotTransformsJob</code> yazar</td><td>şimdiki yerinde çizilir</td></tr>
+</tbody></table></div>
+<h2 id="frame">Bir kare</h2>
+<p>Kuyruk her mesh’i döndürülmüş sınırlarının kutusuyla eler, kalanları malzeme ve mesh’e göre sıralar, matrisleri ve renkleri yan yana yazar. Bir parti en çok 1023 örnek tutar. Bellek ayrılmaz.</p>
+<!-- snippet:mesh-queue -->
+<h2 id="cost">Maliyet</h2>
+<p>Dönen ve ara değerlenen 5.000 örnek yaklaşık 0,3 ms’de hazırlanır (Apple M2 Pro, editör, Burst; bütçe 2 ms). Telefonda ve tarayıcıda ölçülmedi. Bkz. <a href="performance.html">ölçüm kuralları</a>.</p>

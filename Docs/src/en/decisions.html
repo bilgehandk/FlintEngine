@@ -366,3 +366,11 @@
 <tr><td>236</td><td>Speed or the game’s time scale?</td><td>A factor of its own, so that the game neither sees nor undoes it.</td></tr>
 <tr><td>237</td><td>Two debuggers?</td><td>The application gets a panel over the game; the editor keeps the Play Inspector, which gained speed and timings. Both read the same model.</td></tr>
 </tbody></table></div>
+<h2 id="round-44">Round 44: 3D core</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>238</td><td>Where does 3D live?</td><td>An assembly of its own, <code>Flint.Core3D</code>: a 2D game does not compile it, and 2D determinism and baselines are untouched.</td></tr>
+<tr><td>239</td><td>How is a transform stored?</td><td>Position, rotation and scale as separate components, like the 2D ones; a missing one means its neutral value.</td></tr>
+<tr><td>240</td><td>How is culling done?</td><td>The box along the world axes around the turned bounds against six planes. It may keep a mesh near a corner, never drops a visible one.</td></tr>
+<tr><td>241</td><td>What orders the instances?</td><td>Material, then mesh, with the radix sort; the order inside a group is kept. Meshes are opaque, so depth needs no sorting.</td></tr>
+<tr><td>242</td><td>How is interpolation done?</td><td>One <code>Previous3D</code> per entity and a snapshot job, with a normalized lerp for the rotation.</td></tr>
+</tbody></table></div>

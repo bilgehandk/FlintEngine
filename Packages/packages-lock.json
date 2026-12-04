@@ -10,6 +10,17 @@
         "com.unity.mathematics": "1.3.3"
       }
     },
+    "com.studio.flint.core3d": {
+      "version": "file:com.studio.flint.core3d",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.studio.flint.core": "0.1.0",
+        "com.unity.burst": "1.8.27",
+        "com.unity.collections": "2.6.2",
+        "com.unity.mathematics": "1.3.3"
+      }
+    },
     "com.studio.flint.host": {
       "version": "file:com.studio.flint.host",
       "depth": 0,

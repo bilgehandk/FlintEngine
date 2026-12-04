@@ -9,6 +9,11 @@ RULES = [
     ("tests must not be ignored", "Packages", re.compile(r"\[\s*(Ignore|Explicit)\b"), lambda p: True),
     ("Core must not use engine namespaces or LINQ", "Packages/com.studio.flint.core/Runtime",
      re.compile(r"\bUnityEngine\b|\bUnityEditor\b|\busing\s+System\.Linq\b"), lambda p: True),
+    ("Core3D must not use engine namespaces or LINQ", "Packages/com.studio.flint.core3d/Runtime",
+     re.compile(r"\bUnityEngine\b|\bUnityEditor\b|\busing\s+System\.Linq\b"), lambda p: True),
+    ("3D is instanced mesh drawing: no physics, per entity renderers or Animator", "Packages",
+     re.compile(r"\b(Physics\.|Rigidbody\b|MeshRenderer\b|MeshFilter\b|Animator\b)"),
+     lambda p: any(part.endswith("3d") for part in p.parts)),
     ("forbidden API in runtime code", "Packages",
      re.compile(r"\b(Camera\.main|FindObjectOfType|FindObjectsOfType)\b|\busing\s+System\.Linq\b"), lambda p: "Runtime" in p.parts),
 ]

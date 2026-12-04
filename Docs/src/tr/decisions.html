@@ -366,3 +366,11 @@
 <tr><td>236</td><td>Hız mı, oyunun zaman ölçeği mi?</td><td>Ayrı bir katsayı; oyun onu ne görür ne geri alır.</td></tr>
 <tr><td>237</td><td>İki hata ayıklayıcı mı?</td><td>Uygulama oyunun üstünde bir panel alır; editör hız ve süreler eklenen Play Inspector’ı kullanır. İkisi de aynı modeli okur.</td></tr>
 </tbody></table></div>
+<h2 id="round-44">Tur 44: 3D çekirdeği</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>238</td><td>3D nerede durur?</td><td>Kendi assembly’sinde, <code>Flint.Core3D</code>: 2D oyun onu derlemez; 2D determinizm ve baseline’lar etkilenmez.</td></tr>
+<tr><td>239</td><td>Dönüşüm nasıl saklanır?</td><td>2D’deki gibi ayrı konum, dönme ve ölçek bileşenleri; eksik olan nötr değer demektir.</td></tr>
+<tr><td>240</td><td>Culling nasıl yapılır?</td><td>Döndürülmüş sınırların dünya eksenlerine hizalı kutusu altı düzleme karşı. Köşede fazladan mesh tutabilir, görüneni asla atmaz.</td></tr>
+<tr><td>241</td><td>Örnekleri ne sıralar?</td><td>Radix sort ile önce malzeme, sonra mesh; grup içindeki sıra korunur. Mesh’ler opak, derinlik sıralaması gerekmez.</td></tr>
+<tr><td>242</td><td>Ara değerleme nasıl?</td><td>Entity başına bir <code>Previous3D</code> ve bir snapshot job’ı; dönme için normalize lerp.</td></tr>
+</tbody></table></div>
