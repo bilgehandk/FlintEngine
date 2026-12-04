@@ -51,6 +51,8 @@ adb pull /sdcard/Android/data/com.flint.bench/files/flint-bench.json</code></pre
 <tr><td><code>-flintBenchRun n</code></td><td>1; run n starts with the n-th path</td></tr>
 </tbody></table></div>
 <p>The Android package was built (IL2CPP, ARM64, the Burst library inside) but has not run on a device. The iOS project of <code>BenchmarkBuild.BuildIOS</code> was generated and has not been signed or run.</p>
+<h2 id="studio-app">Flint Studio as an application</h2>
+<p><code>tools/studio_app.sh macos</code> and <code>windows</code> build the <a href="studio-app.html">editor application</a>; <code>selftest --build</code> has the macOS one try itself, a real game build included.</p>
 <h2 id="measure">Size and start-up</h2>
 <p><code>tools/startup_size.sh</code> builds an empty Unity project next to the sample and writes both sizes and start-up times to <code>Perf/evidence/</code> (<a href="performance.html#comparison">results</a>).</p>
 <pre><code>tools/build.sh android                  # builds, then fails if the bundle grew by more than 10 %

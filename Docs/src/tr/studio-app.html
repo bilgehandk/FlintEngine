@@ -1,0 +1,48 @@
+<h1>Uygulama olarak Flint Studio</h1>
+<p class="lead">Unity editörü açılmadan çalışan editör: macOS ve Windows için kendi başına bir uygulama. Unity bu uygulamayı bir kez derlemek için, sonrasında da yalnızca oyun derlemek için gerekir.</p>
+<div class="shots">
+<figure><img src="{assets}studio-app.png" alt="Bir sahne açıkken macOS uygulaması olarak çalışan Flint Studio" loading="lazy"><figcaption>Örnek proje açıkken macOS uygulaması</figcaption></figure>
+<figure><img src="{assets}studio-app-play.png" alt="Aynı sahne uygulamanın içinde oynarken" loading="lazy"><figcaption>Aynı sahne uygulamanın içinde oynarken</figcaption></figure>
+</div>
+<h2 id="build">Uygulamayı derle</h2>
+<p>Deponun bir kopyasından, motorun her sürümü için bir kez:</p>
+<pre><code>tools/studio_app.sh macos      # Builds/Studio/macOS/Flint Studio.app
+tools/studio_app.sh windows    # Builds/Studio/Windows/Flint Studio.exe
+tools/studio_app.sh open       # macOS uygulamasını bu depo ile açar</code></pre>
+<p>Windows derlemesi Unity'nin <em>Windows Build Support (Mono)</em> modülünü ister. Editörde aynı işlem <em>Flint → Build Studio App</em> menüsündedir. macOS uygulaması yaklaşık 107 MB'tır. <code>Windows</code> klasörünün tamamını bir Windows bilgisayara kopyalayıp <code>Flint Studio.exe</code> dosyasını başlat.</p>
+<h2 id="start">Başlat ve proje oluştur</h2>
+<ol>
+<li>Uygulamayı başlat. <em>New project…</em> üst klasörü ve bir ad sorar; motorun kendi kopyası, ilk sahne ve başlangıç görselleriyle bir proje yazar. Unity, git ya da ağ gerekmez.</li>
+<li><em>Open project…</em> Flint kullanan herhangi bir Unity projesini açar, örneğin bu deponun bir kopyasını. Komut satırında <code>-project &lt;klasör&gt;</code> doğrudan açar.</li>
+<li><em>Scene</em>, <em>Animation</em>, <em>Effects</em> ve <em>UI</em> sekmeleri <a href="studio.html">Flint Studio</a> pencereleridir ve aynı JSON dosyaları üzerinde çalışır.</li>
+</ol>
+<div class="shots">
+<figure><img src="{assets}studio-app-effects.png" alt="Uygulamada parçacıklar uçarken efekt editörü" loading="lazy"><figcaption>Uygulamada efekt editörü</figcaption></figure>
+</div>
+<h2 id="who">Unity ne zaman gerekir</h2>
+<div class="table"><table><thead><tr><th>Yaptığın iş</th><th>Nerede çalışır</th><th>Unity gerekir mi</th></tr></thead><tbody>
+<tr><td>Sahne, karo, atlas, animasyon, efekt, arayüz düzenlemek</td><td>uygulamada</td><td>hayır</td></tr>
+<tr><td><em>Play scene</em>: standart bileşenler, Escape durdurur</td><td>uygulamada</td><td>hayır</td></tr>
+<tr><td><em>Run game</em>: kendi C# kodun</td><td>Unity penceresiz derler, sonra oyun açılır</td><td>evet</td></tr>
+<tr><td><em>Build ▾</em>: macOS, Windows, Android, iOS (Xcode projesi), Web</td><td>penceresiz Unity</td><td>evet, platformun modülüyle</td></tr>
+</tbody></table></div>
+<p>Uygulama C# kodunu kendisi derleyemez; bu yüzden kendi kodun ancak derlemeden sonra oynar. Yeni bir projenin ilk derlemesi, Unity her şeyi içe aktardığı için dakikalar sürer. Projenin sürümündeki Unity, Unity Hub'ın kurduğu yerde aranır; başka yerdeyse çalıştırılabilir dosyayı <code>UNITY_EDITOR</code> ortam değişkeninde belirt. Etkinleştirilmiş bir lisans gerekir ve proje aynı anda Unity editöründe açık olmamalıdır. Derlemeler projenin <code>Builds</code> klasörüne, kayıt dosyası <code>Library/FlintStudio/build.log</code> yoluna yazılır.</p>
+<p>Uygulamadan yapılan derlemeler IL2CPP kullanır. Unity’de o masaüstü platformunun IL2CPP modülü yoksa macOS ya da Windows oyunu Mono ile derlenir (Mac’te derlenen Windows oyunu her zaman) ve kayıt dosyası bunu belirtir; <a href="build-ci.html">komut satırı derlemeleri</a> IL2CPP şart koşar.</p>
+<p>Unity'nin derleme ayarlarında sahnesi olan proje o sahneleri derler. Uygulamanın oluşturduğu projede sahne yoktur: derleme, uygulamada açık olan sahneyi oynatan <code>Assets/FlintStudio/Play.unity</code> dosyasını yazar.</p>
+<h2 id="code">Kendi bileşenlerin</h2>
+<p>Sahneler, kodunun bir <code>IContentSchema</code> ile kaydettiği bileşenleri kullanabilir. Uygulama bunları Unity'nin <code>Library/ScriptAssemblies</code> içine derlediği dosyalardan okur; yani bir bileşen ekledikten sonra projeyi Unity ile bir kez derle ya da aç, sonra uygulamada yeniden aç. Unity editöründe <a href="behaviours.html">behaviour</a>'larla kurulan sahneler Unity sahnesidir; uygulama onları derler ama düzenlemez.</p>
+<h2 id="differences">Unity içindeki pencereden farkları</h2>
+<ul>
+<li>Renk, Unity'nin renk seçicisi yerine bir örnek kutu ve onaltılık metindir: <code>#RRGGBBAA</code>.</li>
+<li>Dosyalar uygulamanın kendi klasör listesinden seçilir. Masaüstünden dosya sürükleyip bırakmak çalışmaz; komut paletindeki <em>Import picture…</em> komutunu kullan (⌘K, Windows'ta Ctrl+K).</li>
+<li>Bir atlasın telefon doku sıkıştırması önizlemede değil, Unity derlerken uygulanır.</li>
+</ul>
+<h2 id="check">Nasıl sınanıyor</h2>
+<p><code>tools/studio_app.sh selftest --build</code>, derlenen macOS uygulamasının kendini deponun bir kopyası üzerinde sınamasını sağlar: projeyi açar, bir entity ekler, kaydeder ve geri alır, sahneyi oynatır, bir efekt çıkarır, yeni proje oluşturur, oynatır, Unity'ye derletir ve derlenen oyunu başlatır. Görüntüler <code>Artifacts/studio-app/report</code> klasörüne alınır; yukarıdakiler oradandır.</p>
+<h2 id="limits">Sınırlar</h2>
+<ul>
+<li>Windows uygulaması macOS'ta derlenir ve <strong>Windows'ta hiç çalıştırılmadı</strong>.</li>
+<li>Tek bilgisayarda denendi (Apple M2 Pro). Bir insanın fare ve klavyeyle kullanımı sınanmadı; öz sınama uygulamayı koddan sürer.</li>
+<li>İki uygulama da imzalı ya da noter onaylı değildir.</li>
+<li>Uygulama Unity çalışma zamanıyla yapılmıştır. Başkalarına dağıtmadan önce lisansın için Unity'nin koşullarını kontrol et.</li>
+</ul>

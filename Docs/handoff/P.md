@@ -1,3 +1,9 @@
+# S — Ayrı Studio uygulaması
+
+Bitti: `tools/studio_app.sh macos|windows|open|selftest [--build]`; kararlar tur 35; sayfa `studio-app.html`.
+Açık: Windows'ta hiç çalıştırılmadı; uygulamayı bir insanın fare/klavyeyle denemesi; imza/noter; dağıtımdan önce
+Unity lisans koşulları; masaüstünden dosya sürükleme; uygulamada diyalog/tablo editör pencereleri (G7).
+
 # P — Performans doğrulama (sürüyor)
 
 Kaynak plan: kullanıcının "Flint Performance Validation" metni; kararlar: Docs/src/*/decisions.html tur 34.

@@ -158,7 +158,19 @@ Text uses [TrueType fonts compiled into the atlas](https://bilgehandk.github.io/
 
 ## Flint Studio, the editor
 
-A window inside Unity (*Flint → Studio*): place sprites, paint tiles, edit values and press play.
+A window inside Unity (*Flint → Studio*) **or an application of its own** for macOS and Windows: place sprites, paint tiles, edit values and press play. Unity builds the application once; after that it is needed only to build games ([how](https://bilgehandk.github.io/FlintEngine/studio-app.html)). The Windows application has never been run on Windows.
+
+```bash
+tools/studio_app.sh macos
+```
+
+```bash
+tools/studio_app.sh open
+```
+
+<p align="center">
+  <img src="Docs/src/assets/studio-app.png" alt="Flint Studio running as a macOS application" width="720">
+</p>
 
 <p align="center">
   <img src="Docs/src/assets/studio.png" alt="Flint Studio" width="720">

@@ -152,7 +152,19 @@ new IntegrateVelocityJob
 
 ## Editör: Flint Studio
 
-Unity içinde bir pencere (*Flint → Studio*): sprite yerleştir, tile boya, değerleri düzenle ve oynat.
+Unity içinde bir pencere (*Flint → Studio*) **ya da kendi başına bir uygulama** (macOS ve Windows): sprite yerleştir, tile boya, değerleri düzenle ve oynat. Unity uygulamayı bir kez derler; sonrasında yalnız oyun derlemek için gerekir ([nasıl](https://bilgehandk.github.io/FlintEngine/tr/studio-app.html)). Windows uygulaması Windows'ta hiç çalıştırılmadı.
+
+```bash
+tools/studio_app.sh macos
+```
+
+```bash
+tools/studio_app.sh open
+```
+
+<p align="center">
+  <img src="Docs/src/assets/studio-app.png" alt="macOS uygulaması olarak çalışan Flint Studio" width="720">
+</p>
 
 <p align="center">
   <img src="Docs/src/assets/studio.png" alt="Flint Studio" width="720">

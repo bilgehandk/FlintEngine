@@ -290,3 +290,14 @@
 <tr><td>187</td><td>Player ölçmeden önce neden bekliyor?</td><td>Yeni pencere henüz oturuyordu ve ilk durum ekran yenilemesine yakın p99 süreleri gösteriyordu; artık beş saniye bekliyor. Eski satırlar veride, geçersiz işaretli olarak duruyor.</td></tr>
 <tr><td>188</td><td>Grafikleri hangi araç çiziyor?</td><td>SVG yazan, yalnızca standart kütüphaneli bir Python betiği: aynı veri aynı baytları verir ve projeye bağımlılık eklenmez.</td></tr>
 </tbody></table></div>
+<h2 id="round-35">Tur 35: uygulama olarak editör</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>189</td><td>Editör nasıl kendi başına bir uygulama olur?</td><td>Studio’nun kendi kodu bir oynatıcıya derlenir. Başka bir araç takımıyla yazılacak ikinci editör her şeyi yeniden çizip derlemek zorunda kalır ve motordan uzaklaşır.</td></tr>
+<tr><td>190</td><td>Bu, oyun derlemelerini etkiler mi?</td><td>Hayır. Studio derlemeleri yalnız editörde ya da <code>FLINT_STUDIO_APP</code> tanımıyla derlenir; bir test oyun derlemesinde hiçbirinin olmadığını sınar.</td></tr>
+<tr><td>191</td><td>Pencereler için iki kod tabanı mı?</td><td>Tek. Uygulamada ince bir katman, pencerelerin kullandığı birkaç editör tipinin yerine geçer; sorular ikisinde de geri çağrıyla yanıtlanır.</td></tr>
+<tr><td>192</td><td>Play ne yapar?</td><td>Standart bileşenli sahne uygulamanın içinde hemen oynar. Kendi C# kodun için Unity penceresiz derler; bir C# derleyicisi taşımak çok daha fazla iş ve uyumlu tutulacak ikinci bir derleyici olurdu.</td></tr>
+<tr><td>193</td><td>Oyunun kendi bileşenleri nasıl tanınır?</td><td>Unity’nin proje için derlediği dosyalardan; uygulama onları yükler.</td></tr>
+<tr><td>194</td><td>Uygulama nasıl sınanır?</td><td>Kendini sınar: editör testi yalnız oynatıcıda var olan kısımlara ulaşamaz.</td></tr>
+<tr><td>195</td><td>Unity ve git olmadan yeni proje?</td><td>Uygulama üç paketin kopyalarını taşır ve yeni projenin içine koyar.</td></tr>
+<tr><td>196</td><td>Masaüstü hedefinde IL2CPP yoksa?</td><td>Uygulama o oyunu Mono ile derler ve bunu söyler; komut satırı ve CI derlemeleri yine başarısız olur.</td></tr>
+</tbody></table></div>

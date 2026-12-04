@@ -290,3 +290,14 @@
 <tr><td>187</td><td>Why does the player wait before measuring?</td><td>A new window was still settling and the first case showed p99 times near a display refresh; it now waits five seconds. The old rows stay in the data, marked invalid.</td></tr>
 <tr><td>188</td><td>Which tool draws the charts?</td><td>A standard-library Python script writing SVG: the same data gives the same bytes and the project gains no dependency.</td></tr>
 </tbody></table></div>
+<h2 id="round-35">Round 35: the editor as an application</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>189</td><td>How can the editor be an application of its own?</td><td>The Studio’s own code is built into a player. A second editor in another toolkit would have to draw and compile everything again and would drift from the engine.</td></tr>
+<tr><td>190</td><td>Does that touch game builds?</td><td>No. The Studio assemblies are compiled only in the editor or with the <code>FLINT_STUDIO_APP</code> define; a test checks a game build carries none of them.</td></tr>
+<tr><td>191</td><td>Two code bases for the windows?</td><td>One. In the application a thin layer stands in for the few editor types the windows use; questions answer through a callback in both.</td></tr>
+<tr><td>192</td><td>What does Play do?</td><td>A scene of standard components plays at once inside the application. Your own C# needs Unity, which builds without its window; shipping a C# compiler would be much more work and a second compiler to keep in step.</td></tr>
+<tr><td>193</td><td>How are a game’s own components known?</td><td>From the assemblies Unity compiled for the project, loaded by the application.</td></tr>
+<tr><td>194</td><td>How is the application tested?</td><td>It tries itself: an editor test cannot reach the parts that exist only in a player.</td></tr>
+<tr><td>195</td><td>New projects without Unity or git?</td><td>The application carries copies of the three packages and puts them inside the new project.</td></tr>
+<tr><td>196</td><td>IL2CPP is missing for a desktop target?</td><td>The application builds that game with Mono and says so; command line and CI builds still fail.</td></tr>
+</tbody></table></div>

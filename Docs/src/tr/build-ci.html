@@ -51,6 +51,8 @@ adb pull /sdcard/Android/data/com.flint.bench/files/flint-bench.json</code></pre
 <tr><td><code>-flintBenchRun n</code></td><td>1; n. çalıştırma n. yolla başlar</td></tr>
 </tbody></table></div>
 <p>Android paketi derlendi (IL2CPP, ARM64, Burst kütüphanesi içinde) ama bir cihazda çalıştırılmadı. <code>BenchmarkBuild.BuildIOS</code> iOS projesini üretti; imzalanmadı ve çalıştırılmadı.</p>
+<h2 id="studio-app">Uygulama olarak Flint Studio</h2>
+<p><code>tools/studio_app.sh macos</code> ve <code>windows</code> <a href="studio-app.html">editör uygulamasını</a> derler; <code>selftest --build</code> macOS sürümünün, gerçek bir oyun derlemesi dahil, kendini sınamasını sağlar.</p>
 <h2 id="measure">Boyut ve açılış süresi</h2>
 <p><code>tools/startup_size.sh</code> örneğin yanında boş bir Unity projesi paketler ve ikisinin boyutunu ve açılış süresini <code>Perf/evidence/</code> altına yazar (<a href="performance.html#comparison">sonuçlar</a>).</p>
 <pre><code>tools/build.sh android                  # derler; paket %10'dan fazla büyüdüyse başarısız olur
