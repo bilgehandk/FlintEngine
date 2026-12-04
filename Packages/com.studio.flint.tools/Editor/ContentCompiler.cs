@@ -13,7 +13,8 @@ namespace Flint.Tools
     /// <summary>
     /// Turns source content into what the player loads. In the source folder every <c>name.atlas</c> directory of PNG files
     /// becomes a texture <c>name.png</c> and <c>name.atlas.bytes</c>, and every <c>name.scene.json</c> becomes
-    /// <c>name.scene.bytes</c>.
+    /// <c>name.scene.bytes</c>. A prefab, <c>name.prefab.json</c>, is a scene of one entity and becomes
+    /// <c>name.prefab.bytes</c>.
     /// </summary>
     public static class ContentCompiler
     {
@@ -139,6 +140,7 @@ namespace Flint.Tools
 
             CompileAtlases(sourceFolder, textureFolder, binaryFolder);
             CompileFiles(sourceFolder, binaryFolder, "*.scene.json", json => SceneJson.Compile(json, schema));
+            CompileFiles(sourceFolder, binaryFolder, "*.prefab.json", json => SceneJson.Compile(json, schema));
             CompileFiles(sourceFolder, binaryFolder, "*.anim.json", AnimationJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.font.json", FontJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.tilemap.json", TileMapJson.Compile);

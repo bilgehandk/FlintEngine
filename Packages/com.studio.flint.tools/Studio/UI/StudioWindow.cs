@@ -89,12 +89,14 @@ namespace Flint.Studio
             if (style != null) root.styleSheets.Add(style);
             commands = CreateCommands();
 
+            root.Add(MenuBar());
             root.Add(Toolbar());
             hierarchy = new HierarchyPanel(() => Run("Add entity"), id =>
             {
                 session.Select(id);
                 scene.Frame(true);
             }, name => preview?.Picture(name));
+            hierarchy.Menu += at => OpenMenu(StudioMenus.Entity, new Rect(at, Vector2.zero));
             scene = new SceneViewPanel(() => preview, text => pointer.text = text);
             scene.Redrawn += ShowStatistics;
             scene.Refused += message => Report(message, true);
@@ -149,16 +151,19 @@ namespace Flint.Studio
                 scene.Frame(true);
             };
             assets = new AssetsPanel(name => preview?.Picture(name));
-            assets.Dropped += (sprite, at) =>
+            assets.Dropped += (entry, at) =>
             {
                 if (!scene.worldBound.Contains(at)) return;
                 var local = at - scene.worldBound.position;
-                PlaceSprite(sprite, scene.Viewport.ScreenToWorld(new Unity.Mathematics.float2(local.x, local.y)));
+                var world = scene.Viewport.ScreenToWorld(new Unity.Mathematics.float2(local.x, local.y));
+                if (entry.Kind == AssetKind.Prefab) PlacePrefab(entry.Path.Replace('\\', '/'), world);
+                else PlaceSprite(entry.Name, world);
             };
             assets.Chosen += entry =>
             {
                 if (entry.Kind == AssetKind.Sprite && scene.Tool.IsTile()) AddTile(entry.Name);
                 else if (entry.Kind == AssetKind.Sprite) PlaceSprite(entry.Name, scene.Viewport.Center);
+                else if (entry.Kind == AssetKind.Prefab) PlacePrefab(entry.Path.Replace('\\', '/'), scene.Viewport.Center);
                 else if (entry.Kind == AssetKind.Scene) Switch(entry.Path.Replace('\\', '/'));
                 else if (entry.Kind == AssetKind.Animation) AnimationEditorWindow.OpenFile(entry.Path.Replace('\\', '/'), entry.Name);
                 else if (entry.Kind == AssetKind.Effect) EffectEditorWindow.OpenFile(entry.Path.Replace('\\', '/'), entry.Name);
@@ -310,6 +315,69 @@ namespace Flint.Studio
         }
 
         private void ToggleDock(string dock) => rootVisualElement.Q<Dock>(dock).Toggle();
+
+        /// <summary>Adds the entity of a prefab file to the scene at a world position.</summary>
+        internal void PlacePrefab(string path, Unity.Mathematics.float2 at)
+        {
+            if (session == null) return;
+            Attempt(() =>
+            {
+                var to = SceneViewport.Snap(at, scene.SnapStep);
+                session.AddPrefab(path, to.x, to.y);
+                Report("Placed " + Path.GetFileName(path));
+            });
+        }
+
+        private void SaveAsPrefab()
+        {
+            var id = session.Selection[0];
+            var path = session.PrefabPath(id, SourceFolder);
+            void Save() => Attempt(() =>
+            {
+                session.SavePrefab(id, SourceFolder, true);
+                assets.Show(AssetCatalog.Scan(SourceFolder));
+                Report("Saved " + path);
+            });
+            if (!File.Exists(path)) Save();
+            else StudioShell.Confirm("Flint Studio", $"Write over {Path.GetFileName(path)}?", "Write over", Save);
+        }
+
+        private VisualElement MenuBar()
+        {
+            var bar = new VisualElement { name = "menu-bar" };
+            bar.AddToClassList("menu-bar");
+            foreach (var menu in StudioMenus.All)
+            {
+                var shown = menu;
+                var button = new Button { name = "menu-" + menu.Title.ToLowerInvariant(), text = menu.Title };
+                button.AddToClassList("menu-title");
+                button.clicked += () => OpenMenu(shown.Commands(commands.Select(c => c.Name).ToList()), button.worldBound);
+                bar.Add(button);
+            }
+
+            return bar;
+        }
+
+        // A menu of commands by name; those that make no sense now are greyed out.
+        private void OpenMenu(IReadOnlyList<string> names, Rect at)
+        {
+            var menu = new GenericMenu();
+            foreach (var name in names)
+            {
+                if (name == null)
+                {
+                    menu.AddSeparator(string.Empty);
+                    continue;
+                }
+
+                var command = commands.First(c => c.Name == name);
+                var label = new GUIContent(command.Shortcut.Length == 0 ? name : $"{name}    {command.Shortcut}");
+                if (command.CanRun()) menu.AddItem(label, false, () => Run(command.Name));
+                else menu.AddDisabledItem(label);
+            }
+
+            menu.DropDown(at);
+        }
 
         private VisualElement Toolbar()
         {
@@ -474,6 +542,13 @@ namespace Flint.Studio
                 new StudioCommand("Duplicate", "⌘D", () => Attempt(session.DuplicateSelection), Selected),
                 new StudioCommand("Delete", "⌫", () => Attempt(session.DeleteSelection), Selected),
                 new StudioCommand("Select all entities", "⌘A", () => session.SelectAll(), Open),
+                new StudioCommand("Save as prefab", "", SaveAsPrefab, () => Selected() && session.Selection.Count == 1),
+                new StudioCommand("Hide selection", "", () =>
+                {
+                    foreach (var id in session.Selection.ToArray())
+                        if (!session.IsHidden(id)) session.ToggleHidden(id);
+                }, Selected),
+                new StudioCommand("Show all hidden", "", () => session.ShowAll(), () => Open() && session.AnyHidden),
                 new StudioCommand("Frame selection", "F", () => scene.Frame(true), Open),
                 new StudioCommand("Frame whole scene", "⇧F", () => scene.Frame(false), Open),
                 new StudioCommand("Frame screen", "⇧S", () =>

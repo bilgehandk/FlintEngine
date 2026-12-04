@@ -102,10 +102,10 @@ namespace Flint.Studio
 
         /// <summary>Draws what the viewport sees into a texture of the given pixel size, reused between calls.</summary>
         public RenderTexture Render(SceneDocument document, SceneViewport viewport, int width, int height, TilemapDocument tiles = null,
-            ScenePose pose = null)
+            ScenePose pose = null, Func<int, bool> hidden = null)
         {
             var view = viewport.View;
-            Prepare(document, view, tiles, pose);
+            Prepare(document, view, tiles, pose, hidden);
             QuadCount = queue.QuadCount;
             DrawCalls = queue.BatchCount;
             return Draw(view, width, height);
@@ -175,11 +175,13 @@ namespace Flint.Studio
             return load;
         }
 
-        private void Prepare(SceneDocument document, in Rect2D view, TilemapDocument tiles, ScenePose pose = null)
+        private void Prepare(SceneDocument document, in Rect2D view, TilemapDocument tiles, ScenePose pose = null,
+            Func<int, bool> hidden = null)
         {
             stream.Clear();
             foreach (var entity in document.Entities)
             {
+                if (hidden != null && hidden(entity.Id)) continue;
                 if (!ScenePicker.TryReadSprite(document, entity.Id, out var name, out var sprite, out var position, pose)) continue;
                 if (!library.TryFind(name, out sprite.Sprite)) continue;
                 stream.Add(sprite, position);

@@ -224,7 +224,7 @@ namespace Flint.Studio
             Viewport.Size = size;
             var scale = StudioShell.PixelsPerPoint;
             image.image = preview().Render(session.Document, Viewport, Mathf.RoundToInt(size.x * scale), Mathf.RoundToInt(size.y * scale),
-                session.Tiles, Posing);
+                session.Tiles, Posing, session.IsHidden);
             image.MarkDirtyRepaint();
             overlay.MarkDirtyRepaint();
             PlaceScreenLabel();
@@ -254,7 +254,7 @@ namespace Flint.Studio
 
             if (BeginHandle()) return;
 
-            var hit = ScenePicker.Pick(session.Document, Info, Viewport.ScreenToWorld(pressed), MarkerRadius, Posing);
+            var hit = ScenePicker.Pick(session.Document, Info, Viewport.ScreenToWorld(pressed), MarkerRadius, Posing, session.IsHidden);
             if (e.shiftKey || e.actionKey)
             {
                 if (hit >= 0) session.Toggle(hit);
@@ -361,7 +361,7 @@ namespace Flint.Studio
             if (mode == Mode.Pressed && math.distance(at, pressed) > DragStart)
             {
                 // The entity under the pointer leads, so it is the one that snaps.
-                var lead = ScenePicker.Pick(session.Document, Info, Viewport.ScreenToWorld(pressed), MarkerRadius, Posing);
+                var lead = ScenePicker.Pick(session.Document, Info, Viewport.ScreenToWorld(pressed), MarkerRadius, Posing, session.IsHidden);
                 handle = GizmoHandle.Both;
                 if (!BeginRecording(GizmoMode.Move, handle))
                 {
@@ -441,7 +441,7 @@ namespace Flint.Studio
             {
                 var a = Viewport.ScreenToWorld(pressed);
                 var b = Viewport.ScreenToWorld(current);
-                var found = ScenePicker.PickArea(session.Document, Info, new Core.Rect2D(math.min(a, b), math.max(a, b)), MarkerRadius, Posing);
+                var found = ScenePicker.PickArea(session.Document, Info, new Core.Rect2D(math.min(a, b), math.max(a, b)), MarkerRadius, Posing, session.IsHidden);
                 session.Select(session.Selection.Concat(found).Distinct().ToArray());
             }
 
@@ -486,7 +486,7 @@ namespace Flint.Studio
             {
                 var selected = session.Selection.Contains(entity.Id);
                 var marker = !ScenePicker.TryReadSprite(session.Document, entity.Id, out var name, out _, out _) || Info(name) == null;
-                if (!selected && !marker) continue;
+                if (!selected && (!marker || session.IsHidden(entity.Id))) continue;
                 if (!ScenePicker.TryBounds(session.Document, Info, entity.Id, MarkerRadius, out var bounds, Posing)) continue;
                 painter.strokeColor = selected ? new Color(1, 0.55f, 0.2f) : new Color(0.55f, 0.7f, 1, 0.7f);
                 painter.lineWidth = selected ? 2 : 1;

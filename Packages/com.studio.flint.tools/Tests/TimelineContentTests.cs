@@ -19,6 +19,17 @@ namespace Flint.Tools.Tests
         public void TearDown() => Directory.Delete(folder, true);
 
         [Test]
+        public void CompileFolder_CompilesPrefabs_AsScenesOfTheirOwn()
+        {
+            File.WriteAllText(Path.Combine(folder, "coin.prefab.json"),
+                "{ \"format\": \"flint.scene\", \"version\": 1, \"entities\": [ { \"name\": \"coin\" } ] }");
+
+            ContentCompiler.CompileFolder(folder, Path.Combine(folder, "textures"), Path.Combine(folder, "bytes"));
+
+            Assert.AreEqual(1, SceneAsset.Load(File.ReadAllBytes(Path.Combine(folder, "bytes", "coin.prefab.bytes"))).EntityCount);
+        }
+
+        [Test]
         public void CompileFolder_CompilesTimelines_ThatBelongToTheSceneOfTheirName()
         {
             File.WriteAllText(Path.Combine(folder, "arena.timeline.json"),

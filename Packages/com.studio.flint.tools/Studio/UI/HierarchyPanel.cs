@@ -52,6 +52,9 @@ namespace Flint.Studio
             Add(list);
         }
 
+        /// <summary>The right button was pressed on an entity, which is selected by then; the position is the window's.</summary>
+        public event Action<Vector2> Menu;
+
         public void Show(StudioSession value)
         {
             session = value;
@@ -73,7 +76,7 @@ namespace Flint.Studio
             syncing = false;
         }
 
-        private static VisualElement MakeRow()
+        private VisualElement MakeRow()
         {
             var row = new VisualElement();
             row.AddToClassList("entity-row");
@@ -83,6 +86,18 @@ namespace Flint.Studio
             label.AddToClassList("row");
             row.Add(image);
             row.Add(label);
+            var eye = new Button { tooltip = "Hide from the editor's view; the game is not affected" };
+            eye.AddToClassList("entity-eye");
+            eye.clicked += () => session.ToggleHidden((int)row.userData);
+            row.Add(eye);
+            row.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 1) return;
+                var id = (int)row.userData;
+                if (!session.Selection.Contains(id)) session.Select(id);
+                Menu?.Invoke((Vector2)e.position);
+                e.StopPropagation();
+            });
             return row;
         }
 
@@ -90,6 +105,12 @@ namespace Flint.Studio
         {
             var label = row.Q<Label>();
             var image = row.Q<Image>();
+            row.userData = entity.Id;
+            var eye = row.Q<Button>(className: "entity-eye");
+            var hidden = session.IsHidden(entity.Id);
+            eye.name = "eye-" + entity.Id;
+            eye.text = hidden ? "○" : "◉";
+            row.EnableInClassList("entity-hidden", hidden);
             label.RemoveFromClassList("row-muted");
             var sprite = session.Document.Get(entity.Id, "flint.sprite", "Sprite")?.AsText();
             image.Show(sprite == null ? null : picture(sprite));

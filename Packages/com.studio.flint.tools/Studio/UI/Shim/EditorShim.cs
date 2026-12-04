@@ -104,6 +104,7 @@ namespace Flint.Studio
 
         public void AddItem(GUIContent content, bool on, Action chosen) => menu.AddItem(content.text, on, chosen);
         public void AddDisabledItem(GUIContent content) => menu.AddDisabledItem(content.text, false);
+        public void AddSeparator(string path) => menu.AddSeparator(path);
         public void DropDown(Rect at) => menu.DropDown(at, Surface, false);
     }
 

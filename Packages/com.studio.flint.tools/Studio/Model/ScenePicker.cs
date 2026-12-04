@@ -13,13 +13,14 @@ namespace Flint.Studio
     {
         /// <summary>The id of the entity drawn on top at a world point, or -1.</summary>
         public static int Pick(SceneDocument document, Func<string, SpriteInfo?> sprites, float2 point, float markerRadius,
-            ScenePose pose = null)
+            ScenePose pose = null, Func<int, bool> hidden = null)
         {
             var found = -1;
             (int layer, int sorted, float depth, int index) top = default;
             for (var i = 0; i < document.Entities.Count; i++)
             {
                 var id = document.Entities[i].Id;
+                if (hidden != null && hidden(id)) continue;
                 if (!TryShape(document, sprites, id, out var shape, pose)) continue;
                 if (shape.Marker ? math.distance(point, shape.Position) > markerRadius : !shape.Contains(point)) continue;
 
@@ -35,11 +36,12 @@ namespace Flint.Studio
 
         /// <summary>Ids of the entities a world rectangle touches, in file order.</summary>
         public static IReadOnlyList<int> PickArea(SceneDocument document, Func<string, SpriteInfo?> sprites, Rect2D area, float markerRadius,
-            ScenePose pose = null)
+            ScenePose pose = null, Func<int, bool> hidden = null)
         {
             var result = new List<int>();
             foreach (var entity in document.Entities)
             {
+                if (hidden != null && hidden(entity.Id)) continue;
                 if (!TryBounds(document, sprites, entity.Id, markerRadius, out var bounds, pose)) continue;
                 if (math.all(bounds.Min <= area.Max & area.Min <= bounds.Max)) result.Add(entity.Id);
             }

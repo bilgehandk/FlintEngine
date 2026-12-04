@@ -38,6 +38,15 @@ namespace Flint.Studio
             if (name.Length > 0) Retarget(name, SceneValue.Null);
         }
 
+        // An entity of another document at the end, under its own name or the next free numbered one.
+        internal int Insert(SceneEntity source)
+        {
+            var name = source.Name.Length == 0 || !Entities.Exists(e => e.Name == source.Name) ? source.Name : NextName(source.Name);
+            var copy = new SceneEntity(document.TakeId(), name, document.Referring(source.Components, source.Name, name));
+            Entities.Add(copy);
+            return copy.Id;
+        }
+
         /// <summary>Copies an entity behind the original, under the next free numbered name, and returns the copy's id.</summary>
         public int Duplicate(int id)
         {

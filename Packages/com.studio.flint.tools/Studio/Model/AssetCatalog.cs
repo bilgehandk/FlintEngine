@@ -26,13 +26,16 @@ namespace Flint.Studio
         Effect,
         /// <summary>A data table.</summary>
         Table,
+        /// <summary>An entity kept in a file of its own.</summary>
+        Prefab,
     }
 
     /// <summary>One thing the asset panel shows.</summary>
     public sealed class AssetEntry
     {
-        internal AssetEntry(AssetKind kind, string name, string path, string atlas = null, string problem = null)
+        internal AssetEntry(AssetKind kind, string name, string path, string atlas = null, string problem = null, string picture = null)
         {
+            Picture = picture ?? (kind == AssetKind.Sprite ? name : null);
             Kind = kind;
             Name = name;
             Path = path;
@@ -40,6 +43,8 @@ namespace Flint.Studio
             Problem = problem;
         }
 
+        /// <summary>The sprite that shows what it looks like, or null.</summary>
+        public string Picture { get; }
         /// <summary>What it is.</summary>
         public AssetKind Kind { get; }
         /// <summary>The name content refers to it by.</summary>
@@ -88,6 +93,23 @@ namespace Flint.Studio
                 catch (FlintAssetException exception)
                 {
                     entries.Add(new AssetEntry(AssetKind.Table, Stem(file, ".table.json"), file, problem: exception.Message));
+                }
+            }
+
+            foreach (var file in Directory.GetFiles(sourceFolder, "*.prefab.json"))
+            {
+                try
+                {
+                    var text = File.ReadAllText(file);
+                    // The scene format, read without knowing the components of the game.
+                    var entities = JsonParser.Parse(text).Member("entities") ?? throw new FlintAssetException("It has no entities.");
+                    var sprite = entities.Items.Count == 0 ? null
+                        : entities.Items[0].Member("components")?.Member("flint.sprite")?.Member("Sprite")?.Text;
+                    entries.Add(new AssetEntry(AssetKind.Prefab, Stem(file, ".prefab.json"), file, picture: sprite));
+                }
+                catch (FlintAssetException exception)
+                {
+                    entries.Add(new AssetEntry(AssetKind.Prefab, Stem(file, ".prefab.json"), file, problem: exception.Message));
                 }
             }
 
@@ -154,7 +176,7 @@ namespace Flint.Studio
 
         private static bool IsNameCharacter(char c) => char.IsLetterOrDigit(c) || c == '-' || c == '_';
 
-        private static string Clean(string name)
+        internal static string Clean(string name)
         {
             var clean = new StringBuilder();
             foreach (var c in name)

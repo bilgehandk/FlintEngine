@@ -1,0 +1,51 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Flint.Studio
+{
+    /// <summary>A menu of the menu bar.</summary>
+    public sealed class StudioMenu
+    {
+        private readonly string[] items;
+
+        internal StudioMenu(string title, params string[] items)
+        {
+            Title = title;
+            this.items = items;
+        }
+
+        /// <summary>What the bar shows.</summary>
+        public string Title { get; }
+
+        /// <summary>
+        /// The command names of this menu in order, out of <paramref name="commands"/>; null stands for a dividing line.
+        /// </summary>
+        public IReadOnlyList<string> Commands(IReadOnlyList<string> commands) => items.SelectMany(item =>
+            item == null || !item.EndsWith("*", StringComparison.Ordinal)
+                ? new[] { item }
+                // "New scene: *" stands for every command that starts so.
+                : commands.Where(name => name.StartsWith(item.Substring(0, item.Length - 1), StringComparison.Ordinal))).ToList();
+    }
+
+    /// <summary>How the commands of the editor are arranged in its menus.</summary>
+    public static class StudioMenus
+    {
+        /// <summary>The menu bar.</summary>
+        public static readonly IReadOnlyList<StudioMenu> All = new[]
+        {
+            new StudioMenu("File", "New scene: *", null, "Save", "Reload scene from disk", null, "Import picture…", "Reload sprites",
+                null, "Play", "Run game"),
+            new StudioMenu("Edit", "Undo", "Redo", null, "Duplicate", "Delete", "Select all entities"),
+            new StudioMenu("Entity", "Add entity", "Save as prefab", null, "Hide selection", "Show all hidden"),
+            new StudioMenu("Tools", "Tool: *"),
+            new StudioMenu("View", "Frame selection", "Frame whole scene", "Frame screen", null, "Toggle hierarchy", "Toggle inspector",
+                "Toggle assets", null, "Show inspector", "Show performance", "Show atlas", "Show assets", "Show animation", "Show console"),
+            new StudioMenu("Window", "Open animation editor", "Open effect editor", "Open UI designer", "Open table editor"),
+        };
+
+        /// <summary>The commands of the menu that opens on an entity; null stands for a dividing line.</summary>
+        public static readonly IReadOnlyList<string> Entity = new[]
+            { "Duplicate", "Delete", null, "Frame selection", "Save as prefab", null, "Hide selection", "Show all hidden" };
+    }
+}

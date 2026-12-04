@@ -99,6 +99,48 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator Menus_HoldEveryCommand_AndOpen()
+        {
+            yield return Open();
+            var commands = window.CreateCommands().Select(c => c.Name).ToList();
+
+            var listed = StudioMenus.All.SelectMany(m => m.Commands(commands)).Where(n => n != null).ToList();
+
+            CollectionAssert.AreEquivalent(commands, listed, "every command is in exactly one menu");
+            CollectionAssert.IsSubsetOf(StudioMenus.Entity.Where(n => n != null), commands);
+            var bar = window.rootVisualElement.Q("menu-bar");
+            CollectionAssert.AreEqual(StudioMenus.All.Select(m => m.Title), bar.Query<Button>().ToList().Select(b => b.text));
+            Assert.IsNotNull(bar.Q<Button>("menu-edit"));
+        }
+
+        [UnityTest]
+        public IEnumerator TheHierarchy_HidesAnEntityWithItsEye_AndSavesItAsAPrefab()
+        {
+            yield return Open();
+            var left = Id("left");
+            for (var i = 0; i < 3; i++) yield return null;
+
+            Click(window.rootVisualElement.Q<Button>("eye-" + left));
+
+            Assert.IsTrue(window.Session.IsHidden(left));
+            window.Run("Show all hidden");
+            Assert.IsFalse(window.Session.IsHidden(left));
+            window.Session.Select(left);
+            window.Run("Hide selection");
+            Assert.IsTrue(window.Session.IsHidden(left));
+
+            window.Run("Save as prefab");
+
+            var prefab = window.Session.PrefabPath(left, "Assets/Game/Source");
+            Assert.IsTrue(File.Exists(prefab), prefab);
+            var before = window.Session.Document.Entities.Count;
+            window.PlacePrefab(prefab, new float2(3, 3));
+            Assert.AreEqual(before + 1, window.Session.Document.Entities.Count);
+            File.Delete(prefab);
+            if (File.Exists(prefab + ".meta")) File.Delete(prefab + ".meta");
+        }
+
+        [UnityTest]
         public IEnumerator Animator_KeysTheSelectedEntity_ShowsThePose_AndSavesIt()
         {
             yield return Open();

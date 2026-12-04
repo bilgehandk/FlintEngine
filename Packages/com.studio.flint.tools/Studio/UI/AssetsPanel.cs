@@ -66,8 +66,8 @@ namespace Flint.Studio
 #endif
         }
 
-        /// <summary>A sprite was released at a window position.</summary>
-        public event Action<string, Vector2> Dropped;
+        /// <summary>A sprite or a prefab was released at a window position.</summary>
+        public event Action<AssetEntry, Vector2> Dropped;
         /// <summary>An asset was double clicked.</summary>
         public event Action<AssetEntry> Chosen;
         /// <summary>Files were dropped from outside.</summary>
@@ -97,7 +97,7 @@ namespace Flint.Studio
             var side = this.thumbnail.value;
             tile.style.width = side + 20;
             tile.style.height = side + 36;
-            var thumbnail = entry.Kind == AssetKind.Sprite ? picture(entry.Name) : null;
+            var thumbnail = entry.Picture == null ? null : picture(entry.Picture);
             if (thumbnail != null)
             {
                 var image = new Image { image = thumbnail.Value.texture, uv = thumbnail.Value.uv, scaleMode = ScaleMode.ScaleToFit };
@@ -134,7 +134,7 @@ namespace Flint.Studio
             });
             tile.RegisterCallback<PointerMoveEvent>(e =>
             {
-                if (!tile.HasPointerCapture(e.pointerId) || entry.Kind != AssetKind.Sprite) return;
+                if (!tile.HasPointerCapture(e.pointerId) || entry.Kind != AssetKind.Sprite && entry.Kind != AssetKind.Prefab) return;
                 if (!dragging && Vector2.Distance((Vector2)e.position, pressed) < DragStart) return;
                 if (!dragging)
                 {
@@ -151,7 +151,7 @@ namespace Flint.Studio
             {
                 if (!tile.HasPointerCapture(e.pointerId)) return;
                 tile.ReleasePointer(e.pointerId);
-                if (dragging) Dropped?.Invoke(entry.Name, (Vector2)e.position);
+                if (dragging) Dropped?.Invoke(entry, (Vector2)e.position);
                 EndDrag();
             });
             tile.RegisterCallback<PointerCaptureOutEvent>(_ => EndDrag());
@@ -160,7 +160,7 @@ namespace Flint.Studio
 
         private static string Icon(AssetKind kind) =>
             kind == AssetKind.Scene ? "▦" : kind == AssetKind.Animation ? "▶" : kind == AssetKind.Font ? "Aa"
-            : kind == AssetKind.Effect ? "✦" : kind == AssetKind.Interface ? "▣" : "▤";
+            : kind == AssetKind.Effect ? "✦" : kind == AssetKind.Interface ? "▣" : kind == AssetKind.Prefab ? "◆" : "▤";
 
         private void EndDrag()
         {

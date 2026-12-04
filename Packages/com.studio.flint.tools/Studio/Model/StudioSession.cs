@@ -24,6 +24,7 @@ namespace Flint.Studio
         private int sceneDepth;
         private int tileDepth;
         private int timelineDepth;
+        private readonly HashSet<int> hidden = new HashSet<int>();
         private bool travelling;
 
         [Flags]
@@ -178,6 +179,67 @@ namespace Flint.Studio
             File.WriteAllText(temporary, text);
             if (File.Exists(path)) File.Replace(temporary, path, null);
             else File.Move(temporary, path);
+        }
+
+        /// <summary>The prefab file <see cref="SavePrefab"/> would write for an entity.</summary>
+        public string PrefabPath(int id, string folder)
+        {
+            var entity = Document.Find(id) ?? throw new FlintAssetException("There is no such entity.");
+            var stem = AssetCatalog.Clean(entity.Name);
+            return System.IO.Path.Combine(folder, (stem.Length == 0 ? "prefab" : stem) + ".prefab.json").Replace('\\', '/');
+        }
+
+        /// <summary>
+        /// Writes an entity into a prefab file of its own, <c>name.prefab.json</c>, and returns its path. References to
+        /// other entities are left empty. An existing file is only written over when <paramref name="replace"/> is set.
+        /// Entities placed from a prefab earlier do not change.
+        /// </summary>
+        public string SavePrefab(int id, string folder, bool replace = false)
+        {
+            var path = PrefabPath(id, folder);
+            if (!replace && File.Exists(path)) throw new FlintAssetException($"There already is {path}.");
+            Write(path, Document.Only(id));
+            return path;
+        }
+
+        /// <summary>Adds a copy of the entity of a prefab file at a world position and selects it.</summary>
+        public void AddPrefab(string path, float x, float y)
+        {
+            var prefab = Document.ReadPrefab(File.ReadAllText(path));
+            var id = 0;
+            Document.Change("Place prefab", edit =>
+            {
+                id = edit.Insert(prefab);
+                if (edit.Entities.Find(e => e.Id == id).Component(Position) == null) edit.AddComponent(id, Position);
+                edit.Set(id, Position, "Value", SceneValue.Vector(x, y));
+            });
+            Select(id);
+        }
+
+        /// <summary>Whether the editor keeps an entity out of sight. The scene file knows nothing of it.</summary>
+        public bool IsHidden(int id) => hidden.Contains(id);
+
+        /// <summary>Whether any entity is hidden.</summary>
+        public bool AnyHidden => hidden.Count > 0;
+
+        /// <summary>Hides an entity from the editor's view, or shows it again.</summary>
+        public void ToggleHidden(int id)
+        {
+            if (!hidden.Remove(id))
+            {
+                if (Document.Find(id) == null) return;
+                hidden.Add(id);
+            }
+
+            Changed?.Invoke();
+        }
+
+        /// <summary>Shows every hidden entity again.</summary>
+        public void ShowAll()
+        {
+            if (hidden.Count == 0) return;
+            hidden.Clear();
+            Changed?.Invoke();
         }
 
         /// <summary>Renames an entity; references and its timelines follow, as one step.</summary>

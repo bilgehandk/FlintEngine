@@ -178,6 +178,39 @@ namespace Flint.Studio
 
         internal int TakeId() => nextId++;
 
+        // The text of a scene that holds only this entity, without references to the others.
+        internal string Only(int id)
+        {
+            var entity = Find(id) ?? throw new FlintAssetException("There is no such entity.");
+            return Write(new[] { entity.WithComponents(Referring(entity.Components, entity.Name, entity.Name)) });
+        }
+
+        // The entity of a prefab file, read with the component types of this scene.
+        internal SceneEntity ReadPrefab(string json)
+        {
+            var prefab = Parse(json, schema);
+            if (prefab.Entities.Count != 1)
+                throw new FlintAssetException($"A prefab holds one entity; this file has {prefab.Entities.Count}.");
+            return prefab.Entities[0];
+        }
+
+        // Entity fields that name `from` get `to`; those that name anything else become empty.
+        internal IReadOnlyList<SceneComponent> Referring(IReadOnlyList<SceneComponent> components, string from, string to)
+        {
+            var result = new List<SceneComponent>(components);
+            for (var c = 0; c < result.Count; c++)
+            {
+                foreach (var field in components[c].Fields)
+                {
+                    if (Description(result[c].Key).Field(field.Key).Kind != FieldKind.Entity || field.Value.AsText() == null) continue;
+                    var self = from.Length > 0 && field.Value.AsText() == from;
+                    result[c] = result[c].With(field.Key, self ? SceneValue.Text(to) : SceneValue.Null);
+                }
+            }
+
+            return result;
+        }
+
         private void Reset(IReadOnlyList<SceneEntity> entities) =>
             history = new History<IReadOnlyList<SceneEntity>>(entities, Write(entities), () => Changed?.Invoke());
 
