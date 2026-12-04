@@ -9,7 +9,6 @@
     "UnityEngine.UI",
     "Unity.TextMeshPro"
   ],
-  "includePlatforms": [
-    "Editor"
-  ]
+  "includePlatforms": [],
+  "defineConstraints": ["UNITY_EDITOR || FLINT_STUDIO_APP"]
 }

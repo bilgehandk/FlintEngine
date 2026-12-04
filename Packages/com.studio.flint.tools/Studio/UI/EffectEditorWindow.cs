@@ -4,8 +4,10 @@ using System.IO;
 using System.Linq;
 using Flint.Core;
 using Unity.Mathematics;
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.ShortcutManagement;
+#endif
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -53,7 +55,7 @@ namespace Flint.Studio
             set
             {
                 playing = value;
-                ticked = EditorApplication.timeSinceStartup;
+                ticked = StudioShell.Now;
                 sinceBurst = 0;
                 if (value && Particles == 0) Burst();
                 else Draw();
@@ -61,7 +63,9 @@ namespace Flint.Studio
         }
 
         /// <summary>Opens or focuses the window.</summary>
+#if UNITY_EDITOR
         [MenuItem("Flint/Effect Editor")]
+#endif
         public static EffectEditorWindow Open()
         {
             var window = GetWindow<EffectEditorWindow>();
@@ -404,7 +408,7 @@ namespace Flint.Studio
             particles.Clear();
             pool?.Draw(particles);
             var viewport = new SceneViewport { HalfHeight = viewHeight / 2, Size = area };
-            var scale = EditorGUIUtility.pixelsPerPoint;
+            var scale = StudioShell.PixelsPerPoint;
             picture.image = sprites.Render(particles, viewport.View, Mathf.RoundToInt(area.x * scale), Mathf.RoundToInt(area.y * scale));
             picture.MarkDirtyRepaint();
         }
@@ -446,7 +450,7 @@ namespace Flint.Studio
         private void Tick()
         {
             if (!playing) return;
-            var now = EditorApplication.timeSinceStartup;
+            var now = StudioShell.Now;
             // A long pause of the editor must not turn into one huge step.
             Advance(Mathf.Min((float)(now - ticked), 0.1f));
             ticked = now;
@@ -463,12 +467,12 @@ namespace Flint.Studio
         private void OnEnable()
         {
             rootVisualElement.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
-            EditorApplication.update += Tick;
+            StudioShell.Update += Tick;
         }
 
         private void OnDisable()
         {
-            EditorApplication.update -= Tick;
+            StudioShell.Update -= Tick;
             pool?.Dispose();
             pool = null;
             particles?.Dispose();
@@ -477,6 +481,7 @@ namespace Flint.Studio
             sprites = null;
         }
 
+#if UNITY_EDITOR
         // Context shortcuts win over the editor's global ones while the window has focus.
         [Shortcut("Flint Effect Editor/Save", typeof(EffectEditorWindow), KeyCode.S, ShortcutModifiers.Action)]
         private static void SaveShortcut(ShortcutArguments a) => ((EffectEditorWindow)a.context).Save();
@@ -484,5 +489,6 @@ namespace Flint.Studio
         private static void UndoShortcut(ShortcutArguments a) => ((EffectEditorWindow)a.context).Undo();
         [Shortcut("Flint Effect Editor/Redo", typeof(EffectEditorWindow), KeyCode.Z, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
         private static void RedoShortcut(ShortcutArguments a) => ((EffectEditorWindow)a.context).Redo();
+#endif
     }
 }

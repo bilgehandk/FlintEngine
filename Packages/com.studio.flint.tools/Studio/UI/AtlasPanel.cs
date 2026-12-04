@@ -4,7 +4,9 @@ using System.IO;
 using System.Linq;
 using Flint.Core;
 using Unity.Mathematics;
+#if UNITY_EDITOR
 using UnityEditor.UIElements;
+#endif
 using UnityEngine;
 using UnityEngine.UIElements;
 

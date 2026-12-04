@@ -4,9 +4,11 @@ using System.IO;
 using System.Linq;
 using Flint.Core;
 using Unity.Mathematics;
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.ShortcutManagement;
 using UnityEditor.UIElements;
+#endif
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -43,7 +45,9 @@ namespace Flint.Studio
         public DeviceScreen Screen => DeviceScreen.Find(screenId) ?? DeviceScreen.Find("desktop-1080p");
 
         /// <summary>Opens or focuses the window.</summary>
+#if UNITY_EDITOR
         [MenuItem("Flint/UI Designer")]
+#endif
         public static UiDesignerWindow Open()
         {
             var window = GetWindow<UiDesignerWindow>();
@@ -440,6 +444,7 @@ namespace Flint.Studio
 
         private void OnEnable() => rootVisualElement.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
 
+#if UNITY_EDITOR
         // Context shortcuts win over the editor's global ones while the window has focus.
         [Shortcut("Flint UI Designer/Save", typeof(UiDesignerWindow), KeyCode.S, ShortcutModifiers.Action)]
         private static void SaveShortcut(ShortcutArguments a) => ((UiDesignerWindow)a.context).Save();
@@ -447,5 +452,6 @@ namespace Flint.Studio
         private static void UndoShortcut(ShortcutArguments a) => ((UiDesignerWindow)a.context).Undo();
         [Shortcut("Flint UI Designer/Redo", typeof(UiDesignerWindow), KeyCode.Z, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
         private static void RedoShortcut(ShortcutArguments a) => ((UiDesignerWindow)a.context).Redo();
+#endif
     }
 }

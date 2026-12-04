@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System;
 using System.Linq;
 using UnityEditor;
@@ -51,7 +52,7 @@ namespace Flint.Tools
         internal static int Run(BuildTarget target, string[] scenes, string output, Func<BuildPlayerOptions, bool> build, Func<BuildTarget, bool> isSupported) =>
             Run(BuildProfile.For(target), scenes, output, build, isSupported);
 
-        private static int Run(BuildProfile profile, string[] scenes, string output, Func<BuildPlayerOptions, bool> build, Func<BuildTarget, bool> isSupported)
+        internal static int Run(BuildProfile profile, string[] scenes, string output, Func<BuildPlayerOptions, bool> build, Func<BuildTarget, bool> isSupported)
         {
             var target = profile.Target;
             if (!isSupported(target))
@@ -113,3 +114,4 @@ namespace Flint.Tools
         }
     }
 }
+#endif

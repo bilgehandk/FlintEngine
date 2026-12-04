@@ -1,4 +1,8 @@
+#if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 
@@ -55,10 +59,22 @@ namespace Flint.Tools
             new BuildProfile(BuildTarget.iOS, NamedBuildTarget.iOS, "Builds/iOSSimulator", Il2CppCodeGeneration.OptimizeSpeed)
                 { Simulator = true };
 
+        /// <summary>The scripting backend: IL2CPP, unless <see cref="FallingBackToMono"/> chose otherwise.</summary>
+        public ScriptingImplementation Backend { get; private set; } = ScriptingImplementation.IL2CPP;
+
+        // A desktop player can be built with Mono; phones and the Web have IL2CPP alone. Windows from a Mac has Mono alone.
+        internal BuildProfile FallingBackToMono(IEnumerable<string> variations)
+        {
+            var desktop = Target == BuildTarget.StandaloneOSX || Target == BuildTarget.StandaloneWindows64;
+            if (desktop && !variations.Any(v => Path.GetFileName(v).EndsWith("il2cpp", StringComparison.Ordinal)))
+                Backend = ScriptingImplementation.Mono2x;
+            return this;
+        }
+
         /// <summary>Writes the profile into the project settings.</summary>
         public void Apply()
         {
-            PlayerSettings.SetScriptingBackend(NamedTarget, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetScriptingBackend(NamedTarget, Backend);
             PlayerSettings.SetManagedStrippingLevel(NamedTarget, Stripping);
             PlayerSettings.SetIl2CppCodeGeneration(NamedTarget, CodeGeneration);
             EditorUserBuildSettings.development = false;
@@ -82,3 +98,4 @@ namespace Flint.Tools
         }
     }
 }
+#endif

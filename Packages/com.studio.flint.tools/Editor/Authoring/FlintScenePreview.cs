@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Collections.Generic;
 using Flint.Host;
 using UnityEditor;
@@ -90,3 +91,4 @@ namespace Flint.Tools
         }
     }
 }
+#endif

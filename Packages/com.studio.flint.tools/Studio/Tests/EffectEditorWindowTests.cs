@@ -100,6 +100,25 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator BeforeABuild_TheUnsavedWorkOfAPageIsSaved_AndAFileThatRefusesKeepsItUnsaved()
+        {
+            yield return Open();
+            window.New();
+            var name = window.Document.Add("dot");
+            Assert.IsTrue(window.hasUnsavedChanges);
+            var file = Directory.GetFiles(Folder, "*.fx.json").Single();
+
+            File.SetAttributes(file, FileAttributes.ReadOnly);
+            Assert.IsFalse(StudioShell.SaveUnsaved(new[] { window }));
+            Assert.IsTrue(window.hasUnsavedChanges, "the work is still only in the window");
+
+            File.SetAttributes(file, FileAttributes.Normal);
+            Assert.IsTrue(StudioShell.SaveUnsaved(new[] { window }));
+            Assert.IsFalse(window.hasUnsavedChanges);
+            StringAssert.Contains(name, File.ReadAllText(file));
+        }
+
+        [UnityTest]
         public IEnumerator AddingAPreset_ShowsItsParticles_AndSaves()
         {
             yield return Open();

@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Flint.Core;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 
 namespace Flint.Tools
 {
@@ -24,10 +26,36 @@ namespace Flint.Tools
         public static ComponentSchema Create() => Create(Providers());
 
         /// <summary>The providers of the project, in name order. Those of test assemblies are not part of it.</summary>
-        public static IReadOnlyList<Type> Providers() => TypeCache.GetTypesDerivedFrom<IContentSchema>()
+        public static IReadOnlyList<Type> Providers()
+        {
+#if UNITY_EDITOR
+            return Order(TypeCache.GetTypesDerivedFrom<IContentSchema>());
+#else
+            return ProvidersIn(ProjectAssemblies.Loaded);
+#endif
+        }
+
+        /// <summary>The providers that <paramref name="assemblies"/> define, as <see cref="Providers"/> lists them.</summary>
+        internal static IReadOnlyList<Type> ProvidersIn(IEnumerable<Assembly> assemblies) =>
+            Order(assemblies.SelectMany(Types).Where(typeof(IContentSchema).IsAssignableFrom));
+
+        private static IReadOnlyList<Type> Order(IEnumerable<Type> types) => types
             .Where(type => !type.IsAbstract && !type.IsInterface && !BelongsToTests(type.Assembly))
             .OrderBy(type => type.FullName, StringComparer.Ordinal)
             .ToArray();
+
+        // An assembly that needs something that is not here still gives the types that load.
+        private static IEnumerable<Type> Types(Assembly assembly)
+        {
+            try
+            {
+                return assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException exception)
+            {
+                return exception.Types.Where(type => type != null);
+            }
+        }
 
         internal static ComponentSchema Create(IEnumerable<Type> providers)
         {

@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
 using Unity.Mathematics;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -194,7 +196,7 @@ namespace Flint.Studio
             var size = new float2(contentRect.width, contentRect.height);
             if (session == null || preview() == null || !(size.x > 1 && size.y > 1)) return;
             Viewport.Size = size;
-            var scale = EditorGUIUtility.pixelsPerPoint;
+            var scale = StudioShell.PixelsPerPoint;
             image.image = preview().Render(session.Document, Viewport, Mathf.RoundToInt(size.x * scale), Mathf.RoundToInt(size.y * scale),
                 session.Tiles);
             image.MarkDirtyRepaint();

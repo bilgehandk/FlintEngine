@@ -1,0 +1,51 @@
+/* What the application needs beside Studio.uss: the Unity editor's dark look, and the application's own parts. */
+.app { background-color: rgb(40, 42, 50); color: rgb(218, 220, 226); font-size: 12px; }
+.app.playing { background-color: rgba(0, 0, 0, 0); }
+.app Label, .app .unity-base-field__label, .app .unity-toggle__text { color: rgb(218, 220, 226); }
+.app .unity-button { background-color: rgb(62, 65, 76); color: rgb(230, 232, 238); border-width: 1px; border-color: rgb(28, 29, 35); border-radius: 4px; margin: 1px 2px; padding: 2px 8px; }
+.app .unity-button:hover { background-color: rgb(80, 84, 98); }
+.app .unity-base-text-field__input, .app .unity-base-popup-field__input { background-color: rgb(28, 29, 35); color: rgb(230, 232, 238); border-color: rgb(70, 72, 84); }
+.app .unity-toggle__checkmark { background-color: rgb(28, 29, 35); border-width: 1px; border-color: rgb(110, 113, 128); -unity-background-image-tint-color: rgb(255, 150, 90); }
+.app .unity-base-dropdown__container-inner { background-color: rgb(40, 42, 50); border-color: rgb(214, 90, 36); }
+.app .unity-base-dropdown__item:hover { background-color: rgb(214, 90, 36); }
+.app .unity-base-dropdown__label { color: rgb(230, 232, 238); }
+.app .unity-list-view__item, .app .unity-collection-view__item { color: rgb(218, 220, 226); }
+.app .unity-collection-view__item--selected { background-color: rgba(214, 90, 36, 0.55); }
+.app .search-field { min-width: 60px; height: 20px; margin: 0 2px; }
+/* The editor's fields are one text line high; the default theme of a player makes them touch sized. */
+.app .unity-base-field { min-height: 20px; margin: 1px 3px; }
+.app .unity-base-text-field__input, .app .unity-base-popup-field__input { min-height: 18px; max-height: 20px; padding: 0 4px; margin-top: 0; margin-bottom: 0; }
+.app .unity-base-popup-field__text, .app .unity-text-element { margin: 0; }
+.app .unity-base-popup-field__text { padding: 0; }
+.app .unity-toggle__checkmark { width: 14px; height: 14px; }
+.app .unity-base-field__label { min-width: 110px; padding-top: 0; padding-bottom: 0; }
+.app .toolbar .unity-base-popup-field { min-width: 200px; }
+.app .view-bar .unity-base-field__label, .app .unity-toggle__text { min-width: 0; }
+/* The parts of a vector stand side by side, each with a short name. */
+.app .unity-composite-field__input { flex-direction: row; }
+.app .unity-composite-field__field { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin: 0 2px 0 0; }
+.app .unity-composite-field__field > .unity-base-field__label { min-width: 12px; width: 12px; }
+.app .unity-composite-field__field-spacer { display: none; }
+.app .status > Label { padding: 0; margin: 0 16px 0 0; }
+.app .tool-face > Label { margin: 0; padding: 0; }
+.app .tool-rail .tool { margin: 0 0 4px 0; }
+.app .toolbar .unity-base-popup-field, .app .view-bar .unity-base-popup-field { margin: 0 4px 0 0; }
+.app .panel-header .unity-base-field { margin: 0 4px; }
+.app-bar { flex-direction: row; flex-shrink: 0; align-items: center; height: 30px; padding: 0 8px; background-color: rgb(28, 29, 35); }
+.app-bar .spacer { flex-grow: 1; }
+.app-tab.active { background-color: rgb(214, 90, 36); }
+.app-body { flex-grow: 1; }
+.play-bar { position: absolute; top: 8px; right: 8px; }
+.overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(0, 0, 0, 0.55); }
+.dialog { width: 520px; max-height: 80%; padding: 14px; background-color: rgb(40, 42, 50); border-width: 1px; border-color: rgb(214, 90, 36); border-radius: 8px; }
+.dialog-title { -unity-font-style: bold; font-size: 14px; margin-bottom: 8px; }
+.dialog-text { white-space: normal; }
+.dialog-buttons { flex-direction: row; justify-content: flex-end; margin-top: 10px; }
+.app .unity-button.accept { background-color: rgb(214, 90, 36); }
+.chooser { height: 320px; }
+.chooser-top { flex-direction: row; }
+.app .unity-button.chooser-row { -unity-text-align: middle-left; }
+.start { align-items: stretch; align-self: center; width: 560px; margin-top: 80px; }
+.start-title { font-size: 28px; -unity-font-style: bold; -unity-text-align: middle-center; margin-bottom: 16px; }
+.start-actions { flex-direction: row; justify-content: center; margin-bottom: 16px; }
+.color-swatch { width: 18px; height: 18px; margin-right: 4px; border-width: 1px; border-color: rgb(110, 113, 128); border-radius: 3px; }

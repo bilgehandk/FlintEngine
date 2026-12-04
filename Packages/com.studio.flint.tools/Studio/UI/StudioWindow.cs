@@ -5,10 +5,12 @@ using System.Linq;
 using Flint.Core;
 using Flint.Host;
 using Flint.Tools;
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.ShortcutManagement;
 using UnityEditor.UIElements;
+#endif
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -21,7 +23,6 @@ namespace Flint.Studio
     public sealed class StudioWindow : EditorWindow
     {
         private const string SourceFolder = "Assets/Game/Source";
-        private const string StylePath = "Packages/com.studio.flint.tools/Studio/UI/Studio.uss";
         private static readonly (string label, float step)[] Snaps = { ("Snap off", 0), ("Snap 0.25", 0.25f), ("Snap 0.5", 0.5f), ("Snap 1", 1) };
 
         // Survive script reloads and entering play mode, including unsaved work.
@@ -60,7 +61,9 @@ namespace Flint.Studio
         public StudioSession Session => session;
 
         /// <summary>Opens or focuses the window.</summary>
+#if UNITY_EDITOR
         [MenuItem("Flint/Studio %#f")]
+#endif
         public static StudioWindow Open()
         {
             var window = GetWindow<StudioWindow>();
@@ -74,7 +77,7 @@ namespace Flint.Studio
             var root = rootVisualElement;
             root.Clear();
             root.AddToClassList("studio");
-            var style = AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath);
+            var style = StudioShell.Style;
             if (style != null) root.styleSheets.Add(style);
             commands = CreateCommands();
 
@@ -204,7 +207,7 @@ namespace Flint.Studio
         public override void SaveChanges()
         {
             Run("Save");
-            base.SaveChanges();
+            if (session == null || !session.IsDirty) base.SaveChanges();
         }
 
         /// <inheritdoc />
@@ -272,19 +275,22 @@ namespace Flint.Studio
 
         private void NewScene(string template)
         {
-            if (!MayLeaveScene()) return;
-            Attempt(() =>
+            LeavingScene(() => Attempt(() =>
             {
                 if (StarterArt.Ensure(SourceFolder)) LoadPreview();
                 var path = SceneTemplates.Create(SourceFolder, template, ContentSchemas.Create()).Replace('\\', '/');
                 ShowAssets();
                 viewHalfHeight = 0;
                 Load(path, null);
-            });
+            }));
         }
 
-        private bool MayLeaveScene() => session == null || !session.IsDirty
-            || EditorUtility.DisplayDialog("Flint Studio", $"Discard the unsaved changes of {Path.GetFileName(scenePath)}?", "Discard", "Cancel");
+        // Runs at once when nothing would be lost, and otherwise once the question is answered with Discard.
+        private void LeavingScene(Action leave)
+        {
+            if (session == null || !session.IsDirty) leave();
+            else StudioShell.Confirm("Flint Studio", $"Discard the unsaved changes of {Path.GetFileName(scenePath)}?", "Discard", leave);
+        }
 
         private VisualElement Toolbar()
         {
@@ -461,8 +467,7 @@ namespace Flint.Studio
                 }),
                 new StudioCommand("Import picture…", "", () =>
                 {
-                    var file = EditorUtility.OpenFilePanel("Import a picture", string.Empty, "png");
-                    if (!string.IsNullOrEmpty(file)) Import(new[] { file });
+                    StudioShell.PickPicture(file => Import(new[] { file }));
                 }),
                 new StudioCommand("Reload scene from disk", "", () => Load(scenePath, null), () => Open() && !session.IsDirty),
                 new StudioCommand("Play", "⌥⌘P", PlayScene, Open),
@@ -483,7 +488,7 @@ namespace Flint.Studio
             return list;
         }
 
-        private void Run(string name)
+        internal void Run(string name)
         {
             var command = commands?.FirstOrDefault(c => c.Name == name);
             if (command != null && command.CanRun()) command.Run();
@@ -527,14 +532,12 @@ namespace Flint.Studio
         private void Switch(string path)
         {
             if (path == scenePath) return;
-            if (!MayLeaveScene())
+            sceneChoice.SetValueWithoutNotify(Path.GetFileName(scenePath));
+            LeavingScene(() =>
             {
-                sceneChoice.SetValueWithoutNotify(Path.GetFileName(scenePath));
-                return;
-            }
-
-            viewHalfHeight = 0;
-            Load(path, null);
+                viewHalfHeight = 0;
+                Load(path, null);
+            });
         }
 
         private void Load(string path, string restore, string restoreTiles = null)
@@ -631,12 +634,27 @@ namespace Flint.Studio
             {
                 if (session.IsDirty) session.Save();
                 ContentCompiler.CompileGame();
+#if UNITY_EDITOR
                 if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
                 EditorSceneManager.OpenScene(SceneBootstrap.MainScenePath);
                 EditorApplication.EnterPlaymode();
+#else
+                // The game's own code needs Unity to compile it: the application has that done and starts the game.
+                StudioShell.Host.RunGame(Path.GetFileNameWithoutExtension(scenePath));
+#endif
             });
         }
 
+#if !UNITY_EDITOR
+        internal override bool Shortcut(string command)
+        {
+            if (command == "Command palette") palette?.Open();
+            else Run(command);
+            return true;
+        }
+#endif
+
+#if UNITY_EDITOR
         // Context shortcuts win over the editor's global ones while the window has focus.
         [Shortcut("Flint Studio/Save", typeof(StudioWindow), KeyCode.S, ShortcutModifiers.Action)]
         private static void SaveShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Save");
@@ -656,6 +674,7 @@ namespace Flint.Studio
         private static void PaletteShortcut(ShortcutArguments a) => ((StudioWindow)a.context).palette?.Open();
         [Shortcut("Flint Studio/Play", typeof(StudioWindow), KeyCode.P, ShortcutModifiers.Action | ShortcutModifiers.Alt)]
         private static void PlayShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Play");
+#endif
 
         private void OnKey(KeyDownEvent e)
         {

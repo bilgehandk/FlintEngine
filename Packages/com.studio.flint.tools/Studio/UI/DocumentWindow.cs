@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Flint.Core;
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.UIElements;
+#endif
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -17,7 +19,6 @@ namespace Flint.Studio
     /// <typeparam name="TDocument">The document of the file.</typeparam>
     public abstract class DocumentWindow<TDocument> : EditorWindow where TDocument : class, IEditedDocument
     {
-        private const string StylePath = "Packages/com.studio.flint.tools/Studio/UI/Studio.uss";
 
         /// <summary>Where the files are.</summary>
         [SerializeField] private protected string folder = "Assets/Game/Source";
@@ -45,24 +46,21 @@ namespace Flint.Studio
         private protected abstract void ShowDocument();
 
         /// <summary>Creates an empty file and opens it.</summary>
-        public void New()
-        {
-            if (!MayLeave()) return;
-            Attempt(() =>
+        public void New() => Leaving(() => Attempt(() =>
             {
                 var file = folder + "/" + NewName + Suffix;
                 for (var i = 2; File.Exists(file); i++) file = folder + "/" + NewName + "-" + i + Suffix;
                 Directory.CreateDirectory(folder);
                 CreateEmpty().Save(file);
                 Load(file, null);
-            });
-        }
+            }));
 
         /// <inheritdoc />
         public override void SaveChanges()
         {
             Save();
-            base.SaveChanges();
+            // A file that refused leaves the work unsaved.
+            if (Document == null || !Document.IsDirty) base.SaveChanges();
         }
 
         /// <inheritdoc />
@@ -75,13 +73,9 @@ namespace Flint.Studio
         private protected void Switch(string file)
         {
             if (file == path && Document != null) return;
-            if (!MayLeave())
-            {
-                files.SetValueWithoutNotify(Path.GetFileName(path));
-                return;
-            }
-
-            Load(file, null);
+            // The choice shows the file that is open until the other one really opens.
+            if (Document != null) files.SetValueWithoutNotify(Path.GetFileName(path));
+            Leaving(() => Load(file, null));
         }
 
         private protected void Save()
@@ -131,7 +125,8 @@ namespace Flint.Studio
             {
                 action();
             }
-            catch (Exception exception) when (exception is FlintAssetException || exception is IOException)
+            catch (Exception exception) when (exception is FlintAssetException || exception is IOException
+                                              || exception is UnauthorizedAccessException)
             {
                 Report(exception.Message, true);
                 if (Document != null) ShowDocument();
@@ -150,7 +145,7 @@ namespace Flint.Studio
             var root = rootVisualElement;
             root.Clear();
             root.AddToClassList("studio");
-            var style = AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath);
+            var style = StudioShell.Style;
             if (style != null) root.styleSheets.Add(style);
 
             var bar = new VisualElement();
@@ -185,8 +180,12 @@ namespace Flint.Studio
             }
         }
 
-        private bool MayLeave() => Document == null || !Document.IsDirty
-            || EditorUtility.DisplayDialog(titleContent.text, $"Discard the unsaved changes of {Path.GetFileName(path)}?", "Discard", "Cancel");
+        // Runs at once when nothing would be lost, and otherwise once the question is answered with Discard.
+        private void Leaving(Action leave)
+        {
+            if (Document == null || !Document.IsDirty) leave();
+            else StudioShell.Confirm(titleContent.text, $"Discard the unsaved changes of {Path.GetFileName(path)}?", "Discard", leave);
+        }
 
         private void Load(string file, string restore)
         {
@@ -204,6 +203,17 @@ namespace Flint.Studio
             });
         }
 
+#if !UNITY_EDITOR
+        internal override bool Shortcut(string command)
+        {
+            if (command == "Save") Save();
+            else if (command == "Undo") Undo();
+            else if (command == "Redo") Redo();
+            else return false;
+            return true;
+        }
+
+#endif
         /// <summary>Another document was opened; called before it is shown.</summary>
         private protected virtual void Opened()
         {

@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Flint.Core;
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.ShortcutManagement;
 using UnityEditor.UIElements;
+#endif
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -53,7 +55,7 @@ namespace Flint.Studio
                 playing = value && clip != null;
                 // Play after the end of a clip that does not loop starts it again.
                 if (playing && !clip.Loop && position >= clip.Length) position = 0;
-                ticked = EditorApplication.timeSinceStartup;
+                ticked = StudioShell.Now;
                 ShowTime();
             }
         }
@@ -61,7 +63,9 @@ namespace Flint.Studio
         private EditedClip Clip => Selected == null ? null : Document?.Find(Selected);
 
         /// <summary>Opens or focuses the window.</summary>
+#if UNITY_EDITOR
         [MenuItem("Flint/Animation Editor")]
+#endif
         public static AnimationEditorWindow Open()
         {
             var window = GetWindow<AnimationEditorWindow>();
@@ -481,7 +485,7 @@ namespace Flint.Studio
         private void Tick()
         {
             if (!playing) return;
-            var now = EditorApplication.timeSinceStartup;
+            var now = StudioShell.Now;
             Advance((float)(now - ticked));
             ticked = now;
         }
@@ -499,16 +503,17 @@ namespace Flint.Studio
         private void OnEnable()
         {
             rootVisualElement.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
-            EditorApplication.update += Tick;
+            StudioShell.Update += Tick;
         }
 
         private void OnDisable()
         {
-            EditorApplication.update -= Tick;
+            StudioShell.Update -= Tick;
             sprites?.Dispose();
             sprites = null;
         }
 
+#if UNITY_EDITOR
         // Context shortcuts win over the editor's global ones while the window has focus.
         [Shortcut("Flint Animation Editor/Save", typeof(AnimationEditorWindow), KeyCode.S, ShortcutModifiers.Action)]
         private static void SaveShortcut(ShortcutArguments a) => ((AnimationEditorWindow)a.context).Save();
@@ -516,5 +521,6 @@ namespace Flint.Studio
         private static void UndoShortcut(ShortcutArguments a) => ((AnimationEditorWindow)a.context).Undo();
         [Shortcut("Flint Animation Editor/Redo", typeof(AnimationEditorWindow), KeyCode.Z, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
         private static void RedoShortcut(ShortcutArguments a) => ((AnimationEditorWindow)a.context).Redo();
+#endif
     }
 }

@@ -4,24 +4,30 @@ using System.Linq;
 using Flint.Core;
 using Flint.Host;
 using Flint.Tools;
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.SceneManagement;
+#endif
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace Flint.Studio
 {
     /// <summary>
-    /// Plays the scene that is open in Studio: enters play mode in an empty Unity scene and starts a
-    /// <see cref="ScenePlayApp"/> there. The previous Unity scene is opened again afterwards.
+    /// Plays the scene that is open in Studio with a <see cref="ScenePlayApp"/>. In the Unity editor it enters play mode
+    /// in an empty Unity scene and opens the previous one again afterwards; the application plays it where it stands.
     /// </summary>
+#if UNITY_EDITOR
     [InitializeOnLoad]
+#endif
     public static class ScenePlayer
     {
+#if UNITY_EDITOR
         private const string SceneKey = "Flint.Studio.PlayScene";
         private const string ReturnKey = "Flint.Studio.ReturnScene";
-        private const string SourceFolder = "Assets/Game/Source";
-        private const string TextureFolder = "Assets/Game/Generated";
+#endif
+        internal const string SourceFolder = "Assets/Game/Source";
+        internal const string TextureFolder = "Assets/Game/Generated";
         private const string SceneSuffix = ".scene.bytes";
 
         /// <summary>A running (or runnable) player; disposing removes everything it created.</summary>
@@ -59,6 +65,7 @@ namespace Flint.Studio
             }
         }
 
+#if UNITY_EDITOR
         private static Player running;
 
         static ScenePlayer() => EditorApplication.playModeStateChanged += OnPlayMode;
@@ -72,6 +79,10 @@ namespace Flint.Studio
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             EditorApplication.EnterPlaymode();
         }
+#else
+        /// <summary>Plays a compiled scene such as <c>arena.scene.bytes</c> over the application.</summary>
+        public static void Play(string sceneFile) => StudioShell.Host.Play(sceneFile);
+#endif
 
         /// <summary>
         /// Creates a host with a camera and one material per atlas of <paramref name="sourceFolder"/>, textured from
@@ -82,8 +93,7 @@ namespace Flint.Studio
             var atlases = Directory.GetDirectories(sourceFolder, "*.atlas")
                 .Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.Ordinal).ToArray();
             var shader = Shader.Find(SpriteMeshRenderer.ShaderName);
-            var textures = atlases.Select(name => AssetDatabase.LoadAssetAtPath<Texture2D>($"{textureFolder}/{name}.png")
-                ?? throw new FlintAssetException($"There is no texture {textureFolder}/{name}.png: run Flint → Compile Game Content.")).ToArray();
+            var textures = atlases.Select(name => LoadTexture(sourceFolder, textureFolder, name)).ToArray();
             if (textures.Length == 0) throw new FlintAssetException($"There is no atlas in {sourceFolder}.");
             var materials = textures.Select(t => new Material(shader) { mainTexture = t, hideFlags = HideFlags.DontSave }).ToArray();
 
@@ -119,6 +129,7 @@ namespace Flint.Studio
             return player;
         }
 
+#if UNITY_EDITOR
         private static void OnPlayMode(PlayModeStateChange change)
         {
             var scene = SessionState.GetString(SceneKey, string.Empty);
@@ -140,5 +151,21 @@ namespace Flint.Studio
                 if (previous.Length > 0 && File.Exists(previous)) EditorSceneManager.OpenScene(previous);
             }
         }
+
+        private static Texture2D LoadTexture(string sourceFolder, string textureFolder, string atlas) =>
+            AssetDatabase.LoadAssetAtPath<Texture2D>($"{textureFolder}/{atlas}.png")
+            ?? throw new FlintAssetException($"There is no texture {textureFolder}/{atlas}.png: run Flint → Compile Game Content.");
+#else
+        // No importer here: the compiled picture is read as it is, filtered as its atlas says.
+        private static Texture2D LoadTexture(string sourceFolder, string textureFolder, string atlas)
+        {
+            var file = $"{textureFolder}/{atlas}.png";
+            if (!File.Exists(file)) throw new FlintAssetException($"There is no texture {file}.");
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
+                { filterMode = ContentCompiler.FilterOf($"{sourceFolder}/{atlas}.atlas"), wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            texture.LoadImage(File.ReadAllBytes(file));
+            return texture;
+        }
+#endif
     }
 }

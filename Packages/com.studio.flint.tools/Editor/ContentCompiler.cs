@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using Flint.Core;
 using Unity.Mathematics;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
 using UnityEngine;
 
 namespace Flint.Tools
@@ -50,16 +52,20 @@ namespace Flint.Tools
             { "bilinear", FilterMode.Bilinear },
         };
 
-        private static readonly Dictionary<string, TextureImporterFormat?> Compressions =
-            new Dictionary<string, TextureImporterFormat?>(StringComparer.Ordinal)
-            {
-                { "none", null },
-                { "astc4x4", TextureImporterFormat.ASTC_4x4 },
-                { "astc6x6", TextureImporterFormat.ASTC_6x6 },
-                { "astc8x8", TextureImporterFormat.ASTC_8x8 },
-            };
+        // What atlas.json may ask for; the editor turns a name into an import format.
+        private static readonly string[] Compressions = { "none", "astc4x4", "astc6x6", "astc8x8" };
 
+#if UNITY_EDITOR
         private static readonly string[] PhonePlatforms = { "Android", "iPhone" };
+
+        private static TextureImporterFormat? PhoneFormat(string compression) => compression switch
+        {
+            "astc4x4" => TextureImporterFormat.ASTC_4x4,
+            "astc6x6" => TextureImporterFormat.ASTC_6x6,
+            "astc8x8" => TextureImporterFormat.ASTC_8x8,
+            _ => null,
+        };
+#endif
 
         [Serializable]
         private sealed class SpriteOptions
@@ -68,14 +74,22 @@ namespace Flint.Tools
             public float[] pivot;
         }
 
-        /// <summary>Compiles the sample game's content and applies pixel art import settings to its textures.</summary>
+        /// <summary>
+        /// Compiles the sample game's content; in the Unity editor it also applies pixel art import settings to its
+        /// textures.
+        /// </summary>
+#if UNITY_EDITOR
         [MenuItem("Flint/Compile Game Content")]
+#endif
         public static void CompileGame()
         {
             CompileFolder(GameSource, GameTextures, GameBinaries);
+#if UNITY_EDITOR
             ImportAtlasTextures(GameSource, GameTextures);
+#endif
         }
 
+#if UNITY_EDITOR
         /// <summary>
         /// Imports the atlas textures that were compiled into <paramref name="textureFolder"/>, a folder inside the
         /// project: filtered as the atlas says, without mip maps, at their full size and uncompressed, except for the phone
@@ -88,9 +102,14 @@ namespace Flint.Tools
             {
                 var options = ReadOptions(Path.Combine(folder, "atlas.json"));
                 var texture = textureFolder.TrimEnd('/') + "/" + Path.GetFileNameWithoutExtension(folder) + ".png";
-                ImportAtlasTexture(texture, Filters[options.filter], Compressions[options.mobileCompression]);
+                ImportAtlasTexture(texture, Filters[options.filter], PhoneFormat(options.mobileCompression));
             }
         }
+
+#endif
+
+        /// <summary>How the textures of an atlas folder are to be filtered, as its <c>atlas.json</c> says.</summary>
+        public static FilterMode FilterOf(string atlasFolder) => Filters[ReadOptions(Path.Combine(atlasFolder, "atlas.json")).filter];
 
         /// <summary>Compiles only the atlases of a source folder, for previews.</summary>
         public static void CompileAtlases(string sourceFolder, string textureFolder, string binaryFolder)
@@ -276,8 +295,8 @@ namespace Flint.Tools
 
             if (!(options.pixelsPerUnit > 0)) throw new FlintAssetException($"{path}: pixelsPerUnit must be positive.");
             if (options.padding < 0 || options.maxSize < 1) throw new FlintAssetException($"{path}: padding or maxSize is invalid.");
-            if (options.mobileCompression == null || !Compressions.ContainsKey(options.mobileCompression))
-                throw new FlintAssetException($"{path}: mobileCompression must be one of {string.Join(", ", Compressions.Keys)}.");
+            if (options.mobileCompression == null || Array.IndexOf(Compressions, options.mobileCompression) < 0)
+                throw new FlintAssetException($"{path}: mobileCompression must be one of {string.Join(", ", Compressions)}.");
             if (options.filter == null || !Filters.ContainsKey(options.filter))
                 throw new FlintAssetException($"{path}: filter must be one of {string.Join(", ", Filters.Keys)}.");
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -296,7 +315,7 @@ namespace Flint.Tools
         private static string FontFile(string folder, string file)
         {
             var path = file.StartsWith("Packages/", StringComparison.Ordinal)
-                ? FileUtil.GetPhysicalPath(file)
+                ? PackagePaths.Resolve(file)
                 : Path.Combine(folder, file);
             path = Path.GetFullPath(path);
             if (!File.Exists(path)) throw new FlintAssetException($"There is no file {file}.");
@@ -341,6 +360,7 @@ namespace Flint.Tools
             File.WriteAllBytes(path, bytes);
         }
 
+#if UNITY_EDITOR
         private static void ImportAtlasTexture(string path, FilterMode filter, TextureImporterFormat? phoneFormat)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -369,5 +389,6 @@ namespace Flint.Tools
 
             importer.SaveAndReimport();
         }
+#endif
     }
 }

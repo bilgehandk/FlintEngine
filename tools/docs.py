@@ -27,7 +27,7 @@ LANGUAGES = ["en", "tr"]
 
 NAV = [
     ("start", ["index", "getting-started", "from-unity", "behaviours", "authoring", "sample-game"]),
-    ("editor", ["studio"]),
+    ("editor", ["studio", "studio-app"]),
     ("engine", ["architecture", "ecs", "simulation", "states", "input", "camera", "content", "rendering", "collision", "animation", "particles", "text", "audio", "ui", "saving", "board", "story", "new-system"]),
     ("algorithms", ["algorithms"]),
     ("quality", ["testing", "performance", "build-ci"]),
@@ -36,7 +36,7 @@ NAV = [
 
 TEXT = {
     "en": {
-        "name": "English", "start": "Start", "engine": "Engine", "editor": "Editor", "studio": "Flint Studio", "algorithms": "Algorithms", "quality": "Quality",
+        "name": "English", "start": "Start", "engine": "Engine", "editor": "Editor", "studio": "Flint Studio", "studio-app": "Studio as an application", "algorithms": "Algorithms", "quality": "Quality",
         "project": "Project", "index": "Overview", "getting-started": "Setup and first steps", "from-unity": "Coming from Unity", "behaviours": "Behaviours: coming from Unity", "authoring": "Scenes in the Unity editor", "sample-game": "Sample game: Ember Run",
         "architecture": "Architecture", "ecs": "ECS: entities and components", "simulation": "Time and determinism", "states": "States and scenes",
         "input": "Input", "camera": "Camera", "content": "Content and loading", "rendering": "Rendering", "collision": "Collision", "animation": "Animation", "particles": "Particles", "text": "Text", "audio": "Audio", "ui": "UI and gestures", "saving": "Saving and services", "board": "Cards and boards", "story": "RPG pieces", "new-system": "Adding a system",
@@ -51,7 +51,7 @@ TEXT = {
         "member": "Member", "summary": "Description", "inherited": "Inherited from the base declaration.",
     },
     "tr": {
-        "name": "Türkçe", "start": "Başlangıç", "engine": "Motor", "editor": "Editör", "studio": "Flint Studio", "algorithms": "Algoritmalar", "quality": "Kalite",
+        "name": "Türkçe", "start": "Başlangıç", "engine": "Motor", "editor": "Editör", "studio": "Flint Studio", "studio-app": "Uygulama olarak Studio", "algorithms": "Algoritmalar", "quality": "Kalite",
         "project": "Proje", "index": "Genel bakış", "getting-started": "Kurulum ve ilk adımlar", "from-unity": "Unity'den geliyorsan", "behaviours": "Behaviour'lar: Unity'den gelenler", "authoring": "Unity editöründe sahne", "sample-game": "Örnek oyun: Ember Run",
         "architecture": "Mimari", "ecs": "ECS: entity ve component", "simulation": "Zaman ve determinizm", "states": "Durumlar ve sahneler",
         "input": "Input", "camera": "Kamera", "content": "İçerik ve yükleme", "rendering": "Render", "collision": "Çarpışma", "animation": "Animasyon", "particles": "Parçacıklar", "text": "Metin", "audio": "Ses", "ui": "Arayüz ve dokunma", "saving": "Kayıt ve servisler", "board": "Kart ve tahta oyunları", "story": "RPG parçaları", "new-system": "Yeni sistem ekleme",
@@ -109,6 +109,9 @@ def api_of(path):
         line = raw.strip()
         if line.startswith("///"):
             pending.append(line)
+            continue
+        # A preprocessor line between a comment and its declaration changes nothing about either.
+        if line.startswith("#"):
             continue
         if line.startswith("["):
             if not re.match(r"\[.*\]\s*(public|protected)", line):

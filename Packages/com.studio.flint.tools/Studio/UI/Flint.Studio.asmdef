@@ -2,7 +2,8 @@
   "name": "Flint.Studio",
   "rootNamespace": "Flint.Studio",
   "references": ["Flint.Studio.Model", "Flint.Core", "Flint.Host", "Flint.Tools", "Unity.Collections", "Unity.Mathematics"],
-  "includePlatforms": ["Editor"],
+  "includePlatforms": [],
+  "defineConstraints": ["UNITY_EDITOR || FLINT_STUDIO_APP"],
   "autoReferenced": false,
   "allowUnsafeCode": true
 }

@@ -1,0 +1,156 @@
+#if !UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+namespace Flint.Studio
+{
+    /// <summary>
+    /// The application trying itself, for <c>tools/studio_app.sh selftest</c>: with <c>-project folder</c> it edits,
+    /// saves and plays a scene of that project, opens every page, makes a new project, takes pictures of each step into
+    /// the report folder and ends with exit code 0 when nothing failed. It changes the project it is given.
+    /// </summary>
+    internal sealed class StudioSelfTest : MonoBehaviour
+    {
+        private readonly List<string> report = new List<string>();
+        private readonly List<string> errors = new List<string>();
+        private StudioApp app;
+        private string folder;
+        private bool failed;
+
+        public void Run(StudioApp studio, string reportFolder, string project)
+        {
+            app = studio;
+            folder = Path.GetFullPath(reportFolder);
+            Directory.CreateDirectory(folder);
+            Application.logMessageReceived += (message, _, type) =>
+            {
+                if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) errors.Add(message);
+            };
+            StartCoroutine(Guarded(Steps(project)));
+        }
+
+        // A step that throws ends the run with the reason in the report, instead of leaving the application open.
+        private IEnumerator Guarded(IEnumerator steps)
+        {
+            while (true)
+            {
+                try
+                {
+                    if (!steps.MoveNext()) break;
+                }
+                catch (Exception exception)
+                {
+                    Check(false, "stopped: " + exception);
+                    break;
+                }
+
+                yield return steps.Current;
+            }
+
+            Check(errors.Count == 0, errors.Count == 0 ? "no errors logged" : "errors logged:\n" + string.Join("\n", errors.Take(10)));
+            File.WriteAllLines(Path.Combine(folder, "report.txt"), report);
+            Application.Quit(failed ? 1 : 0);
+        }
+
+        private void Check(bool passed, string what)
+        {
+            report.Add((passed ? "ok   " : "FAIL ") + what);
+            failed |= !passed;
+        }
+
+        private IEnumerator Wait(int frames)
+        {
+            for (var i = 0; i < frames; i++) yield return null;
+        }
+
+        private IEnumerator Picture(string name)
+        {
+            // Particles are short lived: the picture of a burst must not wait long.
+            yield return Wait(name == "4-effects" ? 2 : 20);
+            yield return new WaitForEndOfFrame();
+            var picture = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
+            File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.EncodeToPNG());
+            Destroy(picture);
+        }
+
+        private IEnumerator Steps(string project)
+        {
+            yield return Wait(10);
+            if (project == null)
+            {
+                Check(false, "-project is missing");
+                yield break;
+            }
+
+            var window = app.Page<StudioWindow>();
+            Check(window?.Session != null, "the project opened with a scene");
+            var session = window.Session;
+            var file = session.Path;
+            var before = session.Document.Entities.Count;
+            Check(before > 0, $"{Path.GetFileName(file)} has {before} entities");
+            yield return Picture("1-studio");
+
+            window.Run("Add entity");
+            window.Run("Save");
+            Check(window.Session.Document.Entities.Count == before + 1 && !window.Session.IsDirty, "an entity was added and saved");
+            window.Run("Undo");
+            window.Run("Save");
+            Check(window.Session.Document.Entities.Count == before, "and taken back");
+
+            window.Run("Play");
+            yield return Wait(90);
+            Check(app.Playing, "the scene plays inside the application");
+            yield return Picture("2-play");
+            app.Stop();
+
+            app.Show(typeof(AnimationEditorWindow));
+            yield return Picture("3-animation");
+            app.Show(typeof(EffectEditorWindow));
+            var effects = app.Page<EffectEditorWindow>();
+            yield return Wait(10);
+            effects.Burst();
+            yield return Wait(3);
+            Check(effects.Particles > 0, $"the effect preview emits ({effects.Particles} particles)");
+            yield return Picture("4-effects");
+            app.Show(typeof(UiDesignerWindow));
+            yield return Picture("5-ui");
+
+            var made = Path.Combine(folder, "new-project");
+            if (Directory.Exists(made)) Directory.Delete(made, true);
+            StudioProject.Create(made, Application.unityVersion, StudioApp.PackagesFolder);
+            app.Open(made);
+            yield return Wait(10);
+            Check(app.Page<StudioWindow>()?.Session?.Document.Entities.Count > 0, "a new project was made and opened");
+            yield return Picture("6-new-project");
+            app.Page<StudioWindow>().Run("Play");
+            yield return Wait(60);
+            Check(app.Playing, "its scene plays");
+            yield return Picture("7-new-project-play");
+            app.Stop();
+
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-flintStudioSelfTestBuild") >= 0)
+            {
+                var platform = Application.platform == RuntimePlatform.WindowsPlayer ? BuildPlatform.Windows : BuildPlatform.MacOS;
+                var scene = Path.GetFileName(app.Page<StudioWindow>().Session.Path).Replace(".scene.json", string.Empty);
+                app.Build(platform, scene, null);
+                Check(app.Building, "Unity started without a window");
+                yield return Picture("8-building");
+                while (app.Building) yield return null;
+                yield return Wait(5);
+                var output = Path.Combine(app.Project, UnityBuild.Output(platform));
+                Check(Directory.Exists(output) || File.Exists(output), "the new project was built into " + UnityBuild.Output(platform));
+                yield return Picture("9-built");
+                app.CloseDialog();
+            }
+
+            app.ShowStart();
+            yield return Picture("8-start");
+        }
+    }
+}
+#endif

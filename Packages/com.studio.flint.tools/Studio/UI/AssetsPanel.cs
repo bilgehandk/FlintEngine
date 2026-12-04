@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.UIElements;
+#endif
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -43,12 +45,14 @@ namespace Flint.Studio
             grid.style.flexGrow = 1;
             Add(grid);
 
+#if UNITY_EDITOR
             RegisterCallback<DragUpdatedEvent>(_ => DragAndDrop.visualMode = DragAndDropVisualMode.Copy);
             RegisterCallback<DragPerformEvent>(_ =>
             {
                 DragAndDrop.AcceptDrag();
                 Import?.Invoke(DragAndDrop.paths);
             });
+#endif
         }
 
         /// <summary>A sprite was released at a window position.</summary>
