@@ -1,7 +1,7 @@
 <h1>Uygulama olarak Flint Studio</h1>
 <p class="lead">Unity editörü açılmadan çalışan editör: macOS ve Windows için kendi başına bir uygulama. Unity bu uygulamayı bir kez derlemek için, sonrasında da yalnızca oyun derlemek için gerekir.</p>
 <div class="shots">
-<figure><img src="{assets}studio-app.png" alt="Bir sahne açıkken macOS uygulaması olarak çalışan Flint Studio" loading="lazy"><figcaption>Örnek proje açıkken macOS uygulaması</figcaption></figure>
+<figure><img src="{assets}studio-scene.png" alt="Örnek proje açıkken macOS uygulaması" loading="lazy"><figcaption>Örnek proje açıkken macOS uygulaması</figcaption></figure>
 <figure><img src="{assets}studio-app-play.png" alt="Aynı sahne uygulamanın içinde oynarken" loading="lazy"><figcaption>Aynı sahne uygulamanın içinde oynarken</figcaption></figure>
 </div>
 <h2 id="build">Uygulamayı derle</h2>
@@ -17,7 +17,11 @@ tools/studio_app.sh open       # macOS uygulamasını bu depo ile açar</code></
 <li><em>Scene</em>, <em>Animation</em>, <em>Effects</em>, <em>UI</em> ve <em>Data</em> sekmeleri <a href="studio.html">Flint Studio</a> pencereleridir ve aynı JSON dosyaları üzerinde çalışır.</li>
 </ol>
 <div class="shots">
-<figure><img src="{assets}studio-app-effects.png" alt="Uygulamada parçacıklar uçarken efekt editörü" loading="lazy"><figcaption>Uygulamada efekt editörü</figcaption></figure>
+<figure><img src="{assets}studio-app-effects.png" alt="Uygulamada efekt editörü" loading="lazy"><figcaption>Uygulamada efekt editörü</figcaption></figure>
+</div>
+<div class="shots">
+<figure><img src="{assets}studio-app.png" alt="Uygulamanın yaptığı bir proje, platform şablonu" loading="lazy"><figcaption>Uygulamanın yaptığı bir proje, platform şablonu</figcaption></figure>
+<figure><img src="{assets}studio-new-play.png" alt="Sahnesi Unity olmadan oynarken" loading="lazy"><figcaption>Sahnesi Unity olmadan oynarken</figcaption></figure>
 </div>
 <h2 id="who">Unity ne zaman gerekir</h2>
 <div class="table"><table><thead><tr><th>Yaptığın iş</th><th>Nerede çalışır</th><th>Unity gerekir mi</th></tr></thead><tbody>
@@ -38,7 +42,7 @@ tools/studio_app.sh open       # macOS uygulamasını bu depo ile açar</code></
 <li>Bir atlasın telefon doku sıkıştırması önizlemede değil, Unity derlerken uygulanır.</li>
 </ul>
 <h2 id="check">Nasıl sınanıyor</h2>
-<p><code>tools/studio_app.sh selftest --build</code>, derlenen macOS uygulamasının kendini deponun bir kopyası üzerinde sınamasını sağlar: projeyi açar, bir entity ekler, kaydeder ve geri alır, sahneyi oynatır, bir efekt çıkarır, yeni proje oluşturur, oynatır, Unity'ye derletir ve derlenen oyunu başlatır. Görüntüler <code>Artifacts/studio-app/report</code> klasörüne alınır; yukarıdakiler oradandır.</p>
+<p><code>tools/studio_app.sh selftest --build</code>, derlenen macOS uygulamasının kendini deponun bir kopyası üzerinde sınamasını sağlar: projeyi açar, bir entity ekler, kaydeder ve geri alır, sahneyi oynatır, bir efekt çıkarır, yeni proje oluşturur, oynatır, Unity'ye derletir ve derlenen oyunu başlatır. Bu sırada atlas ve performans sekmelerini açar, prefab kaydeder, bir izi eğri olarak açar, bir efekt hazır ayarını patlatır, UI tasarımcısında menü dizer ve katman, mikser ve girdi sayfalarını gezer. Görüntüler <code>Artifacts/studio-app/report</code> klasörüne alınır; bu dokümandaki Studio görüntüleri oradandır, küçültülmüştür.</p>
 <h2 id="limits">Sınırlar</h2>
 <ul>
 <li>Windows uygulaması macOS'ta derlenir ve <strong>Windows'ta hiç çalıştırılmadı</strong>.</li>

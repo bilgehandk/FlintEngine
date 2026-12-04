@@ -30,5 +30,8 @@
 <li><code>CrossFade</code> keeps the old clip running underneath and mixes the two over the given seconds. A property only one of them animates blends from or to the entity's base value. Events come from the new clip.</li>
 <li>Choosing which clip plays when is the game's own code; there is no state machine editor.</li>
 </ul>
+<div class="shots">
+<figure><img src="{assets}studio-curve.png" alt="A curve between two keys, edited in Studio" loading="lazy"><figcaption>A curve between two keys, edited in Studio</figcaption></figure>
+</div>
 <h2 id="cost">Cost</h2>
 <p>100,000 animated sprites take 0.50 ms (Apple M2 Pro, editor, one worker, Burst). The first version took 1.9 ms: finding the frame with a binary search made every step wait for the previous load. Clips of up to 16 frames are now counted through, longer ones are halved down to that size first.</p>

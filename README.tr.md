@@ -172,11 +172,29 @@ tools/studio_app.sh open
   <img src="Docs/src/assets/studio-timeline.png" alt="Flint Studio animasyon zaman çizgisi" width="720">
 </p>
 
+Anahtarlar arası eğriler, ebeveyn ve prefab, ses mikseri ve girdi haritası aynı yerde düzenlenir:
+
+<p align="center">
+  <img src="Docs/src/assets/studio-curve.png" alt="İki anahtar arasında eğri" width="356">
+  <img src="Docs/src/assets/studio-prefab.png" alt="Çocuk entity ve prefab kopyası" width="356">
+</p>
+
+<p align="center">
+  <img src="Docs/src/assets/studio-mixer.png" alt="Ses mikseri" width="356">
+  <img src="Docs/src/assets/studio-input.png" alt="Girdi haritası" width="356">
+</p>
+
 Telefon ya da masaüstü ekranını görün, atlas ve performans bütçelerini denetleyin, menü tasarlayın:
 
 <p align="center">
-  <img src="Docs/src/assets/studio-performance.png" alt="Telefon ekranı çerçevesiyle performans sekmesi" width="356">
+  <img src="Docs/src/assets/studio-performance.png" alt="Masaüstü ekranında performans sekmesi" width="356">
   <img src="Docs/src/assets/ui-designer.png" alt="UI tasarımcısı" width="356">
+</p>
+
+Kart ve tahta oyunları için ilk 3D çizim (kodla yapıldı; henüz 3D editör görünümü yok):
+
+<p align="center">
+  <img src="Docs/src/assets/three-d-table.png" alt="Gölgeli 3D kart masası" width="720">
 </p>
 
 Yaygın oyun türleri için hazır başlangıç düzenleri gelir:

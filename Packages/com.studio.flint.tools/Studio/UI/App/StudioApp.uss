@@ -4,7 +4,7 @@
 .app Label, .app .unity-base-field__label, .app .unity-toggle__text { color: rgb(218, 220, 226); }
 .app .unity-button { background-color: rgb(62, 65, 76); color: rgb(230, 232, 238); border-width: 1px; border-color: rgb(28, 29, 35); border-radius: 4px; margin: 1px 2px; padding: 2px 8px; }
 .app .unity-button:hover { background-color: rgb(80, 84, 98); }
-.app .unity-base-text-field__input, .app .unity-base-popup-field__input { background-color: rgb(28, 29, 35); color: rgb(230, 232, 238); border-color: rgb(70, 72, 84); }
+.app .unity-base-text-field__input, .app .unity-base-popup-field__input, .app .unity-enum-field__input { background-color: rgb(28, 29, 35); color: rgb(230, 232, 238); border-color: rgb(70, 72, 84); }
 .app .unity-toggle__checkmark { background-color: rgb(28, 29, 35); border-width: 1px; border-color: rgb(110, 113, 128); -unity-background-image-tint-color: rgb(255, 150, 90); }
 .app .unity-base-dropdown__container-inner { background-color: rgb(40, 42, 50); border-color: rgb(214, 90, 36); }
 .app .unity-base-dropdown__item:hover { background-color: rgb(214, 90, 36); }
@@ -14,9 +14,9 @@
 .app .search-field { min-width: 60px; height: 20px; margin: 0 2px; }
 /* The editor's fields are one text line high; the default theme of a player makes them touch sized. */
 .app .unity-base-field { min-height: 20px; margin: 1px 3px; }
-.app .unity-base-text-field__input, .app .unity-base-popup-field__input { min-height: 18px; max-height: 20px; padding: 0 4px; margin-top: 0; margin-bottom: 0; }
-.app .unity-base-popup-field__text, .app .unity-text-element { margin: 0; }
-.app .unity-base-popup-field__text { padding: 0; }
+.app .unity-base-text-field__input, .app .unity-base-popup-field__input, .app .unity-enum-field__input { min-height: 18px; max-height: 20px; padding: 0 4px; margin-top: 0; margin-bottom: 0; }
+.app .unity-base-popup-field__text, .app .unity-enum-field__text, .app .unity-text-element { margin: 0; }
+.app .unity-base-popup-field__text, .app .unity-enum-field__text { padding: 0; color: rgb(230, 232, 238); }
 .app .unity-toggle__checkmark { width: 14px; height: 14px; }
 .app .unity-base-field__label { min-width: 110px; padding-top: 0; padding-bottom: 0; }
 .app .toolbar .unity-base-popup-field { min-width: 200px; }

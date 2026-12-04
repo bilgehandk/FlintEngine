@@ -45,6 +45,9 @@
 <p>A project's <code>input.json</code> says which keys press what, by the names of Unity's <code>KeyCode</code>. An action named like a built-in button (<code>Primary</code>, <code>Back</code>, …) gives that button its keys: they replace the default keyboard keys, while the default pad buttons stay. Any other name is an action of the game's own, up to 48 of them, and takes part in the latch like a button.</p>
 <!-- snippet:input-map -->
 <p>The compiler refuses key names that do not exist. The host reads <code>IInputMapApp.InputMap</code> before every poll, so a different map takes effect on the next frame; a game that lets the player rebind keys builds the new text itself and parses it. Handles from one map are not valid for another.</p>
+<div class="shots">
+<figure><img src="{assets}studio-input.png" alt="The input map in Studio" loading="lazy"><figcaption>The input map in Studio</figcaption></figure>
+</div>
 <h2 id="touch">Touch</h2>
 <p>The first finger drives the pointer until it lifts, even when the platform reorders the touch list. A finger that was already resting on the screen never takes over; the next new finger does.</p>
 <!-- diagram:touch -->

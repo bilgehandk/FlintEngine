@@ -1,5 +1,8 @@
 <h1>Tahta ve kart için 3D</h1>
 <p class="lead">Kart, tahta ve bulmaca oyunları için gerçek 3D nesneler; birkaç mesh’in örnekleri olarak çizilir.</p>
+<div class="shots">
+<figure><img src="{assets}three-d-table.png" alt="Mesh sahnesinin çizdiği kart masası: perspektif kamera, dokulu kartlar, düz gölgelendirilmiş taşlar ve leke gölgeler" loading="lazy"><figcaption>Mesh sahnesinin çizdiği kart masası: perspektif kamera, dokulu kartlar, düz gölgelendirilmiş taşlar ve leke gölgeler</figcaption></figure>
+</div>
 <h2 id="scope">Ne olduğu ve ne olmadığı</h2>
 <p>Flint 2D bir motor olarak kalır. <code>Flint.Core3D</code>, bir kart masasının ya da 3D match-3’ün gerektirdiklerini ekler: dönüşümler, kamera, culling ve mesh örneği partileri. Unity Physics yok, entity başına GameObject veya renderer yok, iskelet animasyonu yok.</p>
 <div class="note"><strong>Yapım aşamasında.</strong> Çekirdek ve çizim hazır ve testli. Model dosyası yükleme, seçme yardımcıları, örnek oyun ve Studio görünümü <a href="roadmap.html">planın</a> sonraki aşamaları.</div>
@@ -26,5 +29,9 @@
 <tr><td><code>Layer</code></td><td>mesh’lerin Unity katmanı, 31; sprite kamerası onu görmez olur</td></tr>
 </tbody></table></div>
 <p>Mesh’ler opaktır: nesneleri sprite ile soldurun ya da küçültün. Tek yumuşak şey <code>BlobShadow3D</code>: düz zeminde, bir örnek maliyetli yuvarlak gölge. Gerçek zamanlı gölge yok ve sprite bir mesh’in arkasına geçemez.</p>
+<div class="shots">
+<figure><img src="{assets}three-d-above.png" alt="Aynı dünya, yukarıdan bakan ortografik kamerayla" loading="lazy"><figcaption>Aynı dünya, yukarıdan bakan ortografik kamerayla</figcaption></figure>
+</div>
+<p>İki görüntüyü de <code>tools/screenshots.sh</code>, kodla yapılan mesh’lerden ve Pişti örneğinin kart çizimlerinden alır.</p>
 <h2 id="cost">Maliyet</h2>
 <p>Dönen ve ara değerlenen 5.000 örnek yaklaşık 0,3 ms’de hazırlanır (Apple M2 Pro, editör, Burst; bütçe 2 ms). Sekiz mesh’in 5.000 örneğiyle bütün bir sahne karesi (hazırlık ve gönderim) yaklaşık 0,24 ms sürer. Telefonda ve tarayıcıda ölçülmedi. Bkz. <a href="performance.html">ölçüm kuralları</a>.</p>

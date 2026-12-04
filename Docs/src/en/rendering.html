@@ -54,6 +54,9 @@
 <p>A <code>SpriteStream</code> adds per frame sprites, such as <a href="text.html">text</a>, to the same culling, sorting and batching. <code>AddPart</code> draws a piece of a sprite, <code>NineSlice</code> draws a panel at any size without stretching its frame, and <code>Clip</code> cuts what was added to a rectangle. All three only change quads: no extra draw call, material or shader.</p>
 <!-- snippet:sprite-nineslice -->
 <p>1,000 sliced panels cut by a window take 0.20 ms (Apple M2 Pro, editor, budget 2 ms). A turned sprite is not cut; it stays whole while its center is inside.</p>
+<div class="shots">
+<figure><img src="{assets}studio-layers.png" alt="Named sorting layers in Studio" loading="lazy"><figcaption>Named sorting layers in Studio</figcaption></figure>
+</div>
 <h2 id="tilt">Turning about X and Y</h2>
 <p><code>Sprite2D.Rotation</code> turns a sprite in the screen. <code>Tilt2D</code> turns it about the two axes lying in the screen: the side turned away gets shorter by the cosine of the angle, and past a quarter turn the mirrored back shows. <code>Back2D</code> names another sprite for that side, such as the back of a card. This is still 2D: no perspective, no depth buffer, the same draw calls.</p>
 <p>50,000 sprites that are all tilted, half of them with a back, take 0.77 ms (Apple M2 Pro, editor, Burst).</p>

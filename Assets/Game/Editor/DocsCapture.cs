@@ -26,6 +26,7 @@ namespace Game.Editor
             "game-menu", "game-play", "game-over", "game-phone-menu", "game-phone-play",
             "template-hyper-casual", "template-platformer", "template-cards", "template-rpg", "template-action",
             "effect-pickup", "effect-explosion", "effect-dust", "effect-smoke", "effect-confetti", "effect-rain",
+            "three-d-table", "three-d-above",
         };
 
         private const string Content = "Assets/StreamingAssets/Flint";
@@ -69,6 +70,7 @@ namespace Game.Editor
             Record(Path.Combine(folder, "phone"), 360, 780, frames);
             Templates(folder);
             Effects(folder);
+            ThreeDCapture.Capture(folder);
         }
 
         // Every preset of the effect editor, a moment after it starts, with the engine's own pool and renderer.

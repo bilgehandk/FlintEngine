@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -79,6 +80,120 @@ namespace Flint.Studio
             Destroy(picture);
         }
 
+        // A child under a parent that came from a prefab and was then changed: hierarchy and override in one picture.
+        private IEnumerator Prefab(StudioWindow window)
+        {
+            var session = window.Session;
+            var parent = session.Document.Entities[0].Id;
+            window.Run("Add entity");
+            var child = session.Selection[0];
+            session.Select(child, parent);
+            window.Run("Parent selection");
+            session.Select(parent);
+            window.Run("Save as prefab");
+            yield return Wait(5);
+            // Written over without asking only when there was no such prefab yet.
+            app.CloseDialog();
+            Check(session.Document.Find(parent) != null, "the entity became a copy of a prefab");
+            yield return Wait(10);
+            yield return Picture("1f-prefab");
+            while (session.IsDirty && session.CanUndo) session.Undo();
+        }
+
+        // A small pause menu, laid out in the designer.
+        private IEnumerator Menu(UiDesignerWindow designer)
+        {
+            yield return Wait(5);
+            designer.New();
+            yield return Wait(5);
+            void Place(Flint.Core.UiElementKind kind, float2 min, float2 max, string text)
+            {
+                designer.Add(kind);
+                var name = designer.Selected;
+                designer.Document.SetRect(name, new Flint.Core.Rect2D(min, max), designer.Screen, false);
+                if (text == null) return;
+                designer.Document.Change(name, element =>
+                {
+                    element.Text = text;
+                    return element;
+                });
+            }
+
+            Place(Flint.Core.UiElementKind.Panel, new float2(56, 14), new float2(122, 86), null);
+            Place(Flint.Core.UiElementKind.Label, new float2(64, 70), new float2(114, 80), "PAUSED");
+            Place(Flint.Core.UiElementKind.Slider, new float2(64, 56), new float2(114, 62), "Volume");
+            Place(Flint.Core.UiElementKind.Toggle, new float2(64, 44), new float2(114, 51), "Vibration");
+            Place(Flint.Core.UiElementKind.Button, new float2(66, 30), new float2(112, 39), "Resume");
+            Place(Flint.Core.UiElementKind.Button, new float2(66, 19), new float2(112, 28), "Quit");
+            Place(Flint.Core.UiElementKind.Bar, new float2(4, 90), new float2(44, 95), null);
+            Check(designer.Document.IndexOf(designer.Selected) >= 0, "a menu was laid out in the UI designer");
+            designer.SaveChanges();
+            yield return Wait(5);
+        }
+
+        // The pages of the project's own settings: sorting layers, mixer and input map.
+        private IEnumerator Settings()
+        {
+            app.Show(typeof(LayersWindow));
+            var layers = app.Page<LayersWindow>();
+            yield return Wait(5);
+            if (layers.Document == null) layers.New();
+            if (layers.Document.Items.Count == 0)
+            {
+                layers.Document.Add("background", -100);
+                layers.Document.Add("actors", 0);
+                layers.Document.Add("effects", 100);
+                layers.Document.Add("interface", 1000);
+            }
+
+            layers.SaveChanges();
+            yield return Wait(5);
+            Check(layers.rootVisualElement.Q("layer-value-0") != null, "the sorting layers open");
+            yield return Picture("5c-layers");
+
+            app.Show(typeof(MixerWindow));
+            var mixer = app.Page<MixerWindow>();
+            yield return Wait(5);
+            if (mixer.Document == null) mixer.New();
+            if (mixer.Document.Buses.Count == 1)
+            {
+                mixer.Document.Add("music");
+                mixer.Document.Add("effects");
+                var music = mixer.Document.Buses[1];
+                music.Volume = 0.7f;
+                music.DuckBy = "effects";
+                mixer.Document.Set(1, music);
+                mixer.Document.Assign("coin", "effects");
+                mixer.Document.Assign("hit", "effects");
+            }
+
+            mixer.SaveChanges();
+            yield return Wait(5);
+            Check(mixer.rootVisualElement.Q("bus-name-1") != null, "the mixer opens");
+            yield return Picture("5d-mixer");
+
+            app.Show(typeof(InputMapWindow));
+            var input = app.Page<InputMapWindow>();
+            yield return Wait(5);
+            if (input.Document == null) input.New();
+            if (input.Document.Actions.Count == 0)
+            {
+                var rows = new[] { ("Primary", "Space"), ("Interact", "E"), ("Inventory", "Tab") };
+                foreach (var (action, key) in rows)
+                {
+                    input.Document.Add(action);
+                    input.Document.AddKey(input.Document.Actions.Count - 1, key);
+                }
+
+                input.Document.AddKey(1, "Return");
+            }
+
+            input.SaveChanges();
+            yield return Wait(5);
+            Check(input.rootVisualElement.Q("action-name-0") != null, "the input map opens");
+            yield return Picture("5e-input");
+        }
+
         private IEnumerator Steps(string project)
         {
             yield return Wait(10);
@@ -114,6 +229,15 @@ namespace Flint.Studio
             window.Run("Show animation");
             yield return Wait(5);
             yield return Picture("1b-timeline");
+
+            var timeline = window.rootVisualElement.Q<TimelinePanel>();
+            Check(timeline != null, "the timeline is there");
+            window.Session.Timeline.SetCurve(clip, Flint.Core.TimelineProperty.PositionX, 0, new float4(0.8f, 0, 0.2f, 1));
+            timeline.Pick(Flint.Core.TimelineProperty.PositionX, 0);
+            timeline.Q<Toggle>("timeline-curve").value = true;
+            yield return Wait(5);
+            yield return Picture("1c-curve");
+            timeline.Q<Toggle>("timeline-curve").value = false;
             while (window.Session.IsDirty && window.Session.CanUndo) window.Session.Undo();
             window.Run("Show assets");
             Check(!window.Session.IsDirty, "the clip was added and taken back");
@@ -130,6 +254,17 @@ namespace Flint.Studio
             yield return Picture("2-play");
             app.Stop();
 
+            window = app.Page<StudioWindow>();
+            window.Run("Show atlas");
+            yield return Wait(5);
+            yield return Picture("1d-atlas");
+            window.Run("Show performance");
+            yield return Wait(5);
+            yield return Picture("1e-performance");
+            window.Run("Show inspector");
+            window.Run("Show assets");
+            yield return Prefab(window);
+
             app.Show(typeof(AnimationEditorWindow));
             yield return Picture("3-animation");
             app.Show(typeof(EffectEditorWindow));
@@ -139,7 +274,14 @@ namespace Flint.Studio
             yield return Wait(3);
             Check(effects.Particles > 0, $"the effect preview emits ({effects.Particles} particles)");
             yield return Picture("4-effects");
+            effects.AddEffect("confetti");
+            yield return Wait(10);
+            effects.Burst();
+            yield return Wait(18);
+            yield return Picture("4b-confetti");
+            effects.RemoveEffect();
             app.Show(typeof(UiDesignerWindow));
+            yield return Menu(app.Page<UiDesignerWindow>());
             yield return Picture("5-ui");
             app.Show(typeof(TableEditorWindow));
             var tables = app.Page<TableEditorWindow>();
@@ -159,6 +301,8 @@ namespace Flint.Studio
             tables.SaveChanges();
             yield return Wait(5);
             yield return Picture("5b-tables");
+
+            yield return Settings();
 
             var made = Path.Combine(folder, "new-project");
             if (Directory.Exists(made)) Directory.Delete(made, true);

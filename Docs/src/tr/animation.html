@@ -30,5 +30,8 @@
 <li><code>CrossFade</code> eski klibi alttan sürdürür ve ikisini verilen saniyede karıştırır. Yalnız birinin oynattığı özellik, entity'nin temel değerinden ya da değerine harmanlanır. Olaylar yeni klipten gelir.</li>
 <li>Hangi klibin ne zaman oynayacağı oyunun kendi kodudur; durum makinesi editörü yoktur.</li>
 </ul>
+<div class="shots">
+<figure><img src="{assets}studio-curve.png" alt="Studio’da düzenlenen iki anahtar arası eğri" loading="lazy"><figcaption>Studio’da düzenlenen iki anahtar arası eğri</figcaption></figure>
+</div>
 <h2 id="cost">Maliyet</h2>
 <p>100.000 animasyonlu sprite 0,50 ms sürer (Apple M2 Pro, editör, tek worker, Burst). İlk sürüm 1,9 ms sürüyordu: kareyi ikili aramayla bulmak her adımı bir önceki bellek okumasına bağlıyordu. Artık 16 kareye kadar klipler sayılarak geçiliyor, uzunlar önce bu boya kadar ikiye bölünüyor.</p>

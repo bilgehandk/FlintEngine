@@ -1,5 +1,8 @@
 <h1>3D for boards and cards</h1>
 <p class="lead">Real 3D objects for card, board and puzzle games, drawn as instances of a few meshes.</p>
+<div class="shots">
+<figure><img src="{assets}three-d-table.png" alt="A card table drawn by the mesh stage: perspective camera, textured cards, flat shaded gems and blob shadows" loading="lazy"><figcaption>A card table drawn by the mesh stage: perspective camera, textured cards, flat shaded gems and blob shadows</figcaption></figure>
+</div>
 <h2 id="scope">What it is, and what it is not</h2>
 <p>Flint stays a 2D engine. <code>Flint.Core3D</code> adds what a card table or a 3D match-3 needs: transforms, a camera, culling and batches of mesh instances. There is no Unity Physics, no GameObject or renderer per entity, no skeletal animation.</p>
 <div class="note"><strong>Under construction.</strong> The core and the drawing are here and tested. Loading model files, picking helpers, a sample game and the Studio view are the next stages of the <a href="roadmap.html">plan</a>.</div>
@@ -26,5 +29,9 @@
 <tr><td><code>Layer</code></td><td>the Unity layer of the meshes, 31; the sprite camera stops seeing it</td></tr>
 </tbody></table></div>
 <p>Meshes are opaque: fade things with sprites or shrink them. The one soft thing is <code>BlobShadow3D</code>, a round shadow on level ground that costs one instance. There are no real-time shadows, and sprites cannot go behind a mesh.</p>
+<div class="shots">
+<figure><img src="{assets}three-d-above.png" alt="The same world through an orthographic camera looking down" loading="lazy"><figcaption>The same world through an orthographic camera looking down</figcaption></figure>
+</div>
+<p>Both pictures are taken by <code>tools/screenshots.sh</code> from meshes made in code and the card art of the Pisti sample.</p>
 <h2 id="cost">Cost</h2>
 <p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>

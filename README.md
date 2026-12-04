@@ -178,11 +178,29 @@ tools/studio_app.sh open
   <img src="Docs/src/assets/studio-timeline.png" alt="The animation timeline in Flint Studio" width="720">
 </p>
 
+Curves between keys, parents and prefabs, a sound mixer and an input map are edited in the same place:
+
+<p align="center">
+  <img src="Docs/src/assets/studio-curve.png" alt="A curve between two keys" width="356">
+  <img src="Docs/src/assets/studio-prefab.png" alt="A child entity and a prefab copy" width="356">
+</p>
+
+<p align="center">
+  <img src="Docs/src/assets/studio-mixer.png" alt="The sound mixer" width="356">
+  <img src="Docs/src/assets/studio-input.png" alt="The input map" width="356">
+</p>
+
 See any phone or desktop screen, check atlases and performance budgets, and design menus:
 
 <p align="center">
-  <img src="Docs/src/assets/studio-performance.png" alt="Performance tab with a phone screen frame" width="356">
+  <img src="Docs/src/assets/studio-performance.png" alt="Performance tab on a desktop screen" width="356">
   <img src="Docs/src/assets/ui-designer.png" alt="UI designer" width="356">
+</p>
+
+The first 3D drawing, for card and board games (made in code; there is no 3D editor view yet):
+
+<p align="center">
+  <img src="Docs/src/assets/three-d-table.png" alt="A 3D card table with shadows" width="720">
 </p>
 
 It starts you off with layouts for common genres:

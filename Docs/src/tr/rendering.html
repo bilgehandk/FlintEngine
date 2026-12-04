@@ -54,6 +54,9 @@
 <p><code>SpriteStream</code>, <a href="text.html">metin</a> gibi kare başına sprite'ları aynı eleme, sıralama ve batch'lemeye katar. <code>AddPart</code> sprite'ın bir parçasını çizer, <code>NineSlice</code> bir paneli çerçevesini esnetmeden her boyutta çizer, <code>Clip</code> eklenenleri bir dikdörtgene keser. Üçü de yalnız quad'ları değiştirir: ek draw call, materyal ya da shader yoktur.</p>
 <!-- snippet:sprite-nineslice -->
 <p>Bir pencereyle kesilen 1.000 dilimli panel 0,20 ms sürer (Apple M2 Pro, editör, bütçe 2 ms). Döndürülmüş sprite kesilmez; merkezi içerideyken bütün kalır.</p>
+<div class="shots">
+<figure><img src="{assets}studio-layers.png" alt="Studio’da adlı sıralama katmanları" loading="lazy"><figcaption>Studio’da adlı sıralama katmanları</figcaption></figure>
+</div>
 <h2 id="tilt">X ve Y etrafında döndürme</h2>
 <p><code>Sprite2D.Rotation</code> sprite'ı ekran düzleminde döndürür. <code>Tilt2D</code> ekranda yatan iki eksen etrafında döndürür: uzaklaşan kenar açının kosinüsü kadar kısalır, çeyrek turu geçince aynalanmış arka yüz görünür. <code>Back2D</code> o yüz için başka bir sprite verir, örneğin kartın sırtı. Bu hâlâ 2D'dir: perspektif yok, derinlik tamponu yok, draw call sayısı aynı.</p>
 <p>Hepsi eğik, yarısının arka yüzü olan 50.000 sprite 0,77 ms sürer (Apple M2 Pro, editör, Burst).</p>
