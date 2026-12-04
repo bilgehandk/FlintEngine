@@ -3,7 +3,7 @@
 <h2 id="decisions">Decisions</h2>
 <p>These were settled by asking, for each question, what a senior engine engineer would answer.</p>
 <div class="table"><table><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody>
-<tr><td>3D match-3, with objects in a pile?</td><td>No. Flint draws 2D only; that is a rule of the project. Depth is suggested by turning sprites about X and Y, by scale, shadows and layers.</td></tr>
+<tr><td>3D match-3, with objects in a pile?</td><td>Not yet. Flint draws 2D only today; 3D for card, board and puzzle games is <a href="decisions.html#round-37">decided and being tried out</a>. A pile that falls by physics stays out. Until then depth is suggested by turning sprites about X and Y, by scale, shadows and layers.</td></tr>
 <tr><td>Who holds the rules of a board?</td><td>A plain module, <code>MatchBoard</code>: no entities, no drawing, the same seed gives the same game, and a test can play it.</td></tr>
 <tr><td>How does a card turn over?</td><td>One keyframe track: rotation Y from 0 to 180. A <code>flint.back</code> component gives the sprite its other side.</td></tr>
 <tr><td>Where are cards and levels described?</td><td>In data tables, edited in a grid in Studio, kept as text in version control.</td></tr>
@@ -57,7 +57,7 @@
 <li>Sprite masks and 9-slice for world sprites, named sorting layers.</li>
 <li>Audio buses with effects, an input map editor, a live profiler and debugger inside Studio.</li>
 <li>Store services: purchases, ads, leaderboards.</li>
-<li>Anything 3D.</li>
+<li>Anything 3D: planned for card, board and puzzle games, not in the engine yet.</li>
 </ul>
 <h2 id="sources">Sources</h2>
 <ul>

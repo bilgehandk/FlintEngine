@@ -311,3 +311,11 @@
 <tr><td>202</td><td>Prefabs?</td><td>A one entity scene file. Overrides need identity between file and copies, which scenes do not store yet.</td></tr>
 <tr><td>203</td><td>Panels that can be resized?</td><td>Split views with remembered sizes. Free docking would be much more work for little gain.</td></tr>
 </tbody></table></div>
+<h2 id="round-37">Round 37: three dimensions</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>204</td><td>3D after all?</td><td>Yes, for card, board and puzzle games only; it replaces decision 198. 3D is instanced mesh drawing in <code>Flint.*3D</code> assemblies. Unity Physics, a GameObject or MeshRenderer per entity, Animator and DOTS Entities stay forbidden.</td></tr>
+<tr><td>205</td><td>Which render pipeline?</td><td>The built-in one with <code>Graphics.RenderMeshInstanced</code>. Moving to URP would be a decision of its own.</td></tr>
+<tr><td>206</td><td>Where does the 3D code live?</td><td>In <code>Flint.Core3D</code> and <code>Flint.Host3D</code>, so a 2D game compiles none of it.</td></tr>
+<tr><td>207</td><td>How do models get in?</td><td>Through a reader of our own for a subset of binary glTF, with no added package, so it also works in the Studio application.</td></tr>
+<tr><td>208</td><td>What comes first?</td><td>A throwaway measurement on macOS and the Web, then a decision to go on or stop.</td></tr>
+</tbody></table></div>

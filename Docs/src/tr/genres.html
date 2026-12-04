@@ -3,7 +3,7 @@
 <h2 id="decisions">Kararlar</h2>
 <p>Her soru için "kıdemli bir motor mühendisi ne cevap verirdi" diye sorularak kapatıldı.</p>
 <div class="table"><table><thead><tr><th>Soru</th><th>Cevap</th></tr></thead><tbody>
-<tr><td>Nesneleri yığın halinde duran 3D match-3?</td><td>Hayır. Flint yalnız 2D çizer; bu projenin kuralı. Derinlik, sprite'ları X ve Y etrafında döndürerek, ölçek, gölge ve katmanlarla hissettirilir.</td></tr>
+<tr><td>Nesneleri yığın halinde duran 3D match-3?</td><td>Henüz değil. Flint bugün yalnız 2D çizer; kart, tahta ve bulmaca oyunları için 3D <a href="decisions.html#round-37">kararlaştırıldı ve deneniyor</a>. Fizikle devrilen bir yığın kapsam dışı kalır. O güne kadar derinlik, sprite'ları X ve Y etrafında döndürerek, ölçek, gölge ve katmanlarla hissettirilir.</td></tr>
 <tr><td>Tahtanın kuralları nerede durur?</td><td>Düz bir modülde, <code>MatchBoard</code>: entity yok, çizim yok, aynı tohum aynı oyunu verir, bir test oynayabilir.</td></tr>
 <tr><td>Kart nasıl ters döner?</td><td>Tek bir anahtar kare izi: Y dönmesi 0'dan 180'e. <code>flint.back</code> component'i sprite'a arka yüzünü verir.</td></tr>
 <tr><td>Kartlar ve bölümler nerede tanımlanır?</td><td>Studio'da ızgarada düzenlenen, sürüm kontrolünde metin olarak duran veri tablolarında.</td></tr>
@@ -57,7 +57,7 @@
 <li>Dünya sprite'ları için maske ve 9 dilim, adlandırılmış sıralama katmanları.</li>
 <li>Efektli ses kanalları, girdi haritası editörü, Studio içinde canlı profiler ve hata ayıklayıcı.</li>
 <li>Mağaza servisleri: satın alma, reklam, liderlik tablosu.</li>
-<li>3D olan her şey.</li>
+<li>3D olan her şey: kart, tahta ve bulmaca oyunları için planlandı, motorda henüz yok.</li>
 </ul>
 <h2 id="sources">Kaynaklar</h2>
 <ul>

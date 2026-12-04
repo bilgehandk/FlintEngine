@@ -311,3 +311,11 @@
 <tr><td>202</td><td>Prefab?</td><td>Tek entity'li bir sahne dosyası. Override, dosya ile kopyalar arasında kimlik ister; sahneler bunu henüz saklamıyor.</td></tr>
 <tr><td>203</td><td>Boyutlandırılabilir paneller?</td><td>Boyutu hatırlanan bölünmüş görünümler. Serbest yerleştirme çok iş, az kazanç.</td></tr>
 </tbody></table></div>
+<h2 id="round-37">37. tur: üçüncü boyut</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>204</td><td>Yine de 3D?</td><td>Evet, yalnız kart, tahta ve bulmaca oyunları için; 198. kararın yerini alır. 3D, <code>Flint.*3D</code> assembly'lerinde instanced mesh çizimidir. Unity Physics, entity başına GameObject veya MeshRenderer, Animator ve DOTS Entities yasak kalır.</td></tr>
+<tr><td>205</td><td>Hangi render pipeline?</td><td>Yerleşik olanı, <code>Graphics.RenderMeshInstanced</code> ile. URP’ye geçmek ayrı bir karar olur.</td></tr>
+<tr><td>206</td><td>3D kodu nerede durur?</td><td><code>Flint.Core3D</code> ve <code>Flint.Host3D</code> içinde; 2D oyun bunların hiçbirini derlemez.</td></tr>
+<tr><td>207</td><td>Modeller nasıl girer?</td><td>İkili glTF’nin bir alt kümesi için kendi okuyucumuzla; paket eklenmez, Studio uygulamasında da çalışır.</td></tr>
+<tr><td>208</td><td>Önce ne yapılır?</td><td>macOS ve Web’de atılacak bir deneme ölçümü, sonra devam ya da dur kararı.</td></tr>
+</tbody></table></div>

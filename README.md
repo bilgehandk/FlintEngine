@@ -155,6 +155,7 @@ Text uses [TrueType fonts compiled into the atlas](https://bilgehandk.github.io/
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
 | Editor | **Flint Studio**: scenes and tiles, move, rotate and scale handles, keyframe timelines, resizable panels, console, prefabs, tables, sheet slicing, templates, device screen previews, UI designer, animation and effect editors |
 | Cards and match three | Dragging, undo, fanned hands, two sided cards, [match three rules](https://bilgehandk.github.io/FlintEngine/genres.html) |
+| 3D | Not in the engine yet. [Decided](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37) for card, board and puzzle games and being tried out |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor
