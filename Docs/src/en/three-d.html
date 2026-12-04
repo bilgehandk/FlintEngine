@@ -2,7 +2,7 @@
 <p class="lead">Real 3D objects for card, board and puzzle games, drawn as instances of a few meshes.</p>
 <h2 id="scope">What it is, and what it is not</h2>
 <p>Flint stays a 2D engine. <code>Flint.Core3D</code> adds what a card table or a 3D match-3 needs: transforms, a camera, culling and batches of mesh instances. There is no Unity Physics, no GameObject or renderer per entity, no skeletal animation.</p>
-<div class="note"><strong>Under construction.</strong> The core is here and tested. Drawing it, loading models, picking and the Studio view are the next stages of the <a href="roadmap.html">plan</a>; until the renderer lands nothing appears on screen.</div>
+<div class="note"><strong>Under construction.</strong> The core and the drawing are here and tested. Loading model files, picking helpers, a sample game and the Studio view are the next stages of the <a href="roadmap.html">plan</a>.</div>
 <h2 id="components">Components</h2>
 <div class="table"><table><thead><tr><th>Component</th><th>Meaning</th><th>Without it</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x right, y up, z into the screen</td><td>the entity is not drawn</td></tr>
@@ -14,5 +14,17 @@
 <h2 id="frame">A frame</h2>
 <p>The queue culls each mesh by the box around its turned bounds, sorts what is left by material and mesh, and writes matrices and colours next to each other. A batch holds at most 1023 instances. Nothing is allocated.</p>
 <!-- snippet:mesh-queue -->
+<h2 id="stage">The stage</h2>
+<p><code>Flint.Host3D</code> draws the queue. An app that has a <code>MeshStage</code> returns it as its <code>Underlay</code>: the stage shows the meshes with a camera of its own, and the host’s sprite camera only clears depth, so sprites, text and the interface lie on top.</p>
+<!-- snippet:mesh-stage -->
+<div class="table"><table><thead><tr><th>Setting</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>View</code></td><td>the <code>Camera3D</code>, perspective or orthographic</td></tr>
+<tr><td><code>Light</code></td><td>one directional light and an ambient one</td></tr>
+<tr><td><code>Background</code></td><td>the colour behind everything</td></tr>
+<tr><td><code>AddMesh</code></td><td>a Unity mesh; missing vertex colours become white, missing normals are computed</td></tr>
+<tr><td><code>AddMaterial</code></td><td>a material of the <code>Flint/Mesh</code> shader with instancing, for example with a texture</td></tr>
+<tr><td><code>Layer</code></td><td>the Unity layer of the meshes, 31; the sprite camera stops seeing it</td></tr>
+</tbody></table></div>
+<p>Meshes are opaque: fade things with sprites or shrink them. The one soft thing is <code>BlobShadow3D</code>, a round shadow on level ground that costs one instance. There are no real-time shadows, and sprites cannot go behind a mesh.</p>
 <h2 id="cost">Cost</h2>
-<p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>
+<p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>

@@ -374,3 +374,11 @@
 <tr><td>241</td><td>What orders the instances?</td><td>Material, then mesh, with the radix sort; the order inside a group is kept. Meshes are opaque, so depth needs no sorting.</td></tr>
 <tr><td>242</td><td>How is interpolation done?</td><td>One <code>Previous3D</code> per entity and a snapshot job, with a normalized lerp for the rotation.</td></tr>
 </tbody></table></div>
+<h2 id="round-45">Round 45: 3D drawing</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>243</td><td>How do 3D and sprites meet?</td><td>An app has an underlay: a camera below the sprite camera, which then clears only depth. The sprite renderer does not change.</td></tr>
+<tr><td>244</td><td>How are the meshes kept from the sprite camera?</td><td>By a Unity layer. A draw bound to one camera showed nothing while playing on this setup, though it did in a forced render; the cause was not found.</td></tr>
+<tr><td>245</td><td>Where do the shaders come from in a build?</td><td>Two materials with instancing under <code>Resources</code>, so that the variants are not stripped.</td></tr>
+<tr><td>246</td><td>Real shadows?</td><td>No: a blob shadow is one more instance of a square, soft in the shader.</td></tr>
+<tr><td>247</td><td>Light on unevenly scaled meshes?</td><td>The shader divides each normal by the squared axis lengths first; no inverse matrix per instance.</td></tr>
+</tbody></table></div>

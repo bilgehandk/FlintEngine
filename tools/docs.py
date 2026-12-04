@@ -20,7 +20,7 @@ SRC = ROOT / "Docs" / "src"
 OUT = ROOT / "Docs" / "site"
 REPO = "https://github.com/bilgehandk/FlintEngine"
 SITE = "https://bilgehandk.github.io/FlintEngine/"
-PACKAGES = ["com.studio.flint.core", "com.studio.flint.core3d", "com.studio.flint.host", "com.studio.flint.tools"]
+PACKAGES = ["com.studio.flint.core", "com.studio.flint.core3d", "com.studio.flint.host", "com.studio.flint.host3d", "com.studio.flint.tools"]
 
 # The first language lives at the root of the site; the others in a folder of their own.
 LANGUAGES = ["en", "tr"]

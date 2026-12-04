@@ -37,6 +37,8 @@ namespace Flint.Host
         private bool startupLogged;
         private int? previousVSync;
         private int previousFrameRate;
+        // The view camera's own way of clearing, while a layer lies under it.
+        private CameraClearFlags? previousClear;
 
         private HostLoop plainLoop;
 
@@ -196,11 +198,34 @@ namespace Flint.Host
             if (History != null) History.Frame(Time.unscaledDeltaTime);
             else plainLoop.Frame(Time.unscaledDeltaTime);
             if (!startupLogged && Loop.Sprites.QuadCount > 0) LogStartup();
-            if (viewCamera != null) CameraDriver.Apply(viewCamera, Loop.Camera);
+            if (viewCamera == null) return;
+            CameraDriver.Apply(viewCamera, Loop.Camera);
+            PresentUnderlay((Loop.App as IUnderlayApp)?.Underlay);
+        }
+
+        private void PresentUnderlay(IUnderlay underlay)
+        {
+            if (underlay == null)
+            {
+                RestoreClearing();
+                return;
+            }
+
+            if (previousClear == null) previousClear = viewCamera.clearFlags;
+            viewCamera.clearFlags = CameraClearFlags.Depth;
+            underlay.Present(viewCamera);
+        }
+
+        private void RestoreClearing()
+        {
+            if (previousClear == null) return;
+            if (viewCamera != null) viewCamera.clearFlags = previousClear.Value;
+            previousClear = null;
         }
 
         private void OnDestroy()
         {
+            RestoreClearing();
             History?.Dispose();
             History = null;
             plainLoop?.Dispose();

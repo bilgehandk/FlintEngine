@@ -374,3 +374,11 @@
 <tr><td>241</td><td>Örnekleri ne sıralar?</td><td>Radix sort ile önce malzeme, sonra mesh; grup içindeki sıra korunur. Mesh’ler opak, derinlik sıralaması gerekmez.</td></tr>
 <tr><td>242</td><td>Ara değerleme nasıl?</td><td>Entity başına bir <code>Previous3D</code> ve bir snapshot job’ı; dönme için normalize lerp.</td></tr>
 </tbody></table></div>
+<h2 id="round-45">Tur 45: 3D çizim</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>243</td><td>3D ile sprite’lar nasıl buluşur?</td><td>Uygulamanın bir alt katmanı (underlay) olur: sprite kamerasının altında bir kamera; üstteki yalnız derinliği temizler. Sprite çizici değişmez.</td></tr>
+<tr><td>244</td><td>Mesh’ler sprite kamerasından nasıl saklanır?</td><td>Unity katmanıyla. Tek kameraya bağlanan çizim, zorlanmış render’da göründüğü halde bu kurulumda oynarken hiçbir şey göstermedi; nedeni bulunamadı.</td></tr>
+<tr><td>245</td><td>Build’de shader’lar nereden gelir?</td><td><code>Resources</code> altında instancing açık iki materyal; böylece varyantlar atılmaz.</td></tr>
+<tr><td>246</td><td>Gerçek gölge?</td><td>Yok: leke gölge bir karenin bir örneği daha; yumuşaklığı shader verir.</td></tr>
+<tr><td>247</td><td>Eşit olmayan ölçekte ışık?</td><td>Shader her normali önce eksen uzunluklarının karesine böler; örnek başına ters matris yok.</td></tr>
+</tbody></table></div>

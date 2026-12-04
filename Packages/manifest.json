@@ -13,6 +13,7 @@
   "testables": [
     "com.studio.flint.core",
     "com.studio.flint.core3d",
+    "com.studio.flint.host3d",
     "com.studio.flint.host",
     "com.studio.flint.tools"
   ]

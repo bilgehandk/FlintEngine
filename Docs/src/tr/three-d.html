@@ -2,7 +2,7 @@
 <p class="lead">Kart, tahta ve bulmaca oyunları için gerçek 3D nesneler; birkaç mesh’in örnekleri olarak çizilir.</p>
 <h2 id="scope">Ne olduğu ve ne olmadığı</h2>
 <p>Flint 2D bir motor olarak kalır. <code>Flint.Core3D</code>, bir kart masasının ya da 3D match-3’ün gerektirdiklerini ekler: dönüşümler, kamera, culling ve mesh örneği partileri. Unity Physics yok, entity başına GameObject veya renderer yok, iskelet animasyonu yok.</p>
-<div class="note"><strong>Yapım aşamasında.</strong> Çekirdek hazır ve testli. Çizim, model yükleme, seçme ve Studio görünümü <a href="roadmap.html">planın</a> sonraki aşamaları; çizici gelene kadar ekranda bir şey görünmez.</div>
+<div class="note"><strong>Yapım aşamasında.</strong> Çekirdek ve çizim hazır ve testli. Model dosyası yükleme, seçme yardımcıları, örnek oyun ve Studio görünümü <a href="roadmap.html">planın</a> sonraki aşamaları.</div>
 <h2 id="components">Bileşenler</h2>
 <div class="table"><table><thead><tr><th>Bileşen</th><th>Anlamı</th><th>Yoksa</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x sağa, y yukarı, z ekranın içine</td><td>entity çizilmez</td></tr>
@@ -14,5 +14,17 @@
 <h2 id="frame">Bir kare</h2>
 <p>Kuyruk her mesh’i döndürülmüş sınırlarının kutusuyla eler, kalanları malzeme ve mesh’e göre sıralar, matrisleri ve renkleri yan yana yazar. Bir parti en çok 1023 örnek tutar. Bellek ayrılmaz.</p>
 <!-- snippet:mesh-queue -->
+<h2 id="stage">Sahne</h2>
+<p>Kuyruğu <code>Flint.Host3D</code> çizer. <code>MeshStage</code> kullanan uygulama onu <code>Underlay</code> olarak döndürür: sahne mesh’leri kendi kamerasıyla gösterir, host’un sprite kamerası yalnız derinliği temizler; böylece sprite, metin ve arayüz üstte kalır.</p>
+<!-- snippet:mesh-stage -->
+<div class="table"><table><thead><tr><th>Ayar</th><th>Anlamı</th></tr></thead><tbody>
+<tr><td><code>View</code></td><td><code>Camera3D</code>, perspektif veya ortografik</td></tr>
+<tr><td><code>Light</code></td><td>bir yönlü ışık ve bir ortam ışığı</td></tr>
+<tr><td><code>Background</code></td><td>her şeyin arkasındaki renk</td></tr>
+<tr><td><code>AddMesh</code></td><td>bir Unity mesh’i; eksik vertex renkleri beyaz olur, eksik normaller hesaplanır</td></tr>
+<tr><td><code>AddMaterial</code></td><td><code>Flint/Mesh</code> shader’lı, instancing açık bir materyal; örneğin dokulu</td></tr>
+<tr><td><code>Layer</code></td><td>mesh’lerin Unity katmanı, 31; sprite kamerası onu görmez olur</td></tr>
+</tbody></table></div>
+<p>Mesh’ler opaktır: nesneleri sprite ile soldurun ya da küçültün. Tek yumuşak şey <code>BlobShadow3D</code>: düz zeminde, bir örnek maliyetli yuvarlak gölge. Gerçek zamanlı gölge yok ve sprite bir mesh’in arkasına geçemez.</p>
 <h2 id="cost">Maliyet</h2>
-<p>Dönen ve ara değerlenen 5.000 örnek yaklaşık 0,3 ms’de hazırlanır (Apple M2 Pro, editör, Burst; bütçe 2 ms). Telefonda ve tarayıcıda ölçülmedi. Bkz. <a href="performance.html">ölçüm kuralları</a>.</p>
+<p>Dönen ve ara değerlenen 5.000 örnek yaklaşık 0,3 ms’de hazırlanır (Apple M2 Pro, editör, Burst; bütçe 2 ms). Sekiz mesh’in 5.000 örneğiyle bütün bir sahne karesi (hazırlık ve gönderim) yaklaşık 0,24 ms sürer. Telefonda ve tarayıcıda ölçülmedi. Bkz. <a href="performance.html">ölçüm kuralları</a>.</p>

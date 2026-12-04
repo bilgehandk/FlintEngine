@@ -56,6 +56,9 @@ namespace Flint.Core3D
             Reserve(Math.Max(capacity, 1));
         }
 
+        /// <summary>Blob shadows that every preparation draws along with the meshes.</summary>
+        public BlobShadows Shadows { get; set; }
+
         /// <summary>Visible instances of the last preparation.</summary>
         public int InstanceCount => counts == null ? 0 : counts[0];
         /// <summary>Draw calls they need.</summary>
@@ -93,9 +96,11 @@ namespace Flint.Core3D
             else if (alpha < 0) alpha = 0;
             using (Marker.Auto())
             {
-                if (meshes.Count > capacity)
+                var shadows = Shadows;
+                var needed = meshes.Count + (shadows.Store?.Count ?? 0);
+                if (needed > capacity)
                 {
-                    Reserve(Math.Max(meshes.Count, capacity * 2));
+                    Reserve(Math.Max(needed, capacity * 2));
                     GrowthCount++;
                 }
 
@@ -107,6 +112,9 @@ namespace Flint.Core3D
                     Scales = scales == null ? default : scales.View(),
                     Previous = previous == null || alpha >= 1 ? default : previous.View(),
                     Alpha = alpha,
+                    Shadows = shadows.Store == null ? default : shadows.Store.View(),
+                    ShadowQuad = shadows.Quad,
+                    ShadowMaterial = shadows.Material,
                     Table = table.Pointer,
                     TableCount = table.Count,
                     View = camera.Frustum(aspect),
@@ -120,6 +128,12 @@ namespace Flint.Core3D
                     Counts = counts,
                 }.Run();
             }
+        }
+
+        /// <summary>Forgets the last preparation.</summary>
+        public void Clear()
+        {
+            if (counts != null) UnsafeUtility.MemClear(counts, 3 * sizeof(int));
         }
 
         /// <inheritdoc />
@@ -186,6 +200,9 @@ namespace Flint.Core3D
         public ComponentView<Scale3D> Scales;
         public ComponentView<Previous3D> Previous;
         public float Alpha;
+        public ComponentView<BlobShadow3D> Shadows;
+        public MeshId ShadowQuad;
+        public MaterialId ShadowMaterial;
         [NativeDisableUnsafePtrRestriction] public MeshBounds* Table;
         public int TableCount;
         public Frustum View;
@@ -224,22 +241,10 @@ namespace Flint.Core3D
                 basis.c0 *= scale.x;
                 basis.c1 *= scale.y;
                 basis.c2 *= scale.z;
-                var bounds = Table[mesh.Mesh.Value - 1];
-                var center = math.mul(basis, bounds.Center) + position;
-                // The box along the world axes around the turned and scaled box.
-                var extents = math.abs(basis.c0) * bounds.Extents.x + math.abs(basis.c1) * bounds.Extents.y
-                                                                      + math.abs(basis.c2) * bounds.Extents.z;
-                if (!View.Intersects(center, extents))
-                {
-                    culled++;
-                    continue;
-                }
-
-                Visible[found] = new float4x4(basis, position);
-                Tints[found] = mesh.Color;
-                Items[found] = new SortItem { Key = (ulong)(uint)mesh.Material.Value << 16 | (uint)mesh.Mesh.Value, Index = found };
-                found++;
+                Add(mesh.Mesh, mesh.Material, basis, position, mesh.Color, ref found, ref culled);
             }
+
+            if ((uint)(ShadowQuad.Value - 1) < (uint)TableCount) AddShadows(ref found, ref culled);
 
             var sorted = RadixSort.Sort(Items, Scratch, found);
             var batches = 0;
@@ -265,6 +270,44 @@ namespace Flint.Core3D
             Counts[0] = found;
             Counts[1] = batches;
             Counts[2] = culled;
+        }
+
+        private void AddShadows(ref int found, ref int culled)
+        {
+            for (var i = 0; i < Shadows.Count; i++)
+            {
+                var shadow = Shadows.Data[i];
+                if (!(shadow.Radius > 0) || !(shadow.Strength > 0)) continue;
+                var entity = Shadows.Entities[i];
+                var at = Positions.IndexOf(entity);
+                if (at < 0) continue;
+                var position = Positions.Data[at].Value;
+                var before = Previous.IndexOf(entity);
+                if (before >= 0) position = math.lerp(Previous.Data[before].Position, position, Alpha);
+                var width = shadow.Radius * 2;
+                var tint = (uint)math.round(math.saturate(shadow.Strength) * 255) << 24;
+                Add(ShadowQuad, ShadowMaterial, new float3x3(width, 0, 0, 0, 1, 0, 0, 0, width),
+                    new float3(position.x, shadow.Ground, position.z), tint, ref found, ref culled);
+            }
+        }
+
+        private void Add(MeshId mesh, MaterialId material, in float3x3 basis, float3 position, uint tint, ref int found, ref int culled)
+        {
+            var bounds = Table[mesh.Value - 1];
+            var center = math.mul(basis, bounds.Center) + position;
+            // The box along the world axes around the turned and scaled box.
+            var extents = math.abs(basis.c0) * bounds.Extents.x + math.abs(basis.c1) * bounds.Extents.y
+                                                                  + math.abs(basis.c2) * bounds.Extents.z;
+            if (!View.Intersects(center, extents))
+            {
+                culled++;
+                return;
+            }
+
+            Visible[found] = new float4x4(basis, position);
+            Tints[found] = tint;
+            Items[found] = new SortItem { Key = (ulong)(uint)material.Value << 16 | (uint)mesh.Value, Index = found };
+            found++;
         }
     }
 }

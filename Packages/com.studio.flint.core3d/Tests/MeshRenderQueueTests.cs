@@ -215,6 +215,72 @@ namespace Flint.Core3D.Tests
         }
 
         [Test]
+        public void ABlobShadow_LiesOnTheGround_UnderItsEntity()
+        {
+            var shadows = world.Register<BlobShadow3D>(16);
+            var floating = Add(new float3(2, 3, 1), cube);
+            shadows.Add(floating, new BlobShadow3D { Radius = 1.5f, Strength = 0.5f, Ground = -1 });
+            var meshless = world.CreateEntity();
+            positions.Add(meshless, new Position3D { Value = new float3(-2, 0, 0) });
+            shadows.Add(meshless, new BlobShadow3D { Radius = 1, Strength = 2, Ground = 0 });
+            queue.Shadows = new BlobShadows { Store = shadows, Quad = rod, Material = new MaterialId(7) };
+
+            Prepare();
+
+            Assert.AreEqual(3, queue.InstanceCount);
+            var batch = queue.Batch(1);
+            Assert.AreEqual((7, rod.Value, 1, 2), (batch.Material.Value, batch.Mesh.Value, batch.Start, batch.Count));
+            Near(new float3(2, -1, 1), Placed(1, 0));
+            Near(new float3(3.5f, -1, 2.5f), Placed(1, new float3(0.5f, 0, 0.5f)) );
+            Assert.AreEqual(128 / 255f, queue.Colors[1].w, 1e-4f);
+            Assert.AreEqual(1, queue.Colors[2].w, "no more than opaque");
+            Assert.AreEqual(float3.zero, queue.Colors[1].xyz);
+        }
+
+        [Test]
+        public void BlobShadows_ThatCannotBeSeen_AreLeftOut_AndTheOthersFollowBetweenSteps()
+        {
+            var shadows = world.Register<BlobShadow3D>(16);
+            Entity Shadow(float3 at, float radius, float strength)
+            {
+                var e = world.CreateEntity();
+                positions.Add(e, new Position3D { Value = at });
+                shadows.Add(e, new BlobShadow3D { Radius = radius, Strength = strength });
+                return e;
+            }
+
+            Shadow(0, 0, 1);
+            Shadow(0, 1, 0);
+            Shadow(new float3(500, 0, 0), 1, 1);
+            shadows.Add(world.CreateEntity(), new BlobShadow3D { Radius = 1, Strength = 1 });
+            var moving = Shadow(new float3(4, 0, 0), 1, 1);
+            previous.Add(moving, new Previous3D { Position = new float3(2, 0, 0), Rotation = quaternion.identity, Scale = 1 });
+            queue.Shadows = new BlobShadows { Store = shadows, Quad = rod };
+
+            Prepare(0.5f);
+
+            Assert.AreEqual(1, queue.InstanceCount);
+            Assert.AreEqual(1, queue.CulledCount);
+            Near(new float3(3, 0, 0), Placed(0, 0));
+        }
+
+        [Test]
+        public void TheQueue_GrowsForShadows_AndCanBeEmptied()
+        {
+            var shadows = world.Register<BlobShadow3D>(16);
+            var e = Add(0, cube);
+            shadows.Add(e, new BlobShadow3D { Radius = 1, Strength = 1 });
+            using var small = new MeshRenderQueue(1) { Shadows = new BlobShadows { Store = shadows, Quad = cube } };
+
+            small.Prepare(meshes, positions, rotations, scales, table, Camera, 1);
+
+            Assert.AreEqual(2, small.InstanceCount);
+            Assert.AreEqual(1, small.GrowthCount);
+            small.Clear();
+            Assert.AreEqual((0, 0, 0), (small.InstanceCount, small.BatchCount, small.CulledCount));
+        }
+
+        [Test]
         public void TheTable_HandsOutMeshes_UpToItsRoom()
         {
             Assert.AreEqual(2, table.Count);

@@ -1,0 +1,13 @@
+{
+  "name": "com.studio.flint.host3d",
+  "version": "0.1.0",
+  "displayName": "Flint Host 3D",
+  "description": "Draws Flint's 3D meshes and blob shadows under the sprites.",
+  "unity": "6000.3",
+  "license": "MIT",
+  "dependencies": {
+    "com.studio.flint.core": "0.1.0",
+    "com.studio.flint.core3d": "0.1.0",
+    "com.studio.flint.host": "0.1.0"
+  }
+}

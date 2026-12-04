@@ -1,0 +1,26 @@
+{
+  "name": "Flint.Host3D.Tests",
+  "rootNamespace": "Flint.Host3D.Tests",
+  "references": [
+    "Flint.Host3D",
+    "Flint.Core3D",
+    "Flint.Host",
+    "Flint.Core",
+    "Flint.TestSupport",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Unity.PerformanceTesting"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false,
+  "allowUnsafeCode": true
+}

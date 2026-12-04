@@ -1,0 +1,12 @@
+{
+  "name": "Flint.Host3D",
+  "rootNamespace": "Flint.Host3D",
+  "references": [
+    "Flint.Core",
+    "Flint.Core3D",
+    "Flint.Host",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics"
+  ]
+}

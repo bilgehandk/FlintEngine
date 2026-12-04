@@ -52,6 +52,31 @@ namespace Flint.Core3D
         public uint Color;
     }
 
+    /// <summary>
+    /// A soft round shadow on level ground under the entity, whatever it is turned or looks like. It needs no light and
+    /// costs one instance.
+    /// </summary>
+    public struct BlobShadow3D
+    {
+        /// <summary>Distance from the middle to where the shadow ends; 0 draws none.</summary>
+        public float Radius;
+        /// <summary>How dark the middle is, from 0 to 1.</summary>
+        public float Strength;
+        /// <summary>The y of the ground it lies on.</summary>
+        public float Ground;
+    }
+
+    /// <summary>What a <see cref="MeshRenderQueue"/> needs to draw blob shadows as instances.</summary>
+    public struct BlobShadows
+    {
+        /// <summary>The shadows; null draws none.</summary>
+        public ComponentStore<BlobShadow3D> Store;
+        /// <summary>A level square of size 1 around its origin.</summary>
+        public MeshId Quad;
+        /// <summary>A material that fades the square out; it gets the strength as alpha.</summary>
+        public MaterialId Material;
+    }
+
     /// <summary>Copies the transforms into <see cref="Previous3D"/>; run it before a step moves anything.</summary>
     [BurstCompile]
     public struct SnapshotTransformsJob : IJob
