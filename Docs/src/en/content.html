@@ -49,6 +49,14 @@
 <p><code>Instantiate</code> copies the prepared components into their stores, patches entity references and adds the offset to positions. It allocates nothing on the managed heap, so a scene works as a prefab during play. It is a structural change: call it between systems, not while one iterates.</p>
 <h2 id="prefab-files">Prefab files</h2>
 <p><code>name.prefab.json</code> is a scene file with one entity; <a href="studio.html#prefabs">Studio</a> writes and places them. It compiles to <code>name.prefab.bytes</code>, which loads like any scene: <code>SceneAsset.Load(bytes).Bind(schema, sprites)</code> once, then <code>Instantiate</code> whenever one is needed.</p>
+<p>A scene entity may link to a prefab and keep only what differs:</p>
+<!-- snippet:scene-prefab -->
+<ul>
+<li>The entity has the prefab's components, except those listed in <code>removed</code>, with its written fields laid over them one by one. Components the prefab does not have are simply added.</li>
+<li>References the prefab makes to itself mean the new entity; other references in a prefab lead nowhere.</li>
+<li>Putting both together happens at compile time, so the binary scene and the game know nothing of prefabs. The prefab file has to be in the folder being compiled.</li>
+<li>A prefab holds one entity and links to no other.</li>
+</ul>
 <h2 id="saving">Saving</h2>
 <!-- snippet:content-save -->
 <p>Only components in the schema are captured. References must point inside the captured list; sprites are stored by name, so a save survives a repacked atlas.</p>

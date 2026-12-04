@@ -141,6 +141,59 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator APlacedPrefab_IsLinked_AndTheInspectorRevertsRestoresAndUnpacksIt()
+        {
+            yield return Open();
+            var left = Id("left");
+            window.Session.Select(left);
+            window.Run("Save as prefab");
+            var prefab = window.Session.PrefabPath(left, "Assets/Game/Source");
+            try
+            {
+                Assert.AreEqual("left", window.Session.Document.Find(left).Prefab, "what it was made from is its first copy");
+                window.PlacePrefab(prefab, new float2(3, 3));
+                var placed = window.Session.Selection.Single();
+                var inspector = window.rootVisualElement.Q<InspectorPanel>();
+                for (var i = 0; i < 3; i++) yield return null;
+                StringAssert.Contains("left", inspector.Q<Label>("prefab-name").text);
+                var panel = window.rootVisualElement.Q<HierarchyPanel>();
+                Assert.IsTrue(panel.Query<VisualElement>(className: "prefab-instance").ToList().Any(r => (int)r.userData == placed));
+
+                File.WriteAllText(prefab, File.ReadAllText(prefab).Replace("\"flint.sprite\"", "\"flint.velocity\": {}, \"flint.sprite\""));
+                typeof(StudioWindow).GetMethod("OnFocus", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(window, null);
+                Assert.IsNotNull(window.Session.Document.Find(placed).Component("flint.velocity"), "the file changed outside");
+                window.Session.Document.Change("Remove velocity", edit => edit.RemoveComponent(placed, "flint.velocity"));
+                window.Session.ApplyToPrefab(placed);
+
+                window.Session.Document.Change("Remove", edit => edit.RemoveComponent(placed, "flint.sprite"));
+                for (var i = 0; i < 3; i++) yield return null;
+                Click(inspector.Q<Button>("restore-flint.sprite"));
+                Assert.IsNotNull(window.Session.Document.Find(placed).Component("flint.sprite"));
+
+                window.Session.Document.Change("Add", edit => edit.AddComponent(placed, "flint.velocity"));
+                for (var i = 0; i < 3; i++) yield return null;
+                Click(inspector.Q<Button>("prefab-apply"));
+                Assert.IsNotNull(window.Session.Document.Find(left).Component("flint.velocity"), "the other copy follows");
+
+                window.Session.Document.Change("Add", edit => edit.AddComponent(placed, "flint.tilt"));
+                for (var i = 0; i < 3; i++) yield return null;
+                Click(inspector.Q<Button>("prefab-revert"));
+                Assert.IsNull(window.Session.Document.Find(placed).Component("flint.tilt"));
+
+                for (var i = 0; i < 3; i++) yield return null;
+                Click(inspector.Q<Button>("prefab-unpack"));
+                Assert.IsNull(window.Session.Document.Find(placed).Prefab);
+                for (var i = 0; i < 3; i++) yield return null;
+                Assert.IsNull(inspector.Q<Label>("prefab-name"));
+            }
+            finally
+            {
+                File.Delete(prefab);
+                if (File.Exists(prefab + ".meta")) File.Delete(prefab + ".meta");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ASheetThatDoesNotFitTheCellSize_SaysWhy()
         {
             yield return Open();

@@ -56,6 +56,24 @@ namespace Flint.Tools.Tests
         }
 
         [Test]
+        public void Compiler_Scene_TakesLinkedPrefabsFromTheSameFolder()
+        {
+            File.WriteAllText(Path.Combine(source, "mover.prefab.json"),
+                "{ \"format\": \"flint.scene\", \"version\": 1, \"entities\": [ { \"components\": { \"flint.velocity\": { \"Value\": [1, 0] } } } ] }");
+            File.WriteAllText(Path.Combine(source, "level.scene.json"),
+                "{ \"format\": \"flint.scene\", \"version\": 1, \"entities\": [ { \"prefab\": \"mover\" } ] }");
+
+            Compile();
+
+            using var world = new World(4);
+            var schema = ComponentSchema.CreateStandard();
+            schema.RegisterStores(world, 4);
+            using var template = SceneAsset.Load(File.ReadAllBytes(Path.Combine(binaries, "level.scene.bytes"))).Bind(world, schema);
+            template.Instantiate();
+            Assert.AreEqual(1, world.Store<Velocity2D>().Count);
+        }
+
+        [Test]
         public void Compiler_Atlas_CopiesEveryPixelAndDescribesTheSprites()
         {
             Png("ui.atlas/beta.png", 8, 4, 100);

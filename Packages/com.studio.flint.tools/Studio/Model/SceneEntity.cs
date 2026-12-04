@@ -46,19 +46,33 @@ namespace Flint.Studio
     /// <summary>An entity of a scene document. Immutable; the document holds a new one after each change.</summary>
     public sealed class SceneEntity
     {
+        private readonly IReadOnlyList<SceneComponent> written;
+
         internal SceneEntity(int id, string name, IReadOnlyList<SceneComponent> components)
         {
             Id = id;
             Name = name;
-            Components = components;
+            written = components;
+        }
+
+        internal SceneEntity(int id, string name, PrefabLink link)
+        {
+            Id = id;
+            Name = name;
+            Link = link;
         }
 
         /// <summary>Stable handle for the editor; it is not saved.</summary>
         public int Id { get; }
         /// <summary>Name, empty when unnamed.</summary>
         public string Name { get; }
-        /// <summary>Components in file order.</summary>
-        public IReadOnlyList<SceneComponent> Components { get; }
+        /// <summary>The prefab the entity is linked to, or null.</summary>
+        public string Prefab => Link?.Prefab;
+        /// <summary>
+        /// Components in file order. Those of a linked entity are its prefab's with its own differences laid over them.
+        /// </summary>
+        public IReadOnlyList<SceneComponent> Components => Link == null ? written : Link.Components(Name);
+        internal PrefabLink Link { get; }
 
         /// <summary>The component with this key, or null.</summary>
         public SceneComponent Component(string key)
@@ -68,8 +82,14 @@ namespace Flint.Studio
             return null;
         }
 
-        internal SceneEntity WithName(string name) => new SceneEntity(Id, name, Components);
-        internal SceneEntity WithComponents(IReadOnlyList<SceneComponent> components) => new SceneEntity(Id, Name, components);
+        internal SceneEntity As(int id, string name) => Link == null ? new SceneEntity(id, name, written) : new SceneEntity(id, name, Link);
+        internal SceneEntity WithName(string name) => As(Id, name);
+        internal SceneEntity WithLink(PrefabLink link) => new SceneEntity(Id, Name, link);
+        internal SceneEntity Unlinked() => new SceneEntity(Id, Name, Components);
+
+        // A linked entity keeps only what differs from its prefab.
+        internal SceneEntity WithComponents(IReadOnlyList<SceneComponent> components) =>
+            Link == null ? new SceneEntity(Id, Name, components) : WithLink(Link.Holding(Name, components));
     }
 
     /// <summary>Something in a scene that will probably not look or behave as intended.</summary>

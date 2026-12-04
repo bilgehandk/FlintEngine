@@ -7,7 +7,7 @@
 <tr><td>Tahtanın kuralları nerede durur?</td><td>Düz bir modülde, <code>MatchBoard</code>: entity yok, çizim yok, aynı tohum aynı oyunu verir, bir test oynayabilir.</td></tr>
 <tr><td>Kart nasıl ters döner?</td><td>Tek bir anahtar kare izi: Y dönmesi 0'dan 180'e. <code>flint.back</code> component'i sprite'a arka yüzünü verir.</td></tr>
 <tr><td>Kartlar ve bölümler nerede tanımlanır?</td><td>Studio'da ızgarada düzenlenen, sürüm kontrolünde metin olarak duran veri tablolarında.</td></tr>
-<tr><td>Unity'nin override'lı prefab'ları kopyalanacak mı?</td><td>Henüz değil. Prefab, Studio'nun yerleştirdiği ve oyunun doğurabildiği tek entity'li bir dosyadır; yerleştirilen kopyalar sonraki değişiklikleri izlemez.</td></tr>
+<tr><td>Unity'nin override'lı prefab'ları kopyalanacak mı?</td><td>Evet, tek entity için: yerleştirilen kopyalar bağlı kalır, yalnız farklarını saklar ve prefab'ı izler. Çok entity'li prefab ve varyant yok.</td></tr>
 <tr><td>Betik dili?</td><td>Hayır. Oyunlar C# ile yazılır.</td></tr>
 </tbody></table></div>
 <h2 id="card">Kart oyunu</h2>
@@ -51,7 +51,7 @@
 </tbody></table></div>
 <h2 id="missing">Hâlâ eksik</h2>
 <ul>
-<li>Prefab override'ları ve yerleştirilmiş kopyaların güncellenmesi.</li>
+<li>Birden çok entity'li prefab ve prefab varyantları.</li>
 <li>Eğri editörü, animasyon olayları ve klipler arası geçiş.</li>
 <li>Dünya sprite'ları için maske ve 9 dilim, adlandırılmış sıralama katmanları.</li>
 <li>Efektli ses kanalları, girdi haritası editörü, Studio içinde canlı profiler ve hata ayıklayıcı.</li>

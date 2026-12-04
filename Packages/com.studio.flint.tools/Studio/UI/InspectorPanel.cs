@@ -65,7 +65,9 @@ namespace Flint.Studio
 
         private string Shape() => session == null ? string.Empty
             : string.Join(",", session.Selection) + "|" + string.Join(",", session.SharedComponents())
-              + "|" + string.Join(",", session.Document.Entities.Select(e => e.Name));
+              + "|" + string.Join(",", session.Document.Entities.Select(e => e.Name))
+              + "|" + string.Join(",", session.Selection.Select(id =>
+                  session.Document.Find(id)?.Prefab + ":" + string.Join(" ", session.Document.RemovedFromPrefab(id))));
 
         private void Build()
         {
@@ -79,7 +81,11 @@ namespace Flint.Studio
                 return;
             }
 
-            if (session.Selection.Count == 1) content.Add(NameField(session.Selection[0]));
+            if (session.Selection.Count == 1)
+            {
+                content.Add(NameField(session.Selection[0]));
+                if (session.Document.Find(session.Selection[0]).Prefab != null) content.Add(PrefabHeader(session.Selection[0]));
+            }
             else
             {
                 var many = new Label($"{session.Selection.Count} entities. Only shared components are shown.");
@@ -121,6 +127,30 @@ namespace Flint.Studio
                 attempt(() => session.Rename(id, e.newValue.Trim())));
             refreshers.Add(() => field.SetValueWithoutNotify(session.Document.Find(id)?.Name ?? string.Empty));
             return field;
+        }
+
+        // Which prefab the entity follows, what can be done about its differences, and what it has taken out.
+        private VisualElement PrefabHeader(int id)
+        {
+            var box = new VisualElement { name = "prefab-header" };
+            box.AddToClassList("prefab-header");
+            box.Add(new Label($"Prefab: {session.Document.Find(id).Prefab}") { name = "prefab-name" });
+            var buttons = new VisualElement();
+            buttons.AddToClassList("prefab-buttons");
+            void Offer(VisualElement into, string name, string text, string tooltip, Action run) =>
+                into.Add(new Button(() => attempt(run)) { name = name, text = text, tooltip = tooltip });
+            Offer(buttons, "prefab-apply", "Apply", "Write this copy's differences into the prefab", () => session.ApplyToPrefab(id));
+            Offer(buttons, "prefab-revert", "Revert", "Drop every difference but the place", session.RevertSelectionToPrefab);
+            Offer(buttons, "prefab-unpack", "Unpack", "End the link and keep everything", session.UnpackSelection);
+            box.Add(buttons);
+            foreach (var removed in session.Document.RemovedFromPrefab(id))
+            {
+                var key = removed;
+                Offer(box, "restore-" + key, $"Restore {session.Document.Description(key).Title}", "Removed from this copy",
+                    () => session.AddComponentToSelection(key));
+            }
+
+            return box;
         }
 
         private VisualElement Component(ComponentDescription component)

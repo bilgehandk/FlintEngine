@@ -58,7 +58,13 @@
 </tbody></table></div>
 <p>Clips are saved with the scene into <code>name.timeline.json</code>. <em>Play scene</em> starts the first clip of every entity; how a game plays them is on the <a href="animation.html#timelines">animation page</a>.</p>
 <h2 id="prefabs">Prefabs and hiding</h2>
-<p><em>Entity → Save as prefab</em> writes the selected entity into <code>name.prefab.json</code> and asks before replacing one. Drag it from Assets into a scene to place a copy; a game spawns it from the compiled file (<a href="content.html#prefab-files">content</a>). Copies placed earlier do not change when the prefab does.</p>
+<p><em>Entity → Save as prefab</em> writes the selected entity into <code>name.prefab.json</code>, asks before replacing one, and makes that entity the first copy. Drag the prefab from Assets into a scene to place more; a game can also spawn it from the compiled file (<a href="content.html#prefab-files">content</a>).</p>
+<ul>
+<li>Copies stay linked: the scene stores only what differs, and its place. When the prefab changes, every copy follows in all it has not changed itself.</li>
+<li>The Inspector marks overridden fields; the arrow beside one takes the prefab's value again. Removed components can be restored there.</li>
+<li><em>Apply</em> writes a copy's differences into the prefab (this writes the file at once; undo gives the scene back, not the file). <em>Revert</em> drops a copy's differences but its place. <em>Unpack</em> ends the link.</li>
+<li>A value set back to the prefab's own is no longer an override.</li>
+</ul>
 <p>The eye in the hierarchy, or <em>Hide selection</em>, keeps an entity out of the scene view and out of clicking. Hiding is only for editing: the file and the game are not touched.</p>
 <h2 id="tables">Table editor</h2>
 <div class="shots">
@@ -155,7 +161,7 @@
 <div class="table"><table><thead><tr><th>Genre</th><th>Usable today</th><th>Missing in the engine</th><th>Missing in Studio</th></tr></thead><tbody>
 <tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound, camera shake</td><td>store services</td><td>—</td></tr>
 <tr><td>Pixel platformer</td><td>tile movement, animation, pixel-perfect camera, camera follow</td><td>slopes and one-way tiles, jumping</td><td>—</td></tr>
-<tr><td>Card game</td><td>dragging, fanned hands, card turning, tables, scrolling lists</td><td>—</td><td>prefab overrides</td></tr>
+<tr><td>Card game</td><td>dragging, fanned hands, card turning, tables, scrolling lists</td><td>—</td><td>prefabs of several entities</td></tr>
 <tr><td>Match three</td><td>the board rules, timelines, particles, tables</td><td>—</td><td>a level editor of its own</td></tr>
 <tr><td>RPG</td><td>Y sorting, collision, tile layers, path finding, talks, saving, data tables</td><td>—</td><td>layer and talk editors</td></tr>
 <tr><td>Action</td><td>collision at thousands of bodies, animation, pooled sound, camera shake</td><td>gamepads not tried on hardware</td><td>collider handles</td></tr>

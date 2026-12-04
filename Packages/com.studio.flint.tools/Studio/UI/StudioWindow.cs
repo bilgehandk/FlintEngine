@@ -213,6 +213,9 @@ namespace Flint.Studio
             else Report("There is no .scene.json file in " + SourceFolder + ".");
         }
 
+        // Prefab files may have changed while another window or program was in front.
+        private void OnFocus() => Attempt(() => session?.Document.RefreshPrefabs());
+
         private void OnDisable()
         {
             Application.logMessageReceived -= Logged;
@@ -345,7 +348,8 @@ namespace Flint.Studio
             var path = session.PrefabPath(id, SourceFolder);
             void Save() => Attempt(() =>
             {
-                session.SavePrefab(id, SourceFolder, true);
+                // As in other editors, the entity it was made from becomes its first copy.
+                session.LinkToPrefab(id, session.SavePrefab(id, SourceFolder, true));
                 assets.Show(AssetCatalog.Scan(SourceFolder));
                 Report("Saved " + path);
             });
@@ -528,6 +532,7 @@ namespace Flint.Studio
         {
             bool Open() => session != null;
             bool Selected() => session != null && session.Selection.Count > 0;
+            bool Linked() => Selected() && session.Selection.Any(id => session.Document.Find(id).Prefab != null);
             var list = new List<StudioCommand>
             {
                 new StudioCommand("Save", "⌘S", () => Attempt(() => { session.Save(); Report("Saved " + scenePath); }), Open),
@@ -545,6 +550,10 @@ namespace Flint.Studio
                     () => Selected() && session.Selection.Count > 1),
                 new StudioCommand("Unparent", "", () => Attempt(session.UnparentSelection), Selected),
                 new StudioCommand("Save as prefab", "", SaveAsPrefab, () => Selected() && session.Selection.Count == 1),
+                new StudioCommand("Apply to prefab", "", () => Attempt(() => Report("Saved " + session.ApplyToPrefab(session.Selection[0]))),
+                    () => Linked() && session.Selection.Count == 1),
+                new StudioCommand("Revert to prefab", "", () => Attempt(session.RevertSelectionToPrefab), Linked),
+                new StudioCommand("Unpack prefab", "", () => Attempt(session.UnpackSelection), Linked),
                 new StudioCommand("Hide selection", "", () =>
                 {
                     foreach (var id in session.Selection.ToArray())
@@ -658,12 +667,13 @@ namespace Flint.Studio
             Attempt(() =>
             {
                 var schema = ContentSchemas.Create();
-                var next = StudioSession.Open(path, schema);
+                // The content compiler reads prefabs from the source folder, so the Studio does too.
+                var next = StudioSession.Open(path, schema, SourceFolder);
                 if (!string.IsNullOrEmpty(restore) || !string.IsNullOrEmpty(restoreTiles) || !string.IsNullOrEmpty(restoreTimeline))
                 {
                     // Unsaved work of before a script reload, against what the files hold now.
                     var document = string.IsNullOrEmpty(restore) ? next.Document
-                        : SceneDocument.Restore(restore, File.ReadAllText(path), schema);
+                        : SceneDocument.Restore(restore, File.ReadAllText(path), schema, SourceFolder);
                     var tiles = string.IsNullOrEmpty(restoreTiles) ? next.Tiles
                         : TilemapDocument.Restore(restoreTiles,
                             File.Exists(next.TilesPath) ? File.ReadAllText(next.TilesPath) : TilemapDocument.Empty().ToJson());

@@ -49,6 +49,14 @@
 <p><code>Instantiate</code> hazırlanmış component'leri depolara kopyalar, entity referanslarını düzeltir ve offset'i konumlara ekler. Yönetilen bellekte hiç ayırma yapmaz; sahne oyun sırasında prefab gibi kullanılabilir. Yapısal bir değişikliktir: sistemler arasında çağırın, biri gezinirken değil.</p>
 <h2 id="prefab-files">Prefab dosyaları</h2>
 <p><code>ad.prefab.json</code> tek entity'li bir sahne dosyasıdır; <a href="studio.html#prefabs">Studio</a> yazar ve yerleştirir. <code>ad.prefab.bytes</code> olarak derlenir ve her sahne gibi yüklenir: bir kez <code>SceneAsset.Load(bytes).Bind(schema, sprites)</code>, sonra gerektikçe <code>Instantiate</code>.</p>
+<p>Sahnedeki bir entity bir prefab'a bağlanabilir ve yalnız farklı olanı saklar:</p>
+<!-- snippet:scene-prefab -->
+<ul>
+<li>Entity, <code>removed</code> içinde sayılanlar dışında prefab'ın component'lerini taşır; yazdığı alanlar bunların üstüne tek tek biner. Prefab'da olmayan component'ler doğrudan eklenir.</li>
+<li>Prefab'ın kendine yaptığı başvurular yeni entity'yi gösterir; diğer başvuruları boş kalır.</li>
+<li>Birleştirme derleme sırasında yapılır; ikili sahne ve oyun prefab'dan habersizdir. Prefab dosyası derlenen klasörde olmalıdır.</li>
+<li>Prefab tek entity tutar ve başka prefab'a bağlanmaz.</li>
+</ul>
 <h2 id="saving">Kaydetme</h2>
 <!-- snippet:content-save -->
 <p>Yalnızca şemadaki component'ler alınır. Referanslar alınan listenin içini göstermeli; sprite'lar adla saklandığı için kayıt, yeniden paketlenmiş atlasla da açılır.</p>

@@ -58,7 +58,13 @@
 </tbody></table></div>
 <p>Klipler sahneyle birlikte <code>ad.timeline.json</code> dosyasına kaydedilir. <em>Play scene</em> her entity'nin ilk klibini başlatır; bir oyunun nasıl oynattığı <a href="animation.html#timelines">animasyon sayfasında</a>.</p>
 <h2 id="prefabs">Prefab'lar ve gizleme</h2>
-<p><em>Entity → Save as prefab</em> seçili entity'yi <code>ad.prefab.json</code> dosyasına yazar; var olanı değiştirmeden önce sorar. Kopya yerleştirmek için Assets'ten sahneye sürükleyin; oyun derlenmiş dosyadan doğurur (<a href="content.html#prefab-files">içerik</a>). Prefab değişince önceden yerleştirilen kopyalar değişmez.</p>
+<p><em>Entity → Save as prefab</em> seçili entity'yi <code>ad.prefab.json</code> dosyasına yazar, var olanı değiştirmeden önce sorar ve o entity'yi ilk kopya yapar. Başka kopyalar için prefab'ı Assets'ten sahneye sürükleyin; oyun onu derlenmiş dosyadan da doğurabilir (<a href="content.html#prefab-files">içerik</a>).</p>
+<ul>
+<li>Kopyalar bağlı kalır: sahne yalnız farklı olanı ve konumu saklar. Prefab değişince her kopya, kendisinin değiştirmediği her şeyde onu izler.</li>
+<li>Inspector override edilen alanları işaretler; yanındaki ok prefab'ın değerine döndürür. Kaldırılan component'ler oradan geri getirilir.</li>
+<li><em>Apply</em> kopyanın farklarını prefab'a yazar (dosya hemen yazılır; geri alma sahneyi döndürür, dosyayı döndürmez). <em>Revert</em> konum dışındaki farkları siler. <em>Unpack</em> bağı koparır.</li>
+<li>Prefab'ın kendi değerine geri getirilen alan artık override sayılmaz.</li>
+</ul>
 <p>Hiyerarşideki göz ya da <em>Hide selection</em>, bir entity'yi sahne görünümünden ve tıklamadan çıkarır. Gizleme yalnız düzenleme içindir: dosyaya ve oyuna dokunmaz.</p>
 <h2 id="tables">Tablo editörü</h2>
 <div class="shots">
@@ -155,7 +161,7 @@
 <div class="table"><table><thead><tr><th>Tür</th><th>Bugün kullanılabilen</th><th>Motorda eksik</th><th>Studio'da eksik</th></tr></thead><tbody>
 <tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses, kamera sarsıntısı</td><td>mağaza servisleri</td><td>—</td></tr>
 <tr><td>Pixel platform</td><td>tile hareketi, animasyon, pixel-perfect kamera, kamera takibi</td><td>eğim ve tek yönlü tile, zıplama</td><td>—</td></tr>
-<tr><td>Kart oyunu</td><td>sürükleme, yelpaze el, kart çevirme, tablolar, kaydırılan liste</td><td>—</td><td>prefab override</td></tr>
+<tr><td>Kart oyunu</td><td>sürükleme, yelpaze el, kart çevirme, tablolar, kaydırılan liste</td><td>—</td><td>çok entity'li prefab</td></tr>
 <tr><td>Match-3</td><td>tahta kuralları, zaman çizgileri, parçacıklar, tablolar</td><td>—</td><td>ayrı bir bölüm editörü</td></tr>
 <tr><td>RPG</td><td>Y sıralama, çarpışma, tile katmanları, yol bulma, diyalog, kayıt, veri tabloları</td><td>—</td><td>katman ve diyalog editörleri</td></tr>
 <tr><td>Aksiyon</td><td>binlerce gövdede çarpışma, animasyon, havuzlu ses, kamera sarsıntısı</td><td>gamepad donanımda denenmedi</td><td>collider tutamaçları</td></tr>

@@ -19,6 +19,7 @@ namespace Flint.Studio
         private SceneDocument(ComponentSchema schema)
         {
             this.schema = schema ?? throw new ArgumentNullException(nameof(schema));
+            Prefabs = new PrefabLibrary(this);
             Components = ComponentDescription.Of(schema);
             foreach (var component in Components) descriptions.Add(component.Key, component);
             Reset(new SceneEntity[0]);
@@ -27,12 +28,16 @@ namespace Flint.Studio
         /// <summary>A new scene without entities.</summary>
         public static SceneDocument Empty(ComponentSchema schema) => new SceneDocument(schema);
 
-        /// <summary>Reads scene text. Throws <see cref="FlintAssetException"/> when it would not compile.</summary>
-        public static SceneDocument Parse(string json, ComponentSchema schema)
+        /// <summary>
+        /// Reads scene text. Throws <see cref="FlintAssetException"/> when it would not compile.
+        /// <paramref name="prefabFolder"/> is where linked prefabs are read from.
+        /// </summary>
+        public static SceneDocument Parse(string json, ComponentSchema schema, string prefabFolder = null)
         {
             var document = new SceneDocument(schema);
+            if (prefabFolder != null) document.Prefabs.Use(prefabFolder);
             // The compiler validates everything; what follows can rely on the shape.
-            SceneJson.Compile(json, schema);
+            SceneJson.Compile(json, schema, document.Prefabs.Files);
             var loaded = new List<SceneEntity>();
             foreach (var item in JsonParser.Parse(json).Member("entities").Items)
             {
@@ -49,7 +54,18 @@ namespace Flint.Studio
                     }
                 }
 
-                loaded.Add(new SceneEntity(document.TakeId(), item.Member("name")?.Text ?? string.Empty, components));
+                var name = item.Member("name")?.Text ?? string.Empty;
+                var prefab = item.Member("prefab")?.Text;
+                if (prefab == null)
+                {
+                    loaded.Add(new SceneEntity(document.TakeId(), name, components));
+                    continue;
+                }
+
+                document.Prefabs.Find(prefab);
+                var removed = new List<string>();
+                foreach (var key in item.Member("removed")?.Items ?? new List<JsonValue>()) removed.Add(key.Text);
+                loaded.Add(new SceneEntity(document.TakeId(), name, new PrefabLink(document.Prefabs, prefab, components, removed)));
             }
 
             document.Reset(loaded);
@@ -58,9 +74,9 @@ namespace Flint.Studio
         }
 
         /// <summary>A document holding <paramref name="current"/> while the file still holds <paramref name="saved"/>.</summary>
-        public static SceneDocument Restore(string current, string saved, ComponentSchema schema)
+        public static SceneDocument Restore(string current, string saved, ComponentSchema schema, string prefabFolder = null)
         {
-            var document = Parse(current, schema);
+            var document = Parse(current, schema, prefabFolder);
             document.history.SetSaved(saved);
             return document;
         }
@@ -83,6 +99,9 @@ namespace Flint.Studio
         /// <summary>Whether the text differs from what was loaded or last marked as saved.</summary>
         public bool IsDirty => history.IsDirty;
         internal int UndoDepth => history.Depth;
+        internal PrefabLibrary Prefabs { get; }
+        /// <summary>The folder linked prefabs are read from, or null while the scene uses none.</summary>
+        public string PrefabFolder => Prefabs.Folder;
 
         /// <summary>The entity with this id, or null.</summary>
         public SceneEntity Find(int id)
@@ -110,6 +129,48 @@ namespace Flint.Studio
                 : written;
         }
 
+        /// <summary>Whether a linked entity has its own value for a field its prefab has too; its place does not count.</summary>
+        public bool IsOverridden(int id, string key, string field)
+        {
+            var entity = Find(id);
+            return entity?.Link != null && !PrefabLink.IsPlace(key, field)
+                   && PrefabLink.Find(entity.Link.Inherited(entity.Name), key) != null
+                   && PrefabLink.Find(entity.Link.Own, key)?.Has(field) == true;
+        }
+
+        /// <summary>Whether a linked entity has a component its prefab has not.</summary>
+        public bool IsAdded(int id, string key)
+        {
+            var entity = Find(id);
+            return entity?.Link != null && entity.Component(key) != null && PrefabLink.Find(entity.Link.Inherited(entity.Name), key) == null;
+        }
+
+        /// <summary>The components of its prefab a linked entity has removed.</summary>
+        public IReadOnlyList<string> RemovedFromPrefab(int id)
+        {
+            var entity = Find(id);
+            var removed = new List<string>();
+            if (entity?.Link == null) return removed;
+            foreach (var component in entity.Link.Inherited(entity.Name))
+                if (entity.Component(component.Key) == null) removed.Add(component.Key);
+            return removed;
+        }
+
+        /// <summary>
+        /// Reads the linked prefabs again. Linked entities follow them; children that their parents now put elsewhere are
+        /// moved there, as one step.
+        /// </summary>
+        public void RefreshPrefabs()
+        {
+            if (!Prefabs.IsUsed) return;
+            Prefabs.Refresh();
+            var settled = new List<SceneEntity>(Entities);
+            SceneHierarchy.Settle(this, null, settled);
+            var text = Write(settled);
+            if (text != history.Text) history.Apply("Follow prefabs", settled, text);
+            else Changed?.Invoke();
+        }
+
         /// <summary>
         /// Applies the operations of <paramref name="edit"/> as one change called <paramref name="name"/>. Returns false
         /// when nothing differs. When an operation fails or the result would not compile, nothing changes and the
@@ -123,7 +184,7 @@ namespace Flint.Studio
             SceneHierarchy.Settle(this, Entities, working.Entities);
             var changed = Write(working.Entities);
             if (changed == history.Text) return false;
-            SceneJson.Compile(changed, schema);
+            SceneJson.Compile(changed, schema, Prefabs.Files);
             history.Apply(name, working.Entities, changed);
             return true;
         }
@@ -144,7 +205,7 @@ namespace Flint.Studio
         public string ToJson() => history.Text;
 
         /// <summary>The binary scene.</summary>
-        public byte[] Compile() => SceneJson.Compile(history.Text, schema);
+        public byte[] Compile() => SceneJson.Compile(history.Text, schema, Prefabs.Files);
 
         /// <summary>
         /// Finds what compiles but will probably surprise: missing sprites, things that cannot be seen or touched.
@@ -184,7 +245,26 @@ namespace Flint.Studio
         internal string Only(int id)
         {
             var entity = Find(id) ?? throw new FlintAssetException("There is no such entity.");
-            return Write(new[] { entity.WithComponents(Referring(entity.Components, entity.Name, entity.Name)) });
+            return Write(new[] { entity.Unlinked().WithComponents(Referring(entity.Components, entity.Name, entity.Name)) });
+        }
+
+        // The prefab file a linked entity would make of its prefab: its differences, but not its place.
+        internal string Applied(int id)
+        {
+            var entity = Find(id);
+            var source = entity.Link.Source;
+            var components = new List<SceneComponent>(Referring(entity.Components, entity.Name, source.Name));
+            Keep(components, source, "flint.position", "Value");
+            components.RemoveAll(c => c.Key == SceneHierarchy.Child);
+            var parent = source.Component(SceneHierarchy.Child);
+            if (parent != null) components.Add(parent);
+            return Write(new[] { new SceneEntity(id, source.Name, components) });
+        }
+
+        private static void Keep(List<SceneComponent> components, SceneEntity source, string key, string field)
+        {
+            var at = components.FindIndex(c => c.Key == key);
+            if (at >= 0) components[at] = components[at].With(field, source.Component(key)?.Written(field));
         }
 
         // The entity of a prefab file, read with the component types of this scene.
@@ -205,7 +285,7 @@ namespace Flint.Studio
                 foreach (var field in components[c].Fields)
                 {
                     if (Description(result[c].Key).Field(field.Key).Kind != FieldKind.Entity || field.Value.AsText() == null) continue;
-                    var self = from.Length > 0 && field.Value.AsText() == from;
+                    var self = from.Length > 0 && to.Length > 0 && field.Value.AsText() == from;
                     result[c] = result[c].With(field.Key, self ? SceneValue.Text(to) : SceneValue.Null);
                 }
             }
@@ -228,6 +308,8 @@ namespace Flint.Studio
         private void Reset(IReadOnlyList<SceneEntity> entities) =>
             history = new History<IReadOnlyList<SceneEntity>>(entities, Write(entities), () => Changed?.Invoke());
 
+        private static StringBuilder Separate(StringBuilder to, int first) => to.Length > first ? to.Append(", ") : to;
+
         // One entity per line, so that version control shows exactly which entities changed.
         private static string Write(IReadOnlyList<SceneEntity> entities)
         {
@@ -236,25 +318,44 @@ namespace Flint.Studio
             {
                 var entity = entities[i];
                 to.Append(i == 0 ? "\n    {" : ",\n    {");
+                var first = to.Length;
                 if (entity.Name.Length > 0)
                 {
                     to.Append("\"name\": ");
                     SceneValue.Quote(to, entity.Name);
                 }
 
-                if (entity.Components.Count > 0)
+                if (entity.Prefab != null)
                 {
-                    if (entity.Name.Length > 0) to.Append(", ");
-                    to.Append("\"components\": {");
-                    for (var c = 0; c < entity.Components.Count; c++)
+                    Separate(to, first).Append("\"prefab\": ");
+                    SceneValue.Quote(to, entity.Prefab);
+                }
+
+                var components = entity.Link?.Own ?? entity.Components;
+                if (components.Count > 0)
+                {
+                    Separate(to, first).Append("\"components\": {");
+                    for (var c = 0; c < components.Count; c++)
                     {
                         if (c > 0) to.Append(", ");
-                        SceneValue.Quote(to, entity.Components[c].Key);
+                        SceneValue.Quote(to, components[c].Key);
                         to.Append(": ");
-                        SceneValue.WriteMembers(to, entity.Components[c].Fields);
+                        SceneValue.WriteMembers(to, components[c].Fields);
                     }
 
                     to.Append('}');
+                }
+
+                if (entity.Link != null && entity.Link.Removed.Count > 0)
+                {
+                    Separate(to, first).Append("\"removed\": [");
+                    for (var r = 0; r < entity.Link.Removed.Count; r++)
+                    {
+                        if (r > 0) to.Append(", ");
+                        SceneValue.Quote(to, entity.Link.Removed[r]);
+                    }
+
+                    to.Append(']');
                 }
 
                 to.Append('}');

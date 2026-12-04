@@ -158,6 +158,7 @@ namespace Flint.Studio
             eye.name = "eye-" + entity.Id;
             eye.text = hidden ? "○" : "◉";
             row.EnableInClassList("entity-hidden", hidden);
+            row.EnableInClassList("prefab-instance", entity.Prefab != null);
             label.RemoveFromClassList("row-muted");
             var sprite = session.Document.Get(entity.Id, "flint.sprite", "Sprite")?.AsText();
             image.Show(sprite == null ? null : picture(sprite));

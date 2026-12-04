@@ -53,15 +53,21 @@ namespace Flint.Studio
             Timeline.Changed += OnTimelineChanged;
         }
 
-        /// <summary>Opens a scene file with the tilemap and timelines of the same name, if there are any.</summary>
-        public static StudioSession Open(string path, ComponentSchema schema)
+        /// <summary>
+        /// Opens a scene file with the tilemap and timelines of the same name, if there are any. Linked prefabs are read
+        /// from <paramref name="prefabFolder"/>, by default the folder of the scene.
+        /// </summary>
+        public static StudioSession Open(string path, ComponentSchema schema, string prefabFolder = null)
         {
             var tiles = TilesPathOf(path);
             var timeline = TimelinePathOf(path);
-            return new StudioSession(SceneDocument.Parse(File.ReadAllText(path), schema), path,
+            return new StudioSession(SceneDocument.Parse(File.ReadAllText(path), schema, prefabFolder ?? FolderOf(path)), path,
                 File.Exists(tiles) ? TilemapDocument.Parse(File.ReadAllText(tiles)) : null,
                 File.Exists(timeline) ? TimelineDocument.Parse(File.ReadAllText(timeline)) : null);
         }
+
+        /// <summary>The folder of a file, where a scene looks for its prefabs.</summary>
+        public static string FolderOf(string path) => System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path));
 
         /// <summary>The tilemap file that belongs to a scene file.</summary>
         public static string TilesPathOf(string scenePath) => Beside(scenePath, ".tilemap.json");
@@ -192,28 +198,69 @@ namespace Flint.Studio
         /// <summary>
         /// Writes an entity into a prefab file of its own, <c>name.prefab.json</c>, and returns its path. References to
         /// other entities are left empty. An existing file is only written over when <paramref name="replace"/> is set.
-        /// Entities placed from a prefab earlier do not change.
         /// </summary>
         public string SavePrefab(int id, string folder, bool replace = false)
         {
             var path = PrefabPath(id, folder);
             if (!replace && File.Exists(path)) throw new FlintAssetException($"There already is {path}.");
             Write(path, Document.Only(id));
+            if (Document.PrefabFolder == System.IO.Path.GetFullPath(folder)) Document.RefreshPrefabs();
             return path;
         }
 
-        /// <summary>Adds a copy of the entity of a prefab file at a world position and selects it.</summary>
+        /// <summary>Places an entity linked to a prefab file at a world position and selects it.</summary>
         public void AddPrefab(string path, float x, float y)
         {
-            var prefab = Document.ReadPrefab(File.ReadAllText(path));
+            var prefab = Use(path);
             var id = 0;
-            Document.Change("Place prefab", edit =>
-            {
-                id = edit.Insert(prefab);
-                if (edit.Entities.Find(e => e.Id == id).Component(Position) == null) edit.AddComponent(id, Position);
-                edit.Set(id, Position, "Value", SceneValue.Vector(x, y));
-            });
+            Document.Change("Place prefab", edit => id = edit.Place(prefab, x, y));
             Select(id);
+        }
+
+        /// <summary>Links an entity to a prefab file, so that it follows the file from now on.</summary>
+        public void LinkToPrefab(int id, string path)
+        {
+            var prefab = Use(path);
+            Document.Change("Link to prefab", edit => edit.Link(id, prefab));
+        }
+
+        /// <summary>
+        /// Writes what a linked entity has of its own, except its place, into its prefab file, which is returned. Every
+        /// other copy follows.
+        /// </summary>
+        public string ApplyToPrefab(int id)
+        {
+            var name = Document.Find(id)?.Prefab ?? throw new FlintAssetException("The entity is not linked to a prefab.");
+            var path = System.IO.Path.Combine(Document.PrefabFolder, name + ".prefab.json");
+            Write(path, Document.Applied(id));
+            Document.RefreshPrefabs();
+            Document.Change("Apply to prefab", edit => edit.Rebase(id));
+            return path;
+        }
+
+        /// <summary>Makes the selected linked entities like their prefabs again, where they are.</summary>
+        public void RevertSelectionToPrefab() => Document.Change("Revert to prefab", edit =>
+        {
+            foreach (var id in selection) edit.RevertToPrefab(id);
+        });
+
+        /// <summary>Ends the link of the selected entities; they keep what they have.</summary>
+        public void UnpackSelection() => Document.Change("Unpack prefab", edit =>
+        {
+            foreach (var id in selection) edit.Unpack(id);
+        });
+
+        // The name of a prefab file, once the document reads prefabs from its folder and has seen what it holds now.
+        private string Use(string path)
+        {
+            const string suffix = ".prefab.json";
+            var file = System.IO.Path.GetFileName(path);
+            if (!file.EndsWith(suffix, StringComparison.Ordinal)) throw new FlintAssetException($"{file} is not a prefab file.");
+            var name = file.Substring(0, file.Length - suffix.Length);
+            Document.Prefabs.Use(FolderOf(path));
+            Document.Prefabs.Refresh();
+            Document.Prefabs.Find(name);
+            return name;
         }
 
         /// <summary>Whether the editor keeps an entity out of sight. The scene file knows nothing of it.</summary>
@@ -428,7 +475,9 @@ namespace Flint.Studio
 
         /// <summary>Whether any selected entity writes the field instead of using the default.</summary>
         public bool IsWritten(string key, string field) =>
-            selection.Exists(id => Document.Find(id).Component(key)?.Has(field) == true);
+            selection.Exists(id => Document.Find(id).Prefab == null
+                ? Document.Find(id).Component(key)?.Has(field) == true
+                : Document.IsOverridden(id, key, field));
 
         /// <summary>Writes a field on every selected entity that has the component.</summary>
         public void SetOnSelection(string key, string field, SceneValue value) =>

@@ -327,3 +327,11 @@
 <tr><td>212</td><td>What happens when a parent dies?</td><td>Nothing until the game calls <code>DestroyOrphans</code>: structural changes are asked for.</td></tr>
 <tr><td>213</td><td>What does Studio keep in the file?</td><td>Both the local and the resulting world values, so every reader of a scene sees children where the game puts them. Reparenting keeps the world place.</td></tr>
 </tbody></table></div>
+<h2 id="round-39">Round 39: linked prefabs</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>214</td><td>What does a scene store for a placed prefab?</td><td>The prefab’s name and what differs. It replaces decision 202’s copy; nothing needs updating when a prefab changes.</td></tr>
+<tr><td>215</td><td>When are the two put together?</td><td>When the scene is compiled, and in Studio. The game loads the result and pays nothing.</td></tr>
+<tr><td>216</td><td>What is an override?</td><td>A value that differs from the prefab’s, as in Godot. The place of a copy and its parent always belong to the copy.</td></tr>
+<tr><td>217</td><td>Prefabs of several entities?</td><td>Not now: overrides per child need identities that scene files do not store.</td></tr>
+<tr><td>218</td><td>A missing prefab file?</td><td>The scene does not compile and says which. Studio keeps showing the last form it read.</td></tr>
+</tbody></table></div>

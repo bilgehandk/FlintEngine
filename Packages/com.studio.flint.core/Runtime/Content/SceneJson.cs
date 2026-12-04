@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Reflection;
 
 namespace Flint.Core
@@ -13,33 +14,47 @@ namespace Flint.Core
     /// <c>{ "format": "flint.scene", "version": 1, "entities": [ { "name": "a", "components": { "flint.position": { "Value": [1, 2] } } } ] }</c>.
     /// Component fields use their C# names. Entities and sprites are referred to by name or null, enums by name
     /// ("A|B" for flags), colors in uint fields also as "#RRGGBB" or "#RRGGBBAA", vectors as arrays, objects
-    /// or one number for all parts.
+    /// or one number for all parts. An entity may instead link to a prefab, a scene of one entity in a file of its
+    /// own: <c>{ "name": "b", "prefab": "coin", "components": { ... }, "removed": [ "flint.collider" ] }</c>. It has
+    /// the prefab's components, without those removed, with the written fields laid over them; references the prefab
+    /// makes to itself mean the new entity.
     /// </remarks>
     public static class SceneJson
     {
         private const string Format = "flint.scene";
         private const int FormatVersion = 1;
 
-        /// <summary>Compiles a scene. Errors name the entity, component and field, or the line.</summary>
-        public static byte[] Compile(string json, ComponentSchema schema)
+        /// <summary>The prefab files of a folder, by name, for <see cref="Compile"/>; null where there is no such file.</summary>
+        public static Func<string, string> PrefabsIn(string folder)
+        {
+            if (folder == null) throw new ArgumentNullException(nameof(folder));
+            return name =>
+            {
+                var path = Path.Combine(folder, name + ".prefab.json");
+                return File.Exists(path) ? File.ReadAllText(path) : null;
+            };
+        }
+
+        /// <summary>
+        /// Compiles a scene. Errors name the entity, component and field, or the line. <paramref name="prefabs"/> gives
+        /// the text of a prefab file by its name, and is needed only by scenes that link to one.
+        /// </summary>
+        public static byte[] Compile(string json, ComponentSchema schema, Func<string, string> prefabs = null)
         {
             if (json == null) throw new ArgumentNullException(nameof(json));
             if (schema == null) throw new ArgumentNullException(nameof(schema));
 
-            var root = JsonParser.Parse(json);
-            RequireKeys(root, "the document", "format", "version", "entities");
-            if (root.Member("format")?.Text != Format) throw new FlintAssetException($"\"format\" must be \"{Format}\".");
-            if (root.Member("version")?.Text != FormatVersion.ToString(CultureInfo.InvariantCulture))
-                throw new FlintAssetException($"Only scene version {FormatVersion} is supported.");
-            var entities = root.Member("entities");
-            if (entities?.Kind != JsonKind.Array) throw new FlintAssetException("\"entities\" must be an array.");
+            var entities = Entities(JsonParser.Parse(json));
 
             // Names first, so that references may point forwards.
             var builder = new SceneBuilder(schema);
             var names = new Dictionary<string, int>(StringComparer.Ordinal);
+            var loaded = new Dictionary<string, Prefab>(StringComparer.Ordinal);
+            var links = new List<Prefab>(entities.Items.Count);
             foreach (var entity in entities.Items)
             {
-                RequireKeys(entity, $"the entity on line {entity.Line}", "name", "components");
+                RequireKeys(entity, $"the entity on line {entity.Line}", "name", "components", "prefab", "removed");
+                links.Add(Link(entity, prefabs, loaded));
                 var name = entity.Member("name");
                 if (name != null && name.Kind != JsonKind.String)
                     throw new FlintAssetException($"Line {name.Line}: an entity name must be a string.");
@@ -49,24 +64,137 @@ namespace Flint.Core
                 if (!string.IsNullOrEmpty(name?.Text)) names.Add(name.Text, index);
             }
 
-            var context = new Context(builder, names);
+            var context = new Context(builder, names, false);
             for (var index = 0; index < entities.Items.Count; index++)
             {
-                var components = entities.Items[index].Member("components");
-                if (components == null) continue;
-                if (components.Kind != JsonKind.Object)
-                    throw new FlintAssetException($"Line {components.Line}: \"components\" must be an object.");
-                foreach (var component in components.Members)
+                var entity = entities.Items[index];
+                var written = Components(entity);
+                var prefab = links[index];
+                var removed = Removed(entity, prefab != null, written);
+                if (prefab != null)
                 {
-                    var where = $"Line {component.Value.Line}, entity {index}, component '{component.Key}'";
-                    var entry = schema.Find(component.Key)
-                                ?? throw new FlintAssetException($"{where}: not in the schema.");
+                    // What the prefab names itself is this entity here; its other references lead nowhere.
+                    var inside = new Context(builder, prefab.Self(index), true);
+                    foreach (var component in Members(prefab.Components))
+                    {
+                        if (removed.Contains(component.Key)) continue;
+                        var entry = Known(schema, component.Key, $"Prefab '{prefab.Name}', component '{component.Key}'");
+                        var boxed = inside.Read(component.Value, entry.Type, entry.CreateDefault(),
+                            $"Prefab '{prefab.Name}', component '{component.Key}'");
+                        var over = written?.Member(component.Key);
+                        if (over != null) boxed = context.Read(over, entry.Type, boxed, Where(over, index, component.Key));
+                        builder.SetRaw(index, entry, entry.Unbox(boxed));
+                    }
+                }
+
+                foreach (var component in Members(written))
+                {
+                    if (prefab?.Components?.Member(component.Key) != null) continue;
+                    var where = Where(component.Value, index, component.Key);
+                    var entry = Known(schema, component.Key, where);
                     var boxed = context.Read(component.Value, entry.Type, entry.CreateDefault(), where);
                     builder.SetRaw(index, entry, entry.Unbox(boxed));
                 }
             }
 
             return builder.ToBytes();
+        }
+
+        private static string Where(JsonValue component, int index, string key) =>
+            $"Line {component.Line}, entity {index}, component '{key}'";
+
+        private static ComponentEntry Known(ComponentSchema schema, string key, string where) =>
+            schema.Find(key) ?? throw new FlintAssetException($"{where}: not in the schema.");
+
+        private static IReadOnlyList<KeyValuePair<string, JsonValue>> Members(JsonValue components) =>
+            components == null ? (IReadOnlyList<KeyValuePair<string, JsonValue>>)Array.Empty<KeyValuePair<string, JsonValue>>() : components.Members;
+
+        private static JsonValue Components(JsonValue entity)
+        {
+            var components = entity.Member("components");
+            if (components != null && components.Kind != JsonKind.Object)
+                throw new FlintAssetException($"Line {components.Line}: \"components\" must be an object.");
+            return components;
+        }
+
+        private static HashSet<string> Removed(JsonValue entity, bool linked, JsonValue written)
+        {
+            var removed = new HashSet<string>(StringComparer.Ordinal);
+            var list = entity.Member("removed");
+            if (list == null) return removed;
+            if (!linked) throw new FlintAssetException($"Line {list.Line}: only an entity with a prefab may have \"removed\".");
+            if (list.Kind != JsonKind.Array || list.Items.Exists(item => item.Kind != JsonKind.String))
+                throw new FlintAssetException($"Line {list.Line}: \"removed\" must be an array of component keys.");
+            foreach (var item in list.Items)
+            {
+                if (written?.Member(item.Text) != null)
+                    throw new FlintAssetException($"Line {item.Line}: '{item.Text}' is both written and removed.");
+                removed.Add(item.Text);
+            }
+
+            return removed;
+        }
+
+        // The prefab an entity links to, each file read once; null for an entity of its own.
+        private static Prefab Link(JsonValue entity, Func<string, string> prefabs, Dictionary<string, Prefab> loaded)
+        {
+            var link = entity.Member("prefab");
+            if (link == null) return null;
+            var name = link.Text;
+            if (link.Kind != JsonKind.String || name.Length == 0 || name.IndexOfAny(new[] { '/', '\\' }) >= 0)
+                throw new FlintAssetException($"Line {link.Line}: that is not a prefab name.");
+            if (loaded.TryGetValue(name, out var found)) return found;
+            var json = prefabs?.Invoke(name)
+                       ?? throw new FlintAssetException($"Line {link.Line}: there is no prefab '{name}'.");
+            try
+            {
+                found = Prefab.Parse(name, json);
+            }
+            catch (FlintAssetException exception)
+            {
+                throw new FlintAssetException($"Prefab '{name}': {exception.Message}");
+            }
+
+            loaded.Add(name, found);
+            return found;
+        }
+
+        // A scene file of one entity.
+        private sealed class Prefab
+        {
+            private string self;
+
+            public string Name { get; private set; }
+            public JsonValue Components { get; private set; }
+
+            public static Prefab Parse(string name, string json)
+            {
+                var entities = Entities(JsonParser.Parse(json));
+                if (entities.Items.Count != 1) throw new FlintAssetException($"A prefab holds one entity; this file has {entities.Items.Count}.");
+                var entity = entities.Items[0];
+                RequireKeys(entity, $"the entity on line {entity.Line}", "name", "components");
+                return new Prefab { Name = name, self = entity.Member("name")?.Text, Components = SceneJson.Components(entity) };
+            }
+
+            // The references of the prefab's entity: only its own name leads somewhere, to the entity at `index`.
+            public Dictionary<string, int> Self(int index)
+            {
+                var names = new Dictionary<string, int>(StringComparer.Ordinal);
+                if (!string.IsNullOrEmpty(self)) names.Add(self, index);
+                return names;
+            }
+        }
+
+        // The entity list of a scene document, after its header has been checked.
+        private static JsonValue Entities(JsonValue root)
+        {
+            RequireKeys(root, "the document", "format", "version", "entities");
+            if (root.Member("format")?.Text != Format) throw new FlintAssetException($"\"format\" must be \"{Format}\".");
+            if (root.Member("version")?.Text != FormatVersion.ToString(CultureInfo.InvariantCulture))
+                throw new FlintAssetException($"Only scene version {FormatVersion} is supported.");
+            var entities = root.Member("entities");
+            if (entities?.Kind != JsonKind.Array) throw new FlintAssetException("\"entities\" must be an array.");
+            return entities;
         }
 
         private static void RequireKeys(JsonValue value, string what, params string[] allowed)
@@ -82,10 +210,14 @@ namespace Flint.Core
             private readonly SceneBuilder builder;
             private readonly Dictionary<string, int> names;
 
-            public Context(SceneBuilder builder, Dictionary<string, int> names)
+            private readonly bool lenient;
+
+            /// <summary>A <paramref name="lenient"/> context reads references to unknown names as empty.</summary>
+            public Context(SceneBuilder builder, Dictionary<string, int> names, bool lenient)
             {
                 this.builder = builder;
                 this.names = names;
+                this.lenient = lenient;
             }
 
             /// <summary>Converts a JSON value to <paramref name="type"/>, starting from <paramref name="current"/> for objects.</summary>
@@ -102,9 +234,9 @@ namespace Flint.Core
                 if (type == typeof(Entity))
                 {
                     if (value.Kind == JsonKind.Null) return Entity.Null;
-                    if (value.Kind != JsonKind.String || !names.TryGetValue(value.Text, out var index))
-                        throw Fail(where, $"there is no entity called '{value.Text}'");
-                    return builder.Reference(index);
+                    if (value.Kind == JsonKind.String && names.TryGetValue(value.Text, out var index)) return builder.Reference(index);
+                    if (lenient && value.Kind == JsonKind.String) return Entity.Null;
+                    throw Fail(where, $"there is no entity called '{value.Text}'");
                 }
 
                 if (type.IsEnum) return ReadEnum(value, type, where);

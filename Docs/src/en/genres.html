@@ -7,7 +7,7 @@
 <tr><td>Who holds the rules of a board?</td><td>A plain module, <code>MatchBoard</code>: no entities, no drawing, the same seed gives the same game, and a test can play it.</td></tr>
 <tr><td>How does a card turn over?</td><td>One keyframe track: rotation Y from 0 to 180. A <code>flint.back</code> component gives the sprite its other side.</td></tr>
 <tr><td>Where are cards and levels described?</td><td>In data tables, edited in a grid in Studio, kept as text in version control.</td></tr>
-<tr><td>Copy Unity's prefabs with overrides?</td><td>Not yet. A prefab is a file with one entity that Studio places and the game can spawn; placed copies do not follow later changes.</td></tr>
+<tr><td>Copy Unity's prefabs with overrides?</td><td>Yes, for one entity: placed copies stay linked, keep only their differences and follow the prefab. Prefabs of several entities and variants are not there.</td></tr>
 <tr><td>A scripting language?</td><td>No. Games are C#.</td></tr>
 </tbody></table></div>
 <h2 id="card">A card game</h2>
@@ -51,7 +51,7 @@
 </tbody></table></div>
 <h2 id="missing">Still missing</h2>
 <ul>
-<li>Prefab overrides and updating placed copies.</li>
+<li>Prefabs of more than one entity, and prefab variants.</li>
 <li>A curve editor, animation events and blending between clips.</li>
 <li>Sprite masks and 9-slice for world sprites, named sorting layers.</li>
 <li>Audio buses with effects, an input map editor, a live profiler and debugger inside Studio.</li>

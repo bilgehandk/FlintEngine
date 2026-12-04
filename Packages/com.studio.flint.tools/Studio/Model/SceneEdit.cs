@@ -77,13 +77,48 @@ namespace Flint.Studio
             return candidate;
         }
 
-        // An entity of another document at the end, under its own name or the next free numbered one.
-        internal int Insert(SceneEntity source)
+        // A new entity linked to a prefab, at the end, under the prefab entity's name or the next free numbered one.
+        internal int Place(string prefab, float x, float y)
         {
+            var source = document.Prefabs.Find(prefab);
             var name = source.Name.Length == 0 || !Entities.Exists(e => e.Name == source.Name) ? source.Name : NextName(source.Name);
-            var copy = new SceneEntity(document.TakeId(), name, document.Referring(source.Components, source.Name, name));
-            Entities.Add(copy);
-            return copy.Id;
+            var link = new PrefabLink(document.Prefabs, prefab, new SceneComponent[0], new string[0]);
+            var entity = new SceneEntity(document.TakeId(), name, link);
+            Entities.Add(entity);
+            if (entity.Component("flint.position") == null) AddComponent(entity.Id, "flint.position");
+            Set(entity.Id, "flint.position", "Value", SceneValue.Vector(x, y));
+            return entity.Id;
+        }
+
+        // Links an entity to a prefab, keeping its components: what equals the prefab is no longer its own.
+        internal void Link(int id, string prefab)
+        {
+            var at = IndexOf(id);
+            var entity = Entities[at];
+            var link = new PrefabLink(document.Prefabs, prefab, new SceneComponent[0], new string[0]);
+            Entities[at] = entity.WithLink(link.Holding(entity.Name, entity.Components));
+        }
+
+        /// <summary>Drops everything a linked entity has of its own, but where it is. Others are left alone.</summary>
+        public void RevertToPrefab(int id)
+        {
+            var at = IndexOf(id);
+            var entity = Entities[at];
+            if (entity.Link != null) Entities[at] = entity.WithLink(entity.Link.Reverted(entity.Name));
+        }
+
+        /// <summary>Gives a linked entity all of its components as its own and ends the link.</summary>
+        public void Unpack(int id)
+        {
+            var at = IndexOf(id);
+            if (Entities[at].Link != null) Entities[at] = Entities[at].Unlinked();
+        }
+
+        // Works out anew what differs, after the prefab has changed.
+        internal void Rebase(int id)
+        {
+            var at = IndexOf(id);
+            Entities[at] = Entities[at].WithComponents(Entities[at].Components);
         }
 
         /// <summary>
@@ -102,7 +137,7 @@ namespace Flint.Studio
             {
                 var name = original.Name.Length == 0 ? string.Empty : NextName(original.Name);
                 if (name.Length > 0) renamed.Add(original.Name, name);
-                var copy = new SceneEntity(document.TakeId(), name, original.Components);
+                var copy = original.As(document.TakeId(), name);
                 copies.Add(copy);
                 // In the list at once, so that the next name is chosen around it.
                 Entities.Insert(++at, copy);

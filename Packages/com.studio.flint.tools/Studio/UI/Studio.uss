@@ -50,6 +50,10 @@
 .reset { width: 20px; padding: 0; visibility: hidden; }
 .field.written .reset { visibility: visible; }
 .add-component { margin: 10px 24px; }
+.prefab-header { margin: 2px 4px 6px 4px; padding: 4px 6px; border-radius: 4px; background-color: rgba(80, 140, 230, 0.16); }
+.prefab-buttons { flex-direction: row; }
+.prefab-buttons > .unity-button { flex-grow: 1; }
+.prefab-instance .row { color: rgb(120, 175, 255); }
 .hint { margin: 12px; white-space: normal; color: rgba(150,150,150,1); }
 .palette-shade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(0,0,0,0.45); align-items: center; }
 .palette { margin-top: 60px; width: 420px; max-height: 360px; padding: 6px; border-radius: 8px; background-color: rgb(40, 42, 50); border-width: 1px; border-color: rgb(214, 90, 36); }

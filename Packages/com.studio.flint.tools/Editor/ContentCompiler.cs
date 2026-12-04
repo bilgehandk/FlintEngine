@@ -139,7 +139,7 @@ namespace Flint.Tools
             schema ??= ContentSchemas.Create();
 
             CompileAtlases(sourceFolder, textureFolder, binaryFolder);
-            CompileFiles(sourceFolder, binaryFolder, "*.scene.json", json => SceneJson.Compile(json, schema));
+            CompileFiles(sourceFolder, binaryFolder, "*.scene.json", json => SceneJson.Compile(json, schema, SceneJson.PrefabsIn(sourceFolder)));
             CompileFiles(sourceFolder, binaryFolder, "*.prefab.json", json => SceneJson.Compile(json, schema));
             CompileFiles(sourceFolder, binaryFolder, "*.anim.json", AnimationJson.Compile);
             CompileFiles(sourceFolder, binaryFolder, "*.font.json", FontJson.Compile);
