@@ -8,7 +8,7 @@
 <tr><td id="m4">M4 Content pipeline</td><td>Atlas packer, JSON and binary scene format, prefabs, saving, migration, asynchronous loading, paged drawing</td><td><span class="partial">Coded and tested on desktop;</span> loading not tried on Android or the Web, no compressed textures</td></tr>
 <tr><td id="m5">M5</td><td>Collision: broadphase, AABB/circle, tilemap</td><td><span class="partial">Coded and tested on desktop:</span> detection and tile movement, begin and end events came with G2; not measured on a phone</td></tr>
 <tr><td id="m6">M6</td><td>Animation, text, audio</td><td><span class="partial">Coded and tested on desktop:</span> clips, bitmap text, pooled sound effects (music came with E10), sound not heard on a device</td></tr>
-<tr><td id="m7">M7</td><td>Four platform builds, Web size, measurement on a mobile device</td><td><span class="partial">Partly:</span> Android bundle and iOS app measured and size gated, runs in the iOS Simulator; no phone measurement, no Web or Windows build</td></tr>
+<tr><td id="m7">M7</td><td>Four platform builds, Web size, measurement on a mobile device</td><td><span class="partial">Partly:</span> Android bundle and iOS app measured and size gated, runs in the iOS Simulator; the Web build runs in headless Chrome; no phone measurement, no Windows build</td></tr>
 <tr><td id="e1">E1–E3</td><td>Flint Studio</td><td><span class="partial">Working:</span> scene editing, assets, templates, scene play, tilemap painting</td></tr>
 <tr><td id="e5">E5–E9</td><td>Screens, atlases, performance, UI designer, animation editor</td><td><span class="partial">Done on desktop:</span> device frames, atlas and performance tabs, layout files and their designer, clip editing with preview; safe areas and estimates not checked against devices</td></tr>
 <tr><td id="e10">E10</td><td>Particles and music</td><td><span class="partial">Done on desktop:</span> Burst particle pool, effect files and editor, music with crossfades, used by the sample game; not seen or heard on a phone</td></tr>
@@ -43,7 +43,7 @@
 <h2 id="next">Next</h2>
 <ol>
 <li>Performance validation: measured on a desktop against optimized and hand-written Unity code (<a href="performance.html#comparison">results</a>); size and start-up against an empty project measured; phones and a mixed game scene are open.</li>
-<li>M7: measure on an Android phone; Web and Windows builds (Unity modules needed); signing for iOS (the owner decides how).</li>
+<li>M7: measure on an Android phone; time the Web build on a powered, awake machine and on phone browsers; Windows build (Unity module needed); signing for iOS (the owner decides how).</li>
 <li>Unity license secrets so that CI runs the Unity tests.</li>
 <li>On a real phone and a real gamepad: touch, safe areas, pad buttons, sound by ear.</li>
 <li>E11: build panel with the size gate.</li>

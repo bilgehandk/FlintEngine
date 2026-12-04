@@ -64,7 +64,7 @@ tools/startup_size.sh
 The benchmark script builds the player, runs every path in its own process, adds rows to the data file and redraws the charts.
 
 > **Limitations**
-> - No phone, tablet, Web or Windows measurement. These numbers say nothing about phones.
+> - No phone, tablet or Windows measurement, and no usable Web timing. These numbers say nothing about phones.
 > - One computer, Unity `6000.3.7f1`, a Mono player (not IL2CPP), the Built-in render pipeline (no URP variant of C1 yet), vSync off, a 1280×720 window.
 > - Only moving sprites, all of them visible. A mixed game scene, phone start-up, heat and battery are not measured.
 > - Many medians under 2 ms fall on steps of about 0.1–0.2 ms. The cause is not established, so differences that small mean little.
@@ -88,7 +88,7 @@ Use it if you make 2D games with many things on screen and want to know exactly 
 - **Tested:** more than 1,000 tests, including performance tests that fail on a slowdown.
 - **Documented:** flowcharts and interactive demos, in English and Turkish.
 
-> **Status: early.** Tested on one computer (Apple M2 Pro) and in the iOS Simulator. It has not been measured on a phone, and the Web and Windows builds have not been tried.
+> **Status: early.** Tested on one computer (Apple M2 Pro) and in the iOS Simulator. It has not been measured on a phone. The Web build runs in headless Chrome (3.38 MB with Brotli) but has no trusted timing yet; Windows has not been tried.
 
 ## Add it to your own project
 

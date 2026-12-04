@@ -42,7 +42,7 @@
 <tr><td><code>scene.change.10k</code> (G1)</td><td>1,387</td><td>1,478</td><td>1,523</td><td>8,0</td></tr>
 </tbody></table></div>
 <p>Güncel referans değerler <code>Perf/baselines/</code> altındadır. Hash ve command buffer bütçeleri ilk taslakta yoktu; ilk ölçümlerden sonra belirlendi.</p>
-<div class="note">Windows referans masaüstü, Android, iOS ve Web üzerinde <strong>hiçbir ölçüm yapılmadı</strong>. Editör sonuçları player veya mobil adına kabul edilmez.</div>
+<div class="note">Windows referans masaüstü, Android, iOS ve Web üzerinde <strong>geçerli hiçbir ölçüm yok</strong>. Editör sonuçları player veya mobil adına kabul edilmez.</div>
 <p>Bir koşuda <code>ecs.commandbuffer.10k</code> p99 değeri 4,36 ms'ye sıçradı (medyan 1,54 ms). Kapı medyana baktığı için geçti; tekil sıçramalar şu an testi düşürmez.</p>
 <h2 id="comparison">Unity'ye karşı: player karşılaştırması</h2>
 <div class="note">Yalnızca masaüstü. <strong>Hiçbir telefon ölçülmedi</strong>; buradaki hiçbir şey telefonlar için kanıt değildir.</div>
@@ -93,6 +93,8 @@
 <tr><td>Paketlemeden sonraki ilk açılış</td><td>1,07 sn</td><td>1,13 sn</td><td>aynı</td></tr>
 </tbody></table></div>
 <p>Flint bir Unity oyununu küçültmüyor veya daha hızlı açmıyor: örnek yaklaşık 2,5 MB ve 0,1 sn ekliyor. Telefonda açılış ölçülmedi.</p>
+<h3>Web</h3>
+<p>Ölçüm sayfası paketleniyor ve M2 Pro üzerinde headless Chrome 158'de Metal ile çizerek çalışıyor. Sonuç dosyaları <strong>Burst kapalı</strong> diyor: job'lar WebAssembly içinde sıradan IL2CPP kodu olarak tek thread'de çalıştı; Flint B orada yok. Üç çalıştırmalı bir ölçüm alındı ve <strong>süreleri yayımlanmıyor</strong>: Mac pildeydi, çalışma sırasında uyuyup uyandı ve çoğu durum çalıştırmalar arasında %10'dan fazla farklı. Satırlar veride geçersiz işaretli duruyor (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-04-web-sprites-2ae262c">kanıt</a>). Uyanık ve prize takılı bir makinede tekrarlanmalı: <code>tools/bench_web.sh 3</code>.</p>
 <h3>Devam mı, değil mi</h3>
 <p>Devam ölçütü: orta seviye bir Android telefonda C1'den en az %30 kısa, karma oyun sahnesinde C2'nin en çok %10 gerisinde ve bütçeler tutmuş (<a href="decisions.html#round-34">karar 185</a>). Telefon da karma sahne de <strong>ölçülmedi</strong>, bu yüzden <strong>karar yok</strong>. Masaüstünde düz sprite çiziminde C2, Flint A'nın önünde.</p>
 <h2 id="player">Render yolları: ilk player ölçümü (M2)</h2>

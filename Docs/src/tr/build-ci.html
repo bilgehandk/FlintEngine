@@ -24,15 +24,18 @@
 <tr><td>Android</td><td><span class="ok">başarılı</span> (M7): AAB 12,8 MiB, sıcak önbellekle yaklaşık 1 dakika; Burst kütüphanesi ve içerik dosyaları içinde. Cihazda çalıştırılmadı.</td></tr>
 <tr><td>iOS</td><td><span class="partial">simülatörde çalışıyor</span> (M7): imzasız cihaz uygulaması derleniyor (31,6 MiB, sıkıştırılmamış); iPhone 16 Pro simülatöründe (iOS 18.6) içerik yükleniyor, sprite ve metin güvenli alanda çiziliyor, dokunma kıvılcım patlatıyor ve temaslar algılanıyor. İmzalama ve fiziksel cihaz yok; ses dinlenmedi.</td></tr>
 <tr><td>iOS, örnek oyun</td><td><span class="partial">simülatörde oynandı</span> (M8): Ember Run güvenli alanın içinde çiziliyor; oynat düğmesi, sürükleme, altın, temas ve duraklatma düğmesi çalışıyor. İlk sprite'lara kadar açılış, 7 başlatmanın medyanı: 0,81 s.</td></tr>
-<tr><td>Web, Windows</td><td><span class="todo">modül kurulu değil (kod 2)</span></td></tr>
+<tr><td>Web, örnek oyun</td><td><span class="partial">paketleniyor ve çalışıyor</span>: Brotli build dosyaları 3,38 MB (veri 0,97, kod 2,31, JavaScript 0,10); M2 Pro üzerinde headless Chrome 158'de yükleniyor ve ilk sprite'larını çiziyor. Telefon tarayıcısında denenmedi; elle oynanmadı.</td></tr>
+<tr><td>Windows</td><td><span class="todo">modül kurulu değil (kod 2)</span></td></tr>
 <tr><td>macOS</td><td><span class="todo">IL2CPP modülü kurulu değil (kod 1)</span>; hedef platform değil.</td></tr>
 </tbody></table></div>
 <h2 id="headless">Editör penceresi olmadan çalışma</h2>
-<p>Testler, build'ler ve masaüstü benchmark komut satırından çalışır. Aynı proje o sırada editörde açık olmamalıdır. <code>UNITY_EDITOR</code> başka bir editörü gösterir; sonuçlar <code>Artifacts/</code> altına yazılır. Gerekli modüller: Android Build Support ve iOS Build Support burada kurulu; Web ve Windows kurulu değil, bu iki komut hiç çalıştırılmadı.</p>
+<p>Testler, build'ler, masaüstü ve Web benchmark'ları komut satırından çalışır. Aynı proje o sırada editörde açık olmamalıdır. <code>UNITY_EDITOR</code> başka bir editörü gösterir; sonuçlar <code>Artifacts/</code> altına yazılır. Gerekli modüller: Android, iOS ve Web Build Support burada kurulu; Windows ve Mac IL2CPP kurulu değil, o paketler hiç alınmadı.</p>
 <pre><code>tools/test.sh editmode                  # batch mode, no window
 tools/test.sh playmode                  # needs a GPU: pixel tests draw for real
 tools/build.sh android                  # also ios, ios-simulator, macos, windows, web
-tools/bench.sh macos 3                  # builds the benchmark player, measures, draws the charts</code></pre>
+tools/bench.sh macos 3                  # builds the benchmark player, measures, draws the charts
+tools/bench_web.sh 3                    # the same in headless Chrome (Web module and Chrome needed)</code></pre>
+<p>Web sayfasının komut satırı ve alınabilecek dosyası yoktur: seçenekler adresten okunur (<code>?flintBenchPaths=c2&amp;flintBenchRun=1</code>) ve rapor <code>tools/serve_web.py</code>'ye geri gönderilir; bu sunucu Brotli paketi yalnızca bu bilgisayara, sayfaya hassas saat veren başlıklarla sunar.</p>
 <p>Benchmark oyuncusu tek başına çalışır, bir JSON dosyası yazar ve 0 çıkış koduyla (bir şey hata fırlatırsa 1 ile) kapanır. Çizim yaptığı için GPU ve ekran ister: <code>-nographics</code> kullanılamaz. Bu deponun CI makinelerinde ne GPU ne de Unity lisansı var, dolayısıyla orada benchmark çalışmaz. Telefonda:</p>
 <pre><code>Unity -batchmode -nographics -quit -projectPath . -executeMethod Flint.Benchmarks.Editor.BenchmarkBuild.BuildAndroid -logFile -
 adb install -r Builds/BenchAndroid/FlintBench.apk

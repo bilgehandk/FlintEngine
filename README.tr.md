@@ -64,7 +64,7 @@ tools/startup_size.sh
 Ölçüm betiği player'ı paketler, her yolu ayrı bir süreçte çalıştırır, veri dosyasına satır ekler ve grafikleri yeniden çizer.
 
 > **Sınırlamalar**
-> - Telefon, tablet, Web veya Windows ölçümü yok. Bu sayılar telefonlar hakkında bir şey söylemez.
+> - Telefon, tablet veya Windows ölçümü ve kullanılabilir Web süresi yok. Bu sayılar telefonlar hakkında bir şey söylemez.
 > - Tek bilgisayar, Unity `6000.3.7f1`, Mono player (IL2CPP değil), Built-in render pipeline (C1'in URP sürümü henüz yok), vSync kapalı, 1280×720 pencere.
 > - Yalnızca hareketli ve hepsi görünür sprite'lar. Karma oyun sahnesi, telefonda açılış, ısınma ve pil ölçülmedi.
 > - 2 ms altındaki birçok medyan yaklaşık 0,1–0,2 ms'lik basamaklara oturuyor. Nedeni belirlenmedi; bu kadar küçük farklar az şey söyler.
@@ -88,7 +88,7 @@ Ekranda çok sayıda nesne olan 2D oyunlar yapıyor ve kodunun tam olarak ne kad
 - **Testli:** 1.000'den fazla test; yavaşlamada kırmızıya dönen performans testleri dahil.
 - **Belgeli:** akış şemaları ve etkileşimli gösterimler, Türkçe ve İngilizce.
 
-> **Durum: erken aşama.** Tek bir bilgisayarda (Apple M2 Pro) ve iOS Simulator'da test edildi. Telefonda ölçülmedi; Web ve Windows paketleri denenmedi.
+> **Durum: erken aşama.** Tek bir bilgisayarda (Apple M2 Pro) ve iOS Simulator'da test edildi. Telefonda ölçülmedi. Web paketi headless Chrome'da çalışıyor (Brotli ile 3,38 MB) ama henüz güvenilir süresi yok; Windows denenmedi.
 
 ## Kendi projene ekle
 

@@ -42,7 +42,7 @@
 <tr><td><code>scene.change.10k</code> (G1)</td><td>1.387</td><td>1.478</td><td>1.523</td><td>8.0</td></tr>
 </tbody></table></div>
 <p>Current reference values are under <code>Perf/baselines/</code>. The hash and command buffer budgets were not in the first draft; they were set after the first measurements.</p>
-<div class="note">There are <strong>no measurements</strong> on a Windows reference desktop, Android, iOS or Web. Editor results do not count for players or phones.</div>
+<div class="note">There are <strong>no valid measurements</strong> on a Windows reference desktop, Android, iOS or Web. Editor results do not count for players or phones.</div>
 <p>In one run the p99 of <code>ecs.commandbuffer.10k</code> jumped to 4.36 ms (median 1.54 ms). The gate looks at the median, so it passed; single spikes do not fail a test today.</p>
 <h2 id="comparison">Against Unity: player comparison</h2>
 <div class="note">Desktop only. <strong>No phone has been measured</strong>, so nothing here is evidence about phones.</div>
@@ -93,6 +93,8 @@
 <tr><td>The first launch after the build</td><td>1.07 s</td><td>1.13 s</td><td>same</td></tr>
 </tbody></table></div>
 <p>Flint does not make a Unity game smaller or quicker to start: the sample adds about 2.5 MB and 0.1 s. Phone start-up is not measured.</p>
+<h3>Web</h3>
+<p>The benchmark page builds and runs in headless Chrome 158 on the M2 Pro, drawing through Metal. The result files say <strong>Burst off</strong>: the jobs ran as ordinary IL2CPP code in WebAssembly, on one thread, and Flint B does not exist there. A three-run measurement was taken and <strong>its times are not published</strong>: the Mac ran on battery and slept and woke during the run, and most cases differ by more than 10% between runs. The rows stay in the data, marked invalid (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-04-web-sprites-2ae262c">evidence</a>). It has to be repeated on a machine that stays awake and powered: <code>tools/bench_web.sh 3</code>.</p>
 <h3>Go or no-go</h3>
 <p>The bar for going on: at least 30% shorter than C1 on a mid-range Android phone, at most 10% behind C2 in a mixed game scene, and the budgets met (<a href="decisions.html#round-34">decision 185</a>). Both the phone and the mixed scene are <strong>not measured</strong>, so there is <strong>no verdict</strong>. For plain sprites on the desktop, C2 is ahead of Flint A.</p>
 <h2 id="player">Render paths: the first player measurement (M2)</h2>
