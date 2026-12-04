@@ -24,14 +24,24 @@ namespace Flint.Studio
         internal const string Folder = "Assets/FlintStudioAppBuild";
         private const string UiFolder = "Packages/com.studio.flint.tools/Studio/UI/";
 
-        /// <summary>Builds <c>Builds/Studio/macOS/Flint Studio.app</c>.</summary>
+        // FLINT_STUDIO_OUT builds elsewhere, for example while the application built before is running.
+        private static string Root
+        {
+            get
+            {
+                var chosen = Environment.GetEnvironmentVariable("FLINT_STUDIO_OUT");
+                return string.IsNullOrEmpty(chosen) ? "Builds/Studio" : chosen;
+            }
+        }
+
+        /// <summary>Builds <c>Builds/Studio/macOS/Flint Studio.app</c>, or under the folder FLINT_STUDIO_OUT names.</summary>
         [MenuItem("Flint/Build Studio App/macOS")]
-        public static void BuildMacOS() => Finish(Build(BuildTarget.StandaloneOSX, "Builds/Studio/macOS/Flint Studio.app",
+        public static void BuildMacOS() => Finish(Build(BuildTarget.StandaloneOSX, Root + "/macOS/Flint Studio.app",
             "Contents/Resources/Data/StreamingAssets"));
 
         /// <summary>Builds <c>Builds/Studio/Windows/Flint Studio.exe</c>.</summary>
         [MenuItem("Flint/Build Studio App/Windows")]
-        public static void BuildWindows() => Finish(Build(BuildTarget.StandaloneWindows64, "Builds/Studio/Windows/Flint Studio.exe",
+        public static void BuildWindows() => Finish(Build(BuildTarget.StandaloneWindows64, Root + "/Windows/Flint Studio.exe",
             "../Flint Studio_Data/StreamingAssets"));
 
         private static void Finish(bool built)

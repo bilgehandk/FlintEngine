@@ -103,6 +103,21 @@ namespace Flint.Studio
             window.Run("Save");
             Check(window.Session.Document.Entities.Count == before, "and taken back");
 
+            // An entity with a few keys, for the pictures of the inspector and the timeline; nothing of it is saved.
+            var first = window.Session.Document.Entities[0].Id;
+            window.Session.Select(first);
+            var clip = window.Session.AddTimeline(first);
+            window.Session.Timeline.SetKey(clip, Flint.Core.TimelineProperty.PositionX, 0, 0);
+            window.Session.Timeline.SetKey(clip, Flint.Core.TimelineProperty.PositionX, 1, 3);
+            window.Session.Timeline.SetKey(clip, Flint.Core.TimelineProperty.RotationY, 0, 0);
+            window.Session.Timeline.SetKey(clip, Flint.Core.TimelineProperty.RotationY, 1, 180);
+            window.Run("Show animation");
+            yield return Wait(5);
+            yield return Picture("1b-timeline");
+            while (window.Session.IsDirty && window.Session.CanUndo) window.Session.Undo();
+            window.Run("Show assets");
+            Check(!window.Session.IsDirty, "the clip was added and taken back");
+
             window.Run("Play");
             yield return Wait(90);
             Check(app.Playing, "the scene plays inside the application");
@@ -124,6 +139,20 @@ namespace Flint.Studio
             var tables = app.Page<TableEditorWindow>();
             yield return Wait(5);
             Check(tables.rootVisualElement.Q("table-grid") != null, "the table editor opens");
+            tables.New();
+            tables.Document.AddColumn("name", Flint.Core.ColumnType.Text);
+            tables.Document.AddColumn("cost", Flint.Core.ColumnType.Int);
+            tables.Document.AddColumn("rare", Flint.Core.ColumnType.Bool);
+            foreach (var card in new[] { "Spark", "Shield", "Meteor" })
+            {
+                var row = tables.Document.AddRow();
+                tables.Document.SetCell(row, 1, card);
+                tables.Document.SetCell(row, 2, (row + 1).ToString());
+            }
+
+            tables.SaveChanges();
+            yield return Wait(5);
+            yield return Picture("5b-tables");
 
             var made = Path.Combine(folder, "new-project");
             if (Directory.Exists(made)) Directory.Delete(made, true);

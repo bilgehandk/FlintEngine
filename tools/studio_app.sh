@@ -5,13 +5,16 @@
 #   tools/studio_app.sh open [project]   opens the macOS application, on this repository unless told otherwise
 #   tools/studio_app.sh selftest [--build]   the built macOS application tries itself on a copy of this repository;
 #                                  with --build it also has Unity build the game of a new project, and starts that game
+# FLINT_STUDIO_OUT=folder builds and tries the application there instead of in Builds/Studio.
 # Unity builds the application once; running it needs no Unity.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 VERSION=$(awk '/m_EditorVersion:/ {print $2}' ProjectSettings/ProjectVersion.txt)
 UNITY="${UNITY_EDITOR:-/Applications/Unity/Hub/Editor/$VERSION/Unity.app/Contents/MacOS/Unity}"
-APP="$ROOT/Builds/Studio/macOS/Flint Studio.app"
+OUTPUT="${FLINT_STUDIO_OUT:-Builds/Studio}"
+case "$OUTPUT" in /*) ;; *) OUTPUT="$ROOT/$OUTPUT" ;; esac
+APP="$OUTPUT/macOS/Flint Studio.app"
 
 build() { # name, method, build target, output
   mkdir -p Artifacts/build
@@ -28,7 +31,7 @@ build() { # name, method, build target, output
 
 case "${1:-}" in
   macos) build macos BuildMacOS OSXUniversal "$APP" ;;
-  windows) build windows BuildWindows Win64 "$ROOT/Builds/Studio/Windows/Flint Studio.exe" ;;
+  windows) build windows BuildWindows Win64 "$OUTPUT/Windows/Flint Studio.exe" ;;
   open) open -n "$APP" --args -project "${2:-$ROOT}" ;;
   selftest)
     OUT="$ROOT/Artifacts/studio-app"

@@ -123,8 +123,7 @@
 .anim-frame.selected { border-color: rgb(255, 140, 50); }
 .anim-thumbnail { width: 36px; height: 36px; margin-top: 2px; }
 .anim-picker { flex-grow: 1; }
-.asset-size { width: 90px; margin: 0 6px; }
-.dock-toggle { width: 26px; padding: 0; }
+.asset-size { width: 90px; height: 18px; margin: 0 6px; align-self: center; }
 .anim-sprite { width: 76px; height: 66px; align-items: center; padding: 2px; }
 .anim-clip { -unity-text-align: middle-left; margin: 1px 4px; }
 .anim-clip.active { background-color: rgb(214, 90, 36); color: white; }
@@ -133,8 +132,8 @@
 .timeline-bar > * { margin: 1px 3px 1px 0; }
 .timeline-clip { width: 120px; }
 .timeline-name { width: 110px; }
-.timeline-number { width: 100px; }
-.timeline-number > .unity-base-field__label { min-width: 40px; width: 40px; }
+.timeline-number { width: 120px; }
+.timeline-number > .unity-base-field__label { min-width: 56px; width: 56px; }
 .timeline-switch { padding: 0 6px; border-radius: 4px; background-color: rgba(255,255,255,0.07); }
 .timeline-record:checked { background-color: rgb(190, 45, 45); color: white; }
 .timeline-body { flex-grow: 1; }
@@ -202,27 +201,31 @@
     padding: 0 4px;
 }
 
-.menu-title {
+.menu-bar > .menu-title.unity-button {
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
     margin: 0;
     padding: 2px 9px;
 }
 
-.menu-title:hover {
+.menu-bar > .menu-title.unity-button:hover {
     background-color: rgba(255, 255, 255, 0.08);
 }
 
-/* The eye of a hierarchy row */
-.entity-eye {
+/* The eye of a hierarchy row, at the right edge */
+.entity-row > .row {
+    flex-grow: 1;
+}
+
+.entity-row > .entity-eye.unity-button {
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
-    margin: 0 2px 0 auto;
+    margin: 0 4px 0 0;
     padding: 0 4px;
     opacity: 0.6;
 }
 
-.entity-eye:hover {
+.entity-row > .entity-eye.unity-button:hover {
     opacity: 1;
 }
 
@@ -240,8 +243,28 @@
 
 .slice-bar .unity-integer-field {
     width: 90px;
+    align-items: center;
 }
 
 .slice-bar .unity-integer-field > .unity-label {
     min-width: 30px;
+}
+
+/* Hints keep off the edge of their panel. */
+.studio .hint {
+    padding: 6px 10px;
+    white-space: normal;
+}
+
+.table-column {
+    width: 260px;
+}
+
+.table-column > .unity-base-field__label {
+    min-width: 62px;
+    width: 62px;
+}
+
+.table-type {
+    width: 100px;
 }

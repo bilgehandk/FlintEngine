@@ -86,6 +86,8 @@ namespace Flint.Studio
             newColumn = new TextField { name = "new-column", tooltip = "Name of a new column" };
             newColumn.AddToClassList("table-name");
             newType = new DropdownField(Types, 0) { name = "new-type" };
+            newType.AddToClassList("table-type");
+            rows.Add(new Label("New column"));
             rows.Add(newColumn);
             rows.Add(newType);
             rows.Add(Press("add-column", "+ Column", () =>
@@ -97,8 +99,10 @@ namespace Flint.Studio
 
             var columns = Bar();
             columnName = new TextField("Column") { name = "column-name", isDelayed = true };
+            columnName.AddToClassList("table-column");
             columnName.RegisterValueChangedCallback(e => Attempt(() => Document.RenameColumn(Column, e.newValue.Trim())));
             columnType = new DropdownField(Types, 0) { name = "column-type" };
+            columnType.AddToClassList("table-type");
             columnType.RegisterValueChangedCallback(_ => Attempt(() => Document.SetColumnType(Column, (ColumnType)columnType.index)));
             deleteColumn = Press("delete-column", "Delete column", () =>
             {

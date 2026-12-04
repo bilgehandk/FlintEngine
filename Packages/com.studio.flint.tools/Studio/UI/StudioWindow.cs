@@ -418,19 +418,7 @@ namespace Flint.Studio
             var spacer = new VisualElement();
             spacer.AddToClassList("spacer");
             bar.Add(spacer);
-            foreach (var (text, command) in new[] { ("◧", "Toggle hierarchy"), ("⬓", "Toggle assets"), ("◨", "Toggle inspector") })
-            {
-                var run = command;
-                var button = new Button(() => Run(run)) { text = text, tooltip = command };
-                button.AddToClassList("dock-toggle");
-                bar.Add(button);
-            }
-
             bar.Add(new Button(() => palette.Open()) { text = "⌘K  Commands" });
-            bar.Add(new Button(() => Run("Open animation editor")) { text = "Animation", tooltip = "Edit sprite animations" });
-            bar.Add(new Button(() => Run("Open effect editor")) { text = "Effects", tooltip = "Edit particle effects" });
-            bar.Add(new Button(() => Run("Open UI designer")) { text = "UI designer", tooltip = "Design menus and HUDs" });
-            bar.Add(new Button(() => Run("Open table editor")) { text = "Tables", tooltip = "Edit data tables, such as cards and levels" });
             bar.Add(new Button(() => Run("Run game")) { text = "Run game", tooltip = "Save, compile and play the main scene with the game's own code" });
             var play = new Button(() => Run("Play")) { text = "▶  Play scene", tooltip = "Save, compile and try this scene: arrows steer the entity called player  ⌥⌘P" };
             play.AddToClassList("play");
