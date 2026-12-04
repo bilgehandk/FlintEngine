@@ -116,6 +116,9 @@ namespace Flint.Core
                 if (!entry.HasStore(world)) entry.Register(world, capacity);
         }
 
+        /// <summary>Whether a component is registered under this key.</summary>
+        public bool Contains(string key) => key != null && Find(key) != null;
+
         internal ComponentEntry Find(string key)
         {
             for (var i = 0; i < entries.Count; i++)

@@ -8,6 +8,7 @@
     "UnityEditor.TestRunner",
     "Flint.Core",
     "Flint.Core3D",
+    "Flint.Host3D",
     "Flint.TestSupport",
     "UnityEngine.UI",
     "Unity.TextMeshPro",

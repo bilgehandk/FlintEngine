@@ -11,7 +11,7 @@ namespace Flint.Host
     /// the entity called <c>player</c>, which is stopped by solid tiles and by colliders that have no velocity, and the
     /// camera follows it, or shows the whole scene when there is none. The project's input map, if given, binds the keys.
     /// </summary>
-    public sealed class ScenePlayApp : IFlintApp, IInputMapApp, IEntityNames, IDisposable
+    public sealed class ScenePlayApp : IFlintApp, IInputMapApp, IEntityNames, IUnderlayApp, IDisposable
     {
         /// <summary>World units per second of the steered player.</summary>
         public const float PlayerSpeed = 8;
@@ -32,6 +32,7 @@ namespace Flint.Host
         private AssetRequest tilemapRequest;
         private AssetRequest timelineRequest;
         private readonly string inputFile;
+        private readonly IScenePlayExtension extension;
         private AssetRequest inputRequest;
         private ComponentStore<Timeline2D> timelines;
         private ComponentStore<Tilt2D> tilts;
@@ -54,12 +55,15 @@ namespace Flint.Host
         /// Plays <paramref name="sceneFile"/> with the sprites of <paramref name="atlasFiles"/>, in the order of their
         /// materials. <paramref name="capacity"/> is the room of each component store;
         /// <paramref name="tilemapFile"/> and <paramref name="timelineFile"/> are the scene's tilemap and timelines, if
-        /// it has them, and <paramref name="inputFile"/> the project's input map.
+        /// it has them, and <paramref name="inputFile"/> the project's input map. <paramref name="extension"/> plays what
+        /// the host does not know, such as meshes; the app disposes it.
         /// </summary>
         public ScenePlayApp(IAssetProvider assets, ComponentSchema schema, string sceneFile, IReadOnlyList<string> atlasFiles,
-            int capacity = 4096, string tilemapFile = null, string timelineFile = null, string inputFile = null)
+            int capacity = 4096, string tilemapFile = null, string timelineFile = null, string inputFile = null,
+            IScenePlayExtension extension = null)
         {
             this.inputFile = inputFile;
+            this.extension = extension;
             this.tilemapFile = tilemapFile;
             this.timelineFile = timelineFile;
             this.assets = assets ?? throw new ArgumentNullException(nameof(assets));
@@ -79,6 +83,9 @@ namespace Flint.Host
         /// <inheritdoc />
         public InputMap InputMap { get; private set; }
 
+        /// <inheritdoc />
+        public IUnderlay Underlay => extension?.Underlay;
+
         /// <summary>The entity with this name in the scene, or <see cref="Core.Entity.Null"/>.</summary>
         public Entity Entity(string name)
         {
@@ -96,6 +103,7 @@ namespace Flint.Host
         /// <inheritdoc />
         public void Initialize(World world)
         {
+            extension?.Register(schema);
             schema.RegisterStores(world, capacity);
             // The systems below need these, whatever the schema holds.
             ComponentSchema.CreateStandard().RegisterStores(world, capacity);
@@ -114,6 +122,7 @@ namespace Flint.Host
             if (tilemapFile != null) tilemapRequest = assets.Load(tilemapFile);
             if (timelineFile != null) timelineRequest = assets.Load(timelineFile);
             if (inputFile != null) inputRequest = assets.Load(inputFile);
+            extension?.Load(assets);
         }
 
         /// <inheritdoc />
@@ -126,6 +135,7 @@ namespace Flint.Host
                 if (tilemapRequest != null && !tilemapRequest.IsDone) return;
                 if (timelineRequest != null && !timelineRequest.IsDone) return;
                 if (inputRequest != null && !inputRequest.IsDone) return;
+                if (extension != null && !extension.IsLoaded) return;
                 Build(world);
                 return;
             }
@@ -221,6 +231,7 @@ namespace Flint.Host
             stream.Clear();
             level?.Draw(stream, frame.View);
             frame.Sprites.Prepare(sprites, positions, library.Table, frame.View, previous, frame.Alpha, stream);
+            extension?.Render(world, frame);
         }
 
         /// <inheritdoc />
@@ -242,6 +253,7 @@ namespace Flint.Host
             collisions.Dispose();
             hierarchy.Dispose();
             library.Dispose();
+            extension?.Dispose();
         }
 
         private void Build(World world)
@@ -264,7 +276,8 @@ namespace Flint.Host
             }
 
             scene = SceneAsset.Load(requests[0].GetBytes());
-            using (var template = scene.Bind(world, schema, library)) created = template.Instantiate().ToArray();
+            var names = extension?.Build();
+            using (var template = scene.Bind(world, schema, library, names)) created = template.Instantiate().ToArray();
             player = Entity("player");
             if (timelineRequest != null) StartTimelines(world);
             if (inputRequest != null)

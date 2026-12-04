@@ -213,20 +213,42 @@ namespace Flint.Tools
         }
 
         // name.glb becomes name.mesh.bytes, and name.material.bytes while the model has a texture.
+        /// <summary>
+        /// The compiled names of the meshes, and of the materials of the textured ones, that the models of a source
+        /// folder become, in name order.
+        /// </summary>
+        public static void ModelFiles(string sourceFolder, out string[] meshes, out string[] materials)
+        {
+            var meshFiles = new List<string>();
+            var materialFiles = new List<string>();
+            foreach (var file in Sorted(Directory.GetFiles(sourceFolder, "*.glb")))
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                meshFiles.Add(name + ".mesh.bytes");
+                if (ReadModel(file).Material != null) materialFiles.Add(name + ".material.bytes");
+            }
+
+            meshes = meshFiles.ToArray();
+            materials = materialFiles.ToArray();
+        }
+
+        private static GlbModel ReadModel(string file)
+        {
+            try
+            {
+                return GlbReader.Read(File.ReadAllBytes(file));
+            }
+            catch (FlintAssetException exception)
+            {
+                throw new FlintAssetException($"{file}: {exception.Message}", exception);
+            }
+        }
+
         private static void CompileModels(string sourceFolder, string binaryFolder)
         {
             foreach (var file in Sorted(Directory.GetFiles(sourceFolder, "*.glb")))
             {
-                GlbModel model;
-                try
-                {
-                    model = GlbReader.Read(File.ReadAllBytes(file));
-                }
-                catch (FlintAssetException exception)
-                {
-                    throw new FlintAssetException($"{file}: {exception.Message}", exception);
-                }
-
+                var model = ReadModel(file);
                 var name = Path.GetFileNameWithoutExtension(file);
                 WriteIfChanged(Path.Combine(binaryFolder, name + ".mesh.bytes"), model.Mesh.ToBytes());
                 var material = Path.Combine(binaryFolder, name + ".material.bytes");

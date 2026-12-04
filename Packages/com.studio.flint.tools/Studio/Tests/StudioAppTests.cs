@@ -65,7 +65,7 @@ namespace Flint.Studio.Tests
 
             var assemblies = Directory.GetFiles(At("carried"), "*.asmdef", SearchOption.AllDirectories);
             CollectionAssert.AreEquivalent(
-                new[] { "Flint.Core", "Flint.Core3D", "Flint.Host", "Flint.Tools", "Flint.Studio", "Flint.Studio.Model" },
+                new[] { "Flint.Core", "Flint.Core3D", "Flint.Host", "Flint.Host3D", "Flint.Tools", "Flint.Studio", "Flint.Studio.Model" },
                 assemblies.Select(Path.GetFileNameWithoutExtension));
             Assert.IsTrue(File.Exists(At("carried/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf")));
         }

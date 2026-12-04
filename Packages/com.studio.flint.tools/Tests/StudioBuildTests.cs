@@ -34,7 +34,11 @@ namespace Flint.Tools.Tests
             var pages = new[] { host.SpriteMaterial }.Concat(host.AdditionalPageMaterials).ToArray();
             CollectionAssert.AreEqual(asset.AtlasFiles.Select(f => f.Replace(".atlas.bytes", "")), pages.Select(m => m.mainTexture.name));
             Assert.IsNotNull(host.ViewCamera);
+            // The project's models come along.
+            var meshes = (Flint.Host3D.ScenePlay3DAsset)asset.Extension;
+            CollectionAssert.Contains(meshes.MeshFiles, "jewel3d-ruby.mesh.bytes");
             using var app = (ScenePlayApp)asset.CreateApp();
+            Assert.IsNull(app.Underlay, "made when the content arrived");
         }
 
         [Test]

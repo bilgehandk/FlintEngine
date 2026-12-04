@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Flint.Core;
 using Flint.Host;
+using Flint.Host3D;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -106,10 +107,19 @@ namespace Flint.Tools
                 return material;
             }).ToArray();
 
+            ContentCompiler.ModelFiles(sourceFolder, out var meshes, out var meshMaterials);
+            ScenePlay3DAsset models = null;
+            if (meshes.Length > 0)
+            {
+                models = ScriptableObject.CreateInstance<ScenePlay3DAsset>();
+                models.Set(meshes, meshMaterials);
+                AssetDatabase.CreateAsset(models, $"{folder}/Play3D.asset");
+            }
+
             var asset = ScriptableObject.CreateInstance<ScenePlayAsset>();
             asset.Set(scene + ".scene.bytes", atlases.Select(a => a + ".atlas.bytes").ToArray(),
                 ContentCompiler.SceneSidecar(sourceFolder, scene, "tilemap"), ContentCompiler.SceneSidecar(sourceFolder, scene, "timeline"),
-                ContentCompiler.ProjectFile(sourceFolder, "input"));
+                ContentCompiler.ProjectFile(sourceFolder, "input"), models);
             AssetDatabase.CreateAsset(asset, $"{folder}/Play.asset");
 
             var host = UnityEngine.Object.FindAnyObjectByType<FlintHost>();

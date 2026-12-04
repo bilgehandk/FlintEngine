@@ -1,6 +1,8 @@
 using System.IO;
+using System.Linq;
 using Flint.Core;
 using Flint.Host;
+using Flint.Tools;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -17,6 +19,9 @@ namespace Flint.Studio.Tests
             // The player loads every atlas of the project.
             foreach (var file in new[] { "arena.scene.bytes", "arcade.atlas.bytes", "playground.atlas.bytes", "pisti.atlas.bytes", "dash.atlas.bytes", "jewels.atlas.bytes" })
                 content.Add(file, File.ReadAllBytes("Assets/StreamingAssets/Flint/" + file));
+            // And every model, though this scene is flat.
+            ContentCompiler.ModelFiles("Assets/Game/Source", out var meshes, out var materials);
+            foreach (var file in meshes.Concat(materials)) content.Add(file, File.ReadAllBytes("Assets/StreamingAssets/Flint/" + file));
             var player = ScenePlayer.Build("arena.scene.bytes", "Assets/Game/Source", "Assets/Game/Generated", content);
             try
             {
@@ -27,6 +32,7 @@ namespace Flint.Studio.Tests
                 player.Host.Loop.Frame(1.0 / 60);
                 Assert.IsTrue(player.App.Ready);
                 Assert.Greater(player.Host.Loop.Sprites.QuadCount, 0);
+                Assert.IsNull(player.App.Underlay);
                 Assert.AreNotEqual(Entity.Null, player.App.Entity("player"));
             }
             finally

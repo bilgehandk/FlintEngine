@@ -63,6 +63,7 @@
 <tr><td><code>flint3d.blob-shadow</code></td><td><code>BlobShadow3D</code></td></tr>
 </tbody></table></div>
 <!-- snippet:model-load -->
-<div class="note">Flint Studio does not show 3D entities yet, and its <em>Play scene</em> refuses a scene that names meshes. Offsets given to <code>Instantiate</code> move 2D positions only.</div>
+<p>Flint Studio’s <em>Play scene</em>, and a game it builds from a project without code, show every mesh of the scene from the front and above, framed to the screen: a scene has no 3D camera yet. A game with code points its own camera.</p>
+<div class="note">Offsets given to <code>Instantiate</code> move 2D positions only.</div>
 <h2 id="cost">Cost</h2>
 <p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Picking among 5,000 turned meshes takes about 0.05 ms (budget 1 ms). Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>

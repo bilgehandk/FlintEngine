@@ -92,12 +92,13 @@ Ekranda çok sayıda nesne olan 2D oyunlar yapıyor ve kodunun tam olarak ne kad
 
 ## Kendi projene ekle
 
-*Window → Package Manager → + → Add package from git URL* ile şu dördünü sırayla ekle, sonra *Flint → New 2D Game* seçip **Play**'e bas.
+*Window → Package Manager → + → Add package from git URL* ile şu beşini sırayla ekle, sonra *Flint → New 2D Game* seçip **Play**'e bas.
 
 ```text
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core3d
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host3d
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.tools
 ```
 
@@ -239,6 +240,7 @@ tools/test.sh all
 Packages/com.studio.flint.core    motorun kendisi (Unity sahne kodu yok)
 Packages/com.studio.flint.core3d  kart ve tahta oyunları için 3D (mesh, kamera, model dosyaları)
 Packages/com.studio.flint.host    Unity ile konuşan katman
+Packages/com.studio.flint.host3d  3D’yi sprite’ların altına çizer
 Packages/com.studio.flint.tools   editör, içerik derleyici, paketleme
 Assets/Game                       örnek oyun
 Docs/src                          doküman kaynakları

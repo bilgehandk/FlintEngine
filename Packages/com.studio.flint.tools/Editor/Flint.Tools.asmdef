@@ -5,6 +5,7 @@
     "Flint.Host",
     "Flint.Core",
     "Flint.Core3D",
+    "Flint.Host3D",
     "Unity.Collections",
     "Unity.Mathematics",
     "UnityEngine.UI",

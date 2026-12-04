@@ -12,7 +12,7 @@ namespace Flint.Studio
     internal static class StudioProject
     {
         /// <summary>The engine's packages, which a new project gets its own copy of.</summary>
-        public static readonly string[] Packages = { "com.studio.flint.core", "com.studio.flint.core3d", "com.studio.flint.host", "com.studio.flint.tools" };
+        public static readonly string[] Packages = { "com.studio.flint.core", "com.studio.flint.core3d", "com.studio.flint.host", "com.studio.flint.host3d", "com.studio.flint.tools" };
 
         private const string VersionFile = "ProjectSettings/ProjectVersion.txt";
         private const string VersionKey = "m_EditorVersion:";

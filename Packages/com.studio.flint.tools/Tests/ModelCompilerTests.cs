@@ -47,6 +47,24 @@ namespace Flint.Tools.Tests
         }
 
         [Test]
+        public void TheCompiledFilesOfTheModels_AreListed_ForAScenePlayedWithoutCode()
+        {
+            ContentCompiler.ModelFiles(source, out var none, out var neither);
+            CollectionAssert.IsEmpty(none);
+            CollectionAssert.IsEmpty(neither);
+            Write("wood.glb", Textured());
+            Write("gem.glb", GlbBuilder.Triangle().ToBytes());
+
+            ContentCompiler.ModelFiles(source, out var meshes, out var materials);
+
+            CollectionAssert.AreEqual(new[] { "gem.mesh.bytes", "wood.mesh.bytes" }, meshes);
+            CollectionAssert.AreEqual(new[] { "wood.material.bytes" }, materials);
+            Write("bad.glb", new byte[] { 1, 2, 3 });
+            var error = Assert.Throws<FlintAssetException>(() => ContentCompiler.ModelFiles(source, out _, out _));
+            StringAssert.Contains("bad.glb", error.Message);
+        }
+
+        [Test]
         public void AModel_BecomesAMesh_AndAMaterialWhenItIsTextured()
         {
             Write("gem.glb", GlbBuilder.Triangle().ToBytes());

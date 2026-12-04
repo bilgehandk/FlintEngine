@@ -209,6 +209,13 @@ namespace Flint.Host3D
             return MeshPicking.TryPick(world, table, View.ScreenRay(screen, aspect), out entity, out _);
         }
 
+        /// <summary>The box around the meshes of a world; see <see cref="MeshExtent"/>.</summary>
+        public bool TryExtent(World world, out float3 min, out float3 max)
+        {
+            ThrowIfDisposed();
+            return MeshExtent.TryOf(world, table, out min, out max);
+        }
+
         /// <inheritdoc />
         public void Present(Camera over)
         {

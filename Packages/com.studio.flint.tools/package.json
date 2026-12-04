@@ -7,6 +7,7 @@
   "license": "MIT",
   "dependencies": {
     "com.studio.flint.core3d": "0.1.0",
+    "com.studio.flint.host3d": "0.1.0",
     "com.studio.flint.host": "0.1.0",
     "com.unity.ugui": "2.0.0",
     "com.unity.modules.imageconversion": "1.0.0",

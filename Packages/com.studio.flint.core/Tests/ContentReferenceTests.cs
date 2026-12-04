@@ -82,6 +82,14 @@ namespace Flint.Core.Tests
         }
 
         [Test]
+        public void ASchema_TellsWhichKeysItHas()
+        {
+            Assert.IsTrue(Schema().Contains("test.turn"));
+            Assert.IsFalse(Schema().Contains("test.nothing"));
+            Assert.IsFalse(Schema().Contains(null));
+        }
+
+        [Test]
         public void ANameNobodyLoaded_IsAnError_ThatSaysWhich()
         {
             var scene = SceneAsset.Load(SceneJson.Compile(Scene, Schema()));

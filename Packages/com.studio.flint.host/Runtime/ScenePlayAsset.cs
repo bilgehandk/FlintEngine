@@ -14,6 +14,7 @@ namespace Flint.Host
         [SerializeField] private string timelineFile;
         [SerializeField] private string[] atlasFiles;
         [SerializeField] private string inputFile;
+        [SerializeField] private ScenePlayExtensionAsset extension;
 
         /// <summary>The compiled scene, such as <c>arena.scene.bytes</c>.</summary>
         public string SceneFile => sceneFile;
@@ -27,9 +28,14 @@ namespace Flint.Host
         /// <summary>The project's input map, or empty.</summary>
         public string InputFile => inputFile;
 
+        /// <summary>What plays the parts of the scene the host does not know, or null.</summary>
+        public ScenePlayExtensionAsset Extension => extension;
+
         /// <summary>Sets what is played.</summary>
-        public void Set(string scene, string[] atlases, string tilemap = null, string timeline = null, string input = null)
+        public void Set(string scene, string[] atlases, string tilemap = null, string timeline = null, string input = null,
+            ScenePlayExtensionAsset extension = null)
         {
+            this.extension = extension;
             inputFile = input;
             timelineFile = timeline;
             sceneFile = scene;
@@ -43,7 +49,7 @@ namespace Flint.Host
         /// <inheritdoc />
         public override IFlintApp CreateApp(IAssetProvider assets, ISaveStore save) => new ScenePlayApp(assets,
             Core.ComponentSchema.CreateStandard(), sceneFile, atlasFiles, tilemapFile: Optional(tilemapFile), timelineFile: Optional(timelineFile),
-            inputFile: Optional(inputFile));
+            inputFile: Optional(inputFile), extension: extension == null ? null : extension.Create());
 
         // Unity keeps a string that was never set as empty.
         private static string Optional(string file) => string.IsNullOrEmpty(file) ? null : file;

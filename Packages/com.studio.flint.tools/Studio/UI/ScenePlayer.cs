@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Flint.Core;
 using Flint.Host;
+using Flint.Host3D;
 using Flint.Tools;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -112,7 +113,9 @@ namespace Flint.Studio
             host.AdditionalPageMaterials = materials.Skip(1).ToArray();
             // A scene's tilemap and timelines are the files of the same name.
             var stem = sceneFile.EndsWith(SceneSuffix, StringComparison.Ordinal) ? sceneFile.Substring(0, sceneFile.Length - SceneSuffix.Length) : sceneFile;
+            ContentCompiler.ModelFiles(sourceFolder, out var meshes, out var meshMaterials);
             var app = new ScenePlayApp(content, ContentSchemas.Create(), sceneFile, atlases.Select(n => n + ".atlas.bytes").ToArray(),
+                extension: meshes.Length > 0 ? new ScenePlay3D(meshes, meshMaterials) : null,
                 tilemapFile: ContentCompiler.SceneSidecar(sourceFolder, stem, "tilemap"),
                 timelineFile: ContentCompiler.SceneSidecar(sourceFolder, stem, "timeline"),
                 inputFile: ContentCompiler.ProjectFile(sourceFolder, "input"));
