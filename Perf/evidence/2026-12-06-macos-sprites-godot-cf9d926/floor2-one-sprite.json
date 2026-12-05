@@ -1,0 +1,19 @@
+{
+  "device": "Mac14,10",
+  "os": "macOS 15.6.1",
+  "cpu": "Apple M2 Pro",
+  "gpu": "Apple M2 Pro (Apple8)",
+  "api": "metal mobile",
+  "unity": "Godot 4.7.2",
+  "platform": "macos",
+  "backend": ".NET 9",
+  "screen": "1280x720@120",
+  "burst": false,
+  "development": false,
+  "gcCounterProven": true,
+  "frames": 300,
+  "run": 2,
+  "results": [
+    { "path": "godotMulti", "scenario": "sprites", "sprites": 1, "simulationMs": { "median": 0.0002, "p95": 0.0004, "p99": 0.0005 }, "prepareMs": { "median": 0.0012, "p95": 0.0017, "p99": 0.0021 }, "renderCpuMs": { "median": 0.0012, "p95": 0.0017, "p99": 0.0021 }, "frameMs": { "median": 0.3973, "p95": 0.6476, "p99": 0.8879 }, "mainThreadMs": { "median": null, "p95": null, "p99": null }, "presentWaitMs": { "median": null, "p95": null, "p99": null }, "renderThreadMs": { "median": null, "p95": null, "p99": null }, "gpuMs": { "median": null, "p95": null, "p99": null }, "gcBytesPerFrame": 0, "drawCalls": 1, "vertices": null, "peakMemoryMb": null }
+  ]
+}
