@@ -1,6 +1,6 @@
 <h1>Rendering</h1>
 <p class="lead">Core turns sprite components into culled, sorted quad vertices; Host uploads them into dynamic meshes and draws them with <code>Graphics.RenderMesh</code>.</p>
-<div class="note">50k moving sprites take 1.0 ms per frame in a macOS player; the same scene with SpriteRenderer takes 35 ms. Details: <a href="performance.html#player">Performance</a>.</div>
+<div class="note">50k moving sprites take 0.70 ms per frame in a macOS player; the same scene with SpriteRenderer takes 34 ms. Details: <a href="performance.html#player">Performance</a>.</div>
 <h2 id="flow">Flow</h2>
 <ol>
 <li><strong>Interpolation:</strong> entities with a snapshot are placed between it and their current position.</li>
@@ -9,12 +9,21 @@
 <li><strong>Sorting:</strong> stable LSD radix sort; a digit shared by every key is skipped.</li>
 <li><strong>Writing:</strong> 4 vertices per quad, clockwise from the bottom left.</li>
 </ol>
-<p>All of it runs in a single Burst job.</p>
+<p>Small scenes do all of it in a single Burst job; large ones spread it <a href="#cores">over the cores</a>.</p>
 <!-- diagram:prepare -->
 <!-- demo:culling -->
 <div class="shots">
 <figure><img src="{assets}game-play.png" alt="Tiles, sprites and text in one draw call" loading="lazy"><figcaption>Tiles, sprites and text in one draw call</figcaption></figure>
 </div>
+<h2 id="cores">Large scenes use every core</h2>
+<p>From 8,192 component and streamed sprites on, <code>SpriteRenderQueue.Prepare</code> splits the same steps into Burst jobs and waits for them. Nothing changes for the caller, and the vertices and batches are the same to the byte.</p>
+<!-- diagram:prepare-cores -->
+<ul>
+<li>Culling and writing take blocks of 1,024. A block only touches the part of the shared buffers that starts where the block starts.</li>
+<li>The sort counts and scatters blocks of 4,096; only the places in between are worked out on one thread. Digits that are equal in every key are skipped.</li>
+<li>A run of one atlas page that crosses a block is joined again, so the draw calls are those of the single job.</li>
+<li>Frames with sliced or masked sprites stay on one thread, because such a sprite can make any number of quads. So do players without job threads.</li>
+</ul>
 <h2 id="usage">Usage</h2>
 <!-- snippet:render -->
 <p>In a game, the view comes from the camera and the overload with snapshots draws smoothly: <code>frame.Sprites.Prepare(sprites, positions, table, frame.View, previous, frame.Alpha)</code>.</p>

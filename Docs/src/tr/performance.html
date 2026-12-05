@@ -4,7 +4,7 @@
 <div class="table"><table><thead><tr><th>Hedef</th><th>Bütçe</th><th>Durum</th></tr></thead><tbody>
 <tr><td>100k entity basit sistem (Burst, masaüstü)</td><td>&lt; 0,5 ms</td><td><span class="ok">karşılandı (editör, M2 Pro)</span></td></tr>
 <tr><td>Frame başına GC</td><td>0 B</td><td><span class="partial">Core, HostLoop, input ve oyun alanı için testli; Mono geliştirme player'ında sprite ölçümünde 0 B; bütün oyun player'da ölçülmedi</span></td></tr>
-<tr><td>50k hareketli sprite, masaüstü ana thread</td><td>&lt; 4 ms</td><td><span class="ok">karşılandı: 1,0 ms kare (macOS Mono player, M2 Pro)</span></td></tr>
+<tr><td>50k hareketli sprite, masaüstü ana thread</td><td>&lt; 4 ms</td><td><span class="ok">karşılandı: 0,70 ms kare (macOS Mono player, M2 Pro)</span></td></tr>
 <tr><td>10k sprite, orta seviye Android</td><td>&lt; 8 ms</td><td><span class="todo">M2/M7, cihaz gerekli</span></td></tr>
 <tr><td>Toplam draw call</td><td>≤ 10</td><td><span class="ok">karşılandı: 50k'da 4, 100k'da 7 (macOS Mono player)</span></td></tr>
 <tr><td>5k dinamik gövde çarpışma</td><td>&lt; 2 ms</td><td><span class="partial">editörde karşılandı: 0,53 ms, kalabalıkta 1,09 ms (M2 Pro); telefonda ölçülmedi</span></td></tr>
@@ -18,9 +18,9 @@
 <tr><td><code>ecs.integrate.100k</code></td><td>0,141</td><td>0,152</td><td>0,158</td><td>0,5</td></tr>
 <tr><td><code>ecs.hash.100k</code></td><td>0,093</td><td>0,154</td><td>0,154</td><td>2,0</td></tr>
 <tr><td><code>ecs.commandbuffer.10k</code> (10k yarat + 10k sil)</td><td>0,781</td><td>0,799</td><td>0,811</td><td>4,0</td></tr>
-<tr><td><code>render.prepare.50k</code> (hepsi görünür)</td><td>0,55</td><td>0,59</td><td>0,60</td><td>4,0</td></tr>
-<tr><td><code>render.prepare.50k.ysort</code></td><td>0,82</td><td>0,86</td><td>0,88</td><td>4,0</td></tr>
-<tr><td><code>render.prepare.50k.interpolated</code> (Y sıralı, M3)</td><td>0,977</td><td>1,155</td><td>1,262</td><td>4,0</td></tr>
+<tr><td><code>render.prepare.50k</code> (hepsi görünür)</td><td>0,196</td><td>0,245</td><td>0,274</td><td>4,0</td></tr>
+<tr><td><code>render.prepare.50k.ysort</code></td><td>0,409</td><td>0,463</td><td>0,498</td><td>4,0</td></tr>
+<tr><td><code>render.prepare.50k.interpolated</code> (Y sıralı, M3)</td><td>0,432</td><td>0,500</td><td>0,515</td><td>4,0</td></tr>
 <tr><td><code>content.instantiate.10k</code> (10k × 3 component, sonra silme, M4)</td><td>1,297</td><td>1,333</td><td>1,340</td><td>4,0</td></tr>
 <tr><td><code>collision.detect.5k</code> (hareket + tespit, gövde başına ~0,4 temas, M5)</td><td>0,528</td><td>0,573</td><td>0,625</td><td>2,0</td></tr>
 <tr><td><code>collision.detect.5k.crowded</code> (gövde başına ~2 temas, M5)</td><td>1,093</td><td>1,170</td><td>1,176</td><td>2,0</td></tr>
@@ -49,7 +49,7 @@
 <p>Bir koşuda <code>ecs.commandbuffer.10k</code> p99 değeri 4,36 ms'ye sıçradı (medyan 1,54 ms). Kapı medyana baktığı için geçti; tekil sıçramalar şu an testi düşürmez.</p>
 <h2 id="comparison">Unity'ye karşı: player karşılaştırması</h2>
 <div class="note">Yalnızca masaüstü. <strong>Hiçbir telefon ölçülmedi</strong>; buradaki hiçbir şey telefonlar için kanıt değildir.</div>
-<p>Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, <strong>Mono player</strong>, Built-in render pipeline, Metal, Burst açık, vSync kapalı, 1280×720 pencere; 5 sn oturma, 60 ısınma ve 300 ölçülen kare; üç çalıştırma, her yol ayrı süreçte, sıra her çalıştırmada döndürüldü; commit <code>73e9537</code>, 2026-12-03. Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-03-macos-sprites-73e9537"><code>Perf/evidence/2026-12-03-macos-sprites-73e9537</code></a>; ham satırlar: <code>Perf/data/results.csv</code>.</p>
+<p>Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, <strong>Mono player</strong>, Built-in render pipeline, Metal, Burst açık, vSync kapalı, 1280×720 pencere; 5 sn oturma, 60 ısınma ve 300 ölçülen kare; üç çalıştırma, her yol ayrı süreçte, sıra her çalıştırmada döndürüldü; commit <code>187d797</code>, 2026-12-05. Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-187d797"><code>Perf/evidence/2026-12-05-macos-sprites-187d797</code></a>; ham satırlar: <code>Perf/data/results.csv</code>.</p>
 <ul>
 <li><strong>C0</strong> saf Unity: tek bir üst nesne altında sprite başına bir GameObject ve SpriteRenderer; tek bir Burst transform job'ı hareket ettirir.</li>
 <li><strong>C1</strong> optimize Unity: aynı renderer'lar 64 köke dağıtılır, böylece transform job'ı tüm çekirdeklerde çalışır; tek ortak sprite ve materyal, nesne başına script yok. URP sürümü henüz yapılmadı.</li>
@@ -58,13 +58,14 @@
 </ul>
 <p>Milisaniye cinsinden medyan kare süresi; ⚠: çalıştırmalar arasında %10'dan fazla fark var.</p>
 <div class="table"><table><thead><tr><th>Sprite</th><th>C0</th><th>C1</th><th>C2</th><th>Flint A</th><th>Flint B</th><th>Bütçe</th></tr></thead><tbody>
-<tr><td>1.000</td><td>0,60</td><td>0,60</td><td>0,14</td><td>0,19</td><td>0,12</td><td>—</td></tr>
-<tr><td>5.000</td><td>2,41</td><td>2,29</td><td>0,20</td><td>0,20</td><td>0,20</td><td>—</td></tr>
-<tr><td>10.000</td><td>4,99</td><td>4,51</td><td>0,20</td><td>0,30</td><td>0,28 ⚠</td><td>&lt; 8 ms, Android: ölçülmedi</td></tr>
-<tr><td>25.000</td><td>14,2</td><td>13,0</td><td>0,40</td><td>0,60</td><td>0,40</td><td>—</td></tr>
-<tr><td>50.000</td><td>32,8</td><td>32,2</td><td>0,70</td><td>1,00</td><td>0,71 ⚠</td><td>&lt; 4 ms masaüstü: karşılandı</td></tr>
-<tr><td>100.000</td><td>73,5</td><td>72,5</td><td>1,79</td><td>1,90</td><td>1,40</td><td>—</td></tr>
+<tr><td>1.000</td><td>0,60</td><td>0,60</td><td>0,15 ⚠</td><td>0,20</td><td>0,12</td><td>—</td></tr>
+<tr><td>5.000</td><td>2,39</td><td>2,20</td><td>0,20</td><td>0,20</td><td>0,20</td><td>—</td></tr>
+<tr><td>10.000</td><td>4,92</td><td>4,49</td><td>0,20</td><td>0,30</td><td>0,29</td><td>&lt; 8 ms, Android: ölçülmedi</td></tr>
+<tr><td>25.000</td><td>15,2</td><td>13,8</td><td>0,40</td><td>0,50</td><td>0,40</td><td>—</td></tr>
+<tr><td>50.000</td><td>35,3 ⚠</td><td>34,0</td><td>0,70</td><td>0,70</td><td>0,71</td><td>&lt; 4 ms masaüstü: karşılandı</td></tr>
+<tr><td>100.000</td><td>80,4</td><td>76,9</td><td>1,81</td><td>1,60</td><td>1,40</td><td>—</td></tr>
 <tr><td>Karma oyun sahnesi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>—</td></tr>
+<tr><td>Godot 4 (C#), aynı sahne</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>—</td></tr>
 </tbody></table></div>
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-log-tr.svg" alt="Sprite sayısına göre kare süresi, log ölçek" loading="lazy">
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-linear-tr.svg" alt="Sprite sayısına göre kare süresi, doğrusal ölçek" loading="lazy">
@@ -73,20 +74,23 @@
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-ratio-tr.svg" alt="Taban çizgilerinin kare süresi bölü Flint" loading="lazy">
 <p>Sürecin MB cinsinden tepe belleği (sistem belleği sayacı):</p>
 <div class="table"><table><thead><tr><th>Sprite</th><th>C0</th><th>C1</th><th>C2</th><th>Flint A</th><th>Flint B</th></tr></thead><tbody>
-<tr><td>50.000</td><td>415</td><td>422</td><td>220</td><td>202</td><td>184</td></tr>
-<tr><td>100.000</td><td>642</td><td>644</td><td>272</td><td>251</td><td>213</td></tr>
+<tr><td>50.000</td><td>422</td><td>422</td><td>225</td><td>219</td><td>184</td></tr>
+<tr><td>100.000</td><td>646</td><td>644</td><td>281</td><td>278</td><td>215</td></tr>
 </tbody></table></div>
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-memory-tr.svg" alt="Her yolun tepe belleği" loading="lazy">
 <h3>Player'da çöp</h3>
-<p>Release player'da bellek ayırma sayacı yok; bu yüzden geliştirme paketi ayrıca ölçüldü (commit <code>7817eb3</code>, üç çalıştırma, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-03-macos-sprites-development-7817eb3">kanıt</a>). Her yol her sayıda kare başına <strong>0 B</strong> ayırdı. Ölçmeden önce koşucu bilerek 64 KB ayırır ve çöpü yalnızca sayaç bunu gördüyse kaydeder. Bu, bütün bir oyunu değil sprite ölçümünü kapsar; geliştirme player'ının kare süreleri veride durur ama çizilmez.</p>
+<p>Release player'da bellek ayırma sayacı yok; bu yüzden geliştirme paketi ayrıca ölçüldü (commit <code>187d797</code>, tek çalıştırma, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-development-187d797">kanıt</a>). Her yol her sayıda kare başına <strong>0 B</strong> ayırdı. Ölçmeden önce koşucu bilerek 64 KB ayırır ve çöpü yalnızca sayaç bunu gördüyse kaydeder. Bu, bütün bir oyunu değil sprite ölçümünü kapsar; geliştirme player'ının kare süreleri veride durur ama çizilmez.</p>
 <h3>Bunun anlamı</h3>
 <ul>
-<li>SpriteRenderer'lara karşı Flint A, 5.000 – 100.000 sprite arasında 11 – 38 kat, 1.000'de yaklaşık 3 kat kısa. C0 ve C1'in maliyeti Unity'nin renderer'lar için yaptığı culling ve batching'dir.</li>
-<li>Uzman koduna karşı Flint A <strong>daha hızlı değil</strong>: 5.000'de berabere, 50.000'de 0,70'e karşı 1,0 ms, 100.000'de 1,79'a karşı 1,90 ms. Fark hazırlıkta: culling, katmana göre sıralama ve quad üretimi 50.000'de yaklaşık 0,63 ms sürüyor; C2'nin job'ı sırayı bir kez belirleyip hiçbir şeyi elemediği için yaklaşık 0,07 ms. Ekran dışı sprite'ları veya Y sıralaması olan bir sahne ikisine de farklı iş verir; bu ölçülmedi.</li>
-<li>Flint B 50.000'de C2'ye denk, daha az veri yüklediği 100.000'de daha kısa (1,79'a karşı 1,40 ms). WebGL'de yok.</li>
-<li>Her sprite'a ayrı kök vermek C1'i C0'dan hızlı yapmadı; 64 kökle C1 yaklaşık %10'a kadar kazanıyor. Asıl maliyet hiçbir zaman transform taşımak değildi.</li>
+<li>SpriteRenderer'lara karşı Flint A, 5.000 – 100.000 sprite arasında optimize koddan (C1) 11 – 49 kat, 1.000'de yaklaşık 3 kat kısa. C0 ve C1'in maliyeti Unity'nin renderer'lar için yaptığı culling ve batching'dir.</li>
+<li>Uzman koduna karşı sonuç sayıya bağlı. Flint A 10.000'de (0,20'ye karşı 0,30 ms) ve 25.000'de (0,40'a karşı 0,50 ms) <strong>geride</strong>, 5.000 ve 50.000'de <strong>berabere</strong>, 100.000'de ise <strong>%12 daha kısa</strong> (1,81'e karşı 1,60 ms); üstelik Flint her karede culling ve sıralama yapıyor, C2 yapmıyor. Flint'in hazırlığı 50.000'de 0,19 ms, 100.000'de 0,30 ms; C2'nin job'ı 0,07 ve 0,11 ms.</li>
+<li>Flint B, 10.000 dışında (0,20'ye karşı 0,29 ms) 50.000'e kadar C2 ile aynı düzeyde; daha az veri yüklediği 100.000'de daha kısa (1,81'e karşı 1,40 ms). WebGL'de yok.</li>
+<li>Aynı düzenekle alınan önceki ölçüme göre (commit <code>73e9537</code>, 2026-12-03) Flint A 25.000'de 0,60'tan 0,50 ms'ye, 50.000'de 1,00'dan 0,70 ms'ye, 100.000'de 1,90'dan 1,60 ms'ye indi. Kodu değişmeyen C2 %1 içinde tekrarlandı; C0 ve C1 bu kez 25.000 sprite ve üstünde %5 – 10 daha yavaş ölçüldü.</li>
+<li>Her sprite'a ayrı kök vermek C1'i C0'dan pek hızlandırmıyor; asıl maliyet hiçbir zaman transform taşımak değildi.</li>
 <li>2 ms altındaki birçok medyan yaklaşık 0,1–0,2 ms'lik basamaklara oturuyor. Nedeni belirlenmedi; bir basamak veya daha küçük farklar az şey söyler.</li>
 </ul>
+<h3>Godot</h3>
+<p>Godot <strong>ölçülmedi</strong>. Burada Flint'in Godot'tan hızlı veya yavaş olduğuna dair bir iddia yok.</p>
 <h3>Boş projeye karşı boyut ve açılış</h3>
 <p>Örnek sahne <code>Arcade</code> ile aynı release ayarlı, Flint içermeyen üretilmiş bir Unity projesi yan yana (<code>tools/startup_size.sh</code>, commit <code>058d554</code>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-03-macos-startup-size-058d554">kanıt</a>). Bu, Flint'in <em>ve</em> örneğin içeriğinin maliyetidir; aynı oyunun C1 sürümü olmadığı için o sütun yok.</p>
 <div class="table"><table><thead><tr><th>Ne</th><th>Boş Unity projesi</th><th>Flint örneği</th><th>Ortam</th></tr></thead><tbody>
@@ -99,7 +103,7 @@
 <h3>Web</h3>
 <p>Ölçüm sayfası paketleniyor ve M2 Pro üzerinde headless Chrome 158'de Metal ile çizerek çalışıyor. Sonuç dosyaları <strong>Burst kapalı</strong> diyor: job'lar WebAssembly içinde sıradan IL2CPP kodu olarak tek thread'de çalıştı; Flint B orada yok. Üç çalıştırmalı bir ölçüm alındı ve <strong>süreleri yayımlanmıyor</strong>: Mac pildeydi, çalışma sırasında uyuyup uyandı ve çoğu durum çalıştırmalar arasında %10'dan fazla farklı. Satırlar veride geçersiz işaretli duruyor (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-04-web-sprites-2ae262c">kanıt</a>). Uyanık ve prize takılı bir makinede tekrarlanmalı: <code>tools/bench_web.sh 3</code>.</p>
 <h3>Devam mı, değil mi</h3>
-<p>Devam ölçütü: orta seviye bir Android telefonda C1'den en az %30 kısa, karma oyun sahnesinde C2'nin en çok %10 gerisinde ve bütçeler tutmuş (<a href="decisions.html#round-34">karar 185</a>). Telefon da karma sahne de <strong>ölçülmedi</strong>, bu yüzden <strong>karar yok</strong>. Masaüstünde düz sprite çiziminde C2, Flint A'nın önünde.</p>
+<p>Devam ölçütü: orta seviye bir Android telefonda C1'den en az %30 kısa, karma oyun sahnesinde C2'nin en çok %10 gerisinde ve bütçeler tutmuş (<a href="decisions.html#round-34">karar 185</a>). Telefon da karma sahne de <strong>ölçülmedi</strong>, bu yüzden <strong>karar yok</strong>. Masaüstünde düz sprite çiziminde C2, Flint A'nın 10.000 ve 25.000'de hâlâ önünde, 50.000'de aynı, 100.000'de gerisinde.</p>
 <h2 id="three-d">3D sahne: player ölçümleri</h2>
 <p><a href="three-d.html">3D tahta ve kartlar</a>, 2026-12-05’te player’larda ölçüldü: prize takılı Apple M2 Pro, Unity 6000.3.7f1. Sekiz mesh (altı taş modeli ve iki kopyası, her biri en çok 80 üçgen), varsayılan malzeme, bütün örnekler görünür, her karede döner ve ara değerlenir; leke gölge yok. 5 sn durulma ve 120 ısınma karesinden sonra 600 kare ölçülür. CPU; anlık görüntü, döndürme, hazırlık ve gönderimin ana thread süresidir. <strong>Her biri tek koşu.</strong> <code>tools/bench3d.sh macos|web [--development]</code> tekrarlar.</p>
 <div class="table"><table><thead><tr><th>Player</th><th>Örnek</th><th>CPU medyan (ms)</th><th>CPU p95 (ms)</th><th>Kare medyan (ms)</th><th>Draw call, medyan (en az–en çok)</th></tr></thead><tbody>
@@ -142,6 +146,15 @@
 <li>B, 50k'da kareyi %20 kısaltıyor; karar eşiği %30'du ve A bütçenin çok altında. B WebGL'de yok. Karar: A varsayılan, B prototip (bkz. <a href="decisions.html">karar 19</a>).</li>
 <li>10k satırları ve ilk koşunun 50k A satırı gürültülüydü (p95 10 ms'yi aştı); koşular arası fark bu yüzden tabloda ikinci koşudur.</li>
 </ul>
+<h2 id="finding-cores">Bulgu: hazırlık tek çekirdekte çalışıyordu</h2>
+<p>Flint sprite'ları tek bir job'da eliyor, sıralıyor ve yazıyordu; elle yazılmış C2 ise tüm çekirdekleri kullanıyordu. Commit <code>187d797</code> ile 8.192 ve üstü sprite'lı kareler job thread'lerinde bloklar halinde işleniyor (<a href="rendering.html#cores">nasıl</a>). 50.000 sprite'ta editör medyanları:</p>
+<div class="table"><table><thead><tr><th>Benchmark</th><th>Tek çekirdek (ms)</th><th>Tüm çekirdekler (ms)</th></tr></thead><tbody>
+<tr><td><code>render.prepare.50k</code></td><td>0,571</td><td>0,196</td></tr>
+<tr><td><code>render.prepare.50k.ysort</code></td><td>0,857</td><td>0,409</td></tr>
+<tr><td><code>render.prepare.50k.interpolated</code></td><td>0,996</td><td>0,432</td></tr>
+<tr><td><code>render.prepare.50k.tilted</code></td><td>0,819</td><td>0,192</td></tr>
+</tbody></table></div>
+<p>8.192 sprite'ın altında job dağıtmak kazandırdığı kadar tutuyor; bu yüzden küçük sahneler, dilimli veya maskeli sprite'lı kareler (<code>render.prepare.50k.masked</code> yaklaşık 1,1 ms'de kalıyor) ve thread'siz WebGL tek thread'de kalıyor.</p>
 <h2 id="finding-stripping">Bulgu: High stripping Burst'ü sessizce kapatıyordu</h2>
 <p>İlk player ölçümünde 50k mesh yolu 25,7 ms sürdü; hazırlık editörden 35 kat yavaştı. <code>lib_burst_generated</code> içinde yalnızca <code>burst.initialize</code> vardı: High managed stripping, Burst AOT'nin job'ları bulduğu kodu siliyordu. Aynı durum önceki Android ve iOS build'lerinde de vardı. <code>Assets/Game/link.xml</code> <code>Unity.Burst</code>'ü korur; <code>LinkXml_PreservesUnityBurstForAheadOfTimeCompilation</code> testi geri gelmesini engeller. Düzeltmeden sonra aynı ölçüm 1,0 ms.</p>
 <h2 id="finding-burst">Bulgu: eşzamansız Burst derlemesi</h2>

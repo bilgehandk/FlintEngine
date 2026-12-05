@@ -1,6 +1,6 @@
 <h1>Render</h1>
 <p class="lead">Core, sprite component'lerini elenmiş, sıralanmış quad vertex'lerine çevirir; Host bunları dinamik mesh'lere yükleyip <code>Graphics.RenderMesh</code> ile çizer.</p>
-<div class="note">50k hareketli sprite macOS player'da 1,0 ms'de çizilir; aynı sahne SpriteRenderer ile 35 ms. Ayrıntı: <a href="performance.html#player">Performans</a>.</div>
+<div class="note">50k hareketli sprite macOS player'da 0,70 ms'de çizilir; aynı sahne SpriteRenderer ile 34 ms. Ayrıntı: <a href="performance.html#player">Performans</a>.</div>
 <h2 id="flow">Akış</h2>
 <ol>
 <li><strong>İnterpolasyon:</strong> snapshot'ı olan entity, snapshot ile güncel konum arasına yerleştirilir.</li>
@@ -9,12 +9,21 @@
 <li><strong>Sıralama:</strong> kararlı LSD radix sort; tüm anahtarlarda aynı olan basamak atlanır.</li>
 <li><strong>Yazma:</strong> quad başına 4 vertex, sol alttan saat yönünde.</li>
 </ol>
-<p>Hepsi tek bir Burst job'ında koşar.</p>
+<p>Küçük sahneler bunların hepsini tek bir Burst job'ında yapar; büyükler işi <a href="#cores">çekirdeklere yayar</a>.</p>
 <!-- diagram:prepare -->
 <!-- demo:culling -->
 <div class="shots">
 <figure><img src="{assets}game-play.png" alt="Tile, sprite ve yazı tek draw call ile" loading="lazy"><figcaption>Tile, sprite ve yazı tek draw call ile</figcaption></figure>
 </div>
+<h2 id="cores">Büyük sahneler tüm çekirdekleri kullanır</h2>
+<p>8.192 ve üstü component ve stream sprite'ında <code>SpriteRenderQueue.Prepare</code> aynı adımları Burst job'larına böler ve bitmelerini bekler. Çağıran için hiçbir şey değişmez; vertex'ler ve batch'ler baytı baytına aynıdır.</p>
+<!-- diagram:prepare-cores -->
+<ul>
+<li>Culling ve yazma 1.024'lük bloklarla çalışır. Bir blok, ortak tamponların yalnızca kendi başladığı yerden sonraki kısmına dokunur.</li>
+<li>Sıralama 4.096'lık blokları sayar ve dağıtır; yalnızca aradaki yer hesabı tek thread'dedir. Tüm anahtarlarda aynı olan basamaklar atlanır.</li>
+<li>Bir bloğu aşan tek sayfalık dizi yeniden birleştirilir; draw call'lar tek job'ınkilerle aynıdır.</li>
+<li>Dilimli veya maskeli sprite'lı kareler tek thread'de kalır, çünkü böyle bir sprite herhangi sayıda quad üretebilir. Job thread'i olmayan player'lar da öyle.</li>
+</ul>
 <h2 id="usage">Kullanım</h2>
 <!-- snippet:render -->
 <p>Oyunda görünüm kameradan gelir ve snapshot'lı aşırı yükleme akıcı çizer: <code>frame.Sprites.Prepare(sprites, positions, table, frame.View, previous, frame.Alpha)</code>.</p>

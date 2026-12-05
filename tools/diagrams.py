@@ -320,8 +320,8 @@ DIAGRAMS = {
         _chain("snap", "move", "alpha", "draw")),
 
     "prepare": Diagram(
-        "Render preparation, one Burst job",
-        "Render hazırlığı, tek Burst job",
+        "Render preparation",
+        "Render hazırlığı",
         [N("loop", 0, 0, "dec", "Next\nsprite?", "Sıradaki\nsprite?"),
          N("valid", 0, 1, "dec", "Known sprite with\na position?", "Geçerli sprite ve\nkonum var mı?"),
          N("place", 0, 2, "step", "lerp position, apply\npivot, scale, rotation", "konumu lerp'le, pivot,\nölçek, dönme uygula"),
@@ -332,6 +332,19 @@ DIAGRAMS = {
         [E("loop", "valid", YES), E("valid", "place", YES), E("place", "visible"), E("visible", "key", YES),
          E("key", "loop", route="left", channel=34), E("valid", "loop", NO, route="left", channel=34),
          E("visible", "loop", NO, route="left", channel=34), E("loop", "sort", NO), E("sort", "write")], col_width=250),
+
+    "prepare-cores": Diagram(
+        "Preparation of a large scene",
+        "Büyük bir sahnenin hazırlığı",
+        [N("cull", 0, 0, "step", "Cull blocks\n(every core)", "Blokları ele\n(her çekirdek)"),
+         N("close", 0, 1, "step", "Close the gaps", "Boşlukları kapat"),
+         N("count", 0, 2, "step", "Count a digit\n(every core)", "Bir basamağı say\n(her çekirdek)"),
+         N("place", 0, 3, "step", "Work out places", "Yerleri hesapla"),
+         N("scatter", 0, 4, "step", "Scatter\n(every core)", "Dağıt\n(her çekirdek)"),
+         N("write", 1, 4, "hot", "Write quads\n(every core)", "Quad'ları yaz\n(her çekirdek)"),
+         N("join", 1, 3, "term", "Join the batches", "Batch'leri birleştir")],
+        [E("cull", "close"), E("close", "count"), E("count", "place"), E("place", "scatter"),
+         E("scatter", "write"), E("write", "join")], col_width=250),
 
     "radix": Diagram(
         "LSD radix sort over 48-bit keys",

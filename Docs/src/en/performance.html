@@ -4,7 +4,7 @@
 <div class="table"><table><thead><tr><th>Target</th><th>Budget</th><th>Status</th></tr></thead><tbody>
 <tr><td>Simple system over 100k entities (Burst, desktop)</td><td>&lt; 0.5 ms</td><td><span class="ok">met (editor, M2 Pro)</span></td></tr>
 <tr><td>Garbage per frame</td><td>0 B</td><td><span class="partial">tested for Core, HostLoop, input and the playground; 0 B in the sprite benchmark of a Mono development player; a whole game in a player is not measured</span></td></tr>
-<tr><td>50k moving sprites, desktop main thread</td><td>&lt; 4 ms</td><td><span class="ok">met: 1.0 ms frame (macOS Mono player, M2 Pro)</span></td></tr>
+<tr><td>50k moving sprites, desktop main thread</td><td>&lt; 4 ms</td><td><span class="ok">met: 0.70 ms frame (macOS Mono player, M2 Pro)</span></td></tr>
 <tr><td>10k sprites, mid-range Android</td><td>&lt; 8 ms</td><td><span class="todo">M7, needs a device</span></td></tr>
 <tr><td>Total draw calls</td><td>≤ 10</td><td><span class="ok">met: 4 at 50k, 7 at 100k (macOS Mono player)</span></td></tr>
 <tr><td>Collision of 5k dynamic bodies</td><td>&lt; 2 ms</td><td><span class="partial">met in the editor: 0.53 ms, 1.09 ms crowded (M2 Pro); no phone measurement</span></td></tr>
@@ -18,9 +18,9 @@
 <tr><td><code>ecs.integrate.100k</code></td><td>0.141</td><td>0.152</td><td>0.158</td><td>0.5</td></tr>
 <tr><td><code>ecs.hash.100k</code></td><td>0.093</td><td>0.154</td><td>0.154</td><td>2.0</td></tr>
 <tr><td><code>ecs.commandbuffer.10k</code> (10k create + 10k destroy)</td><td>0.781</td><td>0.799</td><td>0.811</td><td>4.0</td></tr>
-<tr><td><code>render.prepare.50k</code> (all visible)</td><td>0.55</td><td>0.59</td><td>0.60</td><td>4.0</td></tr>
-<tr><td><code>render.prepare.50k.ysort</code></td><td>0.82</td><td>0.86</td><td>0.88</td><td>4.0</td></tr>
-<tr><td><code>render.prepare.50k.interpolated</code> (Y sorted, M3)</td><td>0.977</td><td>1.155</td><td>1.262</td><td>4.0</td></tr>
+<tr><td><code>render.prepare.50k</code> (all visible)</td><td>0.196</td><td>0.245</td><td>0.274</td><td>4.0</td></tr>
+<tr><td><code>render.prepare.50k.ysort</code></td><td>0.409</td><td>0.463</td><td>0.498</td><td>4.0</td></tr>
+<tr><td><code>render.prepare.50k.interpolated</code> (Y sorted, M3)</td><td>0.432</td><td>0.500</td><td>0.515</td><td>4.0</td></tr>
 <tr><td><code>content.instantiate.10k</code> (10k × 3 components, then destroy, M4)</td><td>1.297</td><td>1.333</td><td>1.340</td><td>4.0</td></tr>
 <tr><td><code>collision.detect.5k</code> (integrate + detect, ~0.4 contacts per body, M5)</td><td>0.528</td><td>0.573</td><td>0.625</td><td>2.0</td></tr>
 <tr><td><code>collision.detect.5k.crowded</code> (~2 contacts per body, M5)</td><td>1.093</td><td>1.170</td><td>1.176</td><td>2.0</td></tr>
@@ -49,7 +49,7 @@
 <p>In one run the p99 of <code>ecs.commandbuffer.10k</code> jumped to 4.36 ms (median 1.54 ms). The gate looks at the median, so it passed; single spikes do not fail a test today.</p>
 <h2 id="comparison">Against Unity: player comparison</h2>
 <div class="note">Desktop only. <strong>No phone has been measured</strong>, so nothing here is evidence about phones.</div>
-<p>Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, <strong>Mono player</strong>, Built-in render pipeline, Metal, Burst on, vSync off, 1280×720 window; 5 s settle, 60 warm-up and 300 measured frames; three runs, each path in its own process, the order turned every run; commit <code>73e9537</code>, 2026-12-03. Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-03-macos-sprites-73e9537"><code>Perf/evidence/2026-12-03-macos-sprites-73e9537</code></a>; raw rows: <code>Perf/data/results.csv</code>.</p>
+<p>Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, <strong>Mono player</strong>, Built-in render pipeline, Metal, Burst on, vSync off, 1280×720 window; 5 s settle, 60 warm-up and 300 measured frames; three runs, each path in its own process, the order turned every run; commit <code>187d797</code>, 2026-12-05. Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-187d797"><code>Perf/evidence/2026-12-05-macos-sprites-187d797</code></a>; raw rows: <code>Perf/data/results.csv</code>.</p>
 <ul>
 <li><strong>C0</strong> naive Unity: one GameObject and SpriteRenderer per sprite under one parent, moved by one Burst transform job.</li>
 <li><strong>C1</strong> optimized Unity: the same renderers spread over 64 roots, so the transform job runs on every core; one shared sprite and material, no script per object. A URP variant is not built yet.</li>
@@ -58,13 +58,14 @@
 </ul>
 <p>Median frame time in milliseconds; ⚠ marks runs that differ by more than 10%.</p>
 <div class="table"><table><thead><tr><th>Sprites</th><th>C0</th><th>C1</th><th>C2</th><th>Flint A</th><th>Flint B</th><th>Budget</th></tr></thead><tbody>
-<tr><td>1,000</td><td>0.60</td><td>0.60</td><td>0.14</td><td>0.19</td><td>0.12</td><td>—</td></tr>
-<tr><td>5,000</td><td>2.41</td><td>2.29</td><td>0.20</td><td>0.20</td><td>0.20</td><td>—</td></tr>
-<tr><td>10,000</td><td>4.99</td><td>4.51</td><td>0.20</td><td>0.30</td><td>0.28 ⚠</td><td>&lt; 8 ms, Android: not measured</td></tr>
-<tr><td>25,000</td><td>14.2</td><td>13.0</td><td>0.40</td><td>0.60</td><td>0.40</td><td>—</td></tr>
-<tr><td>50,000</td><td>32.8</td><td>32.2</td><td>0.70</td><td>1.00</td><td>0.71 ⚠</td><td>&lt; 4 ms desktop: met</td></tr>
-<tr><td>100,000</td><td>73.5</td><td>72.5</td><td>1.79</td><td>1.90</td><td>1.40</td><td>—</td></tr>
+<tr><td>1,000</td><td>0.60</td><td>0.60</td><td>0.15 ⚠</td><td>0.20</td><td>0.12</td><td>—</td></tr>
+<tr><td>5,000</td><td>2.39</td><td>2.20</td><td>0.20</td><td>0.20</td><td>0.20</td><td>—</td></tr>
+<tr><td>10,000</td><td>4.92</td><td>4.49</td><td>0.20</td><td>0.30</td><td>0.29</td><td>&lt; 8 ms, Android: not measured</td></tr>
+<tr><td>25,000</td><td>15.2</td><td>13.8</td><td>0.40</td><td>0.50</td><td>0.40</td><td>—</td></tr>
+<tr><td>50,000</td><td>35.3 ⚠</td><td>34.0</td><td>0.70</td><td>0.70</td><td>0.71</td><td>&lt; 4 ms desktop: met</td></tr>
+<tr><td>100,000</td><td>80.4</td><td>76.9</td><td>1.81</td><td>1.60</td><td>1.40</td><td>—</td></tr>
 <tr><td>Mixed game scene</td><td>not measured</td><td>not measured</td><td>not measured</td><td>not measured</td><td>not measured</td><td>—</td></tr>
+<tr><td>Godot 4 (C#), same scene</td><td>not measured</td><td>not measured</td><td>not measured</td><td>not measured</td><td>not measured</td><td>—</td></tr>
 </tbody></table></div>
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-log.svg" alt="Frame time by sprite count, log scale" loading="lazy">
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-linear.svg" alt="Frame time by sprite count, linear scale" loading="lazy">
@@ -73,20 +74,23 @@
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-ratio.svg" alt="Frame time of the baselines divided by Flint" loading="lazy">
 <p>Peak memory of the process in MB (system memory counter):</p>
 <div class="table"><table><thead><tr><th>Sprites</th><th>C0</th><th>C1</th><th>C2</th><th>Flint A</th><th>Flint B</th></tr></thead><tbody>
-<tr><td>50,000</td><td>415</td><td>422</td><td>220</td><td>202</td><td>184</td></tr>
-<tr><td>100,000</td><td>642</td><td>644</td><td>272</td><td>251</td><td>213</td></tr>
+<tr><td>50,000</td><td>422</td><td>422</td><td>225</td><td>219</td><td>184</td></tr>
+<tr><td>100,000</td><td>646</td><td>644</td><td>281</td><td>278</td><td>215</td></tr>
 </tbody></table></div>
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-memory.svg" alt="Peak memory of each path" loading="lazy">
 <h3>Garbage in a player</h3>
-<p>A release player has no allocation counter, so a development build was measured separately (commit <code>7817eb3</code>, three runs, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-03-macos-sprites-development-7817eb3">evidence</a>). Every path allocated <strong>0 B a frame</strong> at every count. Before measuring, the runner allocates 64 KB on purpose and records garbage only if the counter saw it. This covers the sprite benchmark, not a whole game; the frame times of development players are in the data but not drawn.</p>
+<p>A release player has no allocation counter, so a development build was measured separately (commit <code>187d797</code>, one run, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-development-187d797">evidence</a>). Every path allocated <strong>0 B a frame</strong> at every count. Before measuring, the runner allocates 64 KB on purpose and records garbage only if the counter saw it. This covers the sprite benchmark, not a whole game; the frame times of development players are in the data but not drawn.</p>
 <h3>What this says</h3>
 <ul>
-<li>Against SpriteRenderers Flint A is 11 to 38 times shorter from 5,000 to 100,000 sprites, and about 3 times at 1,000. The cost of C0 and C1 is Unity's own culling and batching of the renderers.</li>
-<li>Against expert code Flint A <strong>is not faster</strong>: it ties at 5,000, takes 1.0 against 0.70 ms at 50,000 and 1.90 against 1.79 ms at 100,000. The difference is the preparation: culling, a sort by layer and building the quads take about 0.63 ms at 50,000; C2's job takes about 0.07 ms because it decides the order once and culls nothing. A scene with off-screen sprites or Y sorting would give both different work; that is not measured.</li>
-<li>Flint B matches C2 at 50,000 and is shorter at 100,000 (1.40 against 1.79 ms), where it uploads less. It does not exist on WebGL.</li>
-<li>Giving each sprite a root of its own made C1 no faster than C0; with 64 roots C1 gains up to about 10%. Moving the transforms was never the main cost.</li>
+<li>Against SpriteRenderers Flint A is 11 to 49 times shorter than optimized code (C1) from 5,000 to 100,000 sprites, and about 3 times at 1,000. The cost of C0 and C1 is Unity's own culling and batching of the renderers.</li>
+<li>Against expert code it depends on the count. Flint A <strong>is behind</strong> at 10,000 (0.30 against 0.20 ms) and 25,000 (0.50 against 0.40 ms), <strong>ties</strong> at 5,000 and 50,000, and is <strong>12% shorter</strong> at 100,000 (1.60 against 1.81 ms) although it culls and sorts every frame and C2 does not. Flint's preparation takes 0.19 ms at 50,000 and 0.30 ms at 100,000; C2's job takes 0.07 and 0.11 ms.</li>
+<li>Flint B is level with C2 up to 50,000 apart from 10,000 (0.29 against 0.20 ms), and is shorter at 100,000 (1.40 against 1.81 ms), where it uploads less. It does not exist on WebGL.</li>
+<li>Against the earlier measurement of the same day-to-day setup (commit <code>73e9537</code>, 2026-12-03) Flint A went from 0.60 to 0.50 ms at 25,000, from 1.00 to 0.70 ms at 50,000 and from 1.90 to 1.60 ms at 100,000. C2, whose code did not change, repeats within 1%; C0 and C1 measured 5 to 10% slower from 25,000 sprites up this time.</li>
+<li>Giving each sprite a root of its own makes C1 little faster than C0; moving the transforms was never the main cost.</li>
 <li>Many medians under 2 ms fall on steps of about 0.1–0.2 ms. The cause is not established, so differences of one step or less mean little.</li>
 </ul>
+<h3>Godot</h3>
+<p>Godot has <strong>not been measured</strong>. No statement is made here about Flint being faster or slower than Godot.</p>
 <h3>Size and start-up against an empty project</h3>
 <p>The sample scene <code>Arcade</code> next to a generated Unity project with the same release settings and no Flint (<code>tools/startup_size.sh</code>, commit <code>058d554</code>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-03-macos-startup-size-058d554">evidence</a>). It is the cost of Flint <em>and</em> the sample's content; a C1 version of the same game does not exist, so there is no such column.</p>
 <div class="table"><table><thead><tr><th>What</th><th>Empty Unity project</th><th>Flint sample</th><th>Environment</th></tr></thead><tbody>
@@ -99,7 +103,7 @@
 <h3>Web</h3>
 <p>The benchmark page builds and runs in headless Chrome 158 on the M2 Pro, drawing through Metal. The result files say <strong>Burst off</strong>: the jobs ran as ordinary IL2CPP code in WebAssembly, on one thread, and Flint B does not exist there. A three-run measurement was taken and <strong>its times are not published</strong>: the Mac ran on battery and slept and woke during the run, and most cases differ by more than 10% between runs. The rows stay in the data, marked invalid (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-04-web-sprites-2ae262c">evidence</a>). It has to be repeated on a machine that stays awake and powered: <code>tools/bench_web.sh 3</code>.</p>
 <h3>Go or no-go</h3>
-<p>The bar for going on: at least 30% shorter than C1 on a mid-range Android phone, at most 10% behind C2 in a mixed game scene, and the budgets met (<a href="decisions.html#round-34">decision 185</a>). Both the phone and the mixed scene are <strong>not measured</strong>, so there is <strong>no verdict</strong>. For plain sprites on the desktop, C2 is ahead of Flint A.</p>
+<p>The bar for going on: at least 30% shorter than C1 on a mid-range Android phone, at most 10% behind C2 in a mixed game scene, and the budgets met (<a href="decisions.html#round-34">decision 185</a>). Both the phone and the mixed scene are <strong>not measured</strong>, so there is <strong>no verdict</strong>. For plain sprites on the desktop C2 is still ahead of Flint A at 10,000 and 25,000, level at 50,000 and behind at 100,000.</p>
 <h2 id="three-d">3D stage: player measurements</h2>
 <p><a href="three-d.html">Boards and cards in 3D</a> measured in players on 2026-12-05, Apple M2 Pro on mains power, Unity 6000.3.7f1. Eight meshes (the six jewel models and two copies, at most 80 triangles each), the default material, every instance visible, turning and interpolated every frame; no blob shadows. After 5 s to settle and 120 warm-up frames, 600 frames are measured. CPU is the main thread time of snapshot, turning, preparation and submission. <strong>One run each.</strong> <code>tools/bench3d.sh macos|web [--development]</code> repeats it.</p>
 <div class="table"><table><thead><tr><th>Player</th><th>Instances</th><th>CPU median (ms)</th><th>CPU p95 (ms)</th><th>Frame median (ms)</th><th>Draw calls, median (min–max)</th></tr></thead><tbody>
@@ -142,6 +146,15 @@
 <li>B shortens the 50k frame by 20%; the decision threshold was 30% and A is far inside the budget. B does not exist on WebGL. Decision: A by default, B a prototype (<a href="decisions.html">decision 19</a>).</li>
 <li>The 10k rows and the first run's 50k A row were noisy (p95 above 10 ms); the table therefore shows the second run.</li>
 </ul>
+<h2 id="finding-cores">Finding: preparation ran on one core</h2>
+<p>Flint culled, sorted and wrote sprites in one job while the hand-written C2 used every core. Since commit <code>187d797</code> frames of 8,192 sprites or more are done in blocks on the job threads (<a href="rendering.html#cores">how</a>). Editor medians at 50,000 sprites:</p>
+<div class="table"><table><thead><tr><th>Benchmark</th><th>One core (ms)</th><th>All cores (ms)</th></tr></thead><tbody>
+<tr><td><code>render.prepare.50k</code></td><td>0.571</td><td>0.196</td></tr>
+<tr><td><code>render.prepare.50k.ysort</code></td><td>0.857</td><td>0.409</td></tr>
+<tr><td><code>render.prepare.50k.interpolated</code></td><td>0.996</td><td>0.432</td></tr>
+<tr><td><code>render.prepare.50k.tilted</code></td><td>0.819</td><td>0.192</td></tr>
+</tbody></table></div>
+<p>Below 8,192 sprites handing the jobs out costs as much as it saves, so small scenes stay on one thread, as do frames with sliced or masked sprites (<code>render.prepare.50k.masked</code> stays near 1.1 ms) and WebGL without threads.</p>
 <h2 id="finding-stripping">Finding: High stripping silently disabled Burst</h2>
 <p>In the first player measurement the 50k mesh path took 25.7 ms; preparation was 35 times slower than in the editor. <code>lib_burst_generated</code> contained only <code>burst.initialize</code>: High managed stripping removed the code Burst AOT uses to find jobs. Earlier Android and iOS builds had the same problem. <code>Assets/Game/link.xml</code> preserves <code>Unity.Burst</code> and <code>LinkXml_PreservesUnityBurstForAheadOfTimeCompilation</code> keeps it that way. After the fix the same measurement is 1.0 ms.</p>
 <h2 id="finding-burst">Finding: asynchronous Burst compilation</h2>

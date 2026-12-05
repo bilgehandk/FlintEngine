@@ -8,40 +8,40 @@
 <rect x="580.0" y="40.0" width="12.0" height="12.0" fill="#bcd7ea"/>
 <text x="596.0" y="51.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">p99</text>
 <text x="40.0" y="88.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C0 naive SpriteRenderer</text>
-<rect x="300.0" y="76.0" width="455.2" height="13.0" fill="#1b4f72"/>
-<text x="761.2" y="87.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">73.5 ms</text>
-<rect x="300.0" y="92.0" width="470.0" height="13.0" fill="#5d9bc7"/>
-<text x="776.0" y="103.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">75.9 ms</text>
+<rect x="300.0" y="76.0" width="418.0" height="13.0" fill="#1b4f72"/>
+<text x="724.0" y="87.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">80.4 ms</text>
+<rect x="300.0" y="92.0" width="454.5" height="13.0" fill="#5d9bc7"/>
+<text x="760.5" y="103.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">87.4 ms</text>
 <rect x="300.0" y="108.0" width="480.0" height="13.0" fill="#bcd7ea"/>
-<text x="786.0" y="119.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">77.5 ms</text>
+<text x="786.0" y="119.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">92.3 ms</text>
 <text x="40.0" y="154.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C1 optimized Unity</text>
-<rect x="300.0" y="142.0" width="449.0" height="13.0" fill="#1b4f72"/>
-<text x="755.0" y="153.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">72.5 ms</text>
-<rect x="300.0" y="158.0" width="467.3" height="13.0" fill="#5d9bc7"/>
-<text x="773.3" y="169.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">75.5 ms</text>
-<rect x="300.0" y="174.0" width="473.8" height="13.0" fill="#bcd7ea"/>
-<text x="779.8" y="185.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">76.5 ms</text>
+<rect x="300.0" y="142.0" width="399.9" height="13.0" fill="#1b4f72"/>
+<text x="705.9" y="153.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">76.9 ms</text>
+<rect x="300.0" y="158.0" width="413.9" height="13.0" fill="#5d9bc7"/>
+<text x="719.9" y="169.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">79.6 ms</text>
+<rect x="300.0" y="174.0" width="417.5" height="13.0" fill="#bcd7ea"/>
+<text x="723.5" y="185.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">80.3 ms</text>
 <text x="40.0" y="220.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C2 hand written job + mesh</text>
-<rect x="300.0" y="208.0" width="11.1" height="13.0" fill="#1b4f72"/>
-<text x="317.1" y="219.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.79 ms</text>
-<rect x="300.0" y="224.0" width="13.6" height="13.0" fill="#5d9bc7"/>
-<text x="319.6" y="235.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">2.2 ms</text>
-<rect x="300.0" y="240.0" width="13.7" height="13.0" fill="#bcd7ea"/>
-<text x="319.7" y="251.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">2.21 ms</text>
+<rect x="300.0" y="208.0" width="9.4" height="13.0" fill="#1b4f72"/>
+<text x="315.4" y="219.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.81 ms</text>
+<rect x="300.0" y="224.0" width="12.5" height="13.0" fill="#5d9bc7"/>
+<text x="318.5" y="235.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">2.4 ms</text>
+<rect x="300.0" y="240.0" width="14.3" height="13.0" fill="#bcd7ea"/>
+<text x="320.3" y="251.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">2.76 ms</text>
 <text x="40.0" y="286.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Flint A (mesh)</text>
-<rect x="300.0" y="274.0" width="11.8" height="13.0" fill="#1b4f72"/>
-<text x="317.8" y="285.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.9 ms</text>
-<rect x="300.0" y="290.0" width="11.9" height="13.0" fill="#5d9bc7"/>
-<text x="317.9" y="301.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.92 ms</text>
-<rect x="300.0" y="306.0" width="12.4" height="13.0" fill="#bcd7ea"/>
-<text x="318.4" y="317.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">2 ms</text>
+<rect x="300.0" y="274.0" width="8.3" height="13.0" fill="#1b4f72"/>
+<text x="314.3" y="285.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.6 ms</text>
+<rect x="300.0" y="290.0" width="14.2" height="13.0" fill="#5d9bc7"/>
+<text x="320.2" y="301.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">2.74 ms</text>
+<rect x="300.0" y="306.0" width="19.0" height="13.0" fill="#bcd7ea"/>
+<text x="325.0" y="317.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">3.65 ms</text>
 <text x="40.0" y="352.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Flint B (instancing)</text>
-<rect x="300.0" y="340.0" width="8.7" height="13.0" fill="#1b4f72"/>
-<text x="314.7" y="351.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.4 ms</text>
-<rect x="300.0" y="356.0" width="8.8" height="13.0" fill="#5d9bc7"/>
-<text x="314.8" y="367.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.41 ms</text>
-<rect x="300.0" y="372.0" width="8.8" height="13.0" fill="#bcd7ea"/>
-<text x="314.8" y="383.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.42 ms</text>
-<text x="40.0" y="442.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">Mac14,10 · Mac OS X 15.6.1 · Unity 6000.3.7f1 · Mono · Burst on · 2026-12-03 · commit 73e9537</text>
+<rect x="300.0" y="340.0" width="7.3" height="13.0" fill="#1b4f72"/>
+<text x="313.3" y="351.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.4 ms</text>
+<rect x="300.0" y="356.0" width="7.4" height="13.0" fill="#5d9bc7"/>
+<text x="313.4" y="367.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.42 ms</text>
+<rect x="300.0" y="372.0" width="7.4" height="13.0" fill="#bcd7ea"/>
+<text x="313.4" y="383.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">1.42 ms</text>
+<text x="40.0" y="442.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">Mac14,10 · Mac OS X 15.6.1 · Unity 6000.3.7f1 · Mono · Burst on · 2026-12-05 · commit 187d797</text>
 <text x="40.0" y="460.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">⚠ noisy. Desktop result, not a phone.</text>
 </svg>

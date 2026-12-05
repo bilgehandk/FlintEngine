@@ -18,9 +18,11 @@
 
 ## Performance
 
-**Measured on a desktop only; phone measurements are pending.** On an Apple M2 Pro (macOS Mono player), 50,000 moving sprites take **1.0 ms** a frame with Flint's default mesh path, **0.70 ms** with a Burst job and mesh written by hand for this one scene (C2), and **32 ms** with optimized SpriteRenderers (C1).
+**Measured on a desktop only; phone measurements are pending.** On an Apple M2 Pro (macOS Mono player), 50,000 moving sprites take **0.70 ms** a frame with Flint's default mesh path, **0.70 ms** with a Burst job and mesh written by hand for this one scene (C2), and **34 ms** with optimized SpriteRenderers (C1).
 
-So on this machine Flint is far ahead of SpriteRenderer setups and **behind hand-written code** for plain sprites. The hand-written path does not cull or sort every frame; Flint does.
+So on this machine Flint is far ahead of SpriteRenderer setups (11 to 49 times from 5,000 sprites up). Against hand-written code it is **behind at 10,000 and 25,000** sprites, **level at 5,000 and 50,000** and **ahead at 100,000** (1.60 against 1.81 ms), while it also culls and sorts every frame. **Godot has not been measured**, so nothing here compares Flint with it.
+
+Large scenes are prepared on every core; at 50,000 sprites that took the preparation in the editor from 0.57 to 0.20 ms ([how](https://bilgehandk.github.io/FlintEngine/rendering.html#cores)).
 
 <p align="center">
   <img src="Docs/src/assets/perf/macos-mac14-10-mono-frame-log.svg" alt="Median frame time by sprite count for C0, C1, C2, Flint A and Flint B, log scale" width="760">
@@ -29,21 +31,22 @@ So on this machine Flint is far ahead of SpriteRenderer setups and **behind hand
   <img src="Docs/src/assets/perf/macos-mac14-10-mono-threads.svg" alt="Main thread, render thread and GPU time at 100,000 sprites" width="760">
 </p>
 
-Evidence: [`Perf/evidence/2026-12-03-macos-sprites-73e9537`](Perf/evidence/2026-12-03-macos-sprites-73e9537) · raw data: [`Perf/data/results.csv`](Perf/data/results.csv)
+Evidence: [`Perf/evidence/2026-12-05-macos-sprites-187d797`](Perf/evidence/2026-12-05-macos-sprites-187d797) · raw data: [`Perf/data/results.csv`](Perf/data/results.csv)
 
-Median frame time in milliseconds, three runs, Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, Mono player, Burst on, commit `73e9537`. ⚠ marks runs that differ by more than 10%.
+Median frame time in milliseconds, three runs, Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, Mono player, Burst on, commit `187d797`. ⚠ marks runs that differ by more than 10%.
 
 | Sprites | C1: optimized Unity | C2: hand-written job + mesh | Flint A (mesh) | Flint B (instancing) |
 |---|---|---|---|---|
-| 1,000 | 0.60 | 0.14 | 0.19 | 0.12 |
-| 5,000 | 2.29 | 0.20 | 0.20 | 0.20 |
-| 10,000 | 4.51 | 0.20 | 0.30 | 0.28 ⚠ |
-| 50,000 | 32.2 | 0.70 | 1.00 | 0.71 ⚠ |
-| 100,000 | 72.5 | 1.79 | 1.90 | 1.40 |
+| 1,000 | 0.60 | 0.15 ⚠ | 0.20 | 0.12 |
+| 5,000 | 2.20 | 0.20 | 0.20 | 0.20 |
+| 10,000 | 4.49 | 0.20 | 0.30 | 0.29 |
+| 50,000 | 34.0 | 0.70 | 0.70 | 0.71 |
+| 100,000 | 76.9 | 1.81 | 1.60 | 1.40 |
 | Mixed game scene | not measured | not measured | not measured | not measured |
+| Godot 4 (C#), same scene | not measured | not measured | not measured | not measured |
 | Any phone | not measured | not measured | not measured | not measured |
 
-Garbage: every path allocated 0 B a frame in this benchmark, measured in a development player ([evidence](Perf/evidence/2026-12-03-macos-sprites-development-7817eb3)).
+Garbage: every path allocated 0 B a frame in this benchmark, measured in a development player ([evidence](Perf/evidence/2026-12-05-macos-sprites-development-187d797)).
 
 Flint does not shrink or speed up the start of a Unity game: next to an empty project the sample adds 2.5 MB to the Android bundle and 0.1 s to a macOS start ([evidence](Perf/evidence/2026-12-03-macos-startup-size-058d554)).
 
@@ -83,7 +86,7 @@ Unity opens the window, reads input, plays sound, talks to the GPU and builds yo
 
 Use it if you make 2D, card or board games with many things on screen and want to know exactly what your code costs.
 
-- **Fast on a desktop:** 50,000 moving sprites take about 1 ms per frame on an Apple M2 Pro; see [Performance](#performance) for what that is compared with.
+- **Fast on a desktop:** 50,000 moving sprites take about 0.7 ms per frame on an Apple M2 Pro; see [Performance](#performance) for what that is compared with.
 - **No garbage:** the game loop allocates 0 bytes per frame, and tests check it.
 - **Tested:** more than 1,000 tests, including performance tests that fail on a slowdown.
 - **Documented:** flowcharts and interactive demos, in English and Turkish.
@@ -246,7 +249,7 @@ Medians on an Apple M2 Pro with Burst on, measured in the Unity editor, not in a
 |---|---|---|
 | Move 100,000 entities | 0.14 ms | 0.5 ms |
 | Create and destroy 10,000 entities | 0.78 ms | 4 ms |
-| Prepare 50,000 sprites for drawing | 0.82 ms | 4 ms |
+| Prepare 50,000 Y sorted sprites for drawing | 0.41 ms | 4 ms |
 | Collision of 5,000 moving bodies | 0.53 ms | 2 ms |
 | Animate 100,000 sprites | 0.50 ms | 1 ms |
 | Move 100,000 particles and make sprites of them | 0.42 ms | 2 ms |
