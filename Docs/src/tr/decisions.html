@@ -423,3 +423,9 @@
 <tr><td>269</td><td>Ne iddia edilebilir?</td><td>Yalnızca Godot player'ında tek sprite'lık sahnenin aldığı 1,69 ms'nin üstünde duran: 25.000 sprite'tan itibaren Sprite2D node'larının çok önünde; elle yazılmış MultiMesh'e karşı hüküm yok.</td></tr>
 <tr><td>270</td><td>İlk Godot player'ı neden çöktü?</td><td>Başarısız bir C# yayını dışa aktarım için yalnızca bir uyarı; player'da kod yoktu. Yayın bir ASP.NET çalışma zamanı istiyordu, artık istenmiyor; betik de assembly'si olmayan player'ı başlatmıyor.</td></tr>
 </tbody></table></div>
+<h2 id="round-52">Tur 52: hız hedefi</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>271</td><td>Ana ölçüt nedir?</td><td>8,3 ms'ye kaç sprite sığdığı, CPU süresi ve sonra karma bir oyun sahnesi; 10.000'deki 0,1 ms'lik basamaklar değil.</td></tr>
+<tr><td>272</td><td>269 numaralı karar ne oldu?</td><td>Yerine bu geçti. Boş bir makinede bir milyon sprite'a kadar yeniden ölçüldüğünde elle yazılmış Godot MultiMesh 100.000'den itibaren Flint'i geçiyor ve sayfalar bunu söylüyor. Ölçüm, başka hiçbir şey çalışmazken alınır.</td></tr>
+<tr><td>273</td><td>Sırada ne yapılır?</td><td>Yalnızca katmana göre sıralanan sahnelerde tek geçişli sıralama, masaüstünde tek çizim çağrısı, hareketin tüm çekirdeklerde yapılması, sonra sprite başına yaklaşık 24 baytlık yol; bu yol ancak 100.000 sprite'tan itibaren en az %30 kazandırır ve 10.000'de bir şey kaybettirmezse varsayılan olur.</td></tr>
+</tbody></table></div>

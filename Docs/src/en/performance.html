@@ -49,7 +49,7 @@
 <p>In one run the p99 of <code>ecs.commandbuffer.10k</code> jumped to 4.36 ms (median 1.54 ms). The gate looks at the median, so it passed; single spikes do not fail a test today.</p>
 <h2 id="comparison">Against Unity: player comparison</h2>
 <div class="note">Desktop only. <strong>No phone has been measured</strong>, so nothing here is evidence about phones.</div>
-<p>Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, <strong>Mono player</strong>, Built-in render pipeline, Metal, Burst on, vSync off, 1280×720 window; 5 s settle, 60 warm-up and 300 measured frames; three runs, each path in its own process, the order turned every run; commit <code>187d797</code>, 2026-12-05. Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-187d797"><code>Perf/evidence/2026-12-05-macos-sprites-187d797</code></a>; raw rows: <code>Perf/data/results.csv</code>.</p>
+<p>Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, <strong>Mono player</strong>, Built-in render pipeline, Metal, Burst on, vSync off, 1280×720 window; 5 s settle, 60 warm-up and 300 measured frames; three runs, each path in its own process, the order turned every run; commit <code>7bc2ba7</code>, 2026-12-06. Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-macos-sprites-7bc2ba7"><code>Perf/evidence/2026-12-06-macos-sprites-7bc2ba7</code></a>; raw rows: <code>Perf/data/results.csv</code>.</p>
 <ul>
 <li><strong>C0</strong> naive Unity: one GameObject and SpriteRenderer per sprite under one parent, moved by one Burst transform job.</li>
 <li><strong>C1</strong> optimized Unity: the same renderers spread over 64 roots, so the transform job runs on every core; one shared sprite and material, no script per object. A URP variant is not built yet.</li>
@@ -58,15 +58,23 @@
 </ul>
 <p>Median frame time in milliseconds; ⚠ marks runs that differ by more than 10%.</p>
 <div class="table"><table><thead><tr><th>Sprites</th><th>C0</th><th>C1</th><th>C2</th><th>Flint A</th><th>Flint B</th><th>Budget</th></tr></thead><tbody>
-<tr><td>1,000</td><td>0.60</td><td>0.60</td><td>0.15 ⚠</td><td>0.20</td><td>0.12</td><td>—</td></tr>
-<tr><td>5,000</td><td>2.39</td><td>2.20</td><td>0.20</td><td>0.20</td><td>0.20</td><td>—</td></tr>
-<tr><td>10,000</td><td>4.92</td><td>4.49</td><td>0.20</td><td>0.30</td><td>0.29</td><td>&lt; 8 ms, Android: not measured</td></tr>
-<tr><td>25,000</td><td>15.2</td><td>13.8</td><td>0.40</td><td>0.50</td><td>0.40</td><td>—</td></tr>
-<tr><td>50,000</td><td>35.3 ⚠</td><td>34.0</td><td>0.70</td><td>0.70</td><td>0.71</td><td>&lt; 4 ms desktop: met</td></tr>
-<tr><td>100,000</td><td>80.4</td><td>76.9</td><td>1.81</td><td>1.60</td><td>1.40</td><td>—</td></tr>
+<tr><td>1,000</td><td>0.60</td><td>0.60</td><td>0.14 ⚠</td><td>0.20</td><td>0.11</td><td>—</td></tr>
+<tr><td>5,000</td><td>2.40</td><td>2.20</td><td>0.20</td><td>0.20 ⚠</td><td>0.20</td><td>—</td></tr>
+<tr><td>10,000</td><td>4.91</td><td>4.41</td><td>0.20</td><td>0.30 ⚠</td><td>0.30</td><td>&lt; 8 ms, Android: not measured</td></tr>
+<tr><td>25,000</td><td>14.1</td><td>13.0 ⚠</td><td>0.40</td><td>0.50 ⚠</td><td>0.40</td><td>—</td></tr>
+<tr><td>50,000</td><td>32.4</td><td>31.8</td><td>0.70</td><td>0.70 ⚠</td><td>0.71</td><td>&lt; 4 ms desktop: met</td></tr>
+<tr><td>100,000</td><td>72.5</td><td>71.4</td><td>1.79</td><td>1.50 ⚠</td><td>1.40</td><td>—</td></tr>
+<tr><td>200,000</td><td>not measured</td><td>not measured</td><td>4.40</td><td>2.90</td><td>2.70</td><td>—</td></tr>
+<tr><td>500,000</td><td>not measured</td><td>not measured</td><td>10.9 ⚠</td><td>7.41</td><td>7.20</td><td>—</td></tr>
+<tr><td>1,000,000</td><td>not measured</td><td>not measured</td><td>25.0 ⚠</td><td>15.7</td><td>14.9</td><td>—</td></tr>
 <tr><td>Mixed game scene</td><td>not measured</td><td>not measured</td><td>not measured</td><td>not measured</td><td>not measured</td><td>—</td></tr>
 </tbody></table></div>
-<p>The charts below also carry the two Godot paths; read them with <a href="#godot">what limits them</a>.</p>
+<h3 id="capacity">How many sprites fit in 8.3 ms</h3>
+<p>The largest <em>measured</em> count whose median frame stayed within 8.3 ms (120 FPS); counts between the measured ones were not tried.</p>
+<div class="table"><table><thead><tr><th>C0</th><th>C1</th><th>C2</th><th>Flint A</th><th>Flint B</th><th>Godot Sprite2D</th><th>Godot MultiMesh</th></tr></thead><tbody>
+<tr><td>10,000</td><td>10,000</td><td>200,000</td><td>500,000</td><td>500,000</td><td>25,000</td><td>1,000,000</td></tr>
+</tbody></table></div>
+<p>The charts below also carry the two Godot paths; read them with <a href="#godot">the section on Godot</a>.</p>
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-log.svg" alt="Frame time by sprite count, log scale" loading="lazy">
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-linear.svg" alt="Frame time by sprite count, linear scale" loading="lazy">
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-threads.svg" alt="Main thread, render thread and GPU time" loading="lazy">
@@ -74,18 +82,19 @@
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-ratio.svg" alt="Frame time of the baselines divided by Flint" loading="lazy">
 <p>Peak memory of the process in MB (system memory counter):</p>
 <div class="table"><table><thead><tr><th>Sprites</th><th>C0</th><th>C1</th><th>C2</th><th>Flint A</th><th>Flint B</th></tr></thead><tbody>
-<tr><td>50,000</td><td>422</td><td>422</td><td>225</td><td>219</td><td>184</td></tr>
-<tr><td>100,000</td><td>646</td><td>644</td><td>281</td><td>278</td><td>215</td></tr>
+<tr><td>50,000</td><td>422</td><td>426</td><td>223</td><td>218</td><td>185</td></tr>
+<tr><td>100,000</td><td>646</td><td>647</td><td>274</td><td>278</td><td>215</td></tr>
+<tr><td>1,000,000</td><td>—</td><td>—</td><td>1,044</td><td>1,184</td><td>649</td></tr>
 </tbody></table></div>
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-memory.svg" alt="Peak memory of each path" loading="lazy">
 <h3>Garbage in a player</h3>
 <p>A release player has no allocation counter, so a development build was measured separately (commit <code>187d797</code>, one run, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-development-187d797">evidence</a>). Every path allocated <strong>0 B a frame</strong> at every count. Before measuring, the runner allocates 64 KB on purpose and records garbage only if the counter saw it. This covers the sprite benchmark, not a whole game; the frame times of development players are in the data but not drawn.</p>
 <h3>What this says</h3>
 <ul>
-<li>Against SpriteRenderers Flint A is 11 to 49 times shorter than optimized code (C1) from 5,000 to 100,000 sprites, and about 3 times at 1,000. The cost of C0 and C1 is Unity's own culling and batching of the renderers.</li>
-<li>Against expert code it depends on the count. Flint A <strong>is behind</strong> at 10,000 (0.30 against 0.20 ms) and 25,000 (0.50 against 0.40 ms), <strong>ties</strong> at 5,000 and 50,000, and is <strong>12% shorter</strong> at 100,000 (1.60 against 1.81 ms) although it culls and sorts every frame and C2 does not. Flint's preparation takes 0.19 ms at 50,000 and 0.30 ms at 100,000; C2's job takes 0.07 and 0.11 ms.</li>
-<li>Flint B is level with C2 up to 50,000 apart from 10,000 (0.29 against 0.20 ms), and is shorter at 100,000 (1.40 against 1.81 ms), where it uploads less. It does not exist on WebGL.</li>
-<li>Against the earlier measurement of the same day-to-day setup (commit <code>73e9537</code>, 2026-12-03) Flint A went from 0.60 to 0.50 ms at 25,000, from 1.00 to 0.70 ms at 50,000 and from 1.90 to 1.60 ms at 100,000. C2, whose code did not change, repeats within 1%; C0 and C1 measured 5 to 10% slower from 25,000 sprites up this time.</li>
+<li>Against SpriteRenderers Flint A takes 11 to 48 times less than optimized code (C1) from 5,000 to 100,000 sprites, and a third at 1,000. The cost of C0 and C1 is Unity's own culling and batching of the renderers.</li>
+<li>Against expert code it depends on the count. Flint A <strong>is behind</strong> at 10,000 (0.30 against 0.20 ms) and 25,000 (0.50 against 0.40 ms), <strong>ties</strong> at 5,000 and 50,000, and is <strong>ahead from 100,000</strong>: 1.50 against 1.79 ms there, 2.90 against 4.40 at 200,000, 15.7 against 25.0 at a million, although it culls and sorts every frame and C2 does not.</li>
+<li>Flint's preparation takes 0.20 ms at 50,000 and 0.31 ms at 100,000, C2's job 0.07 and 0.11 ms. At a million Flint sends about 96 MB of vertices to the GPU every frame, and its render thread (13.8 ms) is nearly the whole frame.</li>
+<li>Flint B is level with C2 up to 50,000 apart from 10,000, and shorter from 100,000. It does not exist on WebGL.</li>
 <li>Giving each sprite a root of its own makes C1 little faster than C0; moving the transforms was never the main cost.</li>
 <li>Many medians under 2 ms fall on steps of about 0.1–0.2 ms. The cause is not established, so differences of one step or less mean little.</li>
 </ul>
@@ -101,29 +110,32 @@
 <h3>Web</h3>
 <p>The benchmark page builds and runs in headless Chrome 158 on the M2 Pro, drawing through Metal. The result files say <strong>Burst off</strong>: the jobs ran as ordinary IL2CPP code in WebAssembly, on one thread, and Flint B does not exist there. A three-run measurement was taken and <strong>its times are not published</strong>: the Mac ran on battery and slept and woke during the run, and most cases differ by more than 10% between runs. The rows stay in the data, marked invalid (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-04-web-sprites-2ae262c">evidence</a>). It has to be repeated on a machine that stays awake and powered: <code>tools/bench_web.sh 3</code>.</p>
 <h3>Go or no-go</h3>
-<p>The bar for going on: at least 30% shorter than C1 on a mid-range Android phone, at most 10% behind C2 in a mixed game scene, and the budgets met (<a href="decisions.html#round-34">decision 185</a>). Both the phone and the mixed scene are <strong>not measured</strong>, so there is <strong>no verdict</strong>. For plain sprites on the desktop C2 is still ahead of Flint A at 10,000 and 25,000, level at 50,000 and behind at 100,000.</p>
+<p>The bar for going on: at least 30% shorter than C1 on a mid-range Android phone, at most 10% behind C2 in a mixed game scene, and the budgets met (<a href="decisions.html#round-34">decision 185</a>). Both the phone and the mixed scene are <strong>not measured</strong>, so there is <strong>no verdict</strong>. For plain sprites on the desktop C2 is still ahead of Flint A at 10,000 and 25,000, level at 50,000 and behind from 100,000.</p>
 <h2 id="godot">Against Godot with C#</h2>
-<p>The benchmark scene again in <code>Perf/godot/</code>: it compiles the engine's random generator and the benchmark's statistics and report, so layout, speeds, colours, step and file format are the same. Godot 4.7.2 .NET, <strong>release export</strong>, .NET 9, arm64, Mobile renderer on Metal, vSync off, 1280×720, the same Apple M2 Pro on the same day; 5 s settle, 60 warm-up and 300 measured frames; three runs, each path in its own process; commit <code>2ea130a</code>. Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a"><code>Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a</code></a>.</p>
+<p>The benchmark scene again in <code>Perf/godot/</code>: it compiles the engine's random generator and the benchmark's statistics and report, so layout, speeds, colours, step and file format are the same. Godot 4.7.2 .NET, <strong>release export</strong>, .NET 9, arm64, Mobile renderer on Metal, vSync off, 1280×720, the same Apple M2 Pro on the same day; 5 s settle, 60 warm-up and 300 measured frames; three runs, each path in its own process; commit <code>7bc2ba7</code>, 2026-12-06. Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-macos-sprites-godot-7bc2ba7"><code>Perf/evidence/2026-12-06-macos-sprites-godot-7bc2ba7</code></a>.</p>
 <ul>
 <li><strong>Sprite2D nodes</strong>: one node per sprite moved from C#, the usual way; the four layers are four parents, so nothing is sorted.</li>
 <li><strong>Hand-written MultiMesh</strong>: the counterpart of C2. One MultiMesh, layer order settled once, fixed bounds, the buffer filled on every core and handed over in one call.</li>
 </ul>
 <p>Median frame time in milliseconds; ⚠ marks runs that differ by more than 10%.</p>
-<div class="table"><table><thead><tr><th>Sprites</th><th>Godot Sprite2D nodes</th><th>Godot MultiMesh</th><th>Flint A</th></tr></thead><tbody>
-<tr><td>1,000</td><td>2.20 ⚠</td><td>2.09 ⚠</td><td>0.20</td></tr>
-<tr><td>5,000</td><td>2.00 ⚠</td><td>2.83 ⚠</td><td>0.20</td></tr>
-<tr><td>10,000</td><td>3.16 ⚠</td><td>2.59 ⚠</td><td>0.30</td></tr>
-<tr><td>25,000</td><td>7.52</td><td>2.10 ⚠</td><td>0.50</td></tr>
-<tr><td>50,000</td><td>21.1</td><td>2.44 ⚠</td><td>0.70</td></tr>
-<tr><td>100,000</td><td>51.2</td><td>2.12 ⚠</td><td>1.60</td></tr>
+<div class="table"><table><thead><tr><th>Sprites</th><th>Godot Sprite2D nodes</th><th>Godot MultiMesh</th><th>Flint A</th><th>Flint B</th></tr></thead><tbody>
+<tr><td>1,000</td><td>0.41</td><td>0.41 ⚠</td><td>0.20</td><td>0.11</td></tr>
+<tr><td>5,000</td><td>0.77</td><td>0.41 ⚠</td><td>0.20 ⚠</td><td>0.20</td></tr>
+<tr><td>10,000</td><td>1.60</td><td>0.44 ⚠</td><td>0.30 ⚠</td><td>0.30</td></tr>
+<tr><td>25,000</td><td>6.88</td><td>0.52 ⚠</td><td>0.50 ⚠</td><td>0.40</td></tr>
+<tr><td>50,000</td><td>18.6</td><td>0.89 ⚠</td><td>0.70 ⚠</td><td>0.71</td></tr>
+<tr><td>100,000</td><td>49.4</td><td>1.28 ⚠</td><td>1.50 ⚠</td><td>1.40</td></tr>
+<tr><td>200,000</td><td>not measured</td><td>1.32 ⚠</td><td>2.90</td><td>2.70</td></tr>
+<tr><td>500,000</td><td>not measured</td><td>4.05 ⚠</td><td>7.41</td><td>7.20</td></tr>
+<tr><td>1,000,000</td><td>not measured</td><td>7.94 ⚠</td><td>15.7</td><td>14.9</td></tr>
 </tbody></table></div>
 <ul>
-<li><strong>There is a floor.</strong> The same player drawing one sprite takes 1.69 ms (median of three runs; p95 about 14 ms, files <code>floor*-one-sprite.json</code>). Its frames wait for the picture to be handed to the display, which Unity's player does not do. Below about 3 ms the table says nothing about the cost of drawing.</li>
-<li>Against <strong>Sprite2D nodes</strong> Flint A takes 15 times less at 25,000, 30 times at 50,000 and 32 times at 100,000. Below 25,000 the floor hides too much for a ratio.</li>
-<li>Against the <strong>hand-written MultiMesh there is no verdict</strong>: it stays between 2.1 and 2.8 ms from 1,000 to 100,000 sprites, close to the floor. Flint's 1.60 ms at 100,000 is lower than anything this Godot player reached, even with one sprite, so it does not show which draws faster.</li>
-<li>Godot's nodes are ahead of Unity's SpriteRenderers (C1) from 5,000 sprites up: 21 against 34 ms at 50,000.</li>
-<li>Garbage: the node path allocated nothing at any count; the MultiMesh path allocated 2 to 3 KB a frame from 5,000 sprites, from starting its parallel loop.</li>
-<li>The Forward+ renderer was measured first (three runs, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-godot-4266c17">commit <code>4266c17</code></a>) and showed the same floor. The charts above show the Mobile runs.</li>
+<li><strong>The hand-written MultiMesh beats Flint from 100,000 sprites up:</strong> 1.28 against 1.50 ms there, 1.32 against 2.90 at 200,000, 4.05 against 7.41 at 500,000 and 7.94 against 15.7 at a million. It sends 48 bytes a sprite each frame where Flint A sends 96 and, unlike Flint, neither culls nor sorts. The bytes are the likely cause; that is not yet proven.</li>
+<li>Up to 50,000 Flint A is level or ahead. The same Godot player drawing one sprite takes 0.39 ms (files <code>floor*-one-sprite.json</code>), so below about 0.5 ms the table says little about drawing.</li>
+<li>Against <strong>Sprite2D nodes</strong> Flint A takes 5 times less at 10,000, 14 times at 25,000 and 33 times at 100,000. The nodes are ahead of Unity's SpriteRenderers (C1).</li>
+<li><strong>A correction.</strong> The measurement of 2026-12-05 (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a">commit <code>2ea130a</code></a>) found a floor of 1.7 ms and gave no verdict against the MultiMesh. It was taken while other programs were busy; its rows stay in the data.</li>
+<li>One of the three MultiMesh runs sat near 6.9 ms from 10,000 sprites up, as if capped; the median leaves it out and ⚠ shows it. The cause is not established.</li>
+<li>Garbage: the node path allocated nothing; the MultiMesh path allocates a few KB a frame from starting its parallel loop.</li>
 <li>The official macOS template holds universal binaries; <code>tools/bench_godot.sh</code> cuts the Apple silicon half out of it. <strong>Not measured:</strong> Godot's memory, main thread and GPU times, other machines and phones.</li>
 </ul>
 <h2 id="three-d">3D stage: player measurements</h2>

@@ -423,3 +423,9 @@
 <tr><td>269</td><td>What may be claimed?</td><td>Only what stands above the 1.69 ms a one-sprite scene takes in the Godot player: far ahead of Sprite2D nodes from 25,000 sprites up, and no verdict against a hand-written MultiMesh.</td></tr>
 <tr><td>270</td><td>Why did the first Godot player crash?</td><td>A failed C# publish is only a warning to the export, so the player held no code. The publish asked for an ASP.NET runtime that is no longer requested, and the script starts no player without its assembly.</td></tr>
 </tbody></table></div>
+<h2 id="round-52">Round 52: the goal for speed</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>271</td><td>What is the headline measure?</td><td>How many sprites fit in 8.3 ms, CPU time, and later a mixed game scene; not steps of 0.1 ms at 10,000.</td></tr>
+<tr><td>272</td><td>What happens to decision 269?</td><td>It is replaced. Measured again on a quiet machine up to a million sprites, a hand-written Godot MultiMesh beats Flint from 100,000 up, and the pages say so. A benchmark is taken with nothing else busy.</td></tr>
+<tr><td>273</td><td>What is built next?</td><td>One-pass ordering for scenes sorted by layer only, one draw call on desktop, movement on every core, then a compact path of about 24 bytes a sprite, adopted only if it takes at least 30% off from 100,000 sprites and loses nothing at 10,000.</td></tr>
+</tbody></table></div>

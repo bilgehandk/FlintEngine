@@ -18,9 +18,9 @@
 
 ## Performance
 
-**Measured on a desktop only; phone measurements are pending.** On an Apple M2 Pro (macOS Mono player), 50,000 moving sprites take **0.70 ms** a frame with Flint's default mesh path, **0.70 ms** with a Burst job and mesh written by hand for this one scene (C2), and **34 ms** with optimized SpriteRenderers (C1).
+**Measured on a desktop only; phone measurements are pending.** On an Apple M2 Pro (macOS Mono player), the largest measured number of moving sprites that fits in **8.3 ms** (120 FPS) is **500,000 with Flint**, 200,000 with a Burst job and mesh written by hand for this one scene (C2), and 10,000 with optimized SpriteRenderers (C1). A hand-written Godot `MultiMesh` reaches **1,000,000**.
 
-So on this machine Flint is far ahead of SpriteRenderer setups (11 to 49 times from 5,000 sprites up). Against hand-written code it is **behind at 10,000 and 25,000** sprites, **level at 5,000 and 50,000** and **ahead at 100,000** (1.60 against 1.81 ms), while it also culls and sorts every frame. Against **Godot 4.7.2 with C#**: from 25,000 sprites up, Flint takes **15 to 32 times less** than one `Sprite2D` node per sprite; against a hand-written Godot `MultiMesh` this machine gives **no verdict** ([why](#against-godot)).
+So on this machine Flint is far ahead of SpriteRenderer setups (11 to 48 times from 5,000 sprites up). Against hand-written Unity code it is **behind at 10,000 and 25,000** sprites, **level at 5,000 and 50,000** and **ahead from 100,000** (a third less from 200,000), while it also culls and sorts every frame. Against **Godot 4.7.2 with C#** it is 14 to 33 times ahead of one `Sprite2D` node per sprite from 25,000 up, but **a hand-written Godot `MultiMesh` beats it from 100,000 sprites, by about two times from 200,000** ([details](#against-godot)).
 
 Large scenes are prepared on every core; at 50,000 sprites that took the preparation in the editor from 0.57 to 0.20 ms ([how](https://bilgehandk.github.io/FlintEngine/rendering.html#cores)).
 
@@ -31,37 +31,45 @@ Large scenes are prepared on every core; at 50,000 sprites that took the prepara
   <img src="Docs/src/assets/perf/macos-mac14-10-mono-threads.svg" alt="Main thread, render thread and GPU time at 100,000 sprites" width="760">
 </p>
 
-Evidence: [`Perf/evidence/2026-12-05-macos-sprites-187d797`](Perf/evidence/2026-12-05-macos-sprites-187d797) · raw data: [`Perf/data/results.csv`](Perf/data/results.csv)
+Evidence: [`Perf/evidence/2026-12-06-macos-sprites-7bc2ba7`](Perf/evidence/2026-12-06-macos-sprites-7bc2ba7) · raw data: [`Perf/data/results.csv`](Perf/data/results.csv)
 
-Median frame time in milliseconds, three runs, Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, Mono player, Burst on, commit `187d797`. ⚠ marks runs that differ by more than 10%.
+Median frame time in milliseconds, three runs, Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, Mono player, Burst on, commit `7bc2ba7`. ⚠ marks runs that differ by more than 10%. One SpriteRenderer per sprite was not run beyond 100,000.
 
 | Sprites | C1: optimized Unity | C2: hand-written job + mesh | Flint A (mesh) | Flint B (instancing) |
 |---|---|---|---|---|
-| 1,000 | 0.60 | 0.15 ⚠ | 0.20 | 0.12 |
-| 5,000 | 2.20 | 0.20 | 0.20 | 0.20 |
-| 10,000 | 4.49 | 0.20 | 0.30 | 0.29 |
-| 50,000 | 34.0 | 0.70 | 0.70 | 0.71 |
-| 100,000 | 76.9 | 1.81 | 1.60 | 1.40 |
+| 1,000 | 0.60 | 0.14 ⚠ | 0.20 | 0.11 |
+| 5,000 | 2.20 | 0.20 | 0.20 ⚠ | 0.20 |
+| 10,000 | 4.41 | 0.20 | 0.30 ⚠ | 0.30 |
+| 50,000 | 31.8 | 0.70 | 0.70 ⚠ | 0.71 |
+| 100,000 | 71.4 | 1.79 | 1.50 ⚠ | 1.40 |
+| 200,000 | not measured | 4.40 | 2.90 | 2.70 |
+| 500,000 | not measured | 10.9 ⚠ | 7.41 | 7.20 |
+| 1,000,000 | not measured | 25.0 ⚠ | 15.7 | 14.9 |
 | Mixed game scene | not measured | not measured | not measured | not measured |
 | Any phone | not measured | not measured | not measured | not measured |
 
 <a id="against-godot"></a>**Against Godot (C#)**
 
-The same scene, from the same random generator, in a Godot 4.7.2 release export (.NET 9, Mobile renderer, Metal), measured on the same Mac the same day, three runs, commit `2ea130a`.
+The same scene, from the same random generator, in a Godot 4.7.2 release export (.NET 9, Mobile renderer, Metal), measured on the same Mac the same day, three runs, same commit.
 
 | Sprites | Godot: one `Sprite2D` node each | Godot: hand-written `MultiMesh`, filled on every core | Flint A (mesh) |
 |---|---|---|---|
-| 1,000 | 2.20 ⚠ | 2.09 ⚠ | 0.20 |
-| 5,000 | 2.00 ⚠ | 2.83 ⚠ | 0.20 |
-| 10,000 | 3.16 ⚠ | 2.59 ⚠ | 0.30 |
-| 25,000 | 7.52 | 2.10 ⚠ | 0.50 |
-| 50,000 | 21.1 | 2.44 ⚠ | 0.70 |
-| 100,000 | 51.2 | 2.12 ⚠ | 1.60 |
+| 1,000 | 0.41 | 0.41 ⚠ | 0.20 |
+| 5,000 | 0.77 | 0.41 ⚠ | 0.20 ⚠ |
+| 10,000 | 1.60 | 0.44 ⚠ | 0.30 ⚠ |
+| 25,000 | 6.88 | 0.52 ⚠ | 0.50 ⚠ |
+| 50,000 | 18.6 | 0.89 ⚠ | 0.70 ⚠ |
+| 100,000 | 49.4 | 1.28 ⚠ | 1.50 ⚠ |
+| 200,000 | not measured | 1.32 ⚠ | 2.90 |
+| 500,000 | not measured | 4.05 ⚠ | 7.41 |
+| 1,000,000 | not measured | 7.94 ⚠ | 15.7 |
 
-- A Godot scene with **one sprite** already takes 1.69 ms a frame here (p95 14 ms): its frames wait for the picture to be handed to the display. Unity's player does not wait like that. Below about 3 ms these numbers therefore say nothing about drawing, and against the `MultiMesh` path, which stays at 2 to 3 ms from 1,000 to 100,000 sprites, **Flint cannot be called faster or slower**.
-- Where drawing dominates, Godot's nodes are well behind Flint, and ahead of Unity's SpriteRenderers (21 against 34 ms at 50,000).
+- **Godot's hand-written `MultiMesh` is faster than Flint from 100,000 sprites up:** 15% at 100,000 and about twice from 200,000. It sends 48 bytes a sprite to the GPU each frame where Flint's mesh path sends 96; that is the likely cause, not yet a proven one. It neither culls nor sorts.
+- Up to 50,000 Flint is level or ahead, but a Godot scene with one sprite already takes 0.39 ms here, so differences near that say little.
+- Godot's nodes are far behind Flint (14 to 33 times from 25,000) and ahead of Unity's SpriteRenderers.
+- This replaces the measurement of the day before, which found a floor of 1.7 ms and could give no verdict; it was taken while other programs were busy. One of today's three `MultiMesh` runs still sat near 6.9 ms from 10,000 sprites up; the median leaves it out and the mark shows it.
 
-Evidence: [`Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a`](Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a)
+Evidence: [`Perf/evidence/2026-12-06-macos-sprites-godot-7bc2ba7`](Perf/evidence/2026-12-06-macos-sprites-godot-7bc2ba7)
 
 Garbage: every Unity and Flint path allocated 0 B a frame in this benchmark, measured in a development player ([evidence](Perf/evidence/2026-12-05-macos-sprites-development-187d797)).
 
