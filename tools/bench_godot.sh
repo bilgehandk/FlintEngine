@@ -98,15 +98,21 @@ if grep -q 'ERROR: ' "$WORK/export.log"; then grep 'ERROR: ' "$WORK/export.log" 
 PLAYER=$(find "$WORK/player/FlintBenchGodot.app/Contents/MacOS" -type f -perm +111 | head -1)
 [ -x "$PLAYER" ] || { echo "bench godot: the export made no player"; tail -30 "$WORK/export.log"; exit 1; }
 mkdir -p "$EVIDENCE"
+SMALL=1000,5000,10000,25000,50000,100000
+LARGE=$SMALL,200000,500000,1000000
 for run in $(seq 1 "$RUNS"); do
   # Each run starts with the other path.
   if [ $((run % 2)) = 1 ]; then ORDER="godotNodes godotMulti"; else ORDER="godotMulti godotNodes"; fi
   for path in $ORDER; do
-    "$PLAYER" -- -flintBenchPaths "$path" -flintBenchRun "$run" -flintBenchOut "$WORK/run$run-$path.json" > "$WORK/run$run-$path.log" 2>&1 \
+    if [ "$path" = godotNodes ]; then COUNTS=$SMALL; else COUNTS=$LARGE; fi
+    "$PLAYER" -- -flintBenchPaths "$path" -flintBenchCounts "$COUNTS" -flintBenchRun "$run" -flintBenchOut "$WORK/run$run-$path.json" > "$WORK/run$run-$path.log" 2>&1 \
       || { tail -20 "$WORK/run$run-$path.log"; exit 1; }
     cp "$WORK/run$run-$path.json" "$EVIDENCE/"
     grep -E "^FLINT_BENCH $path " "$WORK/run$run-$path.log" > "$EVIDENCE/run$run-$path.txt"
     python3 tools/perf_report.py add "$EVIDENCE/run$run-$path.json" --commit "$COMMIT" --date "$DATE" --run "$run" --evidence "$EVIDENCE"
   done
+  # What a frame costs this player with next to nothing to draw. Kept as evidence, not as a row.
+  "$PLAYER" -- -flintBenchPaths godotMulti -flintBenchCounts 1 -flintBenchRun "$run" \
+    -flintBenchOut "$PWD/$EVIDENCE/floor$run-one-sprite.json" > "$WORK/floor$run.log" 2>&1 || { tail -20 "$WORK/floor$run.log"; exit 1; }
 done
 python3 tools/perf_report.py charts

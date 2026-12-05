@@ -30,9 +30,13 @@ rm -rf Builds/Bench
 # The generated scene gets new ids on every build.
 git checkout -q -- Assets/Benchmarks/Bench.unity ProjectSettings/ProjectSettings.asset
 PLAYER=$(ls -d Builds/Bench/FlintBench.app/Contents/MacOS/* | head -1)
+# One SpriteRenderer per sprite takes the better part of a second a frame beyond 100,000: only the other paths go on.
+SMALL=1000,5000,10000,25000,50000,100000
+LARGE=$SMALL,200000,500000,1000000
 for run in $(seq 1 "$RUNS"); do
   for path in c0 c1 c2 flintA flintB; do
-    "$PLAYER" -flintBenchPaths "$path" -flintBenchRun "$run" -flintBenchOut "$WORK/run$run-$path.json" \
+    case "$path" in c0|c1) COUNTS=$SMALL ;; *) COUNTS=$LARGE ;; esac
+    "$PLAYER" -flintBenchPaths "$path" -flintBenchCounts "$COUNTS" -flintBenchRun "$run" -flintBenchOut "$WORK/run$run-$path.json" \
       -logFile "$WORK/run$run-$path.log" > /dev/null
     cp "$WORK/run$run-$path.json" "$EVIDENCE/"
     # Only the result lines: the rest of a player log names folders of this computer.
