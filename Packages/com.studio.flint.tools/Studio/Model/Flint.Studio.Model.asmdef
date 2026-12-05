@@ -1,7 +1,7 @@
 {
   "name": "Flint.Studio.Model",
   "rootNamespace": "Flint.Studio",
-  "references": ["Flint.Core", "Unity.Collections", "Unity.Mathematics"],
+  "references": ["Flint.Core", "Flint.Core3D", "Unity.Collections", "Unity.Mathematics"],
   "includePlatforms": [],
   "defineConstraints": ["UNITY_EDITOR || FLINT_STUDIO_APP"],
   "autoReferenced": false

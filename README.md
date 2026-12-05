@@ -157,7 +157,7 @@ Text uses [TrueType fonts compiled into the atlas](https://bilgehandk.github.io/
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
 | Editor | **Flint Studio**: scenes and tiles, move, rotate and scale handles, keyframe timelines, resizable panels, console, prefabs, tables, sheet slicing, templates, device screen previews, UI designer, animation and effect editors |
 | Cards and match three | Dragging, undo, fanned hands, two sided cards, [match three rules](https://bilgehandk.github.io/FlintEngine/genres.html) |
-| 3D | Being built for card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core, drawing, model files and picking](https://bilgehandk.github.io/FlintEngine/three-d.html) are there, with a [match three sample](https://bilgehandk.github.io/FlintEngine/sample-game.html#jewels-3d); the Studio view is not |
+| 3D | Being built for card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core, drawing, model files, picking and a Studio view](https://bilgehandk.github.io/FlintEngine/three-d.html) are there, with a [match three sample](https://bilgehandk.github.io/FlintEngine/sample-game.html#jewels-3d); 3D timelines, 3D prefabs and device measurements are not |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor
@@ -199,7 +199,7 @@ See any phone or desktop screen, check atlases and performance budgets, and desi
   <img src="Docs/src/assets/ui-designer.png" alt="UI designer" width="356">
 </p>
 
-The first 3D drawing, for card and board games (made in code; there is no 3D editor view yet):
+The first 3D drawing, for card and board games (made in code):
 
 <p align="center">
   <img src="Docs/src/assets/three-d-table.png" alt="A 3D card table with shadows" width="720">

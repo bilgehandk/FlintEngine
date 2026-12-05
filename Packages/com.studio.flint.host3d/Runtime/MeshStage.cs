@@ -149,6 +149,26 @@ namespace Flint.Host3D
             return id;
         }
 
+        /// <summary>
+        /// Appends the picture of the last preparation to <paramref name="commands"/>, for a picture drawn at once without
+        /// a camera, as an editor wants it: it clears the current target, which needs a depth buffer, and draws what
+        /// <see cref="View"/> sees at an aspect ratio of width / height. A game presents the stage through its host instead.
+        /// </summary>
+        public void Record(UnityEngine.Rendering.CommandBuffer commands, float aspect)
+        {
+            ThrowIfDisposed();
+            if (commands == null) throw new ArgumentNullException(nameof(commands));
+            commands.ClearRenderTarget(true, true, Background);
+            // The engine's view space looks along -z.
+            var view = Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(View.Position, View.Rotation, Vector3.one).inverse;
+            var half = View.OrthoHalfHeight;
+            var projection = View.IsOrthographic
+                ? Matrix4x4.Ortho(-half * aspect, half * aspect, -half, half, View.Near, View.Far)
+                : Matrix4x4.Perspective(math.degrees(View.VerticalFov), aspect, View.Near, View.Far);
+            commands.SetViewProjectionMatrices(view, projection);
+            drawer.Record(commands, Queue, meshes, Light);
+        }
+
         internal Mesh MeshOf(MeshId mesh) => meshes[mesh.Value - 1];
 
         internal Material MaterialOf(MaterialId material) => drawer.Material(material);

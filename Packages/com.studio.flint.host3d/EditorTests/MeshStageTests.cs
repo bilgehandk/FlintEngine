@@ -178,6 +178,22 @@ namespace Flint.Host3D.EditorTests
             AllocAssert.Zero(frame);
         }
 
+        [Test]
+        public void Recording_DoesNotAllocate()
+        {
+            Fill(700);
+            stage.Prepare(world, 0.5f, 2);
+            using var commands = new UnityEngine.Rendering.CommandBuffer();
+            Action frame = () =>
+            {
+                commands.Clear();
+                stage.Record(commands, 2);
+            };
+            frame();
+
+            AllocAssert.Zero(frame);
+        }
+
         // The CPU side of a whole 3D frame: 5,000 instances of eight meshes prepared and handed to the engine.
         [Test, Performance, Category("Performance")]
         public void Frame_5kMeshes()

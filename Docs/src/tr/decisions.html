@@ -396,3 +396,10 @@
 <tr><td>254</td><td>2D oyun kuralları kopyalanmadan nasıl 3D olur?</td><td>Kurallara verilen bir görünümle: ekran noktasının altındaki tahta noktası ve tahta noktasının üstündeki ekran noktası. Verilmezse oyun eskisi gibi sprite çizer.</td></tr>
 <tr><td>255</td><td>Tahtaya dokunuş hangi düzlemi keser?</td><td>Masayı değil, taşların yüksekliğindekini: oyuncu gördüğüne nişan alır; yoksa eğik kamera her dokunuşu yukarı kaydırırdı.</td></tr>
 </tbody></table></div>
+<h2 id="round-48">Tur 48: Studio’nun 3D görünümü</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>256</td><td>Sahne ne zaman 3D gösterilir?</td><td>Bir şeyin <code>flint3d.position</code>’ı varsa öyle açılır, bir düğme değiştirir. İki görünüm karıştırılmaz: ikisine de ihtiyacı olan oyun sprite’ları çalışırken mesh’lerin üstüne koyar.</td></tr>
+<tr><td>257</td><td>Görüntü editörde nasıl çizilir?</td><td>Oyunun sahnesi grupları bir komut tamponuna yazar, o da Studio’nun dokusuna çizilir: aynı eleme, shader ve modeller; editörde tutulacak kamera yok.</td></tr>
+<tr><td>258</td><td>İşaretçi bir şeyi derinlikte nasıl taşır?</td><td>İçinden geçen düz zemin üzerinde serbestçe, Shift ile dik olarak, ok ile eksen boyunca. Halka yalnız dik eksende döndürür; diğer dönüşler yazılır.</td></tr>
+<tr><td>259</td><td>Mesh’i eksik varlık nasıl görünür?</td><td>Bulunduğu yerde artı işareti; yine seçilebilir: adı değişen model varlıkları erişilmez yapmamalı.</td></tr>
+</tbody></table></div>

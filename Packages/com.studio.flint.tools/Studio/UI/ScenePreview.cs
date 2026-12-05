@@ -30,6 +30,8 @@ namespace Flint.Studio
         private readonly Mesh mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave, indexFormat = IndexFormat.UInt32 };
         private readonly UnityEngine.Rendering.CommandBuffer commands = new UnityEngine.Rendering.CommandBuffer { name = "Flint Studio" };
         private RenderTexture target;
+        private readonly string sources;
+        private SpacePreview space;
         private readonly List<string> atlasNames = new List<string>();
         private readonly Dictionary<string, (Texture2D texture, AtlasReport report, string phoneFormat)> atlases =
             new Dictionary<string, (Texture2D, AtlasReport, string)>();
@@ -37,6 +39,7 @@ namespace Flint.Studio
         /// <summary>Compiles the atlases of <paramref name="sourceFolder"/> into <paramref name="cacheFolder"/> and loads them.</summary>
         public ScenePreview(string sourceFolder, string cacheFolder = "Library/FlintStudio")
         {
+            sources = sourceFolder;
             try
             {
                 ContentCompiler.CompileAtlases(sourceFolder, cacheFolder, cacheFolder);
@@ -70,6 +73,9 @@ namespace Flint.Studio
                 throw;
             }
         }
+
+        // The 3D side, made when first asked for: most scenes have no use for the models.
+        internal SpacePreview Space => space ?? (space = new SpacePreview(sources));
 
         /// <summary>Names of every sprite the project's atlases hold.</summary>
         public IReadOnlyList<string> SpriteNames => names;
@@ -203,6 +209,8 @@ namespace Flint.Studio
         /// <inheritdoc />
         public void Dispose()
         {
+            space?.Dispose();
+            space = null;
             Release(target);
             target = null;
             foreach (var material in pages) Release(material);

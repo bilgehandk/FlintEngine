@@ -266,11 +266,26 @@ namespace Flint.Studio
             scene.Redraw();
         }
 
+        private ToolbarToggle spaceToggle;
+
+        private void ShowSpace(bool shown)
+        {
+            spaceToggle?.SetValueWithoutNotify(shown);
+            scene.ThreeD = shown;
+            ShowStatistics();
+        }
+
         private void ShowPalette() => tilePalette.Show(session?.Tiles, scene.Brush, scene.Tool.IsTile());
 
         private void PlaceSprite(string sprite, Unity.Mathematics.float2 world)
         {
             if (session == null) return;
+            if (scene.ThreeD)
+            {
+                Report("Sprites are 2D: switch off 3D to place one.", true);
+                return;
+            }
+
             var at = SceneViewport.Snap(world, scene.SnapStep);
             Attempt(() => session.AddEntity(at.x, at.y, sprite));
         }
@@ -513,6 +528,9 @@ namespace Flint.Studio
             var snap = new DropdownField(Snaps.Select(s => s.label).ToList(), 0) { tooltip = "Grid snapping; hold ⌘ while dragging for the opposite" };
             snap.RegisterValueChangedCallback(e => { scene.SnapStep = Snaps.First(s => s.label == e.newValue).step; scene.Redraw(); });
             bar.Add(snap);
+            spaceToggle = new ToolbarToggle { text = "3D", tooltip = "Show the 3D entities from a camera that orbits" };
+            spaceToggle.RegisterValueChangedCallback(e => ShowSpace(e.newValue));
+            bar.Add(spaceToggle);
             var grid = new ToolbarToggle { text = "Grid", value = true };
             grid.RegisterValueChangedCallback(e => { scene.Grid = e.newValue; scene.Redraw(); });
             bar.Add(grid);
@@ -561,6 +579,7 @@ namespace Flint.Studio
                 }, Selected),
                 new StudioCommand("Show all hidden", "", () => session.ShowAll(), () => Open() && session.AnyHidden),
                 new StudioCommand("Frame selection", "F", () => scene.Frame(true), Open),
+                new StudioCommand("View: 3D", "", () => ShowSpace(!scene.ThreeD), Open),
                 new StudioCommand("Frame whole scene", "⇧F", () => scene.Frame(false), Open),
                 new StudioCommand("Frame screen", "⇧S", () =>
                 {
@@ -696,6 +715,8 @@ namespace Flint.Studio
                 timeline.Show(session);
                 scene.Viewport.Center = viewCenter;
                 scene.Viewport.HalfHeight = viewHalfHeight > 0 ? viewHalfHeight : 16;
+                scene.Space.Reset();
+                ShowSpace(SceneSpace.Has3D(session.Document));
                 scene.Show(session);
                 Report("Opened " + path);
                 Refresh();
@@ -737,8 +758,11 @@ namespace Flint.Studio
             for (var y = 0; y < session.Tiles.Size.y; y++)
             for (var x = 0; x < session.Tiles.Size.x; x++)
                 if (session.Tiles.KindAt(session.Tiles.Min + new Unity.Mathematics.int2(x, y)) >= 0) tiles++;
+            var seen = scene.ThreeD && preview != null
+                ? $"{preview.Space.InstanceCount} meshes in view · {preview.Space.DrawCalls}/10 draw calls · "
+                : $"{preview?.QuadCount ?? 0} sprites in view · {preview?.DrawCalls ?? 0}/10 draw calls · ";
             statistics.text = $"{session.Document.Entities.Count} entities · {tiles} tiles · {session.Selection.Count} selected · "
-                              + $"{preview?.QuadCount ?? 0} sprites in view · {preview?.DrawCalls ?? 0}/10 draw calls · "
+                              + seen
                               + (problems.Count == 0 ? "no problems" : $"{problems.Count} problem(s)");
         }
 

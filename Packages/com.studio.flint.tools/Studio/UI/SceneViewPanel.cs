@@ -66,6 +66,7 @@ namespace Flint.Studio
         private readonly Label screenLabel = new Label { name = "screen-label", pickingMode = PickingMode.Ignore };
         private bool landscape;
         private float viewHeight = 16;
+        private bool threeD;
 
         private enum Mode { Idle, Pan, Pressed, Move, Area, Stroke, Box, Transform, Record }
 
@@ -73,6 +74,7 @@ namespace Flint.Studio
         {
             this.preview = preview;
             this.hover = hover;
+            Space = new SpaceView(this, preview);
             AddToClassList("viewport");
             focusable = true;
             Fill(image);
@@ -86,7 +88,8 @@ namespace Flint.Studio
             RegisterCallback<GeometryChangedEvent>(_ => Redraw());
             RegisterCallback<WheelEvent>(e =>
             {
-                Viewport.ZoomAt(e.localMousePosition, Mathf.Pow(1.08f, Mathf.Clamp(e.delta.y, -6, 6)));
+                if (ThreeD) Space.Wheel(e.delta.y);
+                else Viewport.ZoomAt(e.localMousePosition, Mathf.Pow(1.08f, Mathf.Clamp(e.delta.y, -6, 6)));
                 Redraw();
                 e.StopPropagation();
             });
@@ -100,6 +103,31 @@ namespace Flint.Studio
         public event Action Redrawn;
 
         public SceneViewport Viewport { get; } = new SceneViewport();
+
+        /// <summary>The view of space, shown while <see cref="ThreeD"/> is on.</summary>
+        public SpaceView Space { get; }
+
+        /// <summary>Whether the view shows the 3D entities from a camera that orbits, instead of the flat scene.</summary>
+        public bool ThreeD
+        {
+            get => threeD;
+            set
+            {
+                if (threeD == value) return;
+                Finish();
+                threeD = value;
+                PlaceScreenLabel();
+                Redraw();
+            }
+        }
+
+        /// <summary>The picture under the overlay.</summary>
+        public Texture Picture => image.image;
+
+        internal StudioSession Session => session;
+        internal void Refuse(string message) => Refused?.Invoke(message);
+        internal void Hover(string text) => hover(text);
+        internal void Repaint() => overlay.MarkDirtyRepaint();
         public float SnapStep { get; set; }
         /// <summary>How the animator shows an entity right now, or null.</summary>
         public Func<ScenePose> Pose { get; set; }
@@ -133,7 +161,7 @@ namespace Flint.Studio
 
         private void PlaceScreenLabel()
         {
-            var view = ScreenView;
+            var view = ThreeD ? null : ScreenView;
             screenLabel.style.display = view.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             if (!view.HasValue) return;
             var size = Screen.Pixels(landscape);
@@ -188,6 +216,13 @@ namespace Flint.Studio
         public void Frame(bool selectionOnly)
         {
             if (session == null) return;
+            if (ThreeD)
+            {
+                Space.Frame(selectionOnly);
+                Redraw();
+                return;
+            }
+
             var ids = selectionOnly && session.Selection.Count > 0 ? session.Selection : session.Document.Entities.Select(e => e.Id).ToList();
             var any = false;
             var area = default(Core.Rect2D);
@@ -223,8 +258,9 @@ namespace Flint.Studio
             if (session == null || preview() == null || !(size.x > 1 && size.y > 1)) return;
             Viewport.Size = size;
             var scale = StudioShell.PixelsPerPoint;
-            image.image = preview().Render(session.Document, Viewport, Mathf.RoundToInt(size.x * scale), Mathf.RoundToInt(size.y * scale),
-                session.Tiles, Posing, session.IsHidden);
+            int width = Mathf.RoundToInt(size.x * scale), height = Mathf.RoundToInt(size.y * scale);
+            image.image = ThreeD ? Space.Render(width, height)
+                : preview().Render(session.Document, Viewport, width, height, session.Tiles, Posing, session.IsHidden);
             image.MarkDirtyRepaint();
             overlay.MarkDirtyRepaint();
             PlaceScreenLabel();
@@ -240,6 +276,13 @@ namespace Flint.Studio
             Focus();
             pressed = current = (Vector2)e.localPosition;
             this.CapturePointer(e.pointerId);
+            if (ThreeD)
+            {
+                Space.Down(e);
+                overlay.MarkDirtyRepaint();
+                return;
+            }
+
             if (e.button != 0 || e.altKey)
             {
                 mode = Mode.Pan;
@@ -325,10 +368,16 @@ namespace Flint.Studio
         }
 
         // The action key switches snapping the other way round for the moment.
-        private float Snapping(bool action) => !action ? SnapStep : SnapStep > 0 ? 0 : MomentarySnap;
+        internal float Snapping(bool action) => !action ? SnapStep : SnapStep > 0 ? 0 : MomentarySnap;
 
         private void Move(PointerMoveEvent e)
         {
+            if (ThreeD)
+            {
+                Space.Move(e);
+                return;
+            }
+
             float2 at = (Vector2)e.localPosition;
             var world = Viewport.ScreenToWorld(at);
             hover($"x {world.x:0.00}   y {world.y:0.00}");
@@ -430,6 +479,7 @@ namespace Flint.Studio
 
         private void Up(PointerUpEvent e)
         {
+            if (ThreeD) Space.Up((Vector2)e.localPosition);
             if (mode == Mode.Box)
             {
                 var end = session.Tiles.CellAt(Viewport.ScreenToWorld((Vector2)e.localPosition));
@@ -450,6 +500,7 @@ namespace Flint.Studio
 
         private void Finish()
         {
+            Space.Finish();
             drag?.Dispose();
             drag = null;
             transforming?.Dispose();
@@ -466,6 +517,12 @@ namespace Flint.Studio
         {
             if (session == null) return;
             var painter = context.painter2D;
+            if (ThreeD)
+            {
+                Space.Paint(painter);
+                return;
+            }
+
             var view = Viewport.View;
 
             if (Grid)

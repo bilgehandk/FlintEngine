@@ -232,6 +232,15 @@ namespace Flint.Tools
             materials = materialFiles.ToArray();
         }
 
+        /// <summary>The models of a source folder with their names, in name order, as an editor shows them.</summary>
+        public static IReadOnlyList<KeyValuePair<string, GlbModel>> ReadModels(string sourceFolder)
+        {
+            var models = new List<KeyValuePair<string, GlbModel>>();
+            foreach (var file in Sorted(Directory.GetFiles(sourceFolder, "*.glb")))
+                models.Add(new KeyValuePair<string, GlbModel>(Path.GetFileNameWithoutExtension(file), ReadModel(file)));
+            return models;
+        }
+
         private static GlbModel ReadModel(string file)
         {
             try

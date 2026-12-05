@@ -116,6 +116,25 @@ namespace Flint.Core3D.Tests
         }
 
         [Test]
+        public void TheNames_GiveTypedHandles()
+        {
+            using var table = new MeshTable(2);
+            var gem = table.Add(default);
+            var names = new AssetNames3D();
+            names.Add("gem", gem);
+            names.Add("glass", new MaterialId(3));
+
+            Assert.IsTrue(names.TryFindMesh("gem", out var mesh));
+            Assert.AreEqual(gem.Value, mesh.Value);
+            Assert.IsTrue(names.TryFindMaterial("glass", out var material));
+            Assert.AreEqual(3, material.Value);
+            Assert.IsFalse(names.TryFindMesh("glass", out mesh));
+            Assert.AreEqual(0, mesh.Value, "no mesh");
+            Assert.IsFalse(names.TryFindMaterial(null, out material));
+            Assert.AreEqual(0, material.Value, "the default material");
+        }
+
+        [Test]
         public void TheNames_GoBothWays_AndAreUnique()
         {
             using var table = new MeshTable(4);

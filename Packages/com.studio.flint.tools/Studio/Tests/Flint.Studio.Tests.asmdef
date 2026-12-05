@@ -1,7 +1,7 @@
 {
   "name": "Flint.Studio.Tests",
   "rootNamespace": "Flint.Studio.Tests",
-  "references": ["Flint.Studio.Model", "Flint.Studio", "Flint.Core", "Flint.Host", "Flint.Tools", "Flint.TestSupport", "Unity.Collections", "Unity.Mathematics", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["Flint.Studio.Model", "Flint.Studio", "Flint.Core", "Flint.Core3D", "Flint.Host3D", "Flint.Host", "Flint.Tools", "Flint.TestSupport", "Unity.Collections", "Unity.Mathematics", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll"],

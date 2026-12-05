@@ -5,7 +5,7 @@
 </div>
 <h2 id="scope">What it is, and what it is not</h2>
 <p>Flint stays a 2D engine. <code>Flint.Core3D</code> adds what a card table or a 3D match-3 needs: transforms, a camera, culling and batches of mesh instances. There is no Unity Physics, no GameObject or renderer per entity, no skeletal animation.</p>
-<div class="note"><strong>Under construction.</strong> The core, the drawing, model files, picking and a <a href="sample-game.html#jewels-3d">sample game</a> are here and tested. The Studio view is the next stage of the <a href="roadmap.html">plan</a>.</div>
+<div class="note"><strong>Under construction.</strong> The core, the drawing, model files, picking, a <a href="sample-game.html#jewels-3d">sample game</a> and the <a href="#studio">Studio view</a> are here and tested. 3D timeline tracks, 3D prefabs and measurements on devices are the next stages of the <a href="roadmap.html">plan</a>.</div>
 <h2 id="components">Components</h2>
 <div class="table"><table><thead><tr><th>Component</th><th>Meaning</th><th>Without it</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x right, y up, z into the screen</td><td>the entity is not drawn</td></tr>
@@ -65,5 +65,18 @@
 <!-- snippet:model-load -->
 <p>Flint Studio’s <em>Play scene</em>, and a game it builds from a project without code, show every mesh of the scene from the front and above, framed to the screen: a scene has no 3D camera yet. A game with code points its own camera.</p>
 <div class="note">Offsets given to <code>Instantiate</code> move 2D positions only.</div>
+<h2 id="studio">In Flint Studio</h2>
+<p>A scene in which something has a <code>flint3d.position</code> opens in the 3D view; the <em>3D</em> switch above the scene, or <em>View: 3D</em>, changes between the two views. The view is drawn by the game’s own stage, from the <code>.glb</code> files of the source folder. An entity whose mesh is missing shows as a cross and can still be selected and moved.</p>
+<div class="table"><table><thead><tr><th>Do this</th><th>To</th></tr></thead><tbody>
+<tr><td>Drag with the right button, or ⌥ and the left one</td><td>orbit</td></tr>
+<tr><td>Drag with the middle button, or ⇧ and the right one</td><td>pan</td></tr>
+<tr><td>Wheel; <kbd>F</kbd></td><td>come closer; frame the selection</td></tr>
+<tr><td>Click, ⇧ or ⌘ click, drag over empty space</td><td>select, add or remove, select an area</td></tr>
+<tr><td>Drag a selected entity</td><td>move the selection over the ground; with ⇧ held, up and down</td></tr>
+<tr><td>Move tool: an arrow</td><td>move along x (red), y (green) or z (blue)</td></tr>
+<tr><td>Rotate tool: the ring</td><td>turn about the upright axis</td></tr>
+<tr><td>Scale tool: an arm; the square</td><td>scale along that axis; scale evenly</td></tr>
+</tbody></table></div>
+<p>Each drag is one undo step. Snapping applies to moves, in steps of 15 degrees to turns and of a quarter to sizes. Tiles and sprites are edited in the flat view.</p>
 <h2 id="cost">Cost</h2>
 <p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Picking among 5,000 turned meshes takes about 0.05 ms (budget 1 ms). Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>

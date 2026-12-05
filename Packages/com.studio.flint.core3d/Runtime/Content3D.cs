@@ -45,6 +45,22 @@ namespace Flint.Core3D
         /// <summary>Names a material other than the default one, which scenes write as null.</summary>
         public void Add(string name, MaterialId material) => Add(materials, name, material.Value);
 
+        /// <summary>The mesh of a name; no mesh when there is none.</summary>
+        public bool TryFindMesh(string name, out MeshId mesh)
+        {
+            var found = TryFind(Content3D.MeshKind, name, out var handle);
+            mesh = new MeshId(handle);
+            return found;
+        }
+
+        /// <summary>The material of a name; the default one when there is none.</summary>
+        public bool TryFindMaterial(string name, out MaterialId material)
+        {
+            var found = TryFind(Content3D.MaterialKind, name, out var handle);
+            material = new MaterialId(handle);
+            return found;
+        }
+
         /// <inheritdoc />
         public bool TryFind(string kind, string name, out int handle)
         {

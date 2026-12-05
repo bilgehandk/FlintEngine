@@ -40,7 +40,7 @@ namespace Flint.Studio
             new StudioMenu("Entity", "Add entity", "Save as prefab", "Apply to prefab", "Revert to prefab", "Unpack prefab", null, "Parent selection", "Unparent", null, "Hide selection",
                 "Show all hidden"),
             new StudioMenu("Tools", "Tool: *"),
-            new StudioMenu("View", "Frame selection", "Frame whole scene", "Frame screen", null, "Toggle hierarchy", "Toggle inspector",
+            new StudioMenu("View", "Frame selection", "Frame whole scene", "Frame screen", "View: 3D", null, "Toggle hierarchy", "Toggle inspector",
                 "Toggle assets", null, "Show inspector", "Show performance", "Show atlas", "Show assets", "Show animation", "Show console"),
             new StudioMenu("Window", "Open animation editor", "Open effect editor", "Open UI designer", "Open table editor", "Open sorting layers", "Open mixer", "Open input map"),
         };

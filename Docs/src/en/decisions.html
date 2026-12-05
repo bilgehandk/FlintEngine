@@ -396,3 +396,10 @@
 <tr><td>254</td><td>How is the 2D game made 3D without copying its rules?</td><td>A view the rules are given: board point under a screen point, screen point over a board point. Without it the game draws sprites as before.</td></tr>
 <tr><td>255</td><td>Which plane does a tap on the board meet?</td><td>The one at the height of the gems, not the table: the player aims at what is seen, and a tilted camera would otherwise shift every tap upward.</td></tr>
 </tbody></table></div>
+<h2 id="round-48">Round 48: the 3D view of the Studio</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>256</td><td>When is a scene shown in 3D?</td><td>It opens that way when something has a <code>flint3d.position</code>, and a switch changes it. The two views are not mixed: a game that needs both lays sprites over its meshes at run time.</td></tr>
+<tr><td>257</td><td>How is the picture drawn in the editor?</td><td>The game’s stage records its batches into a command buffer drawn into the Studio’s texture: the same culling, shader and models, and no camera to keep in the editor.</td></tr>
+<tr><td>258</td><td>How does a pointer move something in depth?</td><td>Freely over the level ground through it, with Shift upright, and along an axis by its arrow. The ring turns about the upright axis only; other turns are typed.</td></tr>
+<tr><td>259</td><td>What does an entity with a missing mesh look like?</td><td>A cross where it is, still selectable: a renamed model must not make entities unreachable.</td></tr>
+</tbody></table></div>

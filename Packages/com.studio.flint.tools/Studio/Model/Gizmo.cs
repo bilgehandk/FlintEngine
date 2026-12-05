@@ -31,6 +31,8 @@ namespace Flint.Studio
         Both,
         /// <summary>The ring.</summary>
         Ring,
+        /// <summary>The arm into depth, which only 3D has.</summary>
+        Z,
     }
 
     /// <summary>
@@ -44,7 +46,7 @@ namespace Flint.Studio
         public const float Radius = 60;
         /// <summary>Half the side of the square at the origin.</summary>
         public const float Square = 10;
-        private const float Reach = 8;
+        internal const float Reach = 8;
 
         /// <summary>The part of the gizmo at <paramref name="origin"/> that lies under <paramref name="pointer"/>.</summary>
         public static GizmoHandle Hit(GizmoMode mode, float2 origin, float2 pointer)
