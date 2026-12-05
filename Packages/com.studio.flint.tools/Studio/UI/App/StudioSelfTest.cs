@@ -239,6 +239,8 @@ namespace Flint.Studio
             Check(window?.Session != null, "the project opened with a scene");
             var session = window.Session;
             var file = session.Path;
+            // Absolute: the application changes its folder when another project is opened.
+            var originals = Path.GetFullPath(Path.GetDirectoryName(file));
             var before = session.Document.Entities.Count;
             Check(before > 0, $"{Path.GetFileName(file)} has {before} entities");
             yield return Picture("1-studio");
@@ -352,10 +354,10 @@ namespace Flint.Studio
 
             // The new project is given the board in space with its models, and that scene is what gets built.
             var source = Path.Combine(made, "Assets", "Game", "Source");
-            foreach (var model in Directory.GetFiles(Path.GetDirectoryName(file), "jewel3d-*.glb"))
+            foreach (var model in Directory.GetFiles(originals, "jewel3d-*.glb"))
                 File.Copy(model, Path.Combine(source, Path.GetFileName(model)));
             var board = Path.Combine(source, "table3d.scene.json");
-            File.Copy(Path.Combine(Path.GetDirectoryName(file), "table3d.scene.json"), board);
+            File.Copy(Path.Combine(originals, "table3d.scene.json"), board);
             app.Open(made);
             yield return Wait(10);
             app.Page<StudioWindow>().OpenScene(board);
