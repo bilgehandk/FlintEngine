@@ -76,6 +76,7 @@ namespace Flint.Tools
                     locationPathName = output,
                     target = target,
                     targetGroup = BuildPipeline.GetBuildTargetGroup(target),
+                    extraScriptingDefines = PlayerContents.Defines(scenes),
                     options = BuildOptions.StrictMode,
                 };
                 return build(options) ? 0 : 1;

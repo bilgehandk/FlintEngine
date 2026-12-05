@@ -11,5 +11,6 @@
     "Unity.Collections",
     "Unity.Mathematics"
   ],
-  "allowUnsafeCode": true
+  "allowUnsafeCode": true,
+  "defineConstraints": ["!FLINT_NO_3D"]
 }

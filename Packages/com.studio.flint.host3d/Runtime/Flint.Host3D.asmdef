@@ -8,5 +8,6 @@
     "Unity.Burst",
     "Unity.Collections",
     "Unity.Mathematics"
-  ]
+  ],
+  "defineConstraints": ["!FLINT_NO_3D"]
 }

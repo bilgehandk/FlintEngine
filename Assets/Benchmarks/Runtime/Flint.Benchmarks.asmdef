@@ -9,5 +9,8 @@
     "Unity.Mathematics"
   ],
   "allowUnsafeCode": true,
-  "autoReferenced": false
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_EDITOR || FLINT_BENCH"
+  ]
 }

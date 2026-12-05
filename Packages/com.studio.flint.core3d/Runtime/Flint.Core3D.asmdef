@@ -3,5 +3,6 @@
   "rootNamespace": "Flint.Core3D",
   "references": ["Flint.Core", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
   "allowUnsafeCode": true,
-  "noEngineReferences": false
+  "noEngineReferences": false,
+  "defineConstraints": ["!FLINT_NO_3D"]
 }

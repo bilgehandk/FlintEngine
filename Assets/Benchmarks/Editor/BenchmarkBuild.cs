@@ -141,6 +141,8 @@ namespace Flint.Benchmarks.Editor
                     locationPathName = output,
                     target = target,
                     targetGroup = group,
+                    // Without this the player has no benchmarks: games do not carry them.
+                    extraScriptingDefines = game ? null : new[] { "FLINT_BENCH" },
                     options = BuildOptions.StrictMode | (developing ? BuildOptions.Development : BuildOptions.None),
                 });
                 code = report.summary.result == BuildResult.Succeeded ? 0 : 1;
