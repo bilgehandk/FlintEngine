@@ -19,6 +19,9 @@ namespace Flint.Studio
                 case KeyCode.Y: return shift ? null : "Redo";
                 case KeyCode.N: return shift ? "Add entity" : null;
                 case KeyCode.D: return shift ? null : "Duplicate";
+                case KeyCode.C: return shift ? null : "Copy";
+                case KeyCode.X: return shift ? null : "Cut";
+                case KeyCode.V: return shift ? null : "Paste";
                 case KeyCode.A: return shift ? null : "Select all entities";
                 case KeyCode.K: return shift ? null : "Command palette";
                 case KeyCode.Backspace: return shift ? null : "Delete";

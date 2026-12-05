@@ -340,6 +340,9 @@ namespace Flint.Studio.Tests
         [TestCase(KeyCode.D, false, false, "Duplicate")]
         [TestCase(KeyCode.A, false, false, "Select all entities")]
         [TestCase(KeyCode.Backspace, false, false, "Delete")]
+        [TestCase(KeyCode.C, false, false, "Copy")]
+        [TestCase(KeyCode.X, false, false, "Cut")]
+        [TestCase(KeyCode.V, false, false, "Paste")]
         [TestCase(KeyCode.Q, false, false, null)]
         public void Shortcuts_NameTheCommandsOfTheStudio(KeyCode key, bool shift, bool alt, string command)
         {

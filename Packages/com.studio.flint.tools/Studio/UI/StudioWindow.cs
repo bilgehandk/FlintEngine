@@ -455,6 +455,12 @@ namespace Flint.Studio
             else StudioShell.Confirm("Flint Studio", $"Write over {Path.GetFileName(path)}?", "Write over", Save);
         }
 
+        private void Copy()
+        {
+            GUIUtility.systemCopyBuffer = session.CopySelection();
+            Report(session.Selection.Count == 1 ? "Copied the entity" : $"Copied {session.Selection.Count} entities");
+        }
+
         /// <summary>Opens the menu of the scene view at a point of the window, for the point of the view under it.</summary>
         internal void OpenSceneMenu(Vector2 at, Vector2 local) => ShowSceneMenu(SceneItems(local), at);
 
@@ -475,8 +481,14 @@ namespace Flint.Studio
                     var world = SceneViewport.Snap(scene.Viewport.ScreenToWorld(at), scene.SnapStep);
                     session.AddEntity(world.x, world.y);
                 })),
+                new SceneMenuItem("Paste here", GUIUtility.systemCopyBuffer.Contains("flint.scene"), () => Attempt(() =>
+                {
+                    var at = new Unity.Mathematics.float2(local.x, local.y);
+                    if (scene.ThreeD) session.PasteAt(GUIUtility.systemCopyBuffer, Snapped(scene.Space.GroundAt(at)));
+                    else session.PasteAt(GUIUtility.systemCopyBuffer, SceneViewport.Snap(scene.Viewport.ScreenToWorld(at), scene.SnapStep));
+                })),
             };
-            foreach (var name in new[] { null, "Rename", "Duplicate", "Delete", null, "Frame selection", "Frame whole scene", "Show all hidden" })
+            foreach (var name in new[] { null, "Rename", "Cut", "Copy", "Duplicate", "Delete", null, "Frame selection", "Frame whole scene", "Show all hidden" })
             {
                 if (name == null)
                 {
@@ -734,6 +746,9 @@ namespace Flint.Studio
                 }), Open),
                 new StudioCommand("Keyboard shortcuts", "⌘/", () => shortcuts.Open()),
                 new StudioCommand("Rename", "F2", () => hierarchy.BeginRename(session.Selection[0]), () => Selected() && session.Selection.Count == 1),
+                new StudioCommand("Cut", "⌘X", () => Attempt(() => GUIUtility.systemCopyBuffer = session.CutSelection()), Selected),
+                new StudioCommand("Copy", "⌘C", Copy, Selected),
+                new StudioCommand("Paste", "⌘V", () => Attempt(() => session.Paste(GUIUtility.systemCopyBuffer)), Open),
                 new StudioCommand("Duplicate", "⌘D", () => Attempt(session.DuplicateSelection), Selected),
                 new StudioCommand("Delete", "⌫", () => Attempt(session.DeleteSelection), Selected),
                 new StudioCommand("Select all entities", "⌘A", () => session.SelectAll(), Open),
@@ -1009,6 +1024,19 @@ namespace Flint.Studio
         private static void RedoShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Redo");
         [Shortcut("Flint Studio/Add Entity", typeof(StudioWindow), KeyCode.N, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
         private static void AddShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Add entity");
+        // In a text field these keys are the field's own.
+        [Shortcut("Flint Studio/Copy", typeof(StudioWindow), KeyCode.C, ShortcutModifiers.Action)]
+        private static void CopyShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Edit("Copy");
+        [Shortcut("Flint Studio/Cut", typeof(StudioWindow), KeyCode.X, ShortcutModifiers.Action)]
+        private static void CutShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Edit("Cut");
+        [Shortcut("Flint Studio/Paste", typeof(StudioWindow), KeyCode.V, ShortcutModifiers.Action)]
+        private static void PasteShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Edit("Paste");
+
+        private void Edit(string command)
+        {
+            if (!(rootVisualElement.focusController?.focusedElement is TextField)) Run(command);
+        }
+
         [Shortcut("Flint Studio/Duplicate", typeof(StudioWindow), KeyCode.D, ShortcutModifiers.Action)]
         private static void DuplicateShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Duplicate");
         [Shortcut("Flint Studio/Delete", typeof(StudioWindow), KeyCode.Backspace, ShortcutModifiers.Action)]

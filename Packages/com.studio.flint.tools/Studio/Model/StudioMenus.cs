@@ -36,7 +36,7 @@ namespace Flint.Studio
         {
             new StudioMenu("File", "New scene: *", null, "Save", "Reload scene from disk", null, "Import picture…", "Slice sprite sheet…", "Reload sprites",
                 null, "Play", "Run game"),
-            new StudioMenu("Edit", "Undo", "Redo", null, "Rename", "Duplicate", "Delete", "Select all entities"),
+            new StudioMenu("Edit", "Undo", "Redo", null, "Cut", "Copy", "Paste", null, "Rename", "Duplicate", "Delete", "Select all entities"),
             new StudioMenu("Entity", "Add entity", "Save as prefab", "Apply to prefab", "Revert to prefab", "Unpack prefab", null, "Parent selection", "Unparent", null, "Hide selection",
                 "Show all hidden"),
             new StudioMenu("Tools", "Tool: *"),
@@ -47,7 +47,7 @@ namespace Flint.Studio
 
         /// <summary>The commands of the menu that opens on an entity; null stands for a dividing line.</summary>
         public static readonly IReadOnlyList<string> Entity = new[]
-            { "Rename", "Duplicate", "Delete", null, "Parent selection", "Unparent", null, "Frame selection", "Save as prefab", "Apply to prefab",
+            { "Rename", "Cut", "Copy", "Paste", "Duplicate", "Delete", null, "Parent selection", "Unparent", null, "Frame selection", "Save as prefab", "Apply to prefab",
               "Revert to prefab", "Unpack prefab", null, "Hide selection", "Show all hidden" };
     }
 }

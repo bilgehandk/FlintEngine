@@ -127,6 +127,44 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator CopyAndPaste_GoThroughTheClipboardOfTheSystem()
+        {
+            yield return Open();
+            var clipboard = GUIUtility.systemCopyBuffer;
+            try
+            {
+                window.Session.Select(window.Session.Document.Entities.Single().Id);
+
+                window.Run("Copy");
+                StringAssert.Contains("\"box\"", GUIUtility.systemCopyBuffer);
+                window.Run("Paste");
+
+                CollectionAssert.AreEqual(new[] { "box", "box 2" }, window.Session.Document.Entities.Select(e => e.Name).ToArray());
+                window.Run("Cut");
+                Assert.AreEqual(1, window.Session.Document.Entities.Count);
+
+                var there = new float2(5, 3);
+                Mouse(EventType.MouseDown, OnScreen(there), 1);
+                Mouse(EventType.MouseUp, OnScreen(there), 1);
+                yield return Frames(2);
+                offered.Single(i => i.Title == "Paste here").Run();
+
+                var at = window.Session.Document.Get(window.Session.Selection.Single(), "flint.position", "Value").AsVector(2);
+                Assert.AreEqual(5, at[0], 0.1f);
+                Assert.AreEqual(3, at[1], 0.1f);
+
+                GUIUtility.systemCopyBuffer = "words";
+                window.Run("Paste");
+                Assert.AreEqual(2, window.Session.Document.Entities.Count);
+                StringAssert.Contains("clipboard", window.rootVisualElement.Q<Button>(className: "toast-error").text);
+            }
+            finally
+            {
+                GUIUtility.systemCopyBuffer = clipboard;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator TheZoomBar_SaysAndChangesTheZoom()
         {
             yield return Open();

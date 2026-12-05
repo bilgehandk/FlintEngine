@@ -173,6 +173,86 @@ namespace Flint.Studio
             return copies[0].Id;
         }
 
+        // Adds copied entities under free names and returns the ids of those that are not children of another of them.
+        internal IReadOnlyList<int> Paste(IReadOnlyList<SceneEntity> copied, float3? at)
+        {
+            var renamed = new Dictionary<string, string>(StringComparer.Ordinal);
+            var ids = new List<int>(copied.Count);
+            foreach (var entity in copied)
+            {
+                var name = entity.Name;
+                if (name.Length > 0 && Entities.Exists(e => e.Name == name)) name = NextName(name);
+                if (entity.Name.Length > 0 && !renamed.ContainsKey(entity.Name)) renamed.Add(entity.Name, name);
+                var copy = entity.WithName(name);
+                ids.Add(copy.Id);
+                Entities.Add(copy);
+            }
+
+            var roots = new List<int>();
+            foreach (var id in ids)
+            {
+                var index = IndexOf(id);
+                var components = new List<SceneComponent>(Entities[index].Components);
+                var root = true;
+                for (var c = components.Count - 1; c >= 0; c--)
+                {
+                    var description = Describe(components[c].Key);
+                    var orphaned = false;
+                    foreach (var field in new List<KeyValuePair<string, SceneValue>>(components[c].Fields))
+                    {
+                        var to = field.Value.AsText();
+                        if (description.Field(field.Key).Kind != FieldKind.Entity || to == null) continue;
+                        var link = components[c].Key == SceneHierarchy.Child && field.Key == "Parent";
+                        if (renamed.TryGetValue(to, out var copy))
+                        {
+                            components[c] = components[c].With(field.Key, SceneValue.Text(copy));
+                            if (link) root = false;
+                        }
+                        else if (!Entities.Exists(e => e.Name == to))
+                        {
+                            components[c] = components[c].With(field.Key, SceneValue.Null);
+                            orphaned |= link;
+                        }
+                    }
+
+                    // A child without its parent is an entity of its own, where it was.
+                    if (orphaned) components.RemoveAt(c);
+                }
+
+                Entities[index] = Entities[index].WithComponents(components);
+                if (root) roots.Add(id);
+            }
+
+            if (at.HasValue) MoveTo(ids, roots[0], at.Value);
+            return roots;
+        }
+
+        // Moves entities together so that `anchor` lands on a point; a point without a depth is one of the plane.
+        private void MoveTo(IReadOnlyList<int> ids, int anchor, float3 to)
+        {
+            var space = !float.IsNaN(to.z);
+            var key = space ? SceneSpace.PositionKey : "flint.position";
+            var size = space ? 3 : 2;
+            var from = Vector(anchor, key, size);
+            if (from == null) return;
+            foreach (var id in ids)
+            {
+                var value = Vector(id, key, size);
+                if (value == null) continue;
+                for (var i = 0; i < size; i++) value[i] += to[i] - from[i];
+                Set(id, key, "Value", space ? SceneValue.Vector(value[0], value[1], value[2]) : SceneValue.Vector(value[0], value[1]));
+                if (space && Find(id).Component(SceneSpace.PreviousKey) != null)
+                    Set(id, SceneSpace.PreviousKey, "Position", SceneValue.Vector(value[0], value[1], value[2]));
+            }
+        }
+
+        private float[] Vector(int id, string key, int size)
+        {
+            var component = Find(id).Component(key);
+            if (component == null) return null;
+            return (component.Written("Value") ?? document.Description(key).Field("Value").Default).AsVector(size);
+        }
+
         private IReadOnlyList<SceneComponent> Renamed(IReadOnlyList<SceneComponent> components, Dictionary<string, string> names)
         {
             var result = new List<SceneComponent>(components);

@@ -42,8 +42,16 @@ namespace Flint.Studio
             if (prefabFolder != null) document.Prefabs.Use(prefabFolder);
             // The compiler validates everything; what follows can rely on the shape.
             SceneJson.Compile(json, schema, document.Prefabs.Files, document.Layers);
+            document.Reset(document.Entries(JsonParser.Parse(json).Member("entities")));
+            document.PutChildrenInPlace();
+            return document;
+        }
+
+        // The entities of a scene file's list, with ids of this document.
+        private List<SceneEntity> Entries(JsonValue list)
+        {
             var loaded = new List<SceneEntity>();
-            foreach (var item in JsonParser.Parse(json).Member("entities").Items)
+            foreach (var item in list.Items)
             {
                 var components = new List<SceneComponent>();
                 var written = item.Member("components");
@@ -62,19 +70,17 @@ namespace Flint.Studio
                 var prefab = item.Member("prefab")?.Text;
                 if (prefab == null)
                 {
-                    loaded.Add(new SceneEntity(document.TakeId(), name, components));
+                    loaded.Add(new SceneEntity(TakeId(), name, components));
                     continue;
                 }
 
-                document.Prefabs.Find(prefab);
+                Prefabs.Find(prefab);
                 var removed = new List<string>();
                 foreach (var key in item.Member("removed")?.Items ?? new List<JsonValue>()) removed.Add(key.Text);
-                loaded.Add(new SceneEntity(document.TakeId(), name, new PrefabLink(document.Prefabs, prefab, components, removed)));
+                loaded.Add(new SceneEntity(TakeId(), name, new PrefabLink(Prefabs, prefab, components, removed)));
             }
 
-            document.Reset(loaded);
-            document.PutChildrenInPlace();
-            return document;
+            return loaded;
         }
 
         /// <summary>A document holding <paramref name="current"/> while the file still holds <paramref name="saved"/>.</summary>
@@ -265,6 +271,48 @@ namespace Flint.Studio
         {
             var entity = Find(id) ?? throw new FlintAssetException("There is no such entity.");
             return Write(new[] { entity.Unlinked().WithComponents(Referring(entity.Components, entity.Name, entity.Name)) });
+        }
+
+        // Some entities and their children, in the order of the scene, as a scene file of their own.
+        internal string TextOf(IReadOnlyList<int> ids)
+        {
+            var wanted = new HashSet<int>(ids);
+            foreach (var id in ids)
+            foreach (var below in SceneHierarchy.Descendants(Entities, id))
+                wanted.Add(below.Id);
+            var chosen = new List<SceneEntity>();
+            foreach (var entity in Entities)
+                if (wanted.Contains(entity.Id)) chosen.Add(entity);
+            return Write(chosen);
+        }
+
+        // The entities of copied text, which may refer to entities it does not hold, so it is not compiled on its own:
+        // the change that adds them is.
+        internal IReadOnlyList<SceneEntity> Read(string text)
+        {
+            const string refusal = "The clipboard holds no entities of a scene.";
+            JsonValue root;
+            try
+            {
+                root = JsonParser.Parse(text ?? string.Empty);
+            }
+            catch (FlintAssetException)
+            {
+                throw new FlintAssetException(refusal);
+            }
+
+            if (root.Member("format")?.Text != "flint.scene" || !(root.Member("entities")?.Items?.Count > 0))
+                throw new FlintAssetException(refusal);
+            var entities = Entries(root.Member("entities"));
+            foreach (var entity in entities)
+            foreach (var component in entity.Components)
+            {
+                var description = Description(component.Key) ?? throw new FlintAssetException($"There is no component '{component.Key}'.");
+                foreach (var field in component.Fields)
+                    if (description.Field(field.Key) == null) throw new FlintAssetException($"'{component.Key}' has no field '{field.Key}'.");
+            }
+
+            return entities;
         }
 
         // The prefab file a linked entity would make of its prefab: its differences, but not its place.

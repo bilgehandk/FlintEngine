@@ -468,6 +468,40 @@ namespace Flint.Studio
             Select(copies.ToArray());
         }
 
+        /// <summary>
+        /// The selected entities and their children as scene text, for a clipboard; null when nothing is selected.
+        /// </summary>
+        public string CopySelection() => selection.Count == 0 ? null : Document.TextOf(selection);
+
+        /// <summary>Copies the selection and removes it. Null, and nothing removed, when nothing is selected.</summary>
+        public string CutSelection()
+        {
+            var text = CopySelection();
+            if (text != null) DeleteSelection();
+            return text;
+        }
+
+        /// <summary>
+        /// Adds the entities of copied text, under free names, and selects those that are not children of another pasted
+        /// one. A reference to an entity that was not copied is kept when this scene has the name. Text that is not a
+        /// scene with entities is refused with a <see cref="FlintAssetException"/>.
+        /// </summary>
+        public void Paste(string text) => Paste(text, null);
+
+        /// <summary>Pastes so that the first pasted entity lies at <paramref name="at"/> and the others as they were to it.</summary>
+        public void PasteAt(string text, float2 at) => Paste(text, new float3(at, float.NaN));
+
+        /// <summary>The same in space.</summary>
+        public void PasteAt(string text, float3 at) => Paste(text, (float3?)at);
+
+        private void Paste(string text, float3? at)
+        {
+            var copied = Document.Read(text);
+            var roots = new List<int>();
+            Document.Change("Paste", edit => roots.AddRange(edit.Paste(copied, at)));
+            Select(roots.ToArray());
+        }
+
         /// <summary>Removes the selected entities and their children.</summary>
         public void DeleteSelection()
         {
