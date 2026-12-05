@@ -19,7 +19,7 @@
 <h2 id="data-flow">Kim neyin sahibi</h2>
 <div class="table"><table><thead><tr><th>Nesne</th><th>Sahibi</th><th>Ömrü</th></tr></thead><tbody>
 <tr><td><code>World</code>, <code>SpriteRenderQueue</code></td><td><code>HostLoop</code></td><td>Döngüyle birlikte dispose edilir</td></tr>
-<tr><td><code>SpriteMeshRenderer</code></td><td><code>FlintHost</code></td><td>Host yok edilince dispose edilir</td></tr>
+<tr><td><code>SpriteInstanceRenderer</code> veya <code>SpriteMeshRenderer</code></td><td><code>FlintHost</code></td><td>Host yok edilince dispose edilir</td></tr>
 <tr><td><code>Run</code>'a verilen uygulama</td><td>Çağıran</td><td>Çağıran dispose eder</td></tr>
 <tr><td><code>FlintAppAsset</code>'in yarattığı uygulama</td><td><code>FlintHost</code></td><td>Döngüden sonra dispose edilir</td></tr>
 <tr><td><code>SpriteTable</code>, <code>CommandBuffer</code></td><td>Uygulama</td><td>Uygulamanın <code>Dispose</code>'unda</td></tr>

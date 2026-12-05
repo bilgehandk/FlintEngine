@@ -19,7 +19,7 @@
 <h2 id="data-flow">Who owns what</h2>
 <div class="table"><table><thead><tr><th>Object</th><th>Owner</th><th>Lifetime</th></tr></thead><tbody>
 <tr><td><code>World</code>, <code>SpriteRenderQueue</code></td><td><code>HostLoop</code></td><td>Disposed with the loop</td></tr>
-<tr><td><code>SpriteMeshRenderer</code></td><td><code>FlintHost</code></td><td>Disposed when the host is destroyed</td></tr>
+<tr><td><code>SpriteInstanceRenderer</code> or <code>SpriteMeshRenderer</code></td><td><code>FlintHost</code></td><td>Disposed when the host is destroyed</td></tr>
 <tr><td>App passed to <code>Run</code></td><td>The caller</td><td>The caller disposes it</td></tr>
 <tr><td>App created by a <code>FlintAppAsset</code></td><td><code>FlintHost</code></td><td>Disposed after the loop</td></tr>
 <tr><td><code>SpriteTable</code>, <code>CommandBuffer</code></td><td>The app</td><td>Disposed in the app's <code>Dispose</code></td></tr>

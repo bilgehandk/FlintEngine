@@ -1,5 +1,5 @@
 <h1>Render</h1>
-<p class="lead">Core, sprite component'lerini elenmiş, sıralanmış quad vertex'lerine çevirir; Host bunları dinamik mesh'lere yükleyip <code>Graphics.RenderMesh</code> ile çizer.</p>
+<p class="lead">Core, sprite component'lerini elenmiş, sıralanmış quad vertex'lerine çevirir; Host bunları GPU'ya gönderir: yapabildiği yerde <a href="#records">sprite başına 24 bayt</a> olarak, diğer her yerde dinamik mesh olarak.</p>
 <div class="note">50k hareketli sprite macOS player'da 0,70 ms'de çizilir; aynı sahne SpriteRenderer ile 34 ms. Ayrıntı: <a href="performance.html#player">Performans</a>.</div>
 <h2 id="flow">Akış</h2>
 <ol>
@@ -49,10 +49,22 @@
 <h2 id="drawing">Çizim</h2>
 <ul>
 <li><code>HostLoop</code> bir <code>SpriteRenderQueue</code> sahiplenir ve <code>frame.Sprites</code> olarak verir. Kuyruk bir sonraki <code>Prepare</code>'e kadar içeriğini korur.</li>
-<li>Ardından <code>ISpriteDrawer.Draw</code> çağrılır. Varsayılan <code>SpriteMeshRenderer</code>: 16 bit chunk başına bir dinamik mesh, kapasite ikinin kuvvetleriyle büyür, ortak indeksler bir kez yazılır, sınırlar <code>queue.View</code>'dan gelir. Sabit durumda ayırma yok.</li>
+<li>Ardından <code>ISpriteDrawer.Draw</code> çağrılır. Web'in ve özel shader'ların yolu olan <code>SpriteMeshRenderer</code>: 16 bit chunk başına bir dinamik mesh, kapasite ikinin kuvvetleriyle büyür, ortak indeksler bir kez yazılır, sınırlar <code>queue.View</code>'dan gelir. Sabit durumda ayırma yok.</li>
 <li><code>FlintHost</code>'a <code>Flint/Sprite</code> shader'lı bir materyal atanınca çizim açılır. <em>Flint → Create Main Scene</em> materyali üretip bağlar; sahnedeki referans shader'ı build'e taşır.</li>
 <li>Shader: unlit, premultiplied alpha (<code>Blend One OneMinusSrcAlpha</code>), <code>Cull Off</code>, derinlik yok; sıra CPU sıralamasından gelir. Atlas <code>_MainTex</code>'tir.</li>
 <li>Player build'lerinde <code>Assets/Game/link.xml</code> zorunludur: High stripping aksi halde Burst AOT çıktısını boşaltır.</li>
+</ul>
+<h2 id="records">Sprite başına 24 bayt</h2>
+<p>Bir sprite'ın dört vertex'i 96 bayttır. <code>SpriteInstanceRenderer</code> yapabildiği yerde bunun yerine 24 baytlık tek kayıt gönderir (<code>SpriteInstance2D</code>: konum, yarım hassasiyetli ölçek, dönme, renk, sprite) ve köşeleri vertex shader, kayıt ile sprite tablosundan üretir. Görüntü aynıdır: bir test iki yolu karşılaştırır ve kenarda bir renk kanalının tek adımına izin verir.</p>
+<div class="table"><table><thead><tr><th>Kare veya proje</th><th>Nasıl çizilir</th></tr></thead><tbody>
+<tr><td>Düz sprite'lar: dönük, aynalı, renkli, katmanlı, Y sıralı, eğik, stream, herhangi bir atlas sayfasında</td><td>Kayıt; bir sayfanın her dizisi, ne kadar uzun olursa olsun, tek draw</td></tr>
+<tr><td>Dilimli, maskeli, parça veya kırpılmış sprite içeren kare</td><td>Vertex; çizim sırası korunsun diye karenin tamamı</td></tr>
+<tr><td>Web, vertex shader'da buffer okuyamayan cihaz, başka shader'lı sayfa materyali</td><td>Vertex</td></tr>
+</tbody></table></div>
+<ul>
+<li><code>FlintHost.SpriteDrawing</code> varsayılan olarak <code>Automatic</code>'tir; her zaman vertex göndermek için <code>Run</code>'dan önce <code>Mesh</code> yapın.</li>
+<li>Kuyruk yalnızca <code>WantsInstances</code> açıkken kayıt yazar; <code>HostLoop</code> bunu, kayıt okuyan çizici için açar. <code>Prepare</code>'den sonra <code>queue.Vertices</code> okuyan kod, onları yalnızca <code>queue.Instanced</code> false iken görür.</li>
+<li>Ölçek yaklaşık üç basamak tutar: 1,25 ya da -1,5 gibi bir ölçek tam, diğerleri binde birden az sapar.</li>
 </ul>
 <h2 id="batches">Batch'ler ve atlas sayfaları</h2>
 <p>Batch, çizim sırasında art arda gelen ve aynı 16 bit chunk ile aynı atlas sayfasını paylaşan quad dizisidir. Her batch bir sub mesh ve bir draw call'dur. Draw sayısını azaltmak için sıralama asla değiştirilmez.</p>

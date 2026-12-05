@@ -1,5 +1,5 @@
 <h1>Rendering</h1>
-<p class="lead">Core turns sprite components into culled, sorted quad vertices; Host uploads them into dynamic meshes and draws them with <code>Graphics.RenderMesh</code>.</p>
+<p class="lead">Core turns sprite components into culled, sorted quad vertices; Host sends them to the GPU, as <a href="#records">24 bytes a sprite</a> where it can and as dynamic meshes everywhere else.</p>
 <div class="note">50k moving sprites take 0.70 ms per frame in a macOS player; the same scene with SpriteRenderer takes 34 ms. Details: <a href="performance.html#player">Performance</a>.</div>
 <h2 id="flow">Flow</h2>
 <ol>
@@ -49,10 +49,22 @@
 <h2 id="drawing">Drawing</h2>
 <ul>
 <li><code>HostLoop</code> owns a <code>SpriteRenderQueue</code> and exposes it as <code>frame.Sprites</code>. It keeps its content until the next <code>Prepare</code>.</li>
-<li>Then <code>ISpriteDrawer.Draw</code> runs. The default, <code>SpriteMeshRenderer</code>, uses one dynamic mesh per 16-bit chunk, grows capacities in powers of two, writes the shared indices once and takes bounds from <code>queue.View</code>. No allocation in steady state.</li>
+<li>Then <code>ISpriteDrawer.Draw</code> runs. <code>SpriteMeshRenderer</code>, the way of the Web and of custom shaders, uses one dynamic mesh per 16-bit chunk, grows capacities in powers of two, writes the shared indices once and takes bounds from <code>queue.View</code>. No allocation in steady state.</li>
 <li>Drawing is enabled by assigning a material with the <code>Flint/Sprite</code> shader to <code>FlintHost</code>. <em>Flint → Create Main Scene</em> creates and connects one; the scene reference keeps the shader in builds.</li>
 <li>The shader is unlit, premultiplied alpha (<code>Blend One OneMinusSrcAlpha</code>), <code>Cull Off</code>, without depth: order comes from the CPU sort. The atlas is <code>_MainTex</code>.</li>
 <li>Player builds need <code>Assets/Game/link.xml</code>: High stripping would otherwise empty the Burst AOT output.</li>
+</ul>
+<h2 id="records">24 bytes a sprite</h2>
+<p>Four vertices of a sprite are 96 bytes. Where it can, <code>SpriteInstanceRenderer</code> sends one record of 24 bytes instead (<code>SpriteInstance2D</code>: position, scale in half precision, rotation, color, sprite) and the vertex shader makes the corners from the record and the sprite table. The picture is the same: a test compares both ways and allows one step of a color channel at an edge.</p>
+<div class="table"><table><thead><tr><th>A frame or project</th><th>Is drawn as</th></tr></thead><tbody>
+<tr><td>Plain sprites: rotated, mirrored, tinted, layered, Y sorted, tilted, streamed, on any atlas page</td><td>Records, one draw for each run of a page, however long</td></tr>
+<tr><td>A frame with a sliced sprite, a masked sprite, a partial or clipped one</td><td>Vertices, the whole frame, so the draw order holds</td></tr>
+<tr><td>Web, a device that cannot read buffers in a vertex shader, a page material with another shader</td><td>Vertices</td></tr>
+</tbody></table></div>
+<ul>
+<li><code>FlintHost.SpriteDrawing</code> is <code>Automatic</code>; set it to <code>Mesh</code> before <code>Run</code> to always send vertices.</li>
+<li>A queue writes records only when <code>WantsInstances</code> is set; <code>HostLoop</code> sets it for the drawer that reads them. Code that reads <code>queue.Vertices</code> after <code>Prepare</code> sees them only while <code>queue.Instanced</code> is false.</li>
+<li>Scale keeps about three digits: a scale such as 1.25 or -1.5 is exact, others are off by less than a thousandth.</li>
 </ul>
 <h2 id="batches">Batches and atlas pages</h2>
 <p>A batch is a run of consecutive quads, in draw order, that share a 16-bit chunk and an atlas page. Each batch is one sub mesh and one draw call. Sort order is never changed to save draws.</p>
