@@ -1,0 +1,24 @@
+{
+  "device": "Mac14,10",
+  "os": "Mac OS X 15.6.1",
+  "cpu": "Apple M2 Pro",
+  "gpu": "Apple M2 Pro",
+  "api": "Metal",
+  "unity": "6000.3.7f1",
+  "platform": "macos",
+  "backend": "Mono",
+  "screen": "1280x720@120",
+  "burst": true,
+  "development": false,
+  "gcCounterProven": false,
+  "frames": 300,
+  "run": 1,
+  "results": [
+    { "path": "c1", "scenario": "mixed", "sprites": 1000, "simulationMs": { "median": 0.0026, "p95": 0.0048, "p99": 0.0066 }, "prepareMs": { "median": 0, "p95": 0, "p99": 0 }, "renderCpuMs": { "median": 0.016, "p95": 0.0234, "p99": 0.0268 }, "frameMs": { "median": 0.5045, "p95": 0.6134, "p99": 0.6196 }, "mainThreadMs": { "median": 0.5045, "p95": 0.6144, "p99": 0.6211 }, "presentWaitMs": { "median": 0, "p95": 0.0001, "p99": 0.0002 }, "renderThreadMs": { "median": 0.1277, "p95": 0.1435, "p99": 0.1508 }, "gpuMs": { "median": 0.022, "p95": 0.0254, "p99": 0.0269 }, "gcBytesPerFrame": null, "drawCalls": 1, "vertices": 4000, "peakMemoryMb": 168.7372 },
+    { "path": "c1", "scenario": "mixed", "sprites": 5000, "simulationMs": { "median": 0.0093, "p95": 0.0142, "p99": 0.0161 }, "prepareMs": { "median": 0, "p95": 0, "p99": 0 }, "renderCpuMs": { "median": 0.0468, "p95": 0.0583, "p99": 0.0635 }, "frameMs": { "median": 2.1991, "p95": 2.3035, "p99": 2.3184 }, "mainThreadMs": { "median": 2.1985, "p95": 2.3033, "p99": 2.3187 }, "presentWaitMs": { "median": 0, "p95": 0.0001, "p99": 0.0003 }, "renderThreadMs": { "median": 0.218, "p95": 0.311, "p99": 0.3247 }, "gpuMs": { "median": 0.103, "p95": 0.1044, "p99": 0.1052 }, "gcBytesPerFrame": null, "drawCalls": 1, "vertices": 20000, "peakMemoryMb": 189.8934 },
+    { "path": "c1", "scenario": "mixed", "sprites": 10000, "simulationMs": { "median": 0.0181, "p95": 0.0246, "p99": 0.0292 }, "prepareMs": { "median": 0, "p95": 0, "p99": 0 }, "renderCpuMs": { "median": 0.077, "p95": 0.0889, "p99": 0.0956 }, "frameMs": { "median": 4.1935, "p95": 4.3985, "p99": 4.4886 }, "mainThreadMs": { "median": 4.1912, "p95": 4.3965, "p99": 4.488 }, "presentWaitMs": { "median": 0, "p95": 0.0002, "p99": 0.0003 }, "renderThreadMs": { "median": 0.5069, "p95": 0.5745, "p99": 0.607 }, "gpuMs": { "median": 0.154, "p95": 0.1565, "p99": 0.1859 }, "gcBytesPerFrame": null, "drawCalls": 2, "vertices": 40000, "peakMemoryMb": 216.0654 },
+    { "path": "c1", "scenario": "mixed", "sprites": 25000, "simulationMs": { "median": 0.0401, "p95": 0.0462, "p99": 0.0511 }, "prepareMs": { "median": 0, "p95": 0, "p99": 0 }, "renderCpuMs": { "median": 0.2035, "p95": 0.2227, "p99": 0.2329 }, "frameMs": { "median": 12.103, "p95": 12.7876, "p99": 13.3988 }, "mainThreadMs": { "median": 12.1023, "p95": 12.7932, "p99": 13.3947 }, "presentWaitMs": { "median": 0, "p95": 0.0003, "p99": 0.0004 }, "renderThreadMs": { "median": 0.913, "p95": 1.1443, "p99": 1.3836 }, "gpuMs": { "median": 0.3464, "p95": 0.3499, "p99": 0.3513 }, "gcBytesPerFrame": null, "drawCalls": 5, "vertices": 100000, "peakMemoryMb": 302.8624 },
+    { "path": "c1", "scenario": "mixed", "sprites": 50000, "simulationMs": { "median": 0.0762, "p95": 0.0851, "p99": 0.092 }, "prepareMs": { "median": 0, "p95": 0, "p99": 0 }, "renderCpuMs": { "median": 0.3591, "p95": 0.3855, "p99": 0.3984 }, "frameMs": { "median": 30.2041, "p95": 32.083, "p99": 32.4249 }, "mainThreadMs": { "median": 30.2038, "p95": 32.0809, "p99": 32.4112 }, "presentWaitMs": { "median": 0, "p95": 0.0003, "p99": 0.0003 }, "renderThreadMs": { "median": 2.7464, "p95": 3.3929, "p99": 3.471 }, "gpuMs": { "median": 0.6643, "p95": 0.6701, "p99": 0.6724 }, "gcBytesPerFrame": null, "drawCalls": 10, "vertices": 200000, "peakMemoryMb": 425.2845 },
+    { "path": "c1", "scenario": "mixed", "sprites": 100000, "simulationMs": { "median": 0.15, "p95": 0.1629, "p99": 0.1694 }, "prepareMs": { "median": 0, "p95": 0, "p99": 0 }, "renderCpuMs": { "median": 0.6776, "p95": 0.7203, "p99": 0.7408 }, "frameMs": { "median": 68.6916, "p95": 72.0022, "p99": 72.5071 }, "mainThreadMs": { "median": 68.6892, "p95": 72.0016, "p99": 72.509 }, "presentWaitMs": { "median": 0.0001, "p95": 0.0003, "p99": 0.0005 }, "renderThreadMs": { "median": 5.3487, "p95": 6.2699, "p99": 6.5255 }, "gpuMs": { "median": 1.3053, "p95": 1.3135, "p99": 1.3151 }, "gcBytesPerFrame": null, "drawCalls": 19, "vertices": 400000, "peakMemoryMb": 643.4255 }
+  ]
+}

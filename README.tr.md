@@ -37,13 +37,20 @@ Milisaniye cinsinden medyan kare süresi, üç çalıştırma, Apple M2 Pro, mac
 | 200.000 | ölçülmedi | 4,19 | 1,26 | **0,90** |
 | 500.000 | ölçülmedi | 10,3 | 3,71 | **2,55** |
 | 1.000.000 | ölçülmedi | 23,2 | 7,49 | **5,82** |
-| Karma oyun sahnesi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
+
+**Karma oyun sahnesi** (sprite'ların onda üçü hareketli, onda ikisi animasyonlu, yarısı dekor; elle yazılmış yollar yalnızca değişeni yazar, Flint her karede hepsini hazırlar):
+
+| Sprite | C1: optimize Unity | C2: elle yazılmış Unity job + mesh | Godot C#: elle yazılmış `MultiMesh` | **Flint (varsayılan)** |
+|---|---|---|---|---|
+| 10.000 | 4,31 | 0,20 | 0,44 | **0,20** |
+| 100.000 | 68,9 | 1,59 | 0,91 ⚠ | **0,60** |
+| 1.000.000 | ölçülmedi | 22,6 | 8,17 | **5,70** |
 
 - **Nasıl:** her sprite GPU'ya [24 bayt](https://bilgehandk.github.io/FlintEngine/tr/rendering.html#records) olarak tek draw call'da gider ve bütün çekirdeklerle doğrudan GPU belleğine yazılır; mesh yolu (Web, özel shader, dilimli ve maskeli kareler) 96 bayt gönderir.
 - **Adil okuyun:** elle yazılmış karşılaştırmalar iyi ama mümkün olan en iyisi değil; aynı tekniği elle yazan biri farkın çoğunu kapatır. Yaklaşık 0,5 ms'nin altında Godot'un kendi tabanı (tek sprite için 0,39 ms) karşılaştırılacak az şey bırakır.
-- Tek bilgisayar, yalnızca hareketli ve görünür sprite'lar. Windows, Android ve karma oyun sahnesi ölçülmedi.
+- Tek bilgisayar, bütün sprite'lar görünür. Windows ve Android ölçülmedi.
 
-Kanıt: [Unity ve Flint](Perf/evidence/2026-12-06-macos-sprites-b3e3f31) · [Godot](Perf/evidence/2026-12-06-macos-sprites-godot-b3e3f31) · ham veri: [`Perf/data/results.csv`](Perf/data/results.csv)
+Kanıt: [Unity ve Flint](Perf/evidence/2026-12-06-macos-sprites-b3e3f31) · [Godot](Perf/evidence/2026-12-06-macos-sprites-godot-b3e3f31) · karma sahne: [Unity](Perf/evidence/2026-12-06-macos-mixed-dd6a208), [Godot](Perf/evidence/2026-12-06-macos-mixed-godot-dd6a208) · ham veri: [`Perf/data/results.csv`](Perf/data/results.csv)
 
 Geliştirme player’ında Flint’in sprite yolları bir milyona kadar her sayıda **karede 0 B** ayırıyor ([kanıt](Perf/evidence/2026-12-06-macos-sprites-development-aa7a4a8)).
 

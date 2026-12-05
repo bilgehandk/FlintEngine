@@ -1,0 +1,9 @@
+FLINT_BENCH flintC 1000: frame 0.123 ms, prepare 0.012 ms, main thread 0.124 ms, gpu 0.023 ms
+FLINT_BENCH flintC 5000: frame 0.200 ms, prepare 0.058 ms, main thread 0.199 ms, gpu 0.035 ms
+FLINT_BENCH flintC 10000: frame 0.201 ms, prepare 0.075 ms, main thread 0.200 ms, gpu 0.051 ms
+FLINT_BENCH flintC 25000: frame 0.300 ms, prepare 0.112 ms, main thread 0.299 ms, gpu 0.115 ms
+FLINT_BENCH flintC 50000: frame 0.401 ms, prepare 0.160 ms, main thread 0.400 ms, gpu 0.219 ms
+FLINT_BENCH flintC 100000: frame 0.599 ms, prepare 0.227 ms, main thread 0.598 ms, gpu 0.456 ms
+FLINT_BENCH flintC 200000: frame 1.007 ms, prepare 0.446 ms, main thread 1.007 ms, gpu 1.019 ms
+FLINT_BENCH flintC 500000: frame 2.567 ms, prepare 1.468 ms, main thread 2.569 ms, gpu 3.581 ms
+FLINT_BENCH flintC 1000000: frame 5.681 ms, prepare 3.482 ms, main thread 5.681 ms, gpu 11.560 ms

@@ -1,0 +1,6 @@
+FLINT_BENCH c1 1000: frame 0.583 ms, prepare 0.000 ms, main thread 0.581 ms, gpu 0.022 ms
+FLINT_BENCH c1 5000: frame 2.202 ms, prepare 0.000 ms, main thread 2.201 ms, gpu 0.103 ms
+FLINT_BENCH c1 10000: frame 4.308 ms, prepare 0.000 ms, main thread 4.307 ms, gpu 0.154 ms
+FLINT_BENCH c1 25000: frame 12.101 ms, prepare 0.000 ms, main thread 12.097 ms, gpu 0.345 ms
+FLINT_BENCH c1 50000: frame 30.314 ms, prepare 0.000 ms, main thread 30.311 ms, gpu 0.664 ms
+FLINT_BENCH c1 100000: frame 69.002 ms, prepare 0.000 ms, main thread 69.001 ms, gpu 1.305 ms

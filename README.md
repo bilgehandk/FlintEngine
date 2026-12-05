@@ -37,13 +37,20 @@ Median frame time in milliseconds, three runs, Apple M2 Pro, macOS 15.6.1, Unity
 | 200,000 | not measured | 4.19 | 1.26 | **0.90** |
 | 500,000 | not measured | 10.3 | 3.71 | **2.55** |
 | 1,000,000 | not measured | 23.2 | 7.49 | **5.82** |
-| Mixed game scene | not measured | not measured | not measured | not measured |
+
+**A mixed game scene** (three in ten sprites move, two in ten animate, half are scenery; the hand-written paths rewrite only what changes, Flint prepares everything every frame):
+
+| Sprites | C1: optimized Unity | C2: hand-written Unity job + mesh | Godot C#: hand-written `MultiMesh` | **Flint (default)** |
+|---|---|---|---|---|
+| 10,000 | 4.31 | 0.20 | 0.44 | **0.20** |
+| 100,000 | 68.9 | 1.59 | 0.91 ⚠ | **0.60** |
+| 1,000,000 | not measured | 22.6 | 8.17 | **5.70** |
 
 - **How:** each sprite goes to the GPU as [24 bytes](https://bilgehandk.github.io/FlintEngine/rendering.html#records) in one draw call, written straight into GPU memory by every core; the mesh path (Web, custom shaders, sliced and masked frames) sends 96 bytes.
 - **Read it fairly:** the hand-written baselines are good ones, not the best possible; someone who writes the same technique by hand would close much of the gap. Under about 0.5 ms Godot's own floor (0.39 ms for one sprite) leaves little to compare.
-- One computer, only moving visible sprites. Windows, Android and a mixed game scene are not measured.
+- One computer, all sprites visible. Windows and Android are not measured.
 
-Evidence: [Unity and Flint](Perf/evidence/2026-12-06-macos-sprites-b3e3f31) · [Godot](Perf/evidence/2026-12-06-macos-sprites-godot-b3e3f31) · raw data: [`Perf/data/results.csv`](Perf/data/results.csv)
+Evidence: [Unity and Flint](Perf/evidence/2026-12-06-macos-sprites-b3e3f31) · [Godot](Perf/evidence/2026-12-06-macos-sprites-godot-b3e3f31) · mixed scene: [Unity](Perf/evidence/2026-12-06-macos-mixed-dd6a208), [Godot](Perf/evidence/2026-12-06-macos-mixed-godot-dd6a208) · raw data: [`Perf/data/results.csv`](Perf/data/results.csv)
 
 In a development player Flint’s sprite paths allocate **0 B a frame** at every count up to a million ([evidence](Perf/evidence/2026-12-06-macos-sprites-development-aa7a4a8)).
 
