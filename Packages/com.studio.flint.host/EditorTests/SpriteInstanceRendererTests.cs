@@ -137,6 +137,30 @@ namespace Flint.Host.EditorTests
             public void Render(World world, RenderFrame frame) { }
         }
 
+        // Both ways of filling the GPU's buffer, over more frames than there are buffers.
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Draw_PutsTheRecordsOfTheFrameIntoTheBufferItDraws(bool direct)
+        {
+            using var uploading = new SpriteInstanceRenderer(new[] { material, material }, 0, direct);
+            Spawn(70000, unit);
+            for (var frame = 0; frame < 6; frame++)
+            {
+                positions.Get(sprites.EntityAt(frame)).Value = new float2(frame, -frame) * 0.5f;
+                Prepare();
+                uploading.Draw(queue);
+                var uploaded = new SpriteInstance2D[queue.QuadCount];
+                uploading.Records.GetData(uploaded);
+                var expected = queue.InstanceArray();
+                for (var i = 0; i < uploaded.Length; i++)
+                    if (!uploaded[i].Position.Equals(expected[i].Position) || uploaded[i].Color != expected[i].Color)
+                        Assert.Fail($"frame {frame} record {i}: {uploaded[i].Position}, expected {expected[i].Position}");
+            }
+
+            Action draw = () => uploading.Draw(queue);
+            AllocAssert.Zero(draw);
+        }
+
         [Test]
         public void Draw_DoesNotAllocate()
         {

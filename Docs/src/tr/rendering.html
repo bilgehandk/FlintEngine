@@ -63,6 +63,7 @@
 </tbody></table></div>
 <ul>
 <li><code>FlintHost.SpriteDrawing</code> varsayılan olarak <code>Automatic</code>'tir; her zaman vertex göndermek için <code>Run</code>'dan önce <code>Mesh</code> yapın.</li>
+<li>Metal'de (macOS, iOS) kayıtlar job thread'leriyle doğrudan GPU belleğine, sırayla dönen dört tampondan birine kopyalanır; tek tamponlu bir deneme bozuk kareler gösterdi, bu yüzden dört tane var. Diğer grafik API'leri <code>GraphicsBuffer.SetData</code> ile kopyalar.</li>
 <li>Kuyruk yalnızca <code>WantsInstances</code> açıkken kayıt yazar; <code>HostLoop</code> bunu, kayıt okuyan çizici için açar. <code>Prepare</code>'den sonra <code>queue.Vertices</code> okuyan kod, onları yalnızca <code>queue.Instanced</code> false iken görür.</li>
 <li>Ölçek yaklaşık üç basamak tutar: 1,25 ya da -1,5 gibi bir ölçek tam, diğerleri binde birden az sapar.</li>
 </ul>

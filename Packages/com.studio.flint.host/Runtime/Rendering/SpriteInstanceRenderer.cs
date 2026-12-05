@@ -1,16 +1,21 @@
 using System;
 using System.Collections.Generic;
 using Flint.Core;
+using Unity.Burst;
+using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.Jobs;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Flint.Host
 {
     /// <summary>
     /// Draws a queue that holds records (<see cref="SpriteRenderQueue.WantsInstances"/>): 24 bytes a sprite go to the
     /// GPU and the vertex shader makes the corners. A frame the queue wrote as vertices is handed to a
-    /// <see cref="SpriteMeshRenderer"/>. Needs a device where <see cref="IsSupported"/> is true.
+    /// <see cref="SpriteMeshRenderer"/>. Needs a device where <see cref="IsSupported"/> is true. On Metal the records
+    /// are written straight into the GPU's memory on the job threads; call <see cref="Draw"/> once a frame.
     /// </summary>
     public sealed class SpriteInstanceRenderer : ISpriteDrawer, IDisposable
     {
@@ -19,6 +24,9 @@ namespace Flint.Host
 
         private const float Depth = 1;
         private const float DrawDepthStep = 1e-4f;
+        // One more than the frames Unity lets the GPU lag behind, and one to spare.
+        private const int InFlight = 4;
+        private const int CopyBlock = 65536;
 
         private static readonly ProfilerMarker UploadMarker = new ProfilerMarker("Flint.Render.Upload");
         private static readonly int RecordsId = Shader.PropertyToID("_Instances");
@@ -29,9 +37,14 @@ namespace Flint.Host
         private readonly SpriteMeshRenderer vertices;
         private readonly int layer;
         private readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
-        private GraphicsBuffer records, sprites;
+        // The records of the last frames. Written straight into the GPU's memory, a frame must not land in a buffer the
+        // GPU still reads, so they take turns.
+        private readonly GraphicsBuffer[] ring;
+        private readonly bool direct;
         // Two triangles of four corners, so the vertex shader runs four times a sprite and not six.
         private readonly GraphicsBuffer corners;
+        private GraphicsBuffer sprites;
+        private int turn;
         private bool disposed;
 
         /// <summary>
@@ -39,8 +52,14 @@ namespace Flint.Host
         /// <see cref="SpriteMeshRenderer.ShaderName"/>.
         /// </summary>
         public SpriteInstanceRenderer(IReadOnlyList<Material> pages, int layer = 0)
+            // Verified on Metal only: frames captured at full speed match the mesh path. Elsewhere Unity copies.
+            : this(pages, layer, SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal) { }
+
+        internal SpriteInstanceRenderer(IReadOnlyList<Material> pages, int layer, bool direct)
         {
             if (!IsSupported) throw new NotSupportedException("This device cannot read buffers in a vertex shader.");
+            this.direct = direct;
+            ring = new GraphicsBuffer[direct ? InFlight : 1];
             // Checks the pages as well.
             vertices = new SpriteMeshRenderer(pages, layer);
             this.layer = layer;
@@ -106,8 +125,7 @@ namespace Flint.Host
             using (UploadMarker.Auto())
             {
                 var count = queue.QuadCount;
-                Reserve(ref records, count, UnsafeUtility.SizeOf<SpriteInstance2D>());
-                records.SetData(queue.InstanceArray(), 0, 0, count);
+                Upload(queue, count);
                 // A table is small and can change at any time.
                 var table = queue.Table;
                 Reserve(ref sprites, table.Count, UnsafeUtility.SizeOf<SpriteInfo>());
@@ -117,7 +135,7 @@ namespace Flint.Host
             var view = queue.View;
             var min = new Vector3(view.Min.x, view.Min.y, -Depth);
             var max = new Vector3(view.Max.x, view.Max.y, Depth);
-            properties.SetBuffer(RecordsId, records);
+            properties.SetBuffer(RecordsId, Records);
             properties.SetBuffer(SpritesId, sprites);
             for (var i = 0; i < batches; i++)
             {
@@ -135,13 +153,33 @@ namespace Flint.Host
             }
         }
 
+        // The buffer of the last draw.
+        internal GraphicsBuffer Records => ring[turn];
+
+        private void Upload(SpriteRenderQueue queue, int count)
+        {
+            var stride = UnsafeUtility.SizeOf<SpriteInstance2D>();
+            if (!direct)
+            {
+                Reserve(ref ring[0], count, stride);
+                ring[0].SetData(queue.InstanceArray(), 0, 0, count);
+                return;
+            }
+
+            turn = (turn + 1) % InFlight;
+            Reserve(ref ring[turn], count, stride, GraphicsBuffer.UsageFlags.LockBufferForWrite);
+            var mapped = ring[turn].LockBufferForWrite<SpriteInstance2D>(0, count);
+            new CopyJob { From = queue.InstanceArray(), To = mapped }.Schedule((count + CopyBlock - 1) / CopyBlock, 1).Complete();
+            ring[turn].UnlockBufferAfterWrite<SpriteInstance2D>(count);
+        }
+
         /// <inheritdoc />
         public void Dispose()
         {
             if (disposed) return;
             disposed = true;
             corners.Dispose();
-            records?.Dispose();
+            foreach (var buffer in ring) buffer?.Dispose();
             sprites?.Dispose();
             vertices.Dispose();
             foreach (var material in materials)
@@ -149,12 +187,27 @@ namespace Flint.Host
                 else UnityEngine.Object.DestroyImmediate(material);
         }
 
+        // Copying a million records is milliseconds for one thread.
+        [BurstCompile(CompileSynchronously = true)]
+        private struct CopyJob : IJobParallelFor
+        {
+            [ReadOnly] public NativeArray<SpriteInstance2D> From;
+            [NativeDisableParallelForRestriction] public NativeArray<SpriteInstance2D> To;
+
+            public void Execute(int block)
+            {
+                var from = block * CopyBlock;
+                NativeArray<SpriteInstance2D>.Copy(From, from, To, from, Math.Min(CopyBlock, To.Length - from));
+            }
+        }
+
         // Powers of two, so that a slowly growing scene reallocates rarely.
-        private static void Reserve(ref GraphicsBuffer buffer, int count, int stride)
+        private static void Reserve(ref GraphicsBuffer buffer, int count, int stride,
+            GraphicsBuffer.UsageFlags usage = GraphicsBuffer.UsageFlags.None)
         {
             if (buffer != null && buffer.count >= count) return;
             buffer?.Dispose();
-            buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Mathf.NextPowerOfTwo(Mathf.Max(count, 16)), stride);
+            buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, usage, Mathf.NextPowerOfTwo(Mathf.Max(count, 16)), stride);
         }
     }
 }
