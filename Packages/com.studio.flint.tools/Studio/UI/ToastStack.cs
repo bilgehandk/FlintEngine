@@ -18,6 +18,11 @@ namespace Flint.Studio
 
         public void Show(string message, bool error)
         {
+            // The same news again takes the place of its older note.
+            for (var i = childCount - 1; i >= 0; i--)
+                if (((Button)ElementAt(i)).text == message)
+                    RemoveAt(i);
+
             var note = new Button { text = message, tooltip = "Click to dismiss" };
             note.clicked += note.RemoveFromHierarchy;
             note.AddToClassList("toast");

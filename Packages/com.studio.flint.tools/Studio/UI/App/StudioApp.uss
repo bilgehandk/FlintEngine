@@ -5,10 +5,14 @@
 .app .unity-button { background-color: rgb(62, 65, 76); color: rgb(230, 232, 238); border-width: 1px; border-color: rgb(28, 29, 35); border-radius: 4px; margin: 1px 2px; padding: 2px 8px; }
 .app .unity-button:hover { background-color: rgb(80, 84, 98); }
 .app .unity-base-text-field__input, .app .unity-base-popup-field__input, .app .unity-enum-field__input { background-color: rgb(28, 29, 35); color: rgb(230, 232, 238); border-color: rgb(70, 72, 84); }
+.app .unity-base-text-field__input--placeholder, .app .unity-base-text-field__input--placeholder .unity-text-element { color: rgb(130, 134, 150); }
 .app .unity-toggle__checkmark { background-color: rgb(28, 29, 35); border-width: 1px; border-color: rgb(110, 113, 128); -unity-background-image-tint-color: rgb(255, 150, 90); }
-.app .unity-base-dropdown__container-inner { background-color: rgb(40, 42, 50); border-color: rgb(214, 90, 36); }
-.app .unity-base-dropdown__item:hover { background-color: rgb(214, 90, 36); }
-.app .unity-base-dropdown__label { color: rgb(230, 232, 238); }
+/* Menus open on the panel itself, beside the app's root: these rules must not ask for .app above them. */
+.unity-base-dropdown__container-inner { background-color: rgb(40, 42, 50); border-color: rgb(214, 90, 36); border-radius: 6px; font-size: 12px; }
+.unity-base-dropdown__item:hover { background-color: rgb(214, 90, 36); }
+.unity-base-dropdown__label { color: rgb(230, 232, 238); }
+.unity-base-dropdown__separator { background-color: rgb(70, 72, 84); }
+.unity-base-dropdown__checkmark { -unity-background-image-tint-color: rgb(255, 150, 90); }
 .app .unity-list-view__item, .app .unity-collection-view__item { color: rgb(218, 220, 226); }
 .app .unity-collection-view__item--selected { background-color: rgba(214, 90, 36, 0.55); }
 .app .search-field { min-width: 60px; height: 20px; margin: 0 2px; }

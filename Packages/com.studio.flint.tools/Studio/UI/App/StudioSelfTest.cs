@@ -71,6 +71,10 @@ namespace Flint.Studio
 
         private IEnumerator Picture(string name)
         {
+            // The notes of earlier steps would lie over the pictures of later ones.
+            if (name != "1l-saved")
+                app.Page<StudioWindow>()?.rootVisualElement.panel?.visualTree.Query(className: "toast").ForEach(note => note.RemoveFromHierarchy());
+
             // Particles are short lived: the picture of a burst must not wait long.
             yield return Wait(name == "4-effects" ? 2 : 20);
             yield return new WaitForEndOfFrame();
@@ -78,6 +82,65 @@ namespace Flint.Studio
             picture.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.EncodeToPNG());
             Destroy(picture);
+        }
+
+        private static void Press(VisualElement target)
+        {
+            using var submit = NavigationSubmitEvent.GetPooled();
+            submit.target = target;
+            target.SendEvent(submit);
+        }
+
+        // The ways around the Studio: a menu on the view, searchable lists, and the notes that say what happened.
+        private IEnumerator Handling(StudioWindow window)
+        {
+            var view = window.SceneView;
+            var centre = view.worldBound.center;
+            window.OpenSceneMenu(centre, view.WorldToLocal(centre));
+            yield return Wait(10);
+            var menu = window.rootVisualElement.panel.visualTree.Q(className: "unity-base-dropdown");
+            Check(menu != null, "the scene view has a menu of its own");
+            var face = menu?.Q(className: "unity-base-dropdown__container-inner");
+            Check(face != null && face.resolvedStyle.backgroundColor.r < 0.4f, "and it is as dark as the rest");
+            yield return Picture("1i-scene-menu");
+            menu?.RemoveFromHierarchy();
+
+            Press(window.rootVisualElement.Q<Button>("add-component"));
+            yield return Wait(5);
+            var picker = window.rootVisualElement.Q<CommandPalette>("component-picker");
+            Check(picker.IsOpen, "a component is found by typing");
+            yield return Picture("1j-components");
+            picker.Close();
+
+            window.Run("Keyboard shortcuts");
+            yield return Wait(5);
+            var shortcuts = window.rootVisualElement.Q<CommandPalette>("shortcut-list");
+            Check(shortcuts.IsOpen, "the shortcuts are listed");
+            yield return Picture("1k-shortcuts");
+            shortcuts.Close();
+
+            window.Run("Add entity");
+            window.Run("Save");
+            yield return Wait(5);
+            Check(window.rootVisualElement.Q(className: "toast") != null, "saving is said in a note");
+            yield return Picture("1l-saved");
+            window.Run("Undo");
+            yield return Wait(5);
+            Check(window.rootVisualElement.Q("unsaved-mark").resolvedStyle.display == DisplayStyle.Flex, "unsaved work is marked");
+            yield return Picture("1m-unsaved");
+            window.Run("Save");
+
+            // The signs of the kinds that have no picture of their own, to be looked at: a missing glyph draws a box.
+            var kinds = window.rootVisualElement.Q<DropdownField>("asset-kind");
+            foreach (var kind in new[] { "Model", "Scene", "Animation", "Effect", "Interface", "Table", "Prefab" })
+            {
+                if (!kinds.choices.Contains(kind)) continue;
+                kinds.value = kind;
+                yield return Wait(3);
+                yield return Picture("1n-assets-" + kind.ToLowerInvariant());
+            }
+
+            kinds.index = 0;
         }
 
         // A child under a parent that came from a prefab and was then changed: hierarchy and override in one picture.
@@ -275,6 +338,7 @@ namespace Flint.Studio
             while (window.Session.IsDirty && window.Session.CanUndo) window.Session.Undo();
             window.Run("Show assets");
             Check(!window.Session.IsDirty, "the clip was added and taken back");
+            yield return Handling(window);
 
             window.Run("Play");
             yield return Wait(90);

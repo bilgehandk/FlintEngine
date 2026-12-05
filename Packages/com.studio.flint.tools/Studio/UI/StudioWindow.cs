@@ -124,7 +124,7 @@ namespace Flint.Studio
             if (ShowSceneMenu == null) ShowSceneMenu = DropDown;
             scene.ContextRequested += (at, local) =>
             {
-                if (session != null) ShowSceneMenu(SceneItems(local), at);
+                if (session != null) OpenSceneMenu(at, local);
             };
             scene.Refused += message => Report(message, true);
             tilePalette = new TilePalette(name => preview?.Picture(name), () => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0]);
@@ -454,6 +454,9 @@ namespace Flint.Studio
             if (!File.Exists(path)) Save();
             else StudioShell.Confirm("Flint Studio", $"Write over {Path.GetFileName(path)}?", "Write over", Save);
         }
+
+        /// <summary>Opens the menu of the scene view at a point of the window, for the point of the view under it.</summary>
+        internal void OpenSceneMenu(Vector2 at, Vector2 local) => ShowSceneMenu(SceneItems(local), at);
 
         // What the menu that opens at a point of the scene view offers; greyed out as things are when it opens.
         private IReadOnlyList<SceneMenuItem> SceneItems(Vector2 local)

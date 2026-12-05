@@ -77,6 +77,19 @@ namespace Flint.Studio.Tests
             CollectionAssert.IsEmpty(Toasts);
         }
 
+        [UnityTest]
+        public IEnumerator TheSameNewsAgain_ReplacesItsNoteInsteadOfStacking()
+        {
+            yield return Open();
+
+            window.Run("Save");
+            window.Run("Save");
+            window.Run("Save");
+            yield return Frames(2);
+
+            Assert.AreEqual(1, Toasts.Length);
+        }
+
         [Test]
         public void OnlyAFewNotesStandAtOnce_TheNewestLast()
         {

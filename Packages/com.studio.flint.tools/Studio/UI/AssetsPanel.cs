@@ -27,6 +27,7 @@ namespace Flint.Studio
         private readonly Slider thumbnail;
         private Label ghost;
         private readonly Label info;
+        private readonly Label empty;
         // The path of the chosen asset, or null.
         private string selected;
         private Vector2 pressed;
@@ -69,6 +70,10 @@ namespace Flint.Studio
             grid.contentContainer.AddToClassList("asset-grid");
             grid.style.flexGrow = 1;
             Add(grid);
+            empty = new Label("No assets match. Clear the search or choose All.") { name = "asset-empty" };
+            empty.AddToClassList("asset-empty");
+            empty.style.display = DisplayStyle.None;
+            Add(empty);
             info = new Label { name = "asset-info" };
             info.AddToClassList("asset-info");
             info.style.display = DisplayStyle.None;
@@ -115,6 +120,8 @@ namespace Flint.Studio
             Shown = AssetCatalog.Filter(all, search.value, only);
             grid.Clear();
             foreach (var entry in Shown) grid.Add(Tile(entry));
+            empty.style.display = Shown.Any() ? DisplayStyle.None : DisplayStyle.Flex;
+            grid.style.display = Shown.Any() ? DisplayStyle.Flex : DisplayStyle.None;
             if (Shown.All(e => e.Path + e.Name != selected)) info.style.display = DisplayStyle.None;
         }
 
@@ -212,7 +219,7 @@ namespace Flint.Studio
 
         private static string Icon(AssetKind kind) =>
             kind == AssetKind.Scene ? "▦" : kind == AssetKind.Animation ? "▶" : kind == AssetKind.Font ? "Aa"
-            : kind == AssetKind.Model ? "⬢" : kind == AssetKind.Effect ? "✦" : kind == AssetKind.Interface ? "▣" : kind == AssetKind.Prefab ? "◆" : "▤";
+            : kind == AssetKind.Model ? "■" : kind == AssetKind.Effect ? "✦" : kind == AssetKind.Interface ? "▣" : kind == AssetKind.Prefab ? "◆" : "▤";
 
         private void EndDrag()
         {

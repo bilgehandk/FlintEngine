@@ -85,6 +85,28 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator InTheApplication_TheHintOfASearchBoxIsDimmerThanWhatIsTyped()
+        {
+            NeedsGraphics();
+            window = ScriptableObject.CreateInstance<Blank>();
+            window.position = new Rect(10, 10, 400, 300);
+            window.Show();
+            var root = window.rootVisualElement;
+            root.AddToClassList("app");
+            root.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>(Folder + "Studio.uss"));
+            root.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>(Folder + "App/StudioApp.uss"));
+            var field = new TextField();
+            field.textEdition.placeholder = "Search things";
+            root.Add(field);
+            yield return Frames(5);
+
+            var input = field.Q(className: "unity-base-text-field__input--placeholder");
+            var hint = input.Q<TextElement>();
+            Assert.AreEqual("Search things", field.textEdition.placeholder);
+            Assert.Less(hint.resolvedStyle.color.r, 0.65f);
+        }
+
+        [UnityTest]
         public IEnumerator Tabs_AreOnlyAsWideAsTheirNames()
         {
             yield return OpenStudio();

@@ -84,6 +84,20 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator ASearchThatFindsNothing_SaysSo()
+        {
+            yield return Open();
+            var empty = Panel.Q<Label>("asset-empty");
+            Assert.AreEqual(DisplayStyle.None, empty.resolvedStyle.display);
+
+            Panel.Q<UnityEditor.UIElements.ToolbarSearchField>().value = "no asset is called this";
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual(DisplayStyle.Flex, empty.resolvedStyle.display);
+        }
+
+        [UnityTest]
         public IEnumerator TheCellSizesOfSlicing_AreShownOnlyWhenAskedFor()
         {
             yield return Open();

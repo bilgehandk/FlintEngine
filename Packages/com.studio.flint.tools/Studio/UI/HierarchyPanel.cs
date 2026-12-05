@@ -274,7 +274,7 @@ namespace Flint.Studio
             var sign = row.Q<TextElement>(className: "entity-sign");
             image.style.display = shownPicture == null ? DisplayStyle.None : DisplayStyle.Flex;
             sign.style.display = shownPicture == null ? DisplayStyle.Flex : DisplayStyle.None;
-            sign.text = entity.Prefab != null ? "◆" : entity.Components.Any(c => c.Key.IndexOf("mesh", StringComparison.OrdinalIgnoreCase) >= 0) ? "⬢" : "○";
+            sign.text = entity.Prefab != null ? "◆" : entity.Components.Any(c => c.Key.IndexOf("mesh", StringComparison.OrdinalIgnoreCase) >= 0) ? "■" : "○";
             var fold = row.Q<Button>(className: "entity-fold");
             fold.style.visibility = parents.Contains(entity.Id) ? Visibility.Visible : Visibility.Hidden;
             fold.text = folded.Contains(entity.Id) ? "▸" : "▾";

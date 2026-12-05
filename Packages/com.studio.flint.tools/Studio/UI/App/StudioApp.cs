@@ -97,6 +97,8 @@ namespace Flint.Studio
             playBar.Add(new Button(ToggleDebugger) { name = "debug", text = "Debug (F1)" });
             playBar.Add(new Button(Stop) { name = "stop", text = "■  Stop (Esc)" });
             GenericMenu.Surface = root;
+            // Menus and drop down lists are added to the panel, outside the root: they need the theme there too.
+            root.panel.visualTree.styleSheets.Add(setup.appStyle);
             Application.wantsToQuit += MayQuit;
 
             var arguments = Environment.GetCommandLineArgs();
