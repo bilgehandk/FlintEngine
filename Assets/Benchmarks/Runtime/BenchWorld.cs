@@ -14,6 +14,7 @@ namespace Flint.Benchmarks
     {
         /// <summary>Number of sorting layers the sprites are spread over.</summary>
         public const int Layers = 4;
+        private const int SpreadFrom = 16384;
 
         /// <summary>Creates the scene with a seeded layout.</summary>
         public BenchWorld(int count, Rect2D view, uint seed = 1)
@@ -59,8 +60,11 @@ namespace Flint.Benchmarks
         /// <summary>Moves every sprite and reflects it at the view edges.</summary>
         public void Step(float deltaTime)
         {
-            new IntegrateVelocityJob { Velocities = Velocities.View(), Positions = Positions.View(), DeltaTime = deltaTime }.Run();
-            new BounceJob { Velocities = Velocities.View(), Positions = Positions.View(), Min = View.Min, Max = View.Max }.Run();
+            new IntegrateVelocityJob { Velocities = Velocities.View(), Positions = Positions.View(), DeltaTime = deltaTime }.RunOnAllCores();
+            var bounce = new BounceJob { Velocities = Velocities.View(), Positions = Positions.View(), Min = View.Min, Max = View.Max };
+            // The game's own rule, spread over the cores from the same size on as the movement.
+            if (Count < SpreadFrom) bounce.Run(Count);
+            else bounce.Schedule(Count, 4096).Complete();
         }
 
         /// <inheritdoc />
@@ -72,24 +76,21 @@ namespace Flint.Benchmarks
 
         // Positions and velocities are added in the same order, so their dense slots line up.
         [BurstCompile(CompileSynchronously = true)]
-        private unsafe struct BounceJob : IJob
+        private unsafe struct BounceJob : IJobParallelFor
         {
             public ComponentView<Velocity2D> Velocities;
             public ComponentView<Position2D> Positions;
             public float2 Min, Max;
 
-            public void Execute()
+            public void Execute(int i)
             {
-                for (var i = 0; i < Positions.Count; i++)
-                {
-                    ref var p = ref Positions.Data[i].Value;
-                    ref var v = ref Velocities.Data[i].Value;
-                    var below = p < Min;
-                    var above = p > Max;
-                    v = math.select(v, math.abs(v), below);
-                    v = math.select(v, -math.abs(v), above);
-                    p = math.clamp(p, Min, Max);
-                }
+                ref var p = ref Positions.Data[i].Value;
+                ref var v = ref Velocities.Data[i].Value;
+                var below = p < Min;
+                var above = p > Max;
+                v = math.select(v, math.abs(v), below);
+                v = math.select(v, -math.abs(v), above);
+                p = math.clamp(p, Min, Max);
             }
         }
     }

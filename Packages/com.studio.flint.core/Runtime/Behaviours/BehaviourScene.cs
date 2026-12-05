@@ -455,7 +455,7 @@ namespace Flint.Core
             var level = Level;
             if (level?.Collision == null)
             {
-                new IntegrateVelocityJob { Velocities = velocities.View(), Positions = positions.View(), DeltaTime = deltaTime }.Run();
+                new IntegrateVelocityJob { Velocities = velocities.View(), Positions = positions.View(), DeltaTime = deltaTime }.RunOnAllCores();
                 return;
             }
 

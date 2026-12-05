@@ -141,7 +141,7 @@ namespace Flint.Host
             }
 
             new SnapshotPositionsJob { Positions = positions.View(), Previous = previous.View() }.Run();
-            new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = deltaTime }.Run();
+            new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = deltaTime }.RunOnAllCores();
             Pose(world, deltaTime);
             Follow();
             if (!world.IsAlive(player) || !positions.Has(player)) return;

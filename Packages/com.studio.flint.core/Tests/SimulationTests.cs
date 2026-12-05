@@ -68,6 +68,48 @@ namespace Flint.Core.Tests
             }
         }
 
+        // Spread over the cores, every position must come out as from the one job, to the bit.
+        [TestCase(500)]
+        [TestCase(100003)]
+        public void Motion_OnAllCores_MovesToTheSameBits(int count)
+        {
+            using var one = Movers(count, out var onePositions, out var oneVelocities);
+            using var spread = Movers(count, out var positions, out var velocities);
+            for (var step = 0; step < 3; step++)
+            {
+                new IntegrateVelocityJob { Positions = onePositions.View(), Velocities = oneVelocities.View(), DeltaTime = 1f / 60 }.Run();
+                new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = 1f / 60 }.RunOnAllCores();
+            }
+
+            Assert.AreEqual(one.ComputeHash(), spread.ComputeHash());
+        }
+
+        // Some entities have only one of the two, so that the dense slots of the stores do not line up.
+        private static World Movers(int count, out ComponentStore<Position2D> positions, out ComponentStore<Velocity2D> velocities)
+        {
+            var world = new World(count);
+            positions = world.Register<Position2D>(count);
+            velocities = world.Register<Velocity2D>(count);
+            var random = new FlintRandom(9);
+            for (var i = 0; i < count; i++)
+            {
+                var e = world.CreateEntity();
+                if (i % 7 != 0) positions.Add(e, new Position2D { Value = new float2(random.NextFloat(-9, 9), random.NextFloat(-9, 9)) });
+                if (i % 3 != 0) velocities.Add(e, new Velocity2D { Value = new float2(random.NextFloat(-9, 9), random.NextFloat(-9, 9)) });
+            }
+
+            return world;
+        }
+
+        [Test]
+        public void Motion_OnAllCores_DoesNotAllocate()
+        {
+            using var world = Movers(100000, out var positions, out var velocities);
+            Action action = () => new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = 0.1f }.RunOnAllCores();
+            action();
+            AllocAssert.Zero(action);
+        }
+
         [Test]
         public void Motion_Job_DoesNotAllocate()
         {

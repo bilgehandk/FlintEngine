@@ -13,7 +13,12 @@ namespace Flint.Core.Perf
         private const int Count = 100000;
 
         [Test, Performance, Category("Performance")]
-        public void Ecs_Integrate100kEntities()
+        public void Ecs_Integrate100kEntities() => Integrate("ecs.integrate.100k", false);
+
+        [Test, Performance, Category("Performance")]
+        public void Ecs_Integrate100kEntitiesOnAllCores() => Integrate("ecs.integrate.100k.cores", true);
+
+        private static void Integrate(string name, bool spread)
         {
             using var world = new World(Count);
             var positions = world.Register<Position2D>(Count);
@@ -25,8 +30,13 @@ namespace Flint.Core.Perf
                 velocities.Add(e, new Velocity2D { Value = new float2(1, 1) });
             }
 
-            Action step = () => new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = 1f / 60 }.Run();
-            PerfGate.Measure("ecs.integrate.100k", 0.5, step);
+            Action step = () =>
+            {
+                var job = new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = 1f / 60 };
+                if (spread) job.RunOnAllCores();
+                else job.Run();
+            };
+            PerfGate.Measure(name, 0.5, step);
         }
 
         [Test, Performance, Category("Performance")]

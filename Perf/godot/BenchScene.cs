@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Flint.Core;
 
 namespace Flint.Benchmarks.GodotEngine
@@ -43,6 +44,11 @@ namespace Flint.Benchmarks.GodotEngine
             }
         }
 
+        private const int SpreadFrom = 16384;
+        private const int BlockSize = 8192;
+        private Action<int> spread;
+        private float step;
+
         /// <summary>Number of sprites.</summary>
         public int Count => X.Length;
 
@@ -52,13 +58,28 @@ namespace Flint.Benchmarks.GodotEngine
         /// <summary>Moves every sprite and reflects it at the view edges.</summary>
         public void Step(float deltaTime)
         {
-            Move(X, speedX, HalfWidth, deltaTime);
-            Move(Y, speedY, HalfHeight, deltaTime);
+            if (Count < SpreadFrom)
+            {
+                Move(X, speedX, HalfWidth, deltaTime, 0, Count);
+                Move(Y, speedY, HalfHeight, deltaTime, 0, Count);
+                return;
+            }
+
+            // Over every core from the same size on as the Unity scene, as a game made for speed would.
+            step = deltaTime;
+            spread ??= block =>
+            {
+                var from = block * BlockSize;
+                var to = Math.Min(from + BlockSize, Count);
+                Move(X, speedX, HalfWidth, step, from, to);
+                Move(Y, speedY, HalfHeight, step, from, to);
+            };
+            Parallel.For(0, (Count + BlockSize - 1) / BlockSize, spread);
         }
 
-        private static void Move(float[] position, float[] speed, float limit, float deltaTime)
+        private static void Move(float[] position, float[] speed, float limit, float deltaTime, int from, int to)
         {
-            for (var i = 0; i < position.Length; i++)
+            for (var i = from; i < to; i++)
             {
                 var p = position[i] + speed[i] * deltaTime;
                 if (p < -limit)
