@@ -100,6 +100,7 @@ namespace Flint.Studio
             }, name => preview?.Picture(name));
             hierarchy.Menu += at => OpenMenu(StudioMenus.Entity, new Rect(at, Vector2.zero));
             hierarchy.Reparent += (child, parent) => Attempt(() => session.SetParent(child, parent));
+            hierarchy.Renamed += (id, name) => Attempt(() => session.Rename(id, name));
             scene = new SceneViewPanel(() => preview, text => pointer.text = text);
             scene.Redrawn += ShowStatistics;
             scene.Refused += message => Report(message, true);
@@ -618,6 +619,7 @@ namespace Flint.Studio
                     var at = SceneViewport.Snap(scene.Viewport.Center, scene.SnapStep);
                     session.AddEntity(at.x, at.y);
                 }), Open),
+                new StudioCommand("Rename", "F2", () => hierarchy.BeginRename(session.Selection[0]), () => Selected() && session.Selection.Count == 1),
                 new StudioCommand("Duplicate", "⌘D", () => Attempt(session.DuplicateSelection), Selected),
                 new StudioCommand("Delete", "⌫", () => Attempt(session.DeleteSelection), Selected),
                 new StudioCommand("Select all entities", "⌘A", () => session.SelectAll(), Open),
@@ -904,7 +906,11 @@ namespace Flint.Studio
             // Typing into a field is not a command.
             if (palette.IsOpen || e.target is TextElement) return;
             var step = Mathf.Max(scene.SnapStep, 0.0625f);
-            if (e.keyCode == KeyCode.F) Run(e.shiftKey ? "Frame whole scene" : "Frame selection");
+            // While a name is typed, Return belongs to its field.
+            var returnInTheList = !hierarchy.Renaming && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
+                                  && e.target is VisualElement at && hierarchy.Contains(at);
+            if (e.keyCode == KeyCode.F2 || returnInTheList) Run("Rename");
+            else if (e.keyCode == KeyCode.F) Run(e.shiftKey ? "Frame whole scene" : "Frame selection");
             else if (e.keyCode == KeyCode.S && e.shiftKey && !e.actionKey) Run("Frame screen");
             else if (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) Run("Delete");
             else if (!e.actionKey && Tools.Any(t => t.key == e.keyCode.ToString())) UseTool(Tools.First(t => t.key == e.keyCode.ToString()).tool);
