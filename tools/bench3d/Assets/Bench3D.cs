@@ -105,7 +105,7 @@ public sealed class Bench3D : MonoBehaviour
             var cpu = new List<double>(Frames);
             var intervals = new List<double>(Frames);
             var allocating = 0;
-            long calls = -1;
+            var calls = new List<double>(Frames);
             var watch = new System.Diagnostics.Stopwatch();
             var since = System.Diagnostics.Stopwatch.StartNew();
             for (var frame = 0; frame < Warmup + Frames; frame++)
@@ -123,7 +123,7 @@ public sealed class Bench3D : MonoBehaviour
                     cpu.Add(spent);
                     intervals.Add(interval);
                     if (counts && gc.LastValue > 0) allocating++;
-                    if (draws.Valid) calls = Math.Max(calls, draws.LastValue);
+                    if (draws.Valid) calls.Add(draws.LastValue);
                 }
 
                 yield return null;
@@ -133,7 +133,9 @@ public sealed class Bench3D : MonoBehaviour
             results.Append("{\"path\":\"mesh\",\"count\":").Append(count)
                 .Append(",\"visible\":").Append(stage.Queue.InstanceCount)
                 .Append(",\"batches\":").Append(stage.Queue.BatchCount)
-                .Append(",\"drawCalls\":").Append(calls)
+                .Append(",\"drawCallsMedian\":").Append(calls.Count == 0 ? "-1" : Percentile(calls, 0.5))
+                .Append(",\"drawCallsMax\":").Append(calls.Count == 0 ? "-1" : Percentile(calls, 1))
+                .Append(",\"drawCallsMin\":").Append(calls.Count == 0 ? "-1" : Percentile(calls, 0))
                 .Append(",\"emptyFrameDrawCalls\":").Append(empty)
                 .Append(",\"largestMeshTriangles\":").Append(most)
                 .Append(",\"cpuMedianMs\":").Append(Percentile(cpu, 0.5))
