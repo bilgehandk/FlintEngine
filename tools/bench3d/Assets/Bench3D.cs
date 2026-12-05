@@ -20,6 +20,7 @@ public sealed class Bench3D : MonoBehaviour
 {
     private const int Warmup = 120;
     private const int Frames = 600;
+    private const int MeshCount = 8;
     private static readonly int[] Counts = { 1000, 5000 };
     private static readonly string[] Models =
         { "jewel3d-amber", "jewel3d-emerald", "jewel3d-ruby", "jewel3d-sapphire", "jewel3d-tile", "jewel3d-topaz" };
@@ -48,13 +49,14 @@ public sealed class Bench3D : MonoBehaviour
         var web = Application.platform == RuntimePlatform.WebGLPlayer;
         yield return new WaitForSecondsRealtime(5);
 
-        var stage = new MeshStage(Models.Length, 8192);
-        var meshes = new MeshId[Models.Length];
-        var triangles = new int[Models.Length];
-        for (var i = 0; i < Models.Length; i++)
+        // Eight meshes, as the draw call budget has it: the last two are copies, which are meshes of their own to the stage.
+        var stage = new MeshStage(MeshCount, 8192);
+        var meshes = new MeshId[MeshCount];
+        var triangles = new int[MeshCount];
+        for (var i = 0; i < MeshCount; i++)
         {
-            var model = GlbReader.Read(Resources.Load<TextAsset>(Models[i]).bytes);
-            meshes[i] = stage.AddMesh(Models[i], model.Mesh);
+            var model = GlbReader.Read(Resources.Load<TextAsset>(Models[i % Models.Length]).bytes);
+            meshes[i] = stage.AddMesh("mesh " + i, model.Mesh);
             triangles[i] = model.Mesh.Indices.Length / 3;
         }
 
@@ -64,6 +66,14 @@ public sealed class Bench3D : MonoBehaviour
         var canary = new byte[1 << 16];
         yield return null;
         var counts = gc.Valid && gc.LastValue >= canary.Length;
+
+        // What a frame draws before there is anything of ours in it.
+        long empty = -1;
+        for (var frame = 0; frame < 30; frame++)
+        {
+            yield return null;
+            if (draws.Valid) empty = Math.Max(empty, draws.LastValue);
+        }
 
         var results = new StringBuilder();
         foreach (var count in Counts)
@@ -113,7 +123,7 @@ public sealed class Bench3D : MonoBehaviour
                     cpu.Add(spent);
                     intervals.Add(interval);
                     if (counts && gc.LastValue > 0) allocating++;
-                    if (draws.Valid) calls = draws.LastValue;
+                    if (draws.Valid) calls = Math.Max(calls, draws.LastValue);
                 }
 
                 yield return null;
@@ -124,6 +134,7 @@ public sealed class Bench3D : MonoBehaviour
                 .Append(",\"visible\":").Append(stage.Queue.InstanceCount)
                 .Append(",\"batches\":").Append(stage.Queue.BatchCount)
                 .Append(",\"drawCalls\":").Append(calls)
+                .Append(",\"emptyFrameDrawCalls\":").Append(empty)
                 .Append(",\"largestMeshTriangles\":").Append(most)
                 .Append(",\"cpuMedianMs\":").Append(Percentile(cpu, 0.5))
                 .Append(",\"cpuP95Ms\":").Append(Percentile(cpu, 0.95))
