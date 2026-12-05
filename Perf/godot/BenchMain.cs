@@ -11,14 +11,15 @@ namespace Flint.Benchmarks.GodotEngine
     /// The Godot counterpart of the Unity <c>BenchRunner</c>: runs the paths at the sprite counts, measures the time
     /// from one frame to the next, writes a report in the same format and quits. It takes the same command line
     /// (<c>-flintBenchOut</c>, <c>-flintBenchFrames</c>, <c>-flintBenchWarmup</c>, <c>-flintBenchSettle</c>,
-    /// <c>-flintBenchCounts</c>, <c>-flintBenchPaths godotNodes,godotMulti</c>, <c>-flintBenchRun</c>) after <c>--</c>.
+    /// <c>-flintBenchCounts</c>, <c>-flintBenchPaths godotNodes,godotMulti</c>, <c>-flintBenchScenario</c>, <c>-flintBenchRun</c>)
+    /// after <c>--</c>.
     /// </summary>
     public partial class BenchMain : Node2D
     {
         private const int CanaryBytes = 1 << 16;
 
         private string[] arguments, paths;
-        private string output;
+        private string output, scenario;
         private int[] counts;
         private int frames, warmup, run;
         private double settle;
@@ -39,6 +40,7 @@ namespace Flint.Benchmarks.GodotEngine
             warmup = Number("-flintBenchWarmup", 60);
             settle = Number("-flintBenchSettle", 5);
             run = Number("-flintBenchRun", 1);
+            scenario = Value("-flintBenchScenario") ?? "sprites";
             counts = Array.ConvertAll((Value("-flintBenchCounts") ?? "1000,5000,10000,25000,50000,100000").Split(','),
                 c => int.Parse(c, CultureInfo.InvariantCulture));
             paths = (Value("-flintBenchPaths") ?? "godotNodes,godotMulti").Split(',');
@@ -81,12 +83,12 @@ namespace Flint.Benchmarks.GodotEngine
             var before = GC.GetTotalAllocatedBytes(true);
             canary = new byte[CanaryBytes];
             var counts_ = GC.GetTotalAllocatedBytes(true) - before >= canary.Length;
-            var report = new BenchReport(Describe(counts_), frames, run);
+            var report = new BenchReport(Describe(counts_), frames, run, scenario);
             foreach (var count in counts)
             foreach (var name in paths)
             {
                 var samples = new BenchSamples(frames);
-                var scene = new BenchScene(count);
+                var scene = new BenchScene(count, mixed: scenario == "mixed");
                 var path = Create(name, scene);
                 var watch = new Stopwatch();
                 var allocated = GC.GetTotalAllocatedBytes();

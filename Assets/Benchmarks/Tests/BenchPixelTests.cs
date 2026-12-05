@@ -13,7 +13,7 @@ namespace Flint.Benchmarks.Tests
     {
         private const int Width = 256, Height = 144;
 
-        private static Color32[] Draw(string name)
+        private static Color32[] Draw(string name, bool mixed = false)
         {
             var texture = BenchTexture.Create();
             var material = new Material(Shader.Find("Flint/Sprite")) { mainTexture = texture };
@@ -28,7 +28,7 @@ namespace Flint.Benchmarks.Tests
             camera.allowMSAA = false;
             var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
             camera.targetTexture = target;
-            var world = new BenchWorld(150, Rect2D.FromCamera(float2.zero, 9, camera.aspect), 7);
+            var world = new BenchWorld(150, Rect2D.FromCamera(float2.zero, 9, camera.aspect), 7, mixed);
             IRenderPath path = null;
             var read = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
             var previous = RenderTexture.active;
@@ -39,6 +39,10 @@ namespace Flint.Benchmarks.Tests
                     : name == "c2" ? (IRenderPath)new ExpertMeshPath(world, material)
                     : name == "flintC" ? new CompactPath(world, material)
                     : (IRenderPath)new MeshPath(world, material);
+                // The path is made first: what moves and animates afterwards must still reach the screen.
+                // Only one submission: within one editor frame every earlier one would be drawn on top of it.
+                for (var step = 0; mixed && step < 20; step++) world.Step(1f / 30);
+
                 path.Render();
                 camera.Render();
                 RenderTexture.active = target;
@@ -199,6 +203,21 @@ namespace Flint.Benchmarks.Tests
                 Object.DestroyImmediate(first);
                 Object.DestroyImmediate(second);
             }
+        }
+
+        [TestCase("c1")]
+        [TestCase("c2")]
+        [TestCase("flintC")]
+        public void EveryPath_DrawsTheMixedSceneAsFlintDoes(string name)
+        {
+            Needs();
+            var flint = Draw("flintA", true);
+            var other = Draw(name, true);
+            Assert.Greater(Lit(flint), 3000, "Flint draws the sprites");
+            Assert.AreEqual(Lit(flint), Lit(other), Lit(flint) * 0.03, "as much is covered");
+            // SpriteRenderers of one layer may overlap in another order.
+            var allowed = name == "c1" ? flint.Length / 4 : flint.Length / 500;
+            Assert.LessOrEqual(Different(flint, other), allowed);
         }
 
         [TestCase("c0")]

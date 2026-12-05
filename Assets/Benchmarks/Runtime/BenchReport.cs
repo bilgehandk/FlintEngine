@@ -138,11 +138,13 @@ namespace Flint.Benchmarks
     public sealed class BenchReport
     {
         private readonly StringBuilder json = new StringBuilder();
+        private readonly string scenario;
         private bool first = true;
 
-        /// <summary>Starts a report.</summary>
-        public BenchReport(BenchEnvironment environment, int frames, int run)
+        /// <summary>Starts a report on the scene <paramref name="scenario"/>.</summary>
+        public BenchReport(BenchEnvironment environment, int frames, int run, string scenario = "sprites")
         {
+            this.scenario = scenario;
             json.Append('{');
             Member("device", environment.Device);
             Member("os", environment.Os);
@@ -182,7 +184,7 @@ namespace Flint.Benchmarks
         private void Begin(string path, int sprites)
         {
             json.Append(first ? "\n    { \"path\": \"" : ",\n    { \"path\": \"").Append(path)
-                .Append("\", \"scenario\": \"sprites\", \"sprites\": ").Append(sprites);
+                .Append("\", \"scenario\": \"").Append(scenario).Append("\", \"sprites\": ").Append(sprites);
             first = false;
         }
 

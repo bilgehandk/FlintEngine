@@ -33,6 +33,87 @@ namespace Flint.Benchmarks.Tests
         }
 
         [Test]
+        public void MixedScene_IsMostlyScenery_WithMoversAndAnimatedSprites()
+        {
+            using var world = new BenchWorld(1000, view, 3, mixed: true);
+            Assert.AreEqual(1000, world.Sprites.Count);
+            Assert.AreEqual(300, world.Velocities.Count, "three in ten move");
+            Assert.AreEqual(200, world.Animations.Count, "two in ten stand and animate");
+        }
+
+        [Test]
+        public void MixedScene_Step_MovesTheMovers_ChangesFrames_AndLeavesTheSceneryAlone()
+        {
+            using var world = new BenchWorld(1000, view, 3, mixed: true);
+            var positions = world.Positions.View();
+            var sprites = world.Sprites.View();
+            var before = new float2[1000];
+            var first = new int[1000];
+            for (var i = 0; i < 1000; i++)
+            {
+                before[i] = positions.Data[i].Value;
+                first[i] = sprites.Data[i].Sprite.Value;
+            }
+
+            var seen = new System.Collections.Generic.HashSet<int>[1000];
+            for (var step = 0; step < 60; step++)
+            {
+                world.Step(1f / 60);
+                for (var i = 0; i < 1000; i++) (seen[i] ??= new System.Collections.Generic.HashSet<int>()).Add(sprites.Data[i].Sprite.Value);
+            }
+
+            for (var i = 0; i < 1000; i++)
+            {
+                var p = positions.Data[i].Value;
+                Assert.IsTrue(math.all(p >= view.Min & p <= view.Max), $"sprite {i} left the view at {p}");
+                if (i < 300) Assert.IsFalse(p.Equals(before[i]), $"mover {i} stands still");
+                else Assert.AreEqual(before[i], p, $"sprite {i} moved");
+                Assert.AreEqual(i >= 300 && i < 500 ? 4 : 1, seen[i].Count, $"frames of sprite {i}");
+                if (i >= 500) Assert.AreEqual(first[i], sprites.Data[i].Sprite.Value);
+            }
+        }
+
+        [Test]
+        public void ExpertPath_BuildsTheVerticesFlintBuilds_InTheMixedScene()
+        {
+            using var world = new BenchWorld(1003, view, 5, mixed: true);
+            using var queue = new SpriteRenderQueue(world.Count);
+            using var expert = new ExpertQuads(world);
+            // Scenery is written once, so only several steps show whether the rest is kept up to date.
+            for (var step = 0; step < 20; step++)
+            {
+                world.Step(1f / 60);
+                expert.Write();
+            }
+
+            queue.Prepare(world.Sprites, world.Positions, world.Table, world.View);
+            var vertices = expert.Write();
+            Assert.AreEqual(world.Count * 4, queue.QuadCount * 4);
+            for (var i = 0; i < vertices.Length; i++)
+            {
+                Assert.AreEqual(queue.Vertices[i].Color, vertices[i].Color, $"vertex {i}");
+                Assert.Less(math.distance(queue.Vertices[i].Position, vertices[i].Position), 1e-4f, $"vertex {i}");
+                Assert.AreEqual(queue.Vertices[i].Uv, vertices[i].Uv, $"vertex {i}");
+            }
+        }
+
+        [Test]
+        public void Options_ReadTheScenario()
+        {
+            Assert.AreEqual("sprites", BenchOptions.Parse(new[] { "player" }, "a.json").Scenario);
+            Assert.AreEqual("mixed", BenchOptions.Parse(new[] { "-flintBenchScenario", "mixed" }, "a.json").Scenario);
+            Assert.Throws<System.ArgumentException>(() => BenchOptions.Parse(new[] { "-flintBenchScenario", "other" }, "a.json"));
+        }
+
+        [Test]
+        public void Report_NamesTheScenario()
+        {
+            var report = new BenchReport(new BenchEnvironment { Platform = "macos" }, frames: 1, run: 1, scenario: "mixed");
+            report.AddUnsupported("flintB", 10);
+            Assert.AreEqual("mixed", UnityEngine.JsonUtility.FromJson<Report>(report.ToJson()).results[0].scenario);
+        }
+
+        [Test]
         public void SpriteInstanceWriter_MatchesTheMeshPathOrderAndPlacement()
         {
             using var world = new BenchWorld(3000, view, 4);

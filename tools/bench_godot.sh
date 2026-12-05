@@ -2,6 +2,7 @@
 # Measures the benchmark scene in Godot with C# (Perf/godot), as tools/bench.sh does for Unity.
 #   tools/bench_godot.sh check          builds and runs briefly in the editor, with a picture of each path; no numbers
 #   tools/bench_godot.sh measure [runs] exports a release player, measures and records it
+# FLINT_BENCH_SCENARIO=mixed measures the mixed scene instead of the moving sprites.
 # Nothing is downloaded here. FLINT_GODOT (default Artifacts/godot) must already hold:
 #   editor/Godot_mono.app              the .NET editor
 #   templates/macos.zip                from the .NET export templates of the same version
@@ -14,6 +15,7 @@ EDITOR="$KIT/editor/Godot_mono.app"
 GODOT="$EDITOR/Contents/MacOS/Godot"
 [ -x "$GODOT" ] || { echo "bench godot: no editor at $EDITOR"; exit 1; }
 MODE="${1:-}"
+SCENARIO="${FLINT_BENCH_SCENARIO:-sprites}"
 case "$MODE" in check|measure) ;; *) echo "usage: $0 check | measure [runs]"; exit 64 ;; esac
 
 WORK="$KIT/work"
@@ -77,7 +79,7 @@ export PATH="/usr/local/share/dotnet:$PATH"
 if [ "$MODE" = check ]; then
   mkdir -p "$WORK/shots"
   "$GODOT" --path "$PROJECT" -- -flintBenchSettle 1 -flintBenchWarmup 10 -flintBenchFrames 30 -flintBenchCounts 1000,25000 \
-    -flintBenchShots "$WORK/shots" -flintBenchOut "$WORK/check.json" 2>&1 | tee "$WORK/check.log" | grep -E 'FLINT_BENCH|ERROR' || true
+    -flintBenchScenario "$SCENARIO" -flintBenchShots "$WORK/shots" -flintBenchOut "$WORK/check.json" 2>&1 | tee "$WORK/check.log" | grep -E 'FLINT_BENCH|ERROR' || true
   grep -q 'FLINT_BENCH wrote' "$WORK/check.log" || { tail -30 "$WORK/check.log"; exit 1; }
   exit 0
 fi
@@ -88,7 +90,7 @@ if [ -n "$(git status --porcelain -- Assets Packages ProjectSettings Perf/godot)
 fi
 COMMIT=$(git rev-parse --short HEAD)
 DATE=$(date +%F)
-EVIDENCE="Perf/evidence/$DATE-macos-sprites-godot-$COMMIT"
+EVIDENCE="Perf/evidence/$DATE-macos-$SCENARIO-godot-$COMMIT"
 "$GODOT" --headless --path "$PROJECT" --export-release macOS "$WORK/player/FlintBenchGodot.app" > "$WORK/export.log" 2>&1 \
   || { grep -iE 'error' "$WORK/export.log" | sort -u | head -20; exit 1; }
 # A failed C# publish only warns: without this the player starts with no code in it.
@@ -105,7 +107,7 @@ for run in $(seq 1 "$RUNS"); do
   if [ $((run % 2)) = 1 ]; then ORDER="godotNodes godotMulti"; else ORDER="godotMulti godotNodes"; fi
   for path in $ORDER; do
     if [ "$path" = godotNodes ]; then COUNTS=$SMALL; else COUNTS=$LARGE; fi
-    "$PLAYER" -- -flintBenchPaths "$path" -flintBenchCounts "$COUNTS" -flintBenchRun "$run" -flintBenchOut "$WORK/run$run-$path.json" > "$WORK/run$run-$path.log" 2>&1 \
+    "$PLAYER" -- -flintBenchPaths "$path" -flintBenchCounts "$COUNTS" -flintBenchScenario "$SCENARIO" -flintBenchRun "$run" -flintBenchOut "$WORK/run$run-$path.json" > "$WORK/run$run-$path.log" 2>&1 \
       || { tail -20 "$WORK/run$run-$path.log"; exit 1; }
     cp "$WORK/run$run-$path.json" "$EVIDENCE/"
     grep -E "^FLINT_BENCH $path " "$WORK/run$run-$path.log" > "$EVIDENCE/run$run-$path.txt"

@@ -5,8 +5,8 @@ namespace Flint.Benchmarks
 {
     /// <summary>
     /// What a benchmark player measures, from its command line: <c>-flintBenchOut</c>, <c>-flintBenchFrames</c>,
-    /// <c>-flintBenchWarmup</c>, <c>-flintBenchSettle</c>, <c>-flintBenchCounts 1000,10000</c>, <c>-flintBenchPaths c1,c2,flintA</c> and
-    /// <c>-flintBenchRun 2</c>. Run number n starts with the n-th path.
+    /// <c>-flintBenchWarmup</c>, <c>-flintBenchSettle</c>, <c>-flintBenchCounts 1000,10000</c>, <c>-flintBenchPaths c1,c2,flintA</c>,
+    /// <c>-flintBenchScenario mixed</c> and <c>-flintBenchRun 2</c>. Run number n starts with the n-th path.
     /// </summary>
     public sealed class BenchOptions
     {
@@ -28,6 +28,8 @@ namespace Flint.Benchmarks
         public int SettleSeconds { get; private set; }
         /// <summary>Which independent run this is, from 1.</summary>
         public int Run { get; private set; }
+        /// <summary>The scene: <c>sprites</c>, all moving, or <c>mixed</c> (<see cref="BenchWorld"/>).</summary>
+        public string Scenario { get; private set; }
         /// <summary>Sprite counts.</summary>
         public int[] Counts { get; private set; }
         /// <summary>Paths, in the order they are measured.</summary>
@@ -46,9 +48,12 @@ namespace Flint.Benchmarks
                 Warmup = Number(arguments, "-flintBenchWarmup", 60),
                 SettleSeconds = Number(arguments, "-flintBenchSettle", 5),
                 Run = Number(arguments, "-flintBenchRun", 1),
+                Scenario = Value(arguments, "-flintBenchScenario") ?? "sprites",
                 Counts = counts == null ? (int[])AllCounts.Clone() : Array.ConvertAll(counts.Split(','), Positive),
                 Paths = paths == null ? (string[])AllPaths.Clone() : paths.Split(','),
             };
+            if (options.Scenario != "sprites" && options.Scenario != "mixed")
+                throw new ArgumentException($"There is no scenario '{options.Scenario}'.", nameof(arguments));
             foreach (var path in options.Paths)
                 if (Array.IndexOf(AllPaths, path) < 0) throw new ArgumentException($"There is no path '{path}'.", nameof(arguments));
             var turned = new string[options.Paths.Length];

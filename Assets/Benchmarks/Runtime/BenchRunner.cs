@@ -64,7 +64,7 @@ namespace Flint.Benchmarks
             gcCounts = Read(gc) >= canary.Length;
             var environment = Describe();
             environment.GcCounterProven = gcCounts;
-            var report = new BenchReport(environment, options.Frames, options.Run);
+            var report = new BenchReport(environment, options.Frames, options.Run, options.Scenario);
             foreach (var count in options.Counts)
             foreach (var pathName in options.Paths)
             {
@@ -106,7 +106,7 @@ namespace Flint.Benchmarks
         private IEnumerator Measure(string pathName, int count, Texture2D texture, BenchOptions options, BenchSamples samples)
         {
             var view = Rect2D.FromCamera(float2.zero, viewCamera.orthographicSize, viewCamera.aspect);
-            var world = new BenchWorld(count, view);
+            var world = new BenchWorld(count, view, mixed: options.Scenario == "mixed");
             var path = Create(pathName, world, texture);
             var watch = new System.Diagnostics.Stopwatch();
             var web = Application.platform == RuntimePlatform.WebGLPlayer;
