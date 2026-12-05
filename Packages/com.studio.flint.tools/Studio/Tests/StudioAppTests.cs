@@ -58,6 +58,19 @@ namespace Flint.Studio.Tests
             Assert.IsTrue(Directory.Exists(Path.Combine(source, "starter.atlas")));
         }
 
+        // Regression: a new project had Unity's default physics SDK, and the tool package switches the physics
+        // module on, so the games made with the application carried PhysX without using it.
+        [Test]
+        public void ANewProject_ShipsNoPhysicsEngine()
+        {
+            var project = At("My Game");
+
+            StudioProject.Create(project, "6000.3.7f1", Sdk());
+
+            const string none = "3737844653"; // The id Unity lists for the physics SDK "None".
+            StringAssert.Contains("m_CurrentBackendId: " + none, File.ReadAllText(Path.Combine(project, "ProjectSettings/DynamicsManager.asset")));
+        }
+
         [Test]
         public void ThePackagesTheApplicationCarries_HaveTheEngineAndNoneOfItsTests()
         {

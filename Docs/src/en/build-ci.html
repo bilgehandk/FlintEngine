@@ -71,7 +71,18 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # a de
 <h3 id="ui-module">What a package module costs</h3>
 <p>The size gate caught the Android bundle growing by 12.4% (13.38 → 15.05 MB) after the editor was added. The cause was one line in <code>Packages/manifest.json</code>: the UI Toolkit module, which the editor tool does not need there, ships with the player and brings the UI, IMGUI, hierarchy and physics modules. Without it the bundle is 13,328,624 bytes, 0.4% under the baseline. A test keeps the line out; the baseline was not changed.</p>
 <p>Measured again after M8 (sample game, UI module removed): Android bundle 13,328,624 bytes (−0.4%), unsigned iOS app 31,901,754 bytes (−3.7%), simulator start to first sprites median 0.83 s over 7 launches. A 12 second simulator log showed no warning or error line; the build type line still says “Development”.</p>
-<div class="note"><strong>The iOS size gate fails as of 2026-12-05</strong> (commit 6a090b0): the unsigned app is 41,697,885 bytes, 25.9% over the baseline. Against an unsigned build of 32,214,621 bytes kept on this machine, <code>UnityFramework</code> grew from 26,498,368 to 35,542,024 bytes and the IL2CPP metadata from 1,631,520 to 1,960,744. Which change added the code has not been established. The baseline has not been changed.</div>
+<h3 id="ios-size">Where the iOS app grew</h3>
+<p>On 2026-12-05 the unsigned iOS app measured 41,697,885 bytes, 25.9% over its baseline. The same project was built at earlier commits and with single settings changed:</p>
+<div class="table"><table><thead><tr><th>What added it</th><th>Bytes added</th></tr></thead><tbody>
+<tr><td>PhysX, which no code used: the tool package depends on the UI Toolkit module, and that switches the physics module on</td><td>4,035,684</td></tr>
+<tr><td>3D: core, host, models and the 3D sample</td><td>1,946,687</td></tr>
+<tr><td>The editor UI layer, saves, vibration and the other work up to U7 (measured from before G3)</td><td>1,597,012</td></tr>
+<tr><td>Studio-era runtime work before 3D: timelines, prefabs, parents</td><td>896,031</td></tr>
+<tr><td>Samples and genre pieces, G5 to G7</td><td>871,763</td></tr>
+</tbody></table></div>
+<p>The project now selects the physics SDK “None” (Project Settings, Physics), and so does every project Flint Studio makes. A project that installs Flint into itself keeps its own setting; select “None” there if it does not use Unity's physics.</p>
+<div class="note"><strong>The iOS size gate still fails:</strong> 37,662,201 bytes, 13.7% over the baseline of 33,112,062, and the limit is 10%. What is left is the engine's own growth. A trial build with IL2CPP set to optimise for size measured 31,064,441 bytes; it was not adopted, because its effect on speed has not been measured. The baseline has not been changed.</div>
+<p>Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-size-6a090b0">iOS size</a></p>
 <h2 id="icons">App icons</h2>
 <p>The icons live in <code>Assets/Game/Icons</code> and <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) writes them into the player settings: the transparent logo for desktop and Web, an opaque version for iOS and legacy Android, and separate background and foreground for Android adaptive icons. Tests check that every slot is filled.</p>
 <h2 id="ci">GitHub Actions</h2>

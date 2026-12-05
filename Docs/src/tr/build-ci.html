@@ -71,7 +71,18 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # bili
 <h3 id="ui-module">Bir paket modülünün bedeli</h3>
 <p>Boyut kapısı, editör eklendikten sonra Android paketinin %12,4 büyüdüğünü yakaladı (13,38 → 15,05 MB). Neden <code>Packages/manifest.json</code> içindeki tek satırdı: editör aracının orada ihtiyaç duymadığı UI Toolkit modülü player ile birlikte gidiyor ve UI, IMGUI, hierarchy ve physics modüllerini de getiriyordu. Satır olmadan paket 13.328.624 bayt, baseline'ın %0,4 altında. Bir test satırı dışarıda tutuyor; baseline değiştirilmedi.</p>
 <p>M8'den sonra yeniden ölçüldü (örnek oyun, UI modülü kaldırıldı): Android paketi 13.328.624 bayt (−%0,4), imzasız iOS uygulaması 31.901.754 bayt (−%3,7), simülatörde ilk sprite'lara kadar açılış 7 başlatmanın medyanında 0,83 s. 12 saniyelik simülatör logunda uyarı veya hata satırı görülmedi; build türü satırı hâlâ “Development” diyor.</p>
-<div class="note"><strong>iOS boyut kapısı 2026-12-05 itibarıyla başarısız</strong> (commit 6a090b0): imzasız uygulama 41.697.885 bayt, baseline’ın %25,9 üstünde. Bu makinede duran 32.214.621 baytlık imzasız build’e göre <code>UnityFramework</code> 26.498.368 bayttan 35.542.024 bayta, IL2CPP metadata’sı 1.631.520’den 1.960.744’e çıktı. Kodu hangi değişikliğin eklediği belirlenmedi. Baseline değiştirilmedi.</div>
+<h3 id="ios-size">iOS uygulaması nerede büyüdü</h3>
+<p>2026-12-05’te imzasız iOS uygulaması 41.697.885 bayt ölçüldü, baseline’ın %25,9 üstünde. Aynı proje daha eski commit’lerde ve tek tek ayarlar değiştirilerek derlendi:</p>
+<div class="table"><table><thead><tr><th>Ekleyen</th><th>Eklenen bayt</th></tr></thead><tbody>
+<tr><td>Hiçbir kodun kullanmadığı PhysX: araç paketi UI Toolkit modülüne bağlı, o da fizik modülünü açıyor</td><td>4.035.684</td></tr>
+<tr><td>3D: çekirdek, host, modeller ve 3D örnek</td><td>1.946.687</td></tr>
+<tr><td>Editör UI katmanı, kayıt, titreşim ve U7’ye kadarki diğer işler (G3 öncesinden ölçüldü)</td><td>1.597.012</td></tr>
+<tr><td>3D’den önceki Studio dönemi runtime işleri: zaman çizelgeleri, prefab’lar, ebeveynlik</td><td>896.031</td></tr>
+<tr><td>Örnekler ve tür parçaları, G5–G7</td><td>871.763</td></tr>
+</tbody></table></div>
+<p>Proje artık fizik SDK’sı olarak “None” seçiyor (Project Settings, Physics); Flint Studio’nun oluşturduğu her proje de. Flint’i kendi içine kuran bir proje kendi ayarını korur; Unity fiziğini kullanmıyorsa orada “None” seç.</p>
+<div class="note"><strong>iOS boyut kapısı hâlâ başarısız:</strong> 37.662.201 bayt, 33.112.062 baytlık baseline’ın %13,7 üstünde; sınır %10. Kalan, motorun kendi büyümesidir. IL2CPP’nin boyut için eniyilemeye ayarlandığı bir deneme build’i 31.064.441 bayt ölçüldü; hıza etkisi ölçülmediği için benimsenmedi. Baseline değiştirilmedi.</div>
+<p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-size-6a090b0">iOS boyutu</a></p>
 <h2 id="icons">Uygulama ikonları</h2>
 <p>İkonlar <code>Assets/Game/Icons</code> altındadır ve <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) ile oyuncu ayarlarına yazılır: masaüstü ve Web için şeffaf logo, iOS ve eski Android için opak sürüm, Android adaptive ikon için ayrı arka plan ve ön plan. Testler her yuvanın dolu olduğunu denetler.</p>
 <h2 id="ci">GitHub Actions</h2>

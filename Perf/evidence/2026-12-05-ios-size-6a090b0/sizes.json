@@ -1,0 +1,45 @@
+{
+ "date": "2026-12-05",
+ "what": "unsigned iOS app, uncompressed bytes",
+ "command": "tools/ios.sh app",
+ "xcode": "16.4",
+ "unity": "6000.3.7f1",
+ "baseline": 33112062,
+ "builds": [
+  {
+   "commit": "e4bd98e~1",
+   "note": "before G3",
+   "bytes": 32350708
+  },
+  {
+   "commit": "9c65161",
+   "note": "end of U7",
+   "bytes": 33947720
+  },
+  {
+   "commit": "c7d6688",
+   "note": "G7",
+   "bytes": 34819483
+  },
+  {
+   "commit": "0387484",
+   "note": "before 3D, physics SDK None",
+   "bytes": 35715514
+  },
+  {
+   "commit": "6a090b0",
+   "note": "physics SDK None",
+   "bytes": 37662201
+  },
+  {
+   "commit": "6a090b0",
+   "note": "as committed, PhysX",
+   "bytes": 41697885
+  },
+  {
+   "commit": "6a090b0",
+   "note": "trial: physics SDK None and IL2CPP optimise for size; not adopted, speed not measured",
+   "bytes": 31064441
+  }
+ ]
+}

@@ -20,5 +20,14 @@ namespace Game.Tests
         {
             StringAssert.DoesNotContain("com.unity.modules.uielements", File.ReadAllText("Packages/manifest.json"));
         }
+
+        // Regression: the Flint tool package depends on the UI Toolkit module, which switches the physics module on,
+        // and players then carried PhysX: 4 MB of the iOS app. Nothing in Flint uses Unity's physics.
+        [Test]
+        public void Project_ShipsNoPhysicsEngine()
+        {
+            const string none = "3737844653"; // The id Unity lists for the physics SDK "None".
+            StringAssert.Contains("m_CurrentBackendId: " + none, File.ReadAllText("ProjectSettings/DynamicsManager.asset"));
+        }
     }
 }

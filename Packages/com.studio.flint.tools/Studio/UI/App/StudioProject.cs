@@ -18,6 +18,10 @@ namespace Flint.Studio
         private const string VersionKey = "m_EditorVersion:";
         private const string FirstScene = "platformer";
 
+        // The physics SDK "None": the tool package switches Unity's physics module on, and Flint uses none of it,
+        // so without this a game would carry PhysX. Unity fills in the rest of the file when it opens the project.
+        private const string NoPhysics = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!55 &1\nPhysicsManager:\n  serializedVersion: 23\n  m_CurrentBackendId: 3737844653\n";
+
         /// <summary>Whether <paramref name="folder"/> holds a project.</summary>
         public static bool IsProject(string folder) =>
             !string.IsNullOrEmpty(folder) && Directory.Exists(Path.Combine(folder, "Assets")) && UnityVersionOf(folder) != null;
@@ -47,6 +51,7 @@ namespace Flint.Studio
             // The embedded packages bring their own dependencies.
             Write(folder, "Packages/manifest.json", "{\n  \"dependencies\": {}\n}\n");
             Write(folder, VersionFile, $"{VersionKey} {unityVersion}\n");
+            Write(folder, "ProjectSettings/DynamicsManager.asset", NoPhysics);
             Write(folder, ".gitignore", "/Library/\n/Temp/\n/Logs/\n/Builds/\n/UserSettings/\n/obj/\n");
             var source = Path.Combine(folder, ScenePlayer.SourceFolder);
             Directory.CreateDirectory(source);
