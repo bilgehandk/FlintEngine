@@ -6,6 +6,19 @@ using UnityEngine;
 
 namespace Flint.Host
 {
+    /// <summary>How a <see cref="FlintHost"/> hands its sprites to the GPU. Both give the same picture.</summary>
+    public enum SpriteDrawing
+    {
+        /// <summary>
+        /// Records of 24 bytes a sprite (<see cref="SpriteInstanceRenderer"/>) where the device can do it and every page
+        /// uses <see cref="SpriteMeshRenderer.ShaderName"/>; meshes otherwise, so on the Web and with a shader of a game's own.
+        /// </summary>
+        Automatic = 0,
+
+        /// <summary>Always four vertices a sprite (<see cref="SpriteMeshRenderer"/>).</summary>
+        Mesh = 1,
+    }
+
     /// <summary>The single MonoBehaviour that drives a Flint application.</summary>
     [DisallowMultipleComponent]
     public sealed class FlintHost : MonoBehaviour
@@ -17,6 +30,8 @@ namespace Flint.Host
         private Material spriteMaterial;
         [SerializeField, Tooltip("Materials of atlas pages 1 and up.")]
         private Material[] additionalPageMaterials;
+        [SerializeField, Tooltip("Automatic sends 24 bytes a sprite to the GPU where it can. Mesh always sends vertices.")]
+        private SpriteDrawing spriteDrawing;
 
         [SerializeField, Tooltip("Sounds the app can play, found by clip name.")]
         private AudioClip[] sounds;
@@ -31,7 +46,7 @@ namespace Flint.Host
         [SerializeField, Tooltip("Remember the frames while playing in the editor, so that the Play Inspector can go back.")]
         private bool keepHistory = true;
 
-        private SpriteMeshRenderer spriteRenderer;
+        private ISpriteDrawer spriteRenderer;
         private IDisposable ownedApp;
         private UnityAudioOutput audioOutput;
         private bool startupLogged;
@@ -76,6 +91,13 @@ namespace Flint.Host
         {
             get => additionalPageMaterials;
             set => additionalPageMaterials = value;
+        }
+
+        /// <summary>How sprites reach the GPU. Changing it only takes effect before <see cref="Run"/>.</summary>
+        public SpriteDrawing SpriteDrawing
+        {
+            get => spriteDrawing;
+            set => spriteDrawing = value;
         }
 
         /// <summary>
@@ -143,7 +165,7 @@ namespace Flint.Host
             previousFrameRate = Application.targetFrameRate;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = targetFrameRate;
-            spriteRenderer = spriteMaterial != null ? new SpriteMeshRenderer(PageMaterials(), gameObject.layer) : null;
+            spriteRenderer = spriteMaterial != null ? CreateDrawer() : null;
             try
             {
 #if !ENABLE_LEGACY_INPUT_MANAGER
@@ -157,7 +179,7 @@ namespace Flint.Host
             }
             catch
             {
-                spriteRenderer?.Dispose();
+                (spriteRenderer as IDisposable)?.Dispose();
                 spriteRenderer = null;
                 audioOutput?.Dispose();
                 audioOutput = null;
@@ -230,7 +252,7 @@ namespace Flint.Host
             History = null;
             plainLoop?.Dispose();
             plainLoop = null;
-            spriteRenderer?.Dispose();
+            (spriteRenderer as IDisposable)?.Dispose();
             spriteRenderer = null;
             audioOutput?.Dispose();
             audioOutput = null;
@@ -250,6 +272,15 @@ namespace Flint.Host
             startupLogged = true;
             var seconds = Time.realtimeSinceStartupAsDouble.ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
             Debug.Log($"FLINT_FIRST_SPRITES t={seconds} frame={Time.frameCount}");
+        }
+
+        private ISpriteDrawer CreateDrawer()
+        {
+            var pages = PageMaterials();
+            var records = spriteDrawing == SpriteDrawing.Automatic && SpriteInstanceRenderer.IsSupported;
+            // Only Flint's own shader has a twin that reads records; anything else must keep getting vertices.
+            foreach (var page in pages) records &= page != null && page.shader.name == SpriteMeshRenderer.ShaderName;
+            return records ? new SpriteInstanceRenderer(pages, gameObject.layer) : (ISpriteDrawer)new SpriteMeshRenderer(pages, gameObject.layer);
         }
 
         private Material[] PageMaterials()

@@ -25,7 +25,7 @@ namespace Flint.Host
         private static readonly int SpritesId = Shader.PropertyToID("_Sprites");
         private static readonly int FirstId = Shader.PropertyToID("_First");
 
-        private readonly Material[] materials;
+        private readonly Material[] materials, pages;
         private readonly SpriteMeshRenderer vertices;
         private readonly int layer;
         private readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
@@ -43,16 +43,41 @@ namespace Flint.Host
             vertices = new SpriteMeshRenderer(pages, layer);
             this.layer = layer;
             var shader = Shader.Find(ShaderName);
-            if (shader == null) throw new InvalidOperationException($"The shader {ShaderName} is not in the player.");
+            this.pages = new Material[pages.Count];
             materials = new Material[pages.Count];
-            for (var i = 0; i < materials.Length; i++) materials[i] = new Material(shader) { mainTexture = pages[i].mainTexture };
+            for (var i = 0; i < materials.Length; i++)
+            {
+                this.pages[i] = pages[i];
+                materials[i] = new Material(shader) { name = $"Flint Sprite Records {i}" };
+                Follow(i);
+            }
         }
 
         /// <summary>Whether this device can run the compact path. WebGL cannot.</summary>
-        public static bool IsSupported => SystemInfo.supportsComputeShaders && SystemInfo.maxComputeBufferInputsVertex >= 2;
+        public static bool IsSupported
+        {
+            get
+            {
+                if (!SystemInfo.supportsComputeShaders || SystemInfo.maxComputeBufferInputsVertex < 2) return false;
+                var shader = Shader.Find(ShaderName);
+                return shader != null && shader.isSupported;
+            }
+        }
 
         /// <summary>Draw calls of the last frame.</summary>
         public int DrawCount { get; private set; }
+
+        internal Material MaterialOf(int page) => materials[page];
+
+        // A game may change the picture or the place in the queue of a page while it runs.
+        private void Follow(int page)
+        {
+            var from = pages[page];
+            var to = materials[page];
+            var texture = from.mainTexture;
+            if (to.mainTexture != texture) to.mainTexture = texture;
+            if (to.renderQueue != from.renderQueue) to.renderQueue = from.renderQueue;
+        }
 
         /// <inheritdoc />
         public void Draw(SpriteRenderQueue queue)
@@ -96,6 +121,7 @@ namespace Flint.Host
                 var center = (min + max) * 0.5f;
                 center.z -= i * DrawDepthStep;
                 properties.SetInt(FirstId, batch.FirstQuad);
+                Follow(batch.Page);
                 var parameters = new RenderParams(materials[batch.Page])
                 {
                     layer = layer, matProps = properties, worldBounds = new Bounds(center, max - min),

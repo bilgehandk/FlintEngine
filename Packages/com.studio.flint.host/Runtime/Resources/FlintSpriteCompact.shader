@@ -1,5 +1,6 @@
 // Flint's sprites from 24 byte records: the vertex shader reads the record and the sprite table and makes the quad
 // (SV_VertexID 0..5, SV_InstanceID). Blending and depth rules are those of Flint/Sprite.
+// In a Resources folder so that every player has it without a material that refers to it.
 Shader "Flint/SpriteCompact"
 {
     Properties

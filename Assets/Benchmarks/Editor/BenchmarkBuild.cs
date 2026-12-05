@@ -30,7 +30,6 @@ namespace Flint.Benchmarks.Editor
         {
             var mesh = LoadOrCreateMaterial("FlintSprite", SpriteMeshRenderer.ShaderName);
             var instanced = LoadOrCreateMaterial("FlintSpriteInstanced", "Flint/SpriteInstanced");
-            var compact = LoadOrCreateMaterial("FlintSpriteCompact", SpriteInstanceRenderer.ShaderName);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var camera = new GameObject("Camera").AddComponent<Camera>();
@@ -42,7 +41,7 @@ namespace Flint.Benchmarks.Editor
             camera.allowHDR = false;
             camera.allowMSAA = false;
 
-            new GameObject("Bench").AddComponent<BenchRunner>().Configure(mesh, instanced, compact, camera);
+            new GameObject("Bench").AddComponent<BenchRunner>().Configure(mesh, instanced, camera);
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
 

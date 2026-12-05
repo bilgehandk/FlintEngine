@@ -18,8 +18,6 @@ namespace Flint.Benchmarks
     {
         [SerializeField] private Material meshMaterial;
         [SerializeField] private Material instancedMaterial;
-        // Only keeps the shader of the compact path in the player.
-        [SerializeField] private Material compactMaterial;
         [SerializeField] private Camera viewCamera;
 
         private readonly FrameTiming[] timing = new FrameTiming[1];
@@ -28,11 +26,10 @@ namespace Flint.Benchmarks
         private bool gcCounts;
 
         /// <summary>Assigns the scene references; used by the scene generator.</summary>
-        public void Configure(Material mesh, Material instanced, Material compact, Camera targetCamera)
+        public void Configure(Material mesh, Material instanced, Camera targetCamera)
         {
             meshMaterial = mesh;
             instancedMaterial = instanced;
-            compactMaterial = compact;
             viewCamera = targetCamera;
         }
 

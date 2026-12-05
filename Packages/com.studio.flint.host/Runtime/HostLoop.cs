@@ -69,7 +69,7 @@ namespace Flint.Host
             mapApp = app as IInputMapApp;
             mappedInput = input as IMappedInputSource;
             World = new World(entityCapacity);
-            Sprites = new SpriteRenderQueue(spriteCapacity);
+            Sprites = new SpriteRenderQueue(spriteCapacity) { WantsInstances = drawer is SpriteInstanceRenderer };
             frame = new RenderFrame(Sprites) { Screen = ScreenInfo.FromPixels(1920, 1080) };
             camera = frame.Camera;
             musicOutput = audio as IMusicOutput;

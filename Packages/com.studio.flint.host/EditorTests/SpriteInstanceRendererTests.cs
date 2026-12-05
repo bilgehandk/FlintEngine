@@ -102,6 +102,41 @@ namespace Flint.Host.EditorTests
             Assert.Throws<ObjectDisposedException>(() => single.Draw(queue));
         }
 
+        // A game may put another picture into a page while it runs.
+        [Test]
+        public void Draw_FollowsThePictureAndQueueOfAPage()
+        {
+            Spawn(1, unit);
+            Prepare();
+            var other = new Texture2D(2, 2);
+            try
+            {
+                material.mainTexture = other;
+                material.renderQueue = 3100;
+                renderer.Draw(queue);
+                Assert.AreSame(other, renderer.MaterialOf(0).mainTexture);
+                Assert.AreEqual(3100, renderer.MaterialOf(0).renderQueue);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(other);
+            }
+        }
+
+        [Test]
+        public void ALoopWithThisDrawer_AsksItsQueueForRecords()
+        {
+            using var loop = new HostLoop(new Nothing(), 16, renderer);
+            Assert.IsTrue(loop.Sprites.WantsInstances);
+        }
+
+        private sealed class Nothing : IFlintApp
+        {
+            public void Initialize(World world) { }
+            public void FixedStep(World world, in InputState input, float deltaTime) { }
+            public void Render(World world, RenderFrame frame) { }
+        }
+
         [Test]
         public void Draw_DoesNotAllocate()
         {

@@ -519,6 +519,30 @@ namespace Flint.Host.Tests
             yield return CenterPixel(app, c => AssertColor(new Color32(0, 0, 255, 255), c, "the last chunk"));
         }
 
+        // Which way a host draws: records of 24 bytes where that gives the same picture, meshes everywhere else.
+        [TestCase(SpriteDrawing.Automatic, SpriteMeshRenderer.ShaderName, true)]
+        [TestCase(SpriteDrawing.Mesh, SpriteMeshRenderer.ShaderName, false)]
+        [TestCase(SpriteDrawing.Automatic, "Unlit/Texture", false)]
+        public void FlintHost_ChoosesHowToDraw(SpriteDrawing drawing, string shader, bool records)
+        {
+            if (!SpriteInstanceRenderer.IsSupported) Assert.Ignore("Needs a device that reads buffers in vertex shaders.");
+            var material = new Material(Shader.Find(shader));
+            var go = new GameObject("Host");
+            try
+            {
+                var host = go.AddComponent<FlintHost>();
+                host.SpriteMaterial = material;
+                host.SpriteDrawing = drawing;
+                host.Run(new CountingApp());
+                Assert.AreEqual(records, host.Loop.Sprites.WantsInstances);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                UnityEngine.Object.DestroyImmediate(material);
+            }
+        }
+
         [UnityTest]
         public IEnumerator StreamingProvider_LoadsAFileOverSeveralFrames()
         {
