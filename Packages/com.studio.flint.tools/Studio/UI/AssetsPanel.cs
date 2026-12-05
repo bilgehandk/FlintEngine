@@ -19,7 +19,7 @@ namespace Flint.Studio
         private const float DragStart = 6;
         private const string SizeKey = "Flint.Studio.AssetSize";
 
-        private readonly ToolbarSearchField search = new ToolbarSearchField { tooltip = "Filter assets by name" };
+        private readonly ToolbarSearchField search = new ToolbarSearchField { tooltip = "Filter assets by name", placeholderText = "Search assets" };
         private readonly DropdownField kind;
         private readonly ScrollView grid = new ScrollView();
         private readonly Func<string, (Texture texture, Rect uv)?> picture;

@@ -68,3 +68,24 @@
     top: 2px;
     margin-top: 0;
 }
+
+/* Tabs are names with a line under the shown one, not buttons. */
+.app .unity-button.tab { background-color: rgba(0, 0, 0, 0); border-width: 0; border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 0; margin: 0; padding: 4px 12px; color: rgb(170, 175, 190); }
+.app .unity-button.tab:hover { background-color: rgba(255, 255, 255, 0.06); }
+.app .unity-button.tab.active { border-bottom-color: rgb(214, 90, 36); color: rgb(240, 242, 248); }
+
+/* Thin dark scroll bars without arrow buttons. */
+.app .unity-scroller--vertical { width: 8px; min-width: 8px; border-width: 0; }
+.app .unity-scroller--horizontal { height: 8px; min-height: 8px; border-width: 0; }
+.app .unity-scroller__low-button, .app .unity-scroller__high-button { display: none; }
+.app .unity-scroller--vertical > .unity-scroller__slider { margin: 0; width: 8px; }
+.app .unity-scroller--horizontal > .unity-scroller__slider { margin: 0; height: 8px; }
+.app .unity-scroller .unity-base-slider__tracker { background-color: rgb(28, 29, 35); border-width: 0; }
+.app .unity-scroller--vertical .unity-base-slider__tracker { left: 0; width: 8px; top: 0; height: 100%; }
+.app .unity-scroller--horizontal .unity-base-slider__tracker { top: 0; height: 8px; }
+.app .unity-scroller .unity-base-slider__dragger { background-color: rgb(92, 96, 112); border-width: 0; border-radius: 4px; background-image: none; }
+.app .unity-scroller .unity-base-slider__dragger:hover { background-color: rgb(140, 145, 165); }
+.app .unity-scroller--vertical .unity-base-slider__dragger { left: 1px; width: 6px; margin-left: 0; }
+.app .unity-scroller--horizontal .unity-base-slider__dragger { top: 1px; height: 6px; margin-top: 0; }
+.app .unity-scroller .unity-base-slider__drag-container { height: 100%; }
+.app .unity-scroller .unity-base-slider__dragger-border { display: none; }

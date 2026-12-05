@@ -76,8 +76,9 @@
 .tool-rail .tool:checked { background-color: rgb(214, 90, 36); color: white; }
 .tool-rail .tool > .unity-base-field__input { display: none; }
 .tool-face { flex-grow: 1; align-items: center; justify-content: center; }
-.tool-key { -unity-font-style: bold; font-size: 14px; -unity-text-align: middle-center; }
-.tool-name { font-size: 9px; -unity-text-align: middle-center; opacity: 0.8; }
+.tool-icon { width: 22px; height: 22px; }
+.tool-key { position: absolute; right: 2px; bottom: 0; font-size: 8px; margin: 0; padding: 0; opacity: 0.65; }
+.tool-rail .tool.tool-group { margin-top: 10px; }
 .view-bar { flex-direction: row; flex-shrink: 0; align-items: center; height: 28px; padding: 0 6px; background-color: rgb(40, 42, 50); border-bottom-width: 1px; border-bottom-color: rgba(0,0,0,0.35); }
 .view-bar > * { margin-right: 6px; }
 .view-bar .spacer { flex-grow: 1; }
@@ -89,8 +90,10 @@
 .panel-header { border-left-width: 3px; border-left-color: rgb(214, 90, 36); }
 .tabs { min-width: 220px; }
 .tab-bar { flex-direction: row; flex-shrink: 0; background-color: rgb(40, 42, 50); border-bottom-width: 1px; border-bottom-color: rgba(0,0,0,0.35); }
-.tab { flex-grow: 1; margin: 0; padding: 4px 8px; border-width: 0; border-bottom-width: 2px; border-bottom-color: rgba(0,0,0,0); border-radius: 0; background-color: rgba(0,0,0,0); }
+.tab { flex-grow: 0; flex-shrink: 1; margin: 0; padding: 4px 12px; border-width: 0; border-bottom-width: 2px; border-bottom-color: rgba(0,0,0,0); border-radius: 0; background-color: rgba(0,0,0,0); }
 .tab.active { border-bottom-color: rgb(214, 90, 36); -unity-font-style: bold; }
+.tab:hover { background-color: rgba(255,255,255,0.06); }
+.tabs.folded { min-height: 0; }
 .tab-body { flex-grow: 1; }
 .tab-scroll { flex-grow: 1; padding: 6px; }
 .atlas-page { flex-shrink: 0; margin: 4px 0; background-color: rgb(22, 24, 31); border-radius: 4px; }
@@ -114,7 +117,7 @@
 .ui-element { position: absolute; overflow: hidden; border-width: 1px; border-color: rgba(255,255,255,0.15); }
 .ui-element.selected { border-width: 2px; border-color: rgb(255, 140, 50); }
 .ui-caption { flex-grow: 1; margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-center; -unity-font-style: bold; }
-.ui-warnings { flex-grow: 0; flex-shrink: 0; height: 48px; padding: 4px 8px; border-top-width: 1px; border-top-color: rgba(0,0,0,0.35); }
+.ui-warnings { flex-grow: 0; flex-shrink: 0; height: 84px; padding: 4px 8px; border-top-width: 1px; border-top-color: rgba(0,0,0,0.35); }
 .ui-mark { position: absolute; }
 .anim-middle { flex-grow: 1; flex-shrink: 1; padding: 6px; }
 .anim-preview { flex-grow: 1; flex-shrink: 1; min-height: 120px; background-color: rgb(22, 24, 31); border-radius: 6px; }

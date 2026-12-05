@@ -31,7 +31,7 @@ namespace Flint.Studio
             else pane.style.minHeight = Smallest * 2;
             pane.RegisterCallback<GeometryChangedEvent>(e =>
             {
-                if (!Hidden) Remember(key, horizontal ? e.newRect.width : e.newRect.height);
+                if (!Hidden && !this.folded) Remember(key, horizontal ? e.newRect.width : e.newRect.height);
             });
             Add(first);
             Add(second);
@@ -52,6 +52,26 @@ namespace Flint.Studio
             if (Hidden) CollapseChild(kept);
             else UnCollapse();
         }
+
+        private float unfolded;
+
+        /// <summary>Shrinks the sized pane to <paramref name="height"/> or width, or gives it back the size it had.</summary>
+        public void Fold(bool folded, float size)
+        {
+            if (Hidden) Toggle();
+            var pane = this[kept];
+            var horizontal = orientation == TwoPaneSplitViewOrientation.Horizontal;
+            if (folded) unfolded = horizontal ? pane.resolvedStyle.width : pane.resolvedStyle.height;
+            var next = folded ? size : unfolded;
+            var smallest = folded ? size : Smallest * (horizontal ? 3 : 2);
+            if (horizontal) pane.style.minWidth = smallest;
+            else pane.style.minHeight = smallest;
+            // A folded size is not the one to come back to.
+            this.folded = folded;
+            fixedPaneInitialDimension = next;
+        }
+
+        private bool folded;
 
         internal static float SizeOf(string key, float fallback) => PlayerPrefs.GetFloat(Prefix + key, fallback);
 

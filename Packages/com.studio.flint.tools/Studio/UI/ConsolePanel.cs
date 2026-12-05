@@ -27,6 +27,7 @@ namespace Flint.Studio
             errors = Level("console-errors");
             search = new TextField { name = "console-search", tooltip = "Show messages that hold this text" };
             search.AddToClassList("console-search");
+            search.textEdition.placeholder = "Search messages";
             search.RegisterValueChangedCallback(_ => Refresh());
             bar.Add(infos);
             bar.Add(warnings);

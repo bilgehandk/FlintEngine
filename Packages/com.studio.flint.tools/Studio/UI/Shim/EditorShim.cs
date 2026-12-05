@@ -49,6 +49,12 @@ namespace Flint.Studio
     internal sealed class ToolbarSearchField : TextField
     {
         public ToolbarSearchField() => AddToClassList("search-field");
+
+        public string placeholderText
+        {
+            get => textEdition.placeholder;
+            set => textEdition.placeholder = value;
+        }
     }
 
     internal sealed class ColorField : ColorInput

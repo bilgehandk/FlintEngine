@@ -23,6 +23,8 @@ namespace Flint.Studio
     public sealed class StudioWindow : EditorWindow
     {
         private const string SourceFolder = "Assets/Game/Source";
+        // How tall the lower panel is when only its tabs are left.
+        private const float TabBarHeight = 27;
         private static readonly (string label, float step)[] Snaps = { ("Snap off", 0), ("Snap 0.25", 0.25f), ("Snap 0.5", 0.5f), ("Snap 1", 1) };
 
         // Survive script reloads and entering play mode, including unsaved work.
@@ -201,7 +203,10 @@ namespace Flint.Studio
             lower.Shown += panel => timeline.Active = panel == timeline;
             var bottom = new Dock("dock-problems", 1, 320, TwoPaneSplitViewOrientation.Horizontal, lower, problemList);
             bottom.AddToClassList("bottom");
-            root.Add(new Dock("dock-bottom", 1, 240, TwoPaneSplitViewOrientation.Vertical, split, bottom));
+            var whole = new Dock("dock-bottom", 1, 240, TwoPaneSplitViewOrientation.Vertical, split, bottom);
+            lower.Foldable = true;
+            lower.FoldChanged += folded => whole.Fold(folded, TabBarHeight);
+            root.Add(whole);
 
             var bar = new VisualElement();
             bar.AddToClassList("status");
@@ -500,21 +505,21 @@ namespace Flint.Studio
             toolButtons.Clear();
             foreach (var (tool, key) in Tools)
             {
-                var button = new ToolbarToggle { tooltip = $"{tool}  {key}", value = tool == SceneTool.Select };
+                var button = new ToolbarToggle { tooltip = $"{ShortNames[(int)tool]}  ({key})", value = tool == SceneTool.Select };
                 button.AddToClassList("tool");
                 var chosen = tool;
                 button.RegisterValueChangedCallback(_ => UseTool(chosen));
-                // Its own column: the toggle's text sits beside a check mark that is not shown.
+                // Its own element: the toggle's text sits beside a check mark that is not shown.
                 var face = new VisualElement { pickingMode = PickingMode.Ignore };
                 face.AddToClassList("tool-face");
+                face.Add(new ToolIcon(tool));
                 var letter = new Label(key) { pickingMode = PickingMode.Ignore };
                 letter.AddToClassList("tool-key");
-                var caption = new Label(ShortNames[(int)tool]) { pickingMode = PickingMode.Ignore };
-                caption.AddToClassList("tool-name");
                 face.Add(letter);
-                face.Add(caption);
                 button.Add(face);
                 toolButtons[tool] = button;
+                // A gap sets the tile tools apart from the entity tools.
+                if (tool == SceneTool.Paint) button.AddToClassList("tool-group");
                 rail.Add(button);
             }
 

@@ -43,7 +43,7 @@ namespace Flint.Studio
             header.Add(new Button(add) { text = "+", tooltip = "Add an entity at the view center" });
             Add(header);
 
-            search = new ToolbarSearchField { tooltip = "Filter by name, sprite or component" };
+            search = new ToolbarSearchField { tooltip = "Filter by name, sprite or component", placeholderText = "Search entities" };
             search.style.width = StyleKeyword.Auto;
             search.RegisterValueChangedCallback(_ => Refresh());
             Add(search);

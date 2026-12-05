@@ -23,12 +23,15 @@ namespace Flint.Studio
         /// <summary>The panel on show was changed.</summary>
         public event System.Action<VisualElement> Shown;
 
+        /// <summary>Whether only the tabs are on show.</summary>
+        public bool Folded { get; private set; }
+
         /// <summary>The panel on show.</summary>
         public VisualElement Current { get; private set; }
 
         public void Add(string title, VisualElement panel)
         {
-            var button = new Button(() => Show(panel)) { text = title };
+            var button = new Button(() => Choose(panel)) { text = title };
             button.AddToClassList("tab");
             bar.Add(button);
             body.Add(panel);
@@ -37,8 +40,31 @@ namespace Flint.Studio
             if (Current == null) Show(panel);
         }
 
+        /// <summary>Whether a click on the tab of the panel on show folds the panels away, leaving the tabs.</summary>
+        public bool Foldable { get; set; }
+
+        /// <summary>The tabs were folded down or unfolded.</summary>
+        public event System.Action<bool> FoldChanged;
+
+        private void Choose(VisualElement panel)
+        {
+            if (Foldable && panel == Current && !Folded) Fold(true);
+            else Show(panel);
+        }
+
+        private void Fold(bool folded)
+        {
+            if (Folded == folded) return;
+            Folded = folded;
+            body.style.display = folded ? DisplayStyle.None : DisplayStyle.Flex;
+            EnableInClassList("folded", folded);
+            FoldChanged?.Invoke(folded);
+        }
+
+        /// <summary>Shows a panel, unfolding the tabs when they are folded.</summary>
         public void Show(VisualElement panel)
         {
+            Fold(false);
             Current = panel;
             foreach (var (button, other) in tabs)
             {
