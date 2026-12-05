@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace Flint.Studio
 {
-    /// <summary>⌘K: type a few letters of any command and press Return.</summary>
+    /// <summary>A list found by typing a few letters and taken with Return: every command on ⌘K, or a set of choices.</summary>
     internal sealed class CommandPalette : VisualElement
     {
         private readonly Func<IReadOnlyList<StudioCommand>> commands;
@@ -14,9 +14,10 @@ namespace Flint.Studio
         private IReadOnlyList<StudioCommand> found = new StudioCommand[0];
         private int active;
 
-        public CommandPalette(Func<IReadOnlyList<StudioCommand>> commands)
+        public CommandPalette(Func<IReadOnlyList<StudioCommand>> commands, string hint = "Type a command")
         {
             this.commands = commands;
+            query.textEdition.placeholder = hint;
             AddToClassList("palette-shade");
             var box = new VisualElement();
             box.AddToClassList("palette");

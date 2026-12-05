@@ -223,6 +223,9 @@ namespace Flint.Studio
 
             palette = new CommandPalette(() => commands);
             root.Add(palette);
+            var picker = new CommandPalette(() => inspector.ComponentChoices(), "Search components") { name = "component-picker" };
+            inspector.AddRequested += picker.Open;
+            root.Add(picker);
 
             LoadPreview();
             ShowAssets();

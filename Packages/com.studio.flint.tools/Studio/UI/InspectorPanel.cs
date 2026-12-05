@@ -54,6 +54,18 @@ namespace Flint.Studio
             Add(content);
         }
 
+        /// <summary>A component is to be chosen and added.</summary>
+        public event Action AddRequested;
+
+        /// <summary>Every component, as something that adds it to the selection; those all of it has cannot be taken.</summary>
+        public IReadOnlyList<StudioCommand> ComponentChoices() => session == null ? new List<StudioCommand>()
+            : session.Document.Components.Select(description =>
+            {
+                var key = description.Key;
+                return new StudioCommand($"{description.Title}  ({key})", string.Empty, () => attempt(() => session.AddComponentToSelection(key)),
+                    () => session.Selection.Any(id => session.Document.Find(id).Component(key) == null));
+            }).ToList();
+
         public void Show(StudioSession value)
         {
             session = value;
@@ -114,22 +126,8 @@ namespace Flint.Studio
                 if (key != Position && key != SpriteKey && key != TiltKey && !(placed && (key == Place || key == TurnKey || key == SizeKey)))
                     content.Add(Component(session.Document.Description(key)));
 
-            var add = new Button { text = "Add Component" };
+            var add = new Button(() => AddRequested?.Invoke()) { name = "add-component", text = "Add Component" };
             add.AddToClassList("add-component");
-            add.clicked += () =>
-            {
-                var menu = new GenericMenu();
-                foreach (var description in session.Document.Components)
-                {
-                    var key = description.Key;
-                    var everywhere = session.Selection.All(id => session.Document.Find(id).Component(key) != null);
-                    var title = new GUIContent($"{description.Title}  ({key})");
-                    if (everywhere) menu.AddDisabledItem(title);
-                    else menu.AddItem(title, false, () => attempt(() => session.AddComponentToSelection(key)));
-                }
-
-                menu.DropDown(add.worldBound);
-            };
             content.Add(add);
         }
 
