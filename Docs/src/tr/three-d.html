@@ -5,7 +5,7 @@
 </div>
 <h2 id="scope">Ne olduğu ve ne olmadığı</h2>
 <p>Flint 2D bir motor olarak kalır. <code>Flint.Core3D</code>, bir kart masasının ya da 3D match-3’ün gerektirdiklerini ekler: dönüşümler, kamera, culling ve mesh örneği partileri. Unity Physics yok, entity başına GameObject veya renderer yok, iskelet animasyonu yok.</p>
-<div class="note"><strong>Yapım aşamasında.</strong> Çekirdek, çizim, model dosyaları, seçme, bir <a href="sample-game.html#jewels-3d">örnek oyun</a> ve <a href="#studio">Studio görünümü</a> hazır ve testli. Cihaz ölçümleri <a href="roadmap.html">planın</a> sıradaki aşaması.</div>
+<div class="note">Çekirdek, çizim, model dosyaları, seçme, bir <a href="sample-game.html#jewels-3d">örnek oyun</a> ve <a href="#studio">Studio görünümü</a> hazır ve testli. Tek bir Mac’te, macOS ve Web player’larında ölçüldü; <strong>hiçbir telefon</strong> ve Windows ölçülmedi.</div>
 <h2 id="components">Bileşenler</h2>
 <div class="table"><table><thead><tr><th>Bileşen</th><th>Anlamı</th><th>Yoksa</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x sağa, y yukarı, z ekranın içine</td><td>entity çizilmez</td></tr>
@@ -98,4 +98,5 @@
 <figure><img src="{assets}studio-3d-timeline.png" alt="3B bir varlığın klibi: görünüm oynatma başındaki pozu gösterir, satırlar arasında derinlik izleri de vardır" loading="lazy"><figcaption>3B bir varlığın klibi: görünüm oynatma başındaki pozu gösterir, satırlar arasında derinlik izleri de vardır</figcaption></figure>
 </div>
 <h2 id="cost">Maliyet</h2>
-<p>Dönen ve ara değerlenen 5.000 örnek yaklaşık 0,3 ms’de hazırlanır (Apple M2 Pro, editör, Burst; bütçe 2 ms). Sekiz mesh’in 5.000 örneğiyle bütün bir sahne karesi (hazırlık ve gönderim) yaklaşık 0,24 ms sürer. 5.000 dönmüş mesh arasında seçme yaklaşık 0,05 ms sürer (bütçe 1 ms). Telefonda ve tarayıcıda ölçülmedi. Bkz. <a href="performance.html">ölçüm kuralları</a>.</p>
+<p>Dönen ve ara değerlenen 5.000 örnek yaklaşık 0,3 ms’de hazırlanır (Apple M2 Pro, editör, Burst; bütçe 2 ms). Sekiz mesh’in 5.000 örneğiyle bütün bir sahne karesi (hazırlık ve gönderim) yaklaşık 0,24 ms sürer. 5.000 dönmüş mesh arasında seçme yaklaşık 0,05 ms sürer (bütçe 1 ms). Bu üçü editör sayısıdır.</p>
+<p>Aynı Mac’teki player’larda, sekiz küçük mesh’in dönen 5.000 örneğinden oluşan bir kare ana thread’e medyan olarak macOS’ta 0,29 ms, Web’de 0,68 ms’ye mal olur. Telefonda ve Windows’ta ölçülmedi. Kurulum, tablolar ve kanıt: <a href="performance.html#three-d">player ölçümleri</a>.</p>

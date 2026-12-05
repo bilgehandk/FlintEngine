@@ -5,7 +5,7 @@
 <h1 align="center">Flint</h1>
 
 <p align="center">
-  <strong>Unity 6 üzerinde çalışan, küçük ve hızlı, yalnızca 2D bir oyun motoru.</strong>
+  <strong>Unity 6 üzerinde çalışan küçük ve hızlı bir oyun motoru: 2D oyunlar ve 3D kart, tahta, bulmaca oyunları için.</strong>
 </p>
 
 <p align="center">
@@ -81,7 +81,7 @@ tools/startup_size.sh
 
 Pencereyi açmak, girdiyi okumak, ses çalmak, ekran kartıyla konuşmak ve uygulamayı paketlemek Unity'nin işi. **Geri kalan her şey Flint'in:** oyun nesneleri, hareket, çarpışma, animasyon, arayüz ve her karenin hazırlanması.
 
-Ekranda çok sayıda nesne olan 2D oyunlar yapıyor ve kodunun tam olarak ne kadar zaman harcadığını bilmek istiyorsan sana göre.
+Ekranda çok sayıda nesne olan 2D, kart veya tahta oyunları yapıyor ve kodunun tam olarak ne kadar zaman harcadığını bilmek istiyorsan sana göre.
 
 - **Masaüstünde hızlı:** Apple M2 Pro'da 50.000 hareketli sprite, kare başına yaklaşık 1 ms sürer; neyle karşılaştırıldığı için [Performans](#performans) bölümüne bak.
 - **Çöp üretmez:** oyun döngüsü kare başına 0 bayt bellek ayırır; testler bunu denetler.
@@ -151,7 +151,7 @@ new IntegrateVelocityJob
 | İçerik | Atlas paketleyici, binary'ye derlenen JSON sahneler, prefab, kaydetme |
 | Editör | **Flint Studio**: sahne ve tile, taşıma, döndürme ve ölçek tutamaçları, anahtar kare zaman çizgisi, boyutlanan paneller, konsol, prefab, tablolar, sayfa dilimleme, şablonlar, cihaz ekranı önizlemesi, UI tasarımcısı, animasyon ve efekt editörleri |
 | Kart ve match-3 | Sürükleme, geri alma, yelpaze el, iki yüzlü kartlar, [match-3 kuralları](https://bilgehandk.github.io/FlintEngine/tr/genres.html) |
-| 3D | Kart, tahta ve bulmaca oyunları için yapılıyor ([plan](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37)). [Çekirdek, çizim, model dosyaları, seçme ve Studio görünümü](https://bilgehandk.github.io/FlintEngine/tr/three-d.html) hazır, [3D zaman çizelgeleri](https://bilgehandk.github.io/FlintEngine/tr/three-d.html#timelines), 3D prefab ve bir [match-3 örneği](https://bilgehandk.github.io/FlintEngine/tr/sample-game.html#jewels-3d) ile; cihaz ölçümleri yok |
+| 3D | Kart, tahta ve bulmaca oyunları için ([plan](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37)). [Çekirdek, çizim, model dosyaları, seçme ve Studio görünümü](https://bilgehandk.github.io/FlintEngine/tr/three-d.html) hazır, [3D zaman çizelgeleri](https://bilgehandk.github.io/FlintEngine/tr/three-d.html#timelines), 3D prefab ve bir [match-3 örneği](https://bilgehandk.github.io/FlintEngine/tr/sample-game.html#jewels-3d) ile. Tek bir Mac’te macOS ve Web player’larında [ölçüldü](https://bilgehandk.github.io/FlintEngine/tr/performance.html#three-d); telefonda ve Windows’ta ölçülmedi |
 | Paketleme | Boyut denetimli komut satırı build'i |
 
 ## Editör: Flint Studio

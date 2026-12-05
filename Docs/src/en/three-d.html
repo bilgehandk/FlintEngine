@@ -5,7 +5,7 @@
 </div>
 <h2 id="scope">What it is, and what it is not</h2>
 <p>Flint stays a 2D engine. <code>Flint.Core3D</code> adds what a card table or a 3D match-3 needs: transforms, a camera, culling and batches of mesh instances. There is no Unity Physics, no GameObject or renderer per entity, no skeletal animation.</p>
-<div class="note"><strong>Under construction.</strong> The core, the drawing, model files, picking, a <a href="sample-game.html#jewels-3d">sample game</a> and the <a href="#studio">Studio view</a> are here and tested. Measurements on devices are the next stage of the <a href="roadmap.html">plan</a>.</div>
+<div class="note">The core, the drawing, model files, picking, a <a href="sample-game.html#jewels-3d">sample game</a> and the <a href="#studio">Studio view</a> are here and tested. It has been measured in players on one Mac, on macOS and the Web; <strong>no phone has been measured</strong>, nor Windows.</div>
 <h2 id="components">Components</h2>
 <div class="table"><table><thead><tr><th>Component</th><th>Meaning</th><th>Without it</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x right, y up, z into the screen</td><td>the entity is not drawn</td></tr>
@@ -98,4 +98,5 @@
 <figure><img src="{assets}studio-3d-timeline.png" alt="A clip of a 3D entity: the view shows the pose at the playhead, with the depth tracks among the rows" loading="lazy"><figcaption>A clip of a 3D entity: the view shows the pose at the playhead, with the depth tracks among the rows</figcaption></figure>
 </div>
 <h2 id="cost">Cost</h2>
-<p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Picking among 5,000 turned meshes takes about 0.05 ms (budget 1 ms). Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>
+<p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Picking among 5,000 turned meshes takes about 0.05 ms (budget 1 ms). These three are editor numbers.</p>
+<p>In players on the same Mac, a frame of 5,000 turning instances of eight small meshes costs the main thread a median of 0.29 ms on macOS and 0.68 ms on the Web. Not measured on a phone or on Windows. Setup, tables and evidence: <a href="performance.html#three-d">player measurements</a>.</p>

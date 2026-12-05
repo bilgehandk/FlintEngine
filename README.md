@@ -5,7 +5,7 @@
 <h1 align="center">Flint</h1>
 
 <p align="center">
-  <strong>A small, fast, 2D-only game engine that runs on top of Unity 6.</strong>
+  <strong>A small, fast game engine on top of Unity 6, for 2D games and for card, board and puzzle games in 3D.</strong>
 </p>
 
 <p align="center">
@@ -81,7 +81,7 @@ The benchmark script builds the player, runs every path in its own process, adds
 
 Unity opens the window, reads input, plays sound, talks to the GPU and builds your app. **Everything else is Flint:** your game objects, movement, collision, animation, UI and the preparation of every frame.
 
-Use it if you make 2D games with many things on screen and want to know exactly what your code costs.
+Use it if you make 2D, card or board games with many things on screen and want to know exactly what your code costs.
 
 - **Fast on a desktop:** 50,000 moving sprites take about 1 ms per frame on an Apple M2 Pro; see [Performance](#performance) for what that is compared with.
 - **No garbage:** the game loop allocates 0 bytes per frame, and tests check it.
@@ -157,7 +157,7 @@ Text uses [TrueType fonts compiled into the atlas](https://bilgehandk.github.io/
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
 | Editor | **Flint Studio**: scenes and tiles, move, rotate and scale handles, keyframe timelines, resizable panels, console, prefabs, tables, sheet slicing, templates, device screen previews, UI designer, animation and effect editors |
 | Cards and match three | Dragging, undo, fanned hands, two sided cards, [match three rules](https://bilgehandk.github.io/FlintEngine/genres.html) |
-| 3D | Being built for card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core, drawing, model files, picking and a Studio view](https://bilgehandk.github.io/FlintEngine/three-d.html) are there, with [3D timelines](https://bilgehandk.github.io/FlintEngine/three-d.html#timelines), 3D prefabs and a [match three sample](https://bilgehandk.github.io/FlintEngine/sample-game.html#jewels-3d); device measurements are not |
+| 3D | For card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core, drawing, model files, picking and a Studio view](https://bilgehandk.github.io/FlintEngine/three-d.html) are there, with [3D timelines](https://bilgehandk.github.io/FlintEngine/three-d.html#timelines), 3D prefabs and a [match three sample](https://bilgehandk.github.io/FlintEngine/sample-game.html#jewels-3d). [Measured](https://bilgehandk.github.io/FlintEngine/performance.html#three-d) in macOS and Web players on one Mac; not on a phone or Windows |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor

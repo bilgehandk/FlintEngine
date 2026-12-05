@@ -1,6 +1,6 @@
 # D — Flint'e 3D desteği: plan (2026-12-04)
 
-**Durum: 7 karar 2026-12-04’te onaylandı (karar 204–208). D0 ölçüldü: DEVAM (bölüm 9). D1 bitti: `Flint.Core3D`. D2 bitti: `Flint.Host3D`** (Web build doğrulaması D4 örneğiyle yapıldı). **D3 bitti: `.glb` okuyucu, mesh ve malzeme dosyaları, sahne alanları. D4 bitti: ışınla seçme ve Jewels 3D** (PlayMode otomatik hamle testi; Web, iOS Simülatörü ve macOS build’i denendi; fiziksel telefonda denenmedi). **D5 bitti: Studio’da 3D görünüm, gizmo, Inspector, model yerleştirme. D6 bitti: zaman çizelgesinde 3D izler (`position.z`, `scale.z`, kayıt kipi) ve 3D prefab.**
+**Durum: 7 karar 2026-12-04’te onaylandı (karar 204–208). D0 ölçüldü: DEVAM (bölüm 9). D1 bitti: `Flint.Core3D`. D2 bitti: `Flint.Host3D`** (Web build doğrulaması D4 örneğiyle yapıldı). **D3 bitti: `.glb` okuyucu, mesh ve malzeme dosyaları, sahne alanları. D4 bitti: ışınla seçme ve Jewels 3D** (PlayMode otomatik hamle testi; Web, iOS Simülatörü ve macOS build’i denendi; fiziksel telefonda denenmedi). **D5 bitti: Studio’da 3D görünüm, gizmo, Inspector, model yerleştirme. D6 bitti: zaman çizelgesinde 3D izler (`position.z`, `scale.z`, kayıt kipi) ve 3D prefab. D7 bitti: macOS ve Web player ölçümleri yayımlandı (bölüm 10); telefon ve Windows ölçülmedi.**
 
 ## 1. Amaç ve sınır
 
@@ -134,3 +134,16 @@ Deneme: `tools/spikes/3d-d0/run.sh macos|web [--development]`. Motorun dışınd
 Doğrulanmayanlar: Android, iPhone, Windows, Mac IL2CPP, priz gücü. GPU süreleri güvenilir değil (bazı karelerde 0 döndü). İlk senaryonun bir karesinde 144 B ayırma görüldü; 5.000'lik senaryolarda yok.
 
 **Karar:** bütçenin altında kalındı, D1'e geçilir. Android < 4 ms hedefi cihazda ölçülene kadar açık kalır.
+
+## 10. D7 sonucu
+
+`tools/bench3d.sh macos|web [--development]`, 2026-12-05, Apple M2 Pro, priz gücü. 8 mesh (en çok 80 üçgen), varsayılan malzeme, tek koşu, 600 kare. Tablolar `Docs/src/{en,tr}/performance.html#three-d` altında, kanıt `Perf/evidence/2026-12-05-*3d*` altında (008b6bd klasörleri aracın altı mesh’li eski sürümüdür).
+
+| Bütçe | Sonuç |
+|---|---|
+| 5.000 örnek, masaüstü CPU < 2 ms | Karşılandı: macOS 0,29 ms, Web 0,68 ms (medyan) |
+| 1.000 örnek, orta seviye Android < 4 ms | **Ölçülmedi** |
+| ≤ 24 çizim çağrısı | Web 24. macOS development 26 − boş kare 2 = 24. macOS release medyanı 25, boş kare 0: fazladan çağrının kaynağı belirlenmedi, sayaç gürültülü |
+| 0 B GC | macOS development’ta 0 ayıran kare; release ve Web’de ölçülemedi |
+
+Ölçülmeyen: Android, iPhone, Windows, Mac IL2CPP, GPU süresi. Eşik değiştirilmedi.

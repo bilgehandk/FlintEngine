@@ -8,6 +8,9 @@
 <tr><td>10k sprite, orta seviye Android</td><td>&lt; 8 ms</td><td><span class="todo">M2/M7, cihaz gerekli</span></td></tr>
 <tr><td>Toplam draw call</td><td>≤ 10</td><td><span class="ok">karşılandı: 50k'da 4, 100k'da 7 (macOS Mono player)</span></td></tr>
 <tr><td>5k dinamik gövde çarpışma</td><td>&lt; 2 ms</td><td><span class="partial">editörde karşılandı: 0,53 ms, kalabalıkta 1,09 ms (M2 Pro); telefonda ölçülmedi</span></td></tr>
+<tr><td>3D: en çok 500 üçgenli 5.000 mesh örneği, masaüstü CPU</td><td>&lt; 2 ms</td><td><span class="ok">karşılandı: 0,29 ms (macOS Mono player), 0,68 ms (Web), M2 Pro</span></td></tr>
+<tr><td>3D: 1.000 mesh örneği, orta seviye Android CPU</td><td>&lt; 4 ms</td><td><span class="todo">ölçülmedi, cihaz gerekli</span></td></tr>
+<tr><td>3D: 8 mesh ve 1 malzemeyle 5.000 örnek, draw call</td><td>≤ 24</td><td><span class="partial">Web player’da 24; macOS sayacı gürültülü, <a href="#three-d">aşağıya</a> bak</span></td></tr>
 </tbody></table></div>
 <h2 id="measurements">İlk ölçümler</h2>
 <p>Makine: Apple M2 Pro, Unity 6000.3.7f1 <strong>editör</strong> (EditMode, Burst açık, batchmode), ms.</p>
@@ -42,7 +45,7 @@
 <tr><td><code>scene.change.10k</code> (G1)</td><td>1,387</td><td>1,478</td><td>1,523</td><td>8,0</td></tr>
 </tbody></table></div>
 <p>Güncel referans değerler <code>Perf/baselines/</code> altındadır. Hash ve command buffer bütçeleri ilk taslakta yoktu; ilk ölçümlerden sonra belirlendi.</p>
-<div class="note">Windows referans masaüstü, Android, iOS ve Web üzerinde <strong>geçerli hiçbir ölçüm yok</strong>. Editör sonuçları player veya mobil adına kabul edilmez.</div>
+<div class="note">Editör sonuçları player veya mobil adına kabul edilmez. Windows referans masaüstü, Android ve iOS üzerinde <strong>geçerli hiçbir ölçüm yok</strong>; sprite’lar için yayımlanmış Web süresi de yok. Yayımlanan Web süreleri <a href="#three-d">3D sahneye</a> aittir.</div>
 <p>Bir koşuda <code>ecs.commandbuffer.10k</code> p99 değeri 4,36 ms'ye sıçradı (medyan 1,54 ms). Kapı medyana baktığı için geçti; tekil sıçramalar şu an testi düşürmez.</p>
 <h2 id="comparison">Unity'ye karşı: player karşılaştırması</h2>
 <div class="note">Yalnızca masaüstü. <strong>Hiçbir telefon ölçülmedi</strong>; buradaki hiçbir şey telefonlar için kanıt değildir.</div>
@@ -97,6 +100,23 @@
 <p>Ölçüm sayfası paketleniyor ve M2 Pro üzerinde headless Chrome 158'de Metal ile çizerek çalışıyor. Sonuç dosyaları <strong>Burst kapalı</strong> diyor: job'lar WebAssembly içinde sıradan IL2CPP kodu olarak tek thread'de çalıştı; Flint B orada yok. Üç çalıştırmalı bir ölçüm alındı ve <strong>süreleri yayımlanmıyor</strong>: Mac pildeydi, çalışma sırasında uyuyup uyandı ve çoğu durum çalıştırmalar arasında %10'dan fazla farklı. Satırlar veride geçersiz işaretli duruyor (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-04-web-sprites-2ae262c">kanıt</a>). Uyanık ve prize takılı bir makinede tekrarlanmalı: <code>tools/bench_web.sh 3</code>.</p>
 <h3>Devam mı, değil mi</h3>
 <p>Devam ölçütü: orta seviye bir Android telefonda C1'den en az %30 kısa, karma oyun sahnesinde C2'nin en çok %10 gerisinde ve bütçeler tutmuş (<a href="decisions.html#round-34">karar 185</a>). Telefon da karma sahne de <strong>ölçülmedi</strong>, bu yüzden <strong>karar yok</strong>. Masaüstünde düz sprite çiziminde C2, Flint A'nın önünde.</p>
+<h2 id="three-d">3D sahne: player ölçümleri</h2>
+<p><a href="three-d.html">3D tahta ve kartlar</a>, 2026-12-05’te player’larda ölçüldü: prize takılı Apple M2 Pro, Unity 6000.3.7f1. Sekiz mesh (altı taş modeli ve iki kopyası, her biri en çok 80 üçgen), varsayılan malzeme, bütün örnekler görünür, her karede döner ve ara değerlenir; leke gölge yok. 5 sn durulma ve 120 ısınma karesinden sonra 600 kare ölçülür. CPU; anlık görüntü, döndürme, hazırlık ve gönderimin ana thread süresidir. <strong>Her biri tek koşu.</strong> <code>tools/bench3d.sh macos|web [--development]</code> tekrarlar.</p>
+<div class="table"><table><thead><tr><th>Player</th><th>Örnek</th><th>CPU medyan (ms)</th><th>CPU p95 (ms)</th><th>Kare medyan (ms)</th><th>Draw call, medyan (en az–en çok)</th></tr></thead><tbody>
+<tr><td>macOS release (Mono, Metal, Burst, 1280×720)</td><td>1.000</td><td>0,096</td><td>0,118</td><td>0,30</td><td>9 (0–18)</td></tr>
+<tr><td>macOS release</td><td>5.000</td><td>0,286</td><td>0,329</td><td>0,50</td><td>25 (0–50)</td></tr>
+<tr><td>macOS development</td><td>1.000</td><td>0,099</td><td>0,120</td><td>0,30</td><td>10 (0–20)</td></tr>
+<tr><td>macOS development</td><td>5.000</td><td>0,288</td><td>0,329</td><td>0,50</td><td>26 (0–52)</td></tr>
+<tr><td>Web release (Burst’süz IL2CPP, WebGL 2, headless Chrome, 960×600)</td><td>1.000</td><td>0,185</td><td>0,210</td><td>0,43</td><td>8 (8–8)</td></tr>
+<tr><td>Web release</td><td>5.000</td><td>0,675</td><td>0,710</td><td>1,67</td><td>24 (24–24)</td></tr>
+</tbody></table></div>
+<ul>
+<li>2 ms’lik masaüstü bütçesi rahat bir payla karşılanıyor. Mesh’ler bütçenin izin verdiği 500 üçgenin çok altında; sayılar daha ağır modellerle GPU hakkında bir şey söylemez.</li>
+<li>Draw call: Web player tam 24 sayıyor. macOS’ta sayaç bazı karelerde 0, bazılarında yaklaşık iki katını okuyor. Development player’ın medyanı 26; bunun 2’si boş karede de sayılıyor. Release player’ın medyanı 25, boş karesi 0; yirmi beşinci çağrının nereden geldiği belirlenmedi.</li>
+<li>Çöp: macOS development player’da ölçülen 600 karenin hiçbiri bellek ayırmadı. Release ve Web player’ları bunu ölçemedi.</li>
+<li><strong>Ölçülmedi:</strong> hiçbir Android telefon veya iPhone, Windows, macOS IL2CPP player, GPU süresi, ısınma ve pil.</li>
+</ul>
+<p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-3d-release-22e4882">macOS release</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-3d-development-1b24d64">macOS development</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-web-3d-release-60879cc">Web</a>. O günün diğer iki 3D klasörü aracın altı mesh’li önceki sürümünden kalmadır ve alıntılanmaz.</p>
 <h2 id="player">Render yolları: ilk player ölçümü (M2)</h2>
 <p>macOS Mono player, Apple M2 Pro, Metal, 1280×720 pencere, vSync kapalı; 60 kare ısınma, 300 kare ölçüm. Hareketli, hepsi görünür sprite'lar, 4 katman. Medyan ms (ikinci koşu; ham veri <code>Perf/bench/</code>).</p>
 <div class="table"><table><thead><tr><th>Yol</th><th>Sprite</th><th>Hazırlık</th><th>Render CPU</th><th>Render thread</th><th>GPU</th><th>Kare</th></tr></thead><tbody>
