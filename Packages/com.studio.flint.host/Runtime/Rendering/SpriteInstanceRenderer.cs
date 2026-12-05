@@ -52,8 +52,11 @@ namespace Flint.Host
         /// <see cref="SpriteMeshRenderer.ShaderName"/>.
         /// </summary>
         public SpriteInstanceRenderer(IReadOnlyList<Material> pages, int layer = 0)
-            // Verified on Metal only: frames captured at full speed match the mesh path. Elsewhere Unity copies.
-            : this(pages, layer, SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal) { }
+            : this(pages, layer, WritesDirectly(SystemInfo.graphicsDeviceType, Application.platform)) { }
+
+        // Verified on macOS only: frames captured at full speed match the mesh path. Elsewhere Unity copies.
+        internal static bool WritesDirectly(GraphicsDeviceType api, RuntimePlatform platform) =>
+            api == GraphicsDeviceType.Metal && (platform == RuntimePlatform.OSXPlayer || platform == RuntimePlatform.OSXEditor);
 
         internal SpriteInstanceRenderer(IReadOnlyList<Material> pages, int layer, bool direct)
         {

@@ -21,6 +21,16 @@ namespace Flint.Host.EditorTests
         private SpriteId unit, second;
         private readonly Rect2D view = new Rect2D(new float2(-8, -4), new float2(8, 4));
 
+        // Torn pictures only show on a real device, so a platform writes into the GPU's memory once it was checked there.
+        [TestCase(GraphicsDeviceType.Metal, RuntimePlatform.OSXPlayer, true)]
+        [TestCase(GraphicsDeviceType.Metal, RuntimePlatform.OSXEditor, true)]
+        [TestCase(GraphicsDeviceType.Metal, RuntimePlatform.IPhonePlayer, false)]
+        [TestCase(GraphicsDeviceType.Metal, RuntimePlatform.tvOS, false)]
+        [TestCase(GraphicsDeviceType.Direct3D11, RuntimePlatform.WindowsPlayer, false)]
+        [TestCase(GraphicsDeviceType.Vulkan, RuntimePlatform.Android, false)]
+        public void RecordsAreWrittenStraightIntoGpuMemory_OnlyWhereThatWasChecked(GraphicsDeviceType api, RuntimePlatform platform, bool direct) =>
+            Assert.AreEqual(direct, SpriteInstanceRenderer.WritesDirectly(api, platform));
+
         [SetUp]
         public void SetUp()
         {

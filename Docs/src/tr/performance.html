@@ -102,10 +102,10 @@
 <div class="table"><table><thead><tr><th>Değişiklik</th><th>Yolda ölçülen (keşif çalıştırmaları, aynı Mac)</th></tr></thead><tbody>
 <tr><td>96 bayt vertex yerine 24 baytlık kayıt, sayfa dizisi başına tek draw</td><td>100.000: 1,50 → 0,71 ms; bir milyon: 15,9 → 8,9 ms</td></tr>
 <tr><td>Sprite başına altı yerine dört vertex (indeksli quad)</td><td>500.000: 3,46 → 3,22 ms; bir milyonda GPU süresi 7,9 → 6,6 ms</td></tr>
-<tr><td>Kayıtların job thread'leriyle doğrudan GPU belleğine kopyalanması (Metal)</td><td>100.000: 0,61 → 0,50 ms; bir milyon: 8,2 → 5,9 ms</td></tr>
+<tr><td>Kayıtların job thread'leriyle doğrudan GPU belleğine kopyalanması (macOS)</td><td>100.000: 0,61 → 0,50 ms; bir milyon: 8,2 → 5,9 ms</td></tr>
 <tr><td>16.384 hareketliden itibaren hareketin tüm çekirdeklerde yapılması (ölçümün sekme kuralı da, Unity ve Godot'da)</td><td>editörde bir milyon hareketli: 2,4 → 0,28 ms</td></tr>
 </tbody></table></div>
-<p>GPU belleğine yazmak yalnızca GPU'nun işi bitmiş bir tamponda güvenlidir. Player tam hızda çalışırken yakalanan kareler, sırayla dönen üç tamponla mesh yoluyla aynı çıktı, tek tamponla bozuk görüntü gösterdi; çizici dört tampon kullanıyor. Yalnızca Metal kontrol edildi, bu yüzden diğer grafik API'leri <code>GraphicsBuffer.SetData</code> ile kopyalar.</p>
+<p>GPU belleğine yazmak yalnızca GPU'nun işi bitmiş bir tamponda güvenlidir. Player tam hızda çalışırken yakalanan kareler, sırayla dönen üç tamponla mesh yoluyla aynı çıktı, tek tamponla bozuk görüntü gösterdi; çizici dört tampon kullanıyor. Yalnızca macOS kontrol edildi, bu yüzden diğer bütün platformlar <code>GraphicsBuffer.SetData</code> ile kopyalar.</p>
 <h3 id="mixed">Karma oyun sahnesi</h3>
 <p>Hepsi hareket eden sprite'lardan oyuna daha yakın: aynı tohumlu sprite'ların <strong>onda üçü hareket eder</strong>, <strong>onda ikisi yerinde durup saniyede 10 kareyle dört karelik animasyon oynatır</strong>, <strong>yarısı hiç değişmeyen dekordur</strong>. Makine, ayarlar ve yöntem yukarıdakiyle aynı, üç çalıştırma, commit <code>dd6a208</code>; <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-macos-mixed-dd6a208">Unity kanıtı</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-macos-mixed-godot-dd6a208">Godot kanıtı</a>.</p>
 <ul>

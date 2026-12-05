@@ -46,7 +46,7 @@ Milisaniye cinsinden medyan kare süresi, üç çalıştırma, Apple M2 Pro, mac
 | 100.000 | 68,9 | 1,59 | 0,91 ⚠ | **0,60** |
 | 1.000.000 | ölçülmedi | 22,6 | 8,17 | **5,70** |
 
-- **Nasıl:** her sprite GPU'ya [24 bayt](https://bilgehandk.github.io/FlintEngine/tr/rendering.html#records) olarak tek draw call'da gider ve bütün çekirdeklerle doğrudan GPU belleğine yazılır; mesh yolu (Web, özel shader, dilimli ve maskeli kareler) 96 bayt gönderir.
+- **Nasıl:** her sprite GPU'ya [24 bayt](https://bilgehandk.github.io/FlintEngine/tr/rendering.html#records) olarak tek draw call'da gider ve macOS’ta bütün çekirdeklerle doğrudan GPU belleğine yazılır; mesh yolu (Web, özel shader, dilimli ve maskeli kareler) 96 bayt gönderir.
 - **Adil okuyun:** elle yazılmış karşılaştırmalar iyi ama mümkün olan en iyisi değil; aynı tekniği elle yazan biri farkın çoğunu kapatır. Yaklaşık 0,5 ms'nin altında Godot'un kendi tabanı (tek sprite için 0,39 ms) karşılaştırılacak az şey bırakır.
 - Tek bilgisayar, bütün sprite'lar görünür. Windows ve Android ölçülmedi.
 

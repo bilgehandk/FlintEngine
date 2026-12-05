@@ -46,7 +46,7 @@ Median frame time in milliseconds, three runs, Apple M2 Pro, macOS 15.6.1, Unity
 | 100,000 | 68.9 | 1.59 | 0.91 ⚠ | **0.60** |
 | 1,000,000 | not measured | 22.6 | 8.17 | **5.70** |
 
-- **How:** each sprite goes to the GPU as [24 bytes](https://bilgehandk.github.io/FlintEngine/rendering.html#records) in one draw call, written straight into GPU memory by every core; the mesh path (Web, custom shaders, sliced and masked frames) sends 96 bytes.
+- **How:** each sprite goes to the GPU as [24 bytes](https://bilgehandk.github.io/FlintEngine/rendering.html#records) in one draw call, on macOS written straight into GPU memory by every core; the mesh path (Web, custom shaders, sliced and masked frames) sends 96 bytes.
 - **Read it fairly:** the hand-written baselines are good ones, not the best possible; someone who writes the same technique by hand would close much of the gap. Under about 0.5 ms Godot's own floor (0.39 ms for one sprite) leaves little to compare.
 - One computer, all sprites visible. Windows and Android are not measured.
 

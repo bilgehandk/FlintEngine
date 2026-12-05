@@ -102,10 +102,10 @@
 <div class="table"><table><thead><tr><th>Change</th><th>Measured on the way (exploratory runs, same Mac)</th></tr></thead><tbody>
 <tr><td>24 byte records instead of 96 bytes of vertices, one draw a page run</td><td>100,000: 1.50 → 0.71 ms; a million: 15.9 → 8.9 ms</td></tr>
 <tr><td>Four vertices a sprite instead of six (indexed quad)</td><td>500,000: 3.46 → 3.22 ms; GPU time at a million 7.9 → 6.6 ms</td></tr>
-<tr><td>Records copied by the job threads straight into GPU memory (Metal)</td><td>100,000: 0.61 → 0.50 ms; a million: 8.2 → 5.9 ms</td></tr>
+<tr><td>Records copied by the job threads straight into GPU memory (macOS)</td><td>100,000: 0.61 → 0.50 ms; a million: 8.2 → 5.9 ms</td></tr>
 <tr><td>Movement on every core from 16,384 movers (the benchmark's bounce rule too, in Unity and Godot)</td><td>a million movers in the editor: 2.4 → 0.28 ms</td></tr>
 </tbody></table></div>
-<p>Writing into GPU memory is only safe in a buffer the GPU is done with. Frames captured while the player ran at full speed matched the mesh path with three buffers taking turns, and showed torn pictures with one; the renderer uses four. Only Metal was checked, so other graphics APIs copy through <code>GraphicsBuffer.SetData</code>.</p>
+<p>Writing into GPU memory is only safe in a buffer the GPU is done with. Frames captured while the player ran at full speed matched the mesh path with three buffers taking turns, and showed torn pictures with one; the renderer uses four. Only macOS was checked, so every other platform copies through <code>GraphicsBuffer.SetData</code>.</p>
 <h3 id="mixed">A mixed game scene</h3>
 <p>Closer to a game than sprites that all move: of the same seeded sprites <strong>three in ten move</strong>, <strong>two in ten stand and play a four frame animation</strong> at 10 frames a second, and <strong>half are scenery</strong> that never changes. Same machine, settings and method as above, three runs, commit <code>dd6a208</code>; <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-macos-mixed-dd6a208">Unity evidence</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-macos-mixed-godot-dd6a208">Godot evidence</a>.</p>
 <ul>

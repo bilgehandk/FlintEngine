@@ -63,7 +63,7 @@
 </tbody></table></div>
 <ul>
 <li><code>FlintHost.SpriteDrawing</code> is <code>Automatic</code>; set it to <code>Mesh</code> before <code>Run</code> to always send vertices.</li>
-<li>On Metal (macOS, iOS) the records are copied by the job threads straight into the GPU's memory, into one of four buffers in turn; a test with a single buffer shows torn frames, so there are four. Other graphics APIs copy through <code>GraphicsBuffer.SetData</code>.</li>
+<li>On macOS (Metal) the records are copied by the job threads straight into the GPU's memory, into one of four buffers in turn; a test with a single buffer shows torn frames, so there are four. Every other platform, iPhone included, copies through <code>GraphicsBuffer.SetData</code> until the same check was done there.</li>
 <li>A queue writes records only when <code>WantsInstances</code> is set; <code>HostLoop</code> sets it for the drawer that reads them. Code that reads <code>queue.Vertices</code> after <code>Prepare</code> sees them only while <code>queue.Instanced</code> is false.</li>
 <li>Scale keeps about three digits: a scale such as 1.25 or -1.5 is exact, others are off by less than a thousandth.</li>
 </ul>
