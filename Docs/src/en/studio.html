@@ -11,10 +11,10 @@
 <div class="table"><table><thead><tr><th>Part</th><th>What is in it</th></tr></thead><tbody>
 <tr><td>Top left</td><td>pages: Scene, Animation, Effects, UI, Data, Layers, Mixer, Input (tabs of the application; separate windows in Unity)</td></tr>
 <tr><td>Menu and toolbar</td><td>the open file, new, save, undo, redo, every command by name, run game, play scene</td></tr>
-<tr><td>Left</td><td>the hierarchy with its search box, and the tool rail</td></tr>
+<tr><td>Left</td><td>the hierarchy with its search box, and the tool rail: an icon and a key for each tool</td></tr>
 <tr><td>Middle</td><td>the scene, drawn by the engine; screen frame, snapping and grid above it</td></tr>
 <tr><td>Right</td><td>inspector, atlas and performance</td></tr>
-<tr><td>Bottom</td><td>assets, animation timeline and console</td></tr>
+<tr><td>Bottom</td><td>assets, animation timeline and console; a click on the tab that is shown folds the panel down to its tabs</td></tr>
 <tr><td>Last line</td><td>the saved file, entities, tiles, sprites in view and draw calls against the budget</td></tr>
 </tbody></table></div>
 <h2 id="controls">Controls</h2>
@@ -26,12 +26,29 @@
 <tr><td>Frame the selection / the scene</td><td><code>F</code> / <code>⇧F</code></td></tr>
 <tr><td>Undo, redo, save</td><td><code>⌘Z</code>, <code>⇧⌘Z</code>, <code>⌘S</code></td></tr>
 <tr><td>Add, duplicate, delete, select all</td><td><code>⇧⌘N</code>, <code>⌘D</code>, <code>⌫</code>, <code>⌘A</code></td></tr>
-<tr><td>Menu of an entity</td><td>right click it in the hierarchy</td></tr>
+<tr><td>Menu of an entity</td><td>right click it in the hierarchy or in the scene (without dragging)</td></tr>
+<tr><td>Rename in the hierarchy</td><td><code>F2</code>, or <code>Return</code> while the hierarchy has the keyboard; <code>Escape</code> gives up</td></tr>
+<tr><td>Zoom in steps, back to 100 %</td><td><em>−</em>, <em>+</em> and the percentage in the corner of a flat scene</td></tr>
+<tr><td>List of shortcuts</td><td><code>⌘/</code></td></tr>
 <tr><td>Every command by name</td><td><code>⌘K</code></td></tr>
 <tr><td>Play scene</td><td>the button or <code>⌥⌘P</code>: saves, compiles and tries the open scene</td></tr>
 <tr><td>Run game</td><td>saves, compiles and plays the main scene with the game's own code</td></tr>
 <tr><td>Place a sprite or a prefab</td><td>drag it from Assets into the scene, or double click it</td></tr>
 </tbody></table></div>
+<h2 id="handling">Finding your way</h2>
+<div class="shots">
+<figure><img src="{assets}studio-scene-menu.png" alt="The menu of the scene view, opened over the selected entity" loading="lazy"><figcaption>The menu of the scene view, opened over the selected entity</figcaption></figure>
+<figure><img src="{assets}studio-components.png" alt="Add Component: a list narrowed by typing" loading="lazy"><figcaption>Add Component: a list narrowed by typing</figcaption></figure>
+<figure><img src="{assets}studio-shortcuts.png" alt="The list of keyboard shortcuts, searchable like the commands" loading="lazy"><figcaption>The list of keyboard shortcuts, searchable like the commands</figcaption></figure>
+</div>
+<ul>
+<li><strong>Scene menu:</strong> right click without dragging for <em>Add entity here</em>, rename, duplicate, delete, framing and showing what is hidden.</li>
+<li><strong>Hierarchy:</strong> arrows fold children away; an entity without a picture has a sign (◆ prefab copy, ■ mesh, ○ other); the eye shows when the pointer is on a row.</li>
+<li><strong>Add Component</strong> opens a list that is narrowed by typing and taken with <code>Return</code>; what the entity already has is greyed out.</li>
+<li><strong>What happened</strong> is said in a short note at the bottom, which goes by itself or with a click; errors stay longer. <em>● Unsaved</em> stands beside Save while there is something to save.</li>
+<li><strong>Assets:</strong> the chosen one is marked and named below the grid with its kind and file; right click offers placing or opening it, copying its name and opening its folder.</li>
+<li><strong>Every search box</strong> says what it searches.</li>
+</ul>
 <h2 id="handles">Move, rotate and scale handles</h2>
 <div class="table"><table><thead><tr><th>Tool</th><th>Handles</th></tr></thead><tbody>
 <tr><td>Move</td><td>an arrow for each axis and a square that moves freely</td></tr>
@@ -151,7 +168,7 @@
 <p><em>Flint → Effect Editor</em> (also in Studio's <em>Window</em> menu) edits <code>*.fx.json</code> files. Start from a preset (pickup sparkle, explosion, dust, smoke, confetti, rain), change the values on the right and watch: the preview runs the engine's own particle pool and sprite renderer, repeating bursts or flowing at the rate. <em>Burst</em> emits once, <code>Space</code> pauses, <em>View</em> zooms. A value the compiler would refuse is not taken. See <a href="particles.html">particles</a>.</p>
 <h2 id="assets">Assets</h2>
 <p>A grid of the sprites, scenes, prefabs, tables, animation clips and fonts of the source folder, with a search box, a filter by kind and a slider for the size of the pictures. Double click opens a scene, a clip or a table. Drop PNG files from the desktop onto it, or use <em>Import picture…</em>, to copy them into the <code>sprites</code> atlas; a name another sprite already has is refused.</p>
-<p><em>Slice sprite sheet…</em> cuts a picture into cells of the width and height next to it and adds them to that atlas as <code>name-0</code>, <code>name-1</code>… from the top left. Empty cells are skipped, and if one name is taken nothing is added.</p>
+<p><em>Slice…</em> above the grid shows the cell width and height; <em>Slice sheet…</em> (also the command <em>Slice sprite sheet…</em>) cuts a picture into cells of that size and adds them to that atlas as <code>name-0</code>, <code>name-1</code>… from the top left. Empty cells are skipped, and if one name is taken nothing is added.</p>
 <h2 id="templates">New scenes from templates</h2>
 <div class="table"><table><thead><tr><th>Template</th><th>Layout</th></tr></thead><tbody>
 <tr><td>Empty scene</td><td>nothing</td></tr>
@@ -208,6 +225,14 @@
 <h2 id="design">Design</h2>
 <!-- diagram:studio -->
 <p>The editing model (<code>Flint.Studio.Model</code>) uses no Unity types, which a test enforces, and holds the behaviour: <code>SceneDocument</code> (text, validation, undo), <code>StudioSession</code> (selection and operations), <code>SceneViewport</code>, <code>ScenePicker</code> and <code>DragSession</code>. The window (<code>Flint.Studio</code>) only presents it, so another front end could reuse the model.</p>
+<h2 id="compare">Next to Godot and Unity</h2>
+<p>The layout (hierarchy, view, inspector, assets and console), right click menus, a searchable list of components, renaming with <code>F2</code> and a command search are what those editors have taught their users to expect. The comparison was made from their documentation, not with people using both. Studio is <strong>behind them</strong> in these:</p>
+<ul>
+<li>Panels cannot be dragged elsewhere or torn off, and there is one scene open at a time, without tabs for scenes.</li>
+<li>There is no choice of theme or of layout, and the interface is in English only.</li>
+<li>There is no script editor, visual scripting, plug-in store or script debugger.</li>
+<li>Entities cannot be copied and pasted, and assets cannot be renamed, moved or deleted.</li>
+</ul>
 <h2 id="genres">What each genre still needs</h2>
 <div class="table"><table><thead><tr><th>Genre</th><th>Usable today</th><th>Missing in the engine</th><th>Missing in Studio</th></tr></thead><tbody>
 <tr><td>Hyper casual</td><td>sprites, touch, collision, text, sound, camera shake</td><td>store services</td><td>—</td></tr>

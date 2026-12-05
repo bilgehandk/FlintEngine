@@ -1017,6 +1017,8 @@ namespace Flint.Studio
         private static void SelectAllShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Select all entities");
         [Shortcut("Flint Studio/Command Palette", typeof(StudioWindow), KeyCode.K, ShortcutModifiers.Action)]
         private static void PaletteShortcut(ShortcutArguments a) => ((StudioWindow)a.context).palette?.Open();
+        [Shortcut("Flint Studio/Keyboard Shortcuts", typeof(StudioWindow), KeyCode.Slash, ShortcutModifiers.Action)]
+        private static void ShortcutsShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Keyboard shortcuts");
         [Shortcut("Flint Studio/Play", typeof(StudioWindow), KeyCode.P, ShortcutModifiers.Action | ShortcutModifiers.Alt)]
         private static void PlayShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Play");
 #endif

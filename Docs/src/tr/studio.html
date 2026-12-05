@@ -11,10 +11,10 @@
 <div class="table"><table><thead><tr><th>Bölüm</th><th>İçinde ne var</th></tr></thead><tbody>
 <tr><td>Sol üst</td><td>sayfalar: Scene, Animation, Effects, UI, Data, Layers, Mixer, Input (uygulamada sekme, Unity’de ayrı pencere)</td></tr>
 <tr><td>Menü ve araç çubuğu</td><td>açık dosya, yeni, kaydet, geri al, yinele, adıyla her komut, oyunu çalıştır, sahneyi oynat</td></tr>
-<tr><td>Sol</td><td>arama kutulu hierarchy ve araç rayı</td></tr>
+<tr><td>Sol</td><td>arama kutulu hierarchy ve araç rayı: her araç için bir simge ve tuşu</td></tr>
 <tr><td>Orta</td><td>motorun çizdiği sahne; üstünde ekran çerçevesi, yapışma ve ızgara</td></tr>
 <tr><td>Sağ</td><td>inspector, atlas ve performans</td></tr>
-<tr><td>Alt</td><td>asset’ler, animasyon zaman çizgisi ve konsol</td></tr>
+<tr><td>Alt</td><td>asset’ler, animasyon zaman çizgisi ve konsol; gösterilen sekmeye tıklamak paneli sekmelerine kadar katlar</td></tr>
 <tr><td>Son satır</td><td>kaydedilen dosya, entity, tile, görünen sprite ve bütçeye karşı draw call</td></tr>
 </tbody></table></div>
 <h2 id="controls">Kontroller</h2>
@@ -26,12 +26,29 @@
 <tr><td>Seçimi / sahneyi çerçevele</td><td><code>F</code> / <code>⇧F</code></td></tr>
 <tr><td>Geri al, yinele, kaydet</td><td><code>⌘Z</code>, <code>⇧⌘Z</code>, <code>⌘S</code></td></tr>
 <tr><td>Ekle, çoğalt, sil, tümünü seç</td><td><code>⇧⌘N</code>, <code>⌘D</code>, <code>⌫</code>, <code>⌘A</code></td></tr>
-<tr><td>Entity menüsü</td><td>hiyerarşide sağ tıkla</td></tr>
+<tr><td>Entity menüsü</td><td>hiyerarşide ya da sahnede (sürüklemeden) sağ tıkla</td></tr>
+<tr><td>Hiyerarşide ad değiştir</td><td><code>F2</code> ya da klavye hiyerarşideyken <code>Return</code>; <code>Escape</code> vazgeçer</td></tr>
+<tr><td>Adım adım yakınlaştır, %100’e dön</td><td>düz sahnenin köşesindeki <em>−</em>, <em>+</em> ve yüzde</td></tr>
+<tr><td>Kısayol listesi</td><td><code>⌘/</code></td></tr>
 <tr><td>Adıyla her komut</td><td><code>⌘K</code></td></tr>
 <tr><td>Sahneyi oynat</td><td>düğme ya da <code>⌥⌘P</code>: kaydeder, derler ve açık sahneyi dener</td></tr>
 <tr><td>Oyunu çalıştır</td><td>kaydeder, derler ve ana sahneyi oyunun kendi koduyla oynatır</td></tr>
 <tr><td>Sprite ya da prefab yerleştir</td><td>Assets'ten sahneye sürükleyin ya da çift tıklayın</td></tr>
 </tbody></table></div>
+<h2 id="handling">Yolunu bulmak</h2>
+<div class="shots">
+<figure><img src="{assets}studio-scene-menu.png" alt="Seçili entity’nin üstünde açılan sahne görünümü menüsü" loading="lazy"><figcaption>Seçili entity’nin üstünde açılan sahne görünümü menüsü</figcaption></figure>
+<figure><img src="{assets}studio-components.png" alt="Add Component: yazdıkça daralan liste" loading="lazy"><figcaption>Add Component: yazdıkça daralan liste</figcaption></figure>
+<figure><img src="{assets}studio-shortcuts.png" alt="Komutlar gibi aranabilen klavye kısayolu listesi" loading="lazy"><figcaption>Komutlar gibi aranabilen klavye kısayolu listesi</figcaption></figure>
+</div>
+<ul>
+<li><strong>Sahne menüsü:</strong> sürüklemeden sağ tıklayınca <em>Add entity here</em>, ad değiştirme, çoğaltma, silme, çerçeveleme ve gizlenenleri gösterme.</li>
+<li><strong>Hiyerarşi:</strong> oklar çocukları katlar; resmi olmayan entity’nin bir işareti vardır (◆ prefab kopyası, ■ mesh, ○ diğer); göz düğmesi işaretçi satırın üstündeyken görünür.</li>
+<li><strong>Add Component</strong> yazdıkça daralan ve <code>Return</code> ile seçilen bir liste açar; entity’de zaten olanlar soluktur.</li>
+<li><strong>Olan biten</strong> altta kısa bir bildirimle söylenir; kendiliğinden ya da tıklayınca gider, hatalar daha uzun kalır. Kaydedilecek bir şey varken Save’in yanında <em>● Unsaved</em> durur.</li>
+<li><strong>Asset’ler:</strong> seçilen işaretlenir ve ızgaranın altında türü ve dosyasıyla yazılır; sağ tık yerleştirme ya da açma, adını kopyalama ve klasörünü açma sunar.</li>
+<li><strong>Her arama kutusu</strong> ne aradığını söyler.</li>
+</ul>
 <h2 id="handles">Taşıma, döndürme ve ölçek tutamaçları</h2>
 <div class="table"><table><thead><tr><th>Araç</th><th>Tutamaçlar</th></tr></thead><tbody>
 <tr><td>Taşı (Move)</td><td>her eksen için bir ok ve serbest taşıyan kare</td></tr>
@@ -151,7 +168,7 @@
 <p><em>Flint → Effect Editor</em> (Studio'nun <em>Window</em> menüsü de açar) <code>*.fx.json</code> dosyalarını düzenler. Bir hazır ayardan başlayın (toplama kıvılcımı, patlama, toz, duman, konfeti, yağmur), sağdaki değerleri değiştirip izleyin: önizleme motorun kendi parçacık havuzunu ve sprite çizimini kullanır; patlamayı tekrarlar ya da hızına göre akıtır. <em>Burst</em> bir kez yayar, <code>Space</code> duraklatır, <em>View</em> yakınlaştırır. Derleyicinin reddedeceği değer alınmaz. Bkz. <a href="particles.html">parçacıklar</a>.</p>
 <h2 id="assets">Asset'ler</h2>
 <p>Kaynak klasördeki sprite, sahne, prefab, tablo, animasyon klibi ve fontların ızgarası: arama kutusu, türe göre süzgeç ve resim boyutu kaydırıcısı. Çift tıklama sahneyi, klibi ya da tabloyu açar. <code>sprites</code> atlasına kopyalamak için masaüstünden PNG bırakın ya da <em>Import picture…</em> komutunu kullanın; başka bir sprite'ın adı reddedilir.</p>
-<p><em>Slice sprite sheet…</em> bir resmi yanında yazılı genişlik ve yükseklikte hücrelere keser ve sol üstten <code>ad-0</code>, <code>ad-1</code>… adlarıyla o atlasa ekler. Boş hücreler atlanır; tek bir ad bile doluysa hiçbir şey eklenmez.</p>
+<p>Izgaranın üstündeki <em>Slice…</em> hücre genişliği ve yüksekliğini gösterir; <em>Slice sheet…</em> (<em>Slice sprite sheet…</em> komutu da) bir resmi o boyutta hücrelere keser ve sol üstten <code>ad-0</code>, <code>ad-1</code>… adlarıyla o atlasa ekler. Boş hücreler atlanır; tek bir ad bile doluysa hiçbir şey eklenmez.</p>
 <h2 id="templates">Şablondan yeni sahne</h2>
 <div class="table"><table><thead><tr><th>Şablon</th><th>Yerleşim</th></tr></thead><tbody>
 <tr><td>Empty scene</td><td>boş</td></tr>
@@ -208,6 +225,14 @@
 <h2 id="design">Tasarım</h2>
 <!-- diagram:studio -->
 <p>Düzenleme modeli (<code>Flint.Studio.Model</code>) hiçbir Unity tipi kullanmaz (bunu bir test zorlar) ve davranışı barındırır: <code>SceneDocument</code> (metin, doğrulama, geri alma), <code>StudioSession</code> (seçim ve işlemler), <code>SceneViewport</code>, <code>ScenePicker</code> ve <code>DragSession</code>. Pencere (<code>Flint.Studio</code>) yalnızca sunar; başka bir arayüz aynı modeli kullanabilir.</p>
+<h2 id="compare">Godot ve Unity ile yan yana</h2>
+<p>Düzen (hiyerarşi, görünüm, inspector, asset ve konsol), sağ tık menüleri, aranabilir component listesi, <code>F2</code> ile ad değiştirme ve komut araması bu editörlerin kullanıcılarına öğrettiği beklentilerdir. Karşılaştırma belgelerinden yapıldı, ikisini de kullanan kişilerle değil. Studio şunlarda <strong>onların gerisindedir</strong>:</p>
+<ul>
+<li>Paneller başka yere sürüklenemez ya da koparılamaz; aynı anda tek sahne açıktır, sahne sekmesi yoktur.</li>
+<li>Tema ya da düzen seçimi yoktur ve arayüz yalnız İngilizcedir.</li>
+<li>Betik editörü, görsel betik, eklenti mağazası ya da betik hata ayıklayıcısı yoktur.</li>
+<li>Entity kopyalanıp yapıştırılamaz; asset’ler yeniden adlandırılamaz, taşınamaz, silinemez.</li>
+</ul>
 <h2 id="genres">Her türün hâlâ neye ihtiyacı var?</h2>
 <div class="table"><table><thead><tr><th>Tür</th><th>Bugün kullanılabilen</th><th>Motorda eksik</th><th>Studio'da eksik</th></tr></thead><tbody>
 <tr><td>Hyper casual</td><td>sprite, dokunma, çarpışma, metin, ses, kamera sarsıntısı</td><td>mağaza servisleri</td><td>—</td></tr>

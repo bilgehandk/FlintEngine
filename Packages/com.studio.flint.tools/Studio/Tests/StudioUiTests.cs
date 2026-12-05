@@ -87,6 +87,6 @@ namespace Flint.Studio.Tests
 
         private static string Label(KeyCode key, ShortcutModifiers modifiers) =>
             ((modifiers & ShortcutModifiers.Alt) != 0 ? "⌥" : "") + ((modifiers & ShortcutModifiers.Shift) != 0 ? "⇧" : "")
-            + ((modifiers & ShortcutModifiers.Action) != 0 ? "⌘" : "") + (key == KeyCode.Backspace ? "⌫" : key.ToString());
+            + ((modifiers & ShortcutModifiers.Action) != 0 ? "⌘" : "") + (key == KeyCode.Backspace ? "⌫" : key == KeyCode.Slash ? "/" : key.ToString());
     }
 }

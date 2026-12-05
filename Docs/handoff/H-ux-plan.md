@@ -55,3 +55,10 @@ interface" sayfası ve Unity 6.3 kılavuzunun Scene view bölümü ile.
 
 Görsel betik, eklenti mağazası, sürüklenip her yere takılan paneller, tema seçimi, çoklu açık sahne sekmeleri.
 Godot ve Unity'nin gerisinde kalınan bu yerler dokümanda böyle anılır; "onlar kadar iyi" diye bir iddia yazılmaz.
+
+## 5. Durum (2026-12-05)
+
+X1–X9 yapıldı. Derlenen uygulamanın görüntülerine bakınca bulunup düzeltilenler: açılır menüler beyaz temadaydı, aynı
+bildirim üst üste yığılıyordu, arama ipuçları yazılmış metin gibi parlaktı, mesh işareti yazı tipinde yoktu, boş
+arama sonucu bir şey söylemiyordu. Bir insanın fare ve klavyeyle denemesi yapılmadı; Windows uygulaması
+çalıştırılmadı.

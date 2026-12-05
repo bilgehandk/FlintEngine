@@ -141,6 +141,9 @@ namespace Flint.Studio
             }
 
             kinds.index = 0;
+            window.Session.Select(window.Session.Document.Entities[0].Id);
+            yield return Wait(5);
+            yield return Picture("1o-selected");
         }
 
         // A child under a parent that came from a prefab and was then changed: hierarchy and override in one picture.

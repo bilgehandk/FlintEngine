@@ -12,15 +12,19 @@ tools/studio_app.sh open       # macOS uygulamasını bu depo ile açar</code></
 <p>Windows derlemesi Unity'nin <em>Windows Build Support (Mono)</em> modülünü ister. Editörde aynı işlem <em>Flint → Build Studio App</em> menüsündedir. macOS uygulaması yaklaşık 107 MB'tır. <code>FLINT_STUDIO_OUT=klasör</code> uygulamayı başka yerde derler ve sınar; örneğin her zamanki açıkken. <code>Windows</code> klasörünün tamamını bir Windows bilgisayara kopyalayıp <code>Flint Studio.exe</code> dosyasını başlat.</p>
 <h2 id="start">Başlat ve proje oluştur</h2>
 <ol>
-<li>Uygulamayı başlat. <em>New project…</em> üst klasörü ve bir ad sorar; motorun kendi kopyası, ilk sahne ve başlangıç görselleriyle bir proje yazar. Unity, git ya da ağ gerekmez.</li>
+<li>Uygulamayı başlat. Başlangıç ekranı son kullanılan projeleri klasörü, Unity sürümü ve son düzenlemesiyle listeler; yazarak ara, <em>✕</em> klasöre dokunmadan listeden çıkarır.</li>
+<li><em>New project…</em> üst klasörü, bir adı ve ilk sahneyi (<a href="studio.html#templates">şablonlardan</a> biri) sorar; motorun kendi kopyası ve başlangıç görselleriyle bir proje yazar. Unity, git ya da ağ gerekmez.</li>
 <li><em>Open project…</em> Flint kullanan herhangi bir Unity projesini açar, örneğin bu deponun bir kopyasını. Komut satırında <code>-project &lt;klasör&gt;</code> doğrudan açar.</li>
-<li><em>Scene</em>, <em>Animation</em>, <em>Effects</em>, <em>UI</em> ve <em>Data</em> sekmeleri <a href="studio.html">Flint Studio</a> pencereleridir ve aynı JSON dosyaları üzerinde çalışır.</li>
+<li><em>Scene</em>, <em>Animation</em>, <em>Effects</em>, <em>UI</em>, <em>Data</em>, <em>Layers</em>, <em>Mixer</em> ve <em>Input</em> sekmeleri <a href="studio.html">Flint Studio</a> pencereleridir ve aynı JSON dosyaları üzerinde çalışır.</li>
 </ol>
+<div class="shots">
+<figure><img src="{assets}studio-start.png" alt="Son kullanılan projelerle başlangıç ekranı" loading="lazy"><figcaption>Son kullanılan projelerle başlangıç ekranı</figcaption></figure>
+</div>
 <div class="shots">
 <figure><img src="{assets}studio-app-effects.png" alt="Uygulamada efekt editörü" loading="lazy"><figcaption>Uygulamada efekt editörü</figcaption></figure>
 </div>
 <div class="shots">
-<figure><img src="{assets}studio-app.png" alt="Uygulamanın yaptığı bir proje, platform şablonu" loading="lazy"><figcaption>Uygulamanın yaptığı bir proje, platform şablonu</figcaption></figure>
+<figure><img src="{assets}studio-app.png" alt="Bir entity seçiliyken örnek sahne: hiyerarşi, araçlar, inspector ve asset’ler" loading="lazy"><figcaption>Bir entity seçiliyken örnek sahne: hiyerarşi, araçlar, inspector ve asset’ler</figcaption></figure>
 <figure><img src="{assets}studio-new-play.png" alt="Sahnesi Unity olmadan oynarken" loading="lazy"><figcaption>Sahnesi Unity olmadan oynarken</figcaption></figure>
 </div>
 <h2 id="who">Unity ne zaman gerekir</h2>
@@ -42,7 +46,7 @@ tools/studio_app.sh open       # macOS uygulamasını bu depo ile açar</code></
 <li>Bir atlasın telefon doku sıkıştırması önizlemede değil, Unity derlerken uygulanır.</li>
 </ul>
 <h2 id="check">Nasıl sınanıyor</h2>
-<p><code>tools/studio_app.sh selftest --build</code>, derlenen macOS uygulamasının kendini deponun bir kopyası üzerinde sınamasını sağlar: projeyi açar, bir entity ekler, kaydeder ve geri alır, sahneyi oynatır, bir efekt çıkarır, yeni proje oluşturur, oynatır, Unity'ye derletir ve derlenen oyunu başlatır. Bu sırada atlas ve performans sekmelerini açar, prefab kaydeder, bir izi eğri olarak açar, bir efekt hazır ayarını patlatır, UI tasarımcısında menü dizer ve katman, mikser ve girdi sayfalarını gezer. Görüntüler <code>Artifacts/studio-app/report</code> klasörüne alınır; bu dokümandaki Studio görüntüleri oradandır, küçültülmüştür.</p>
+<p><code>tools/studio_app.sh selftest --build</code>, derlenen macOS uygulamasının kendini deponun bir kopyası üzerinde sınamasını sağlar: projeyi açar, bir entity ekler, kaydeder ve geri alır, sahneyi oynatır, bir efekt çıkarır, yeni proje oluşturur, oynatır, Unity'ye derletir ve derlenen oyunu başlatır. Bu sırada atlas ve performans sekmelerini açar, prefab kaydeder, bir izi eğri olarak açar, bir efekt hazır ayarını patlatır, UI tasarımcısında menü dizer katman, mikser ve girdi sayfalarını gezer, sahne görünümü menüsünü, component listesini ve kısayol listesini açar ve asset’leri türe göre süzer. Görüntüler <code>Artifacts/studio-app/report</code> klasörüne alınır; bu dokümandaki Studio görüntüleri oradandır, küçültülmüştür.</p>
 <h2 id="limits">Sınırlar</h2>
 <ul>
 <li>Windows uygulaması macOS'ta derlenir ve <strong>Windows'ta hiç çalıştırılmadı</strong>.</li>

@@ -12,15 +12,19 @@ tools/studio_app.sh open       # opens the macOS application on this repository<
 <p>The Windows build needs Unity's <em>Windows Build Support (Mono)</em> module. In the editor the same is in <em>Flint → Build Studio App</em>. The macOS application is about 107 MB. <code>FLINT_STUDIO_OUT=folder</code> builds and self-tests it somewhere else, for example while the usual one is running. Copy the whole <code>Windows</code> folder to a Windows computer and start <code>Flint Studio.exe</code>.</p>
 <h2 id="start">Start and make a project</h2>
 <ol>
-<li>Start the application. <em>New project…</em> asks for a parent folder and a name and writes a project with its own copy of the engine, a first scene and starter art. No Unity, git or network is involved.</li>
+<li>Start the application. The start screen lists the projects used lately, each with its folder, Unity version and last edit; type to search them, and <em>✕</em> takes one off the list without touching the folder.</li>
+<li><em>New project…</em> asks for a parent folder, a name and the first scene (one of the <a href="studio.html#templates">templates</a>) and writes a project with its own copy of the engine and starter art. No Unity, git or network is involved.</li>
 <li><em>Open project…</em> opens any Unity project that uses Flint, for example a clone of this repository. <code>-project &lt;folder&gt;</code> on the command line opens it directly.</li>
 <li>The tabs <em>Scene</em>, <em>Animation</em>, <em>Effects</em>, <em>UI</em>, <em>Data</em>, <em>Layers</em>, <em>Mixer</em> and <em>Input</em> are the windows of <a href="studio.html">Flint Studio</a>, working on the same JSON files.</li>
 </ol>
 <div class="shots">
+<figure><img src="{assets}studio-start.png" alt="The start screen with the projects used lately" loading="lazy"><figcaption>The start screen with the projects used lately</figcaption></figure>
+</div>
+<div class="shots">
 <figure><img src="{assets}studio-app-effects.png" alt="The effect editor in the application" loading="lazy"><figcaption>The effect editor in the application</figcaption></figure>
 </div>
 <div class="shots">
-<figure><img src="{assets}studio-app.png" alt="A project made by the application, platformer template" loading="lazy"><figcaption>A project made by the application, platformer template</figcaption></figure>
+<figure><img src="{assets}studio-app.png" alt="The sample scene with an entity selected: hierarchy, tools, inspector and assets" loading="lazy"><figcaption>The sample scene with an entity selected: hierarchy, tools, inspector and assets</figcaption></figure>
 <figure><img src="{assets}studio-new-play.png" alt="Its scene playing, without Unity" loading="lazy"><figcaption>Its scene playing, without Unity</figcaption></figure>
 </div>
 <h2 id="who">What needs Unity</h2>
@@ -42,7 +46,7 @@ tools/studio_app.sh open       # opens the macOS application on this repository<
 <li>Phone texture compression of an atlas is applied when Unity builds, not in the preview.</li>
 </ul>
 <h2 id="check">How it is checked</h2>
-<p><code>tools/studio_app.sh selftest --build</code> has the built macOS application try itself on a copy of the repository: it opens the project, adds an entity, saves and takes it back, plays the scene, emits an effect, makes a new project, plays it, has Unity build it and starts the built game. On the way it also opens the atlas and performance tabs, saves a prefab, opens a track as a curve, bursts an effect preset, lays out a menu in the UI designer and visits the layer, mixer and input pages. It takes pictures into <code>Artifacts/studio-app/report</code>; the pictures of Studio in this documentation are from there, downscaled.</p>
+<p><code>tools/studio_app.sh selftest --build</code> has the built macOS application try itself on a copy of the repository: it opens the project, adds an entity, saves and takes it back, plays the scene, emits an effect, makes a new project, plays it, has Unity build it and starts the built game. On the way it also opens the atlas and performance tabs, saves a prefab, opens a track as a curve, bursts an effect preset, lays out a menu in the UI designer and visits the layer, mixer and input pages, opens the menu of the scene view, the component list and the list of shortcuts, and filters the assets by kind. It takes pictures into <code>Artifacts/studio-app/report</code>; the pictures of Studio in this documentation are from there, downscaled.</p>
 <h2 id="limits">Limits</h2>
 <ul>
 <li>The Windows application is built on macOS and has <strong>never been run on Windows</strong>.</li>

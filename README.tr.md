@@ -174,6 +174,18 @@ tools/studio_app.sh open
   <img src="Docs/src/assets/studio-timeline.png" alt="Flint Studio animasyon zaman çizgisi" width="720">
 </p>
 
+Açılışta son projelerini gösterir; gereken şey bir sağ tık ya da birkaç harf ötede: sahnede menü, aranabilir component ve kısayol listesi (⌘/), F2 ile ad değiştirme ve az önce ne olduğunu söyleyen bildirim. Panel yerleştirme, betik ve başka konularda [hâlâ Godot ve Unity'nin gerisinde](https://bilgehandk.github.io/FlintEngine/tr/studio.html#compare).
+
+<p align="center">
+  <img src="Docs/src/assets/studio-start.png" alt="Son projelerle başlangıç ekranı" width="356">
+  <img src="Docs/src/assets/studio-scene-menu.png" alt="Sahne görünümü menüsü" width="356">
+</p>
+
+<p align="center">
+  <img src="Docs/src/assets/studio-components.png" alt="Yazarak component ekleme" width="356">
+  <img src="Docs/src/assets/studio-shortcuts.png" alt="Aranabilir kısayol listesi" width="356">
+</p>
+
 Anahtarlar arası eğriler, ebeveyn ve prefab, ses mikseri ve girdi haritası aynı yerde düzenlenir:
 
 <p align="center">
