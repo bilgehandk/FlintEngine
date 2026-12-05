@@ -30,6 +30,10 @@ namespace Flint.Studio
         }
 
 #if UNITY_EDITOR
+        /// <summary>The windows of the Studio that are open.</summary>
+        public static System.Collections.Generic.IEnumerable<EditorWindow> Windows =>
+            System.Linq.Enumerable.Where(Resources.FindObjectsOfTypeAll<EditorWindow>(), w => w.GetType().Namespace == "Flint.Studio");
+
         private const string StylePath = "Packages/com.studio.flint.tools/Studio/UI/Studio.uss";
 
         public static StyleSheet Style => AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath);
@@ -62,6 +66,7 @@ namespace Flint.Studio
         /// <summary>The running application.</summary>
         public static IStudioHost Host { get; set; }
 
+        public static System.Collections.Generic.IEnumerable<EditorWindow> Windows => Host.Windows;
         public static StyleSheet Style => Host.Style;
         public static float PixelsPerPoint => Host.PixelsPerPoint;
         public static event Action Update
@@ -79,6 +84,7 @@ namespace Flint.Studio
     internal interface IStudioHost
     {
         StyleSheet Style { get; }
+        System.Collections.Generic.IEnumerable<EditorWindow> Windows { get; }
         float PixelsPerPoint { get; }
         event Action Update;
         void Confirm(string title, string message, string ok, Action confirmed);

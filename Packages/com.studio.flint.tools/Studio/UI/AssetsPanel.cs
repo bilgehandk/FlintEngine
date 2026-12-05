@@ -118,6 +118,7 @@ namespace Flint.Studio
         {
             var only = kind.index > 0 ? (AssetKind?)(kind.index - 1) : null;
             Shown = AssetCatalog.Filter(all, search.value, only);
+            rename = null;
             grid.Clear();
             foreach (var entry in Shown) grid.Add(Tile(entry));
             empty.style.display = Shown.Any() ? DisplayStyle.None : DisplayStyle.Flex;
@@ -133,6 +134,58 @@ namespace Flint.Studio
             selected = entry.Path + entry.Name;
             info.text = $"{entry.Name}  ·  {entry.Kind}  ·  {entry.Path}" + (entry.Problem == null ? string.Empty : "  ·  " + entry.Problem);
             info.style.display = DisplayStyle.Flex;
+        }
+
+        /// <summary>Another name was typed for an asset.</summary>
+        public event Action<AssetEntry, string> Renamed;
+
+        private TextField rename;
+
+        /// <summary>Puts a field in the place of the name of a shown asset: Return takes it, Escape leaves it.</summary>
+        internal void BeginRename(AssetEntry entry)
+        {
+            EndRename();
+            var index = Shown.ToList().IndexOf(entry);
+            if (index < 0) return;
+            var tile = grid[index];
+            var name = tile.Q<Label>(className: "asset-name");
+            var field = new TextField { name = "asset-rename" };
+            field.SetValueWithoutNotify(entry.Name);
+            field.AddToClassList("asset-rename");
+            field.style.width = name.style.width;
+            name.style.display = DisplayStyle.None;
+            tile.Add(field);
+            rename = field;
+            field.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (rename != field) return;
+                var take = e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter;
+                if (!take && e.keyCode != KeyCode.Escape) return;
+                e.StopPropagation();
+                var typed = field.value.Trim();
+                EndRename();
+                if (take && typed != entry.Name) Renamed?.Invoke(entry, typed);
+            }, TrickleDown.TrickleDown);
+            // Going elsewhere leaves the name as it was.
+            field.RegisterCallback<FocusOutEvent>(_ =>
+            {
+                if (rename == field) EndRename();
+            });
+            field.schedule.Execute(() =>
+            {
+                field.Focus();
+                field.SelectAll();
+            });
+        }
+
+        private void EndRename()
+        {
+            var field = rename;
+            rename = null;
+            if (field == null) return;
+            var name = field.parent?.Q<Label>(className: "asset-name");
+            if (name != null) name.style.display = DisplayStyle.Flex;
+            field.RemoveFromHierarchy();
         }
 
         /// <summary>The right button was pressed on an asset, at a position of the window.</summary>
@@ -170,6 +223,8 @@ namespace Flint.Studio
 
             tile.RegisterCallback<PointerDownEvent>(e =>
             {
+                // The pointer in the field of a new name chooses text.
+                if (rename != null && tile.Contains(rename) && rename.worldBound.Contains(e.position)) return;
                 if (e.button == 1)
                 {
                     Select(tile, entry);

@@ -36,7 +36,8 @@ namespace Flint.Studio
         {
             new StudioMenu("File", "New scene: *", null, "Save", "Reload scene from disk", null, "Import picture…", "Slice sprite sheet…", "Reload sprites",
                 null, "Play", "Run game"),
-            new StudioMenu("Edit", "Undo", "Redo", null, "Cut", "Copy", "Paste", null, "Rename", "Duplicate", "Delete", "Select all entities"),
+            new StudioMenu("Edit", "Undo", "Redo", null, "Cut", "Copy", "Paste", null, "Rename", "Duplicate", "Delete", "Select all entities",
+                null, "Restore deleted asset"),
             new StudioMenu("Entity", "Add entity", "Save as prefab", "Apply to prefab", "Revert to prefab", "Unpack prefab", null, "Parent selection", "Unparent", null, "Hide selection",
                 "Show all hidden"),
             new StudioMenu("Tools", "Tool: *"),

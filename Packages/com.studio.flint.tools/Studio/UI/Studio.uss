@@ -303,3 +303,8 @@
 .asset-tile.selected { background-color: rgba(214, 90, 36, 0.55); }
 .asset-info { flex-shrink: 0; padding: 2px 8px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; border-top-width: 1px; border-top-color: rgba(0, 0, 0, 0.35); }
 .asset-empty { flex-grow: 1; -unity-text-align: middle-center; opacity: 0.6; white-space: normal; }
+
+.asset-rename {
+    margin: 0;
+    font-size: 11px;
+}

@@ -378,6 +378,8 @@ namespace Flint.Studio
 
         // ---- dialogs
 
+        public IEnumerable<EditorWindow> Windows => pages.Values;
+
         public void Confirm(string title, string message, string ok, Action confirmed) => Dialog(title, Text(message), ok, confirmed);
 
         public void PickFile(string title, string ending, Action<string> chosen) => Choose(title, ending, chosen);

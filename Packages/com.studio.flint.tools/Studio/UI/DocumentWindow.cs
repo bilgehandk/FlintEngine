@@ -12,13 +12,32 @@ using UnityEngine.UIElements;
 
 namespace Flint.Studio
 {
+    /// <summary>A window that shows files, which something else may change.</summary>
+    internal interface IFileView
+    {
+        /// <summary>Files changed; <paramref name="from"/> is now <paramref name="to"/>, or gone if that is null.</summary>
+        void ReadAgain(string from, string to);
+    }
+
     /// <summary>
     /// A window that edits one file of a kind at a time: choosing, creating and saving it, undo and redo, unsaved work
     /// that survives script reloads, and a status line.
     /// </summary>
     /// <typeparam name="TDocument">The document of the file.</typeparam>
-    public abstract class DocumentWindow<TDocument> : EditorWindow where TDocument : class, IEditedDocument
+    public abstract class DocumentWindow<TDocument> : EditorWindow, IFileView where TDocument : class, IEditedDocument
     {
+        void IFileView.ReadAgain(string from, string to)
+        {
+            if (files == null || Document == null || Document.IsDirty) return;
+            if (from != null && Path.GetFullPath(path) == Path.GetFullPath(from)) path = to;
+            if (path == null || !File.Exists(path)) path = Files().FirstOrDefault();
+            if (path != null) Load(path, null);
+            else
+            {
+                Document = null;
+                Refresh();
+            }
+        }
 
         /// <summary>Where the files are.</summary>
         [SerializeField] private protected string folder = "Assets/Game/Source";

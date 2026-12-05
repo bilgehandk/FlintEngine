@@ -208,6 +208,7 @@ namespace Flint.Studio
                 else if (entry.Kind == AssetKind.Model) PlaceModel(entry.Name, null);
             };
             assets.Import += Import;
+            assets.Renamed += RenameAsset;
             assets.ContextRequested += (entry, at) => ShowSceneMenu(AssetItems(entry), at);
             assets.Slice += () => Run("Slice sprite sheet…");
             timeline = new TimelinePanel(Attempt);
@@ -357,6 +358,105 @@ namespace Flint.Studio
         }
 
         private void ShowAssets() => assets.Show(AssetCatalog.Scan(SourceFolder));
+
+        // ---- renaming and deleting assets
+
+        private const string CodeFolder = "Assets";
+
+        /// <summary>Where deleted assets wait to be restored.</summary>
+        internal string TrashFolder = "Library/FlintStudio/Trash";
+
+        /// <summary>How a question is put to whoever uses the window.</summary>
+        internal Action<string, string, string, Action> Ask = StudioShell.Confirm;
+
+        private void RenameAsset(AssetEntry entry, string name) => Attempt(() =>
+        {
+            RequireSaved();
+            void Rename() => Attempt(() =>
+            {
+                var schema = ContentSchemas.Create();
+                var uses = AssetOperations.Uses(SourceFolder, entry, schema);
+                var path = AssetOperations.Rename(SourceFolder, entry, name, schema).Replace('\\', '/');
+                FilesChanged(entry, uses, entry.Path.Replace('\\', '/'), path);
+                Report(uses.Count == 0 ? $"Renamed {entry.Name} to {name}."
+                    : $"Renamed {entry.Name} to {name} and changed {Count(uses.Count, "file")} that refer to it.");
+            });
+
+            var mentions = AssetOperations.CodeMentions(CodeFolder, entry);
+            if (mentions.Count == 0) Rename();
+            else Ask("Rename " + entry.Name, $"These C# files write '{entry.Name}' and are not changed:\n{Listed(mentions)}", "Rename", Rename);
+        });
+
+        private void DeleteAsset(AssetEntry entry) => Attempt(() =>
+        {
+            RequireSaved();
+            var open = entry.Kind == AssetKind.Scene && scenePath != null && SameFile(entry.Path, scenePath);
+            var next = Scenes().FirstOrDefault(s => !SameFile(s, entry.Path));
+            if (open && next == null) throw new FlintAssetException("This is the only scene: make another one before deleting it.");
+            var uses = AssetOperations.Uses(SourceFolder, entry, ContentSchemas.Create());
+            var mentions = AssetOperations.CodeMentions(CodeFolder, entry);
+            var message = $"Delete the {entry.Kind.ToString().ToLowerInvariant()} '{entry.Name}'?";
+            if (uses.Count > 0) message += $"\n\nThese files use it and will miss it:\n{Listed(uses)}";
+            if (mentions.Count > 0) message += $"\n\nThese C# files write its name:\n{Listed(mentions)}";
+            message += "\n\nEdit ▸ Restore deleted asset brings it back.";
+            Ask("Delete " + entry.Name, message, "Delete", () => Attempt(() =>
+            {
+                AssetOperations.Delete(SourceFolder, entry, TrashFolder);
+                if (open) scenePath = next;
+                FilesChanged(entry, uses, entry.Path.Replace('\\', '/'), null, open);
+                Report($"Deleted {entry.Name}. Edit ▸ Restore deleted asset brings it back.");
+            }));
+        });
+
+        private void RestoreAsset() => Attempt(() =>
+        {
+            RequireSaved();
+            var name = AssetOperations.Restore(SourceFolder, TrashFolder);
+            FilesChanged(null, null, null, null, true);
+            Report($"Brought back {name}.");
+        });
+
+        // Other windows hold copies of files, and an unsaved one would be written over the change.
+        private static void RequireSaved()
+        {
+            var unsaved = StudioShell.Windows.Where(w => w.hasUnsavedChanges).Select(w => w.saveChangesMessage).ToList();
+            if (unsaved.Count > 0)
+                throw new FlintAssetException("Save or undo unsaved work first. " + string.Join(" ", unsaved));
+        }
+
+        // The scene is read again only when it may show something that changed, for that forgets what could be undone.
+        private void FilesChanged(AssetEntry entry, IReadOnlyList<string> uses, string from, string to, bool read = false)
+        {
+            if (from != null && to != null && scenePath != null && SameFile(scenePath, from))
+            {
+                scenePath = to;
+                read = true;
+            }
+
+            read |= entry != null && entry.Kind == AssetKind.Prefab
+                    || session != null && uses != null && uses.Any(u => u.EndsWith(".prefab.json", StringComparison.Ordinal)
+                        || SameFile(u, scenePath) || SameFile(u, session.TilesPath));
+            LoadPreview();
+            if (read && scenePath != null) Load(scenePath, null);
+            ShowAssets();
+            sceneChoice.choices = Scenes().Select(Path.GetFileName).ToList();
+            Refresh();
+            foreach (var view in StudioShell.Windows.OfType<IFileView>().ToList()) view.ReadAgain(from, to);
+#if UNITY_EDITOR
+            AssetDatabase.Refresh();
+#endif
+        }
+
+        private static bool SameFile(string a, string b) => Path.GetFullPath(a) == Path.GetFullPath(b);
+
+        private static string Count(int count, string what) => count == 1 ? $"1 {what}" : $"{count} {what}s";
+
+        private static string Listed(IReadOnlyList<string> files)
+        {
+            const int most = 8;
+            var lines = string.Join("\n", files.Take(most).Select(f => "• " + f.Replace('\\', '/')));
+            return files.Count > most ? $"{lines}\n… and {files.Count - most} more" : lines;
+        }
 
         private void Import(string[] files)
         {
@@ -512,6 +612,13 @@ namespace Flint.Studio
             if (placed || opened)
             {
                 items.Add(new SceneMenuItem(placed ? "Place in the scene" : "Open", session != null, () => assets.Choose(entry)));
+                items.Add(default);
+            }
+
+            if (AssetOperations.HasOwnFile(entry.Kind))
+            {
+                items.Add(new SceneMenuItem("Rename…", true, () => assets.BeginRename(entry)));
+                items.Add(new SceneMenuItem("Delete", true, () => DeleteAsset(entry)));
                 items.Add(default);
             }
 
@@ -752,6 +859,7 @@ namespace Flint.Studio
                 new StudioCommand("Duplicate", "⌘D", () => Attempt(session.DuplicateSelection), Selected),
                 new StudioCommand("Delete", "⌫", () => Attempt(session.DeleteSelection), Selected),
                 new StudioCommand("Select all entities", "⌘A", () => session.SelectAll(), Open),
+                new StudioCommand("Restore deleted asset", "", RestoreAsset, () => AssetOperations.LatestDeleted(TrashFolder) != null),
                 new StudioCommand("Parent selection", "", () => Attempt(session.ParentSelection),
                     () => Selected() && session.Selection.Count > 1),
                 new StudioCommand("Unparent", "", () => Attempt(session.UnparentSelection), Selected),
