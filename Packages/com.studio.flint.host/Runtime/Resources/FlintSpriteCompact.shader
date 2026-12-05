@@ -1,5 +1,5 @@
 // Flint's sprites from 24 byte records: the vertex shader reads the record and the sprite table and makes the quad
-// (SV_VertexID 0..5, SV_InstanceID). Blending and depth rules are those of Flint/Sprite.
+// (an indexed draw: SV_VertexID 0..3, SV_InstanceID). Blending and depth rules are those of Flint/Sprite.
 // In a Resources folder so that every player has it without a material that refers to it.
 Shader "Flint/SpriteCompact"
 {
@@ -49,8 +49,8 @@ Shader "Flint/SpriteCompact"
             int _First;
             sampler2D _MainTex;
 
-            // The two triangles of QuadIndices: bottom left, top left, top right, top right, bottom right, bottom left.
-            static const float2 Corners[6] = { float2(0, 0), float2(0, 1), float2(1, 1), float2(1, 1), float2(1, 0), float2(0, 0) };
+            // In the order of QuadIndices: bottom left, top left, top right, bottom right.
+            static const float2 Corners[4] = { float2(0, 0), float2(0, 1), float2(1, 1), float2(1, 0) };
 
             struct Varyings
             {

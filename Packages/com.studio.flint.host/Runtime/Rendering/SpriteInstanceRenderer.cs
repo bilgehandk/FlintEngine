@@ -30,6 +30,8 @@ namespace Flint.Host
         private readonly int layer;
         private readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
         private GraphicsBuffer records, sprites;
+        // Two triangles of four corners, so the vertex shader runs four times a sprite and not six.
+        private readonly GraphicsBuffer corners;
         private bool disposed;
 
         /// <summary>
@@ -51,6 +53,9 @@ namespace Flint.Host
                 materials[i] = new Material(shader) { name = $"Flint Sprite Records {i}" };
                 Follow(i);
             }
+
+            corners = new GraphicsBuffer(GraphicsBuffer.Target.Index, 6, sizeof(ushort));
+            corners.SetData(new ushort[] { 0, 1, 2, 2, 3, 0 });
         }
 
         /// <summary>Whether this device can run the compact path. WebGL cannot.</summary>
@@ -126,7 +131,7 @@ namespace Flint.Host
                 {
                     layer = layer, matProps = properties, worldBounds = new Bounds(center, max - min),
                 };
-                Graphics.RenderPrimitives(parameters, MeshTopology.Triangles, 6, batch.QuadCount);
+                Graphics.RenderPrimitivesIndexed(parameters, MeshTopology.Triangles, corners, 6, 0, batch.QuadCount);
             }
         }
 
@@ -135,6 +140,7 @@ namespace Flint.Host
         {
             if (disposed) return;
             disposed = true;
+            corners.Dispose();
             records?.Dispose();
             sprites?.Dispose();
             vertices.Dispose();
