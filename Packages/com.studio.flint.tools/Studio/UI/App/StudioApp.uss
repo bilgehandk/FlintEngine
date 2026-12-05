@@ -12,6 +12,7 @@
 .unity-base-dropdown__item:hover { background-color: rgb(214, 90, 36); }
 .unity-base-dropdown__label { color: rgb(230, 232, 238); }
 .unity-base-dropdown__separator { background-color: rgb(70, 72, 84); }
+.unity-base-dropdown .unity-scroller__low-button, .unity-base-dropdown .unity-scroller__high-button { display: none; }
 .unity-base-dropdown__checkmark { -unity-background-image-tint-color: rgb(255, 150, 90); }
 .app .unity-list-view__item, .app .unity-collection-view__item { color: rgb(218, 220, 226); }
 .app .unity-collection-view__item--selected { background-color: rgba(214, 90, 36, 0.55); }
@@ -89,6 +90,13 @@
 .app .unity-button.tab { background-color: rgba(0, 0, 0, 0); border-width: 0; border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 0; margin: 0; padding: 4px 12px; color: rgb(170, 175, 190); }
 .app .unity-button.tab:hover { background-color: rgba(255, 255, 255, 0.06); }
 .app .unity-button.tab.active { border-bottom-color: rgb(214, 90, 36); color: rgb(240, 242, 248); }
+
+/* Buttons that read as text: the rule for every button of the application would give each a box. */
+.app .unity-button.scene-tab-title, .app .unity-button.scene-tab-close, .app .unity-button.script-file { background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 0; margin: 0; }
+.app .unity-button.scene-tab-close { margin-right: 4px; border-radius: 4px; }
+.app .unity-button.scene-tab-title:hover, .app .unity-button.script-file:hover { background-color: rgba(255, 255, 255, 0.06); }
+.app .unity-button.scene-tab-close:hover { background-color: rgba(255, 255, 255, 0.14); }
+.app .unity-button.script-file.active { background-color: rgba(214, 90, 36, 0.35); }
 
 /* Thin dark scroll bars without arrow buttons. */
 .app .unity-scroller--vertical { width: 8px; min-width: 8px; border-width: 0; }

@@ -7,7 +7,7 @@
 <h2 id="open">Açmak</h2>
 <p><em>Flint → Studio</em> ya da <a href="studio-app.html">Unity editörü olmadan</a>. <code>Assets/Game/Source</code> içindeki <code>*.scene.json</code> dosyalarını açar ve aynı klasörden derlenen atlaslarla, motorun kendi render kuyruğu ve sprite shader'ıyla çizer.</p>
 <h2 id="window">Pencere: menüler ve paneller</h2>
-<p>Her komut menü çubuğundadır (<em>File, Edit, Entity, Tools, View, Window</em>); <code>⌘K</code> adıyla bulur. Solda hiyerarşi, sağda inspector, performans ve atlas sekmeleri, altta asset, animasyon ve konsol sekmeleri durur. İki bölüm arasındaki çizgiyi sürükleyerek boyutlandırın; boyutlar hatırlanır, <em>View → Toggle …</em> bir yanı gizler ve geri getirir.</p>
+<p>Her komut menü çubuğundadır (<em>File, Edit, Entity, Tools, View, Window</em>); <code>⌘K</code> adıyla bulur. Solda hiyerarşi, sağda inspector, performans ve atlas sekmeleri, altta asset, animasyon ve konsol sekmeleri durur. İki bölüm arasındaki çizgiyi sürükleyerek boyutlandırın; boyutlar hatırlanır, <em>View → Toggle …</em> bir yanı gizler ve geri getirir. Sahneler <a href="#tabs">sekmelerde</a> açıktır ve paneller taşınabilir.</p>
 <div class="table"><table><thead><tr><th>Bölüm</th><th>İçinde ne var</th></tr></thead><tbody>
 <tr><td>Sol üst</td><td>sayfalar: Scene, Animation, Effects, UI, Data, Layers, Mixer, Input (uygulamada sekme, Unity’de ayrı pencere)</td></tr>
 <tr><td>Menü ve araç çubuğu</td><td>açık dosya, yeni, kaydet, geri al, yinele, adıyla her komut, oyunu çalıştır, sahneyi oynat</td></tr>
@@ -27,6 +27,9 @@
 <tr><td>Geri al, yinele, kaydet</td><td><code>⌘Z</code>, <code>⇧⌘Z</code>, <code>⌘S</code></td></tr>
 <tr><td>Ekle, çoğalt, sil, tümünü seç</td><td><code>⇧⌘N</code>, <code>⌘D</code>, <code>⌫</code>, <code>⌘A</code></td></tr>
 <tr><td>Entity menüsü</td><td>hiyerarşide ya da sahnede (sürüklemeden) sağ tıkla</td></tr>
+<tr><td>Kopyala, kes, yapıştır</td><td><code>⌘C</code>, <code>⌘X</code>, <code>⌘V</code></td></tr>
+<tr><td>Sahne sekmesini kapat, tümünü kaydet</td><td><code>⌘W</code>, <code>⌥⌘S</code></td></tr>
+<tr><td>Dikkat dağıtmayan görünüm</td><td><code>⇧⌘F</code></td></tr>
 <tr><td>Hiyerarşide ad değiştir</td><td><code>F2</code> ya da klavye hiyerarşideyken <code>Return</code>; <code>Escape</code> vazgeçer</td></tr>
 <tr><td>Adım adım yakınlaştır, %100’e dön</td><td>düz sahnenin köşesindeki <em>−</em>, <em>+</em> ve yüzde</td></tr>
 <tr><td>Kısayol listesi</td><td><code>⌘/</code></td></tr>
@@ -46,8 +49,33 @@
 <li><strong>Hiyerarşi:</strong> oklar çocukları katlar; resmi olmayan entity’nin bir işareti vardır (◆ prefab kopyası, ■ mesh, ○ diğer); göz düğmesi işaretçi satırın üstündeyken görünür.</li>
 <li><strong>Add Component</strong> yazdıkça daralan ve <code>Return</code> ile seçilen bir liste açar; entity’de zaten olanlar soluktur.</li>
 <li><strong>Olan biten</strong> altta kısa bir bildirimle söylenir; kendiliğinden ya da tıklayınca gider, hatalar daha uzun kalır. Kaydedilecek bir şey varken Save’in yanında <em>● Unsaved</em> durur.</li>
-<li><strong>Asset’ler:</strong> seçilen işaretlenir ve ızgaranın altında türü ve dosyasıyla yazılır; sağ tık yerleştirme ya da açma, adını kopyalama ve klasörünü açma sunar.</li>
+<li><strong>Asset’ler:</strong> seçilen işaretlenir ve ızgaranın altında türü ve dosyasıyla yazılır; sağ tık yerleştirme ya da açma, <a href="#editing">yeniden adlandırma ve silme</a>, adını kopyalama ve klasörünü açma sunar.</li>
 <li><strong>Her arama kutusu</strong> ne aradığını söyler.</li>
+</ul>
+<h2 id="tabs">Sahne sekmeleri ve panellerin yerleri</h2>
+<div class="shots">
+<figure><img src="{assets}studio-tabs.png" alt="Sekmelerde açık iki sahne; nokta kaydedilmemiş işi gösterir" loading="lazy"><figcaption>Sekmelerde açık iki sahne; nokta kaydedilmemiş işi gösterir</figcaption></figure>
+<figure><img src="{assets}studio-layout.png" alt="Konsol sola, performans alta taşınmış" loading="lazy"><figcaption>Konsol sola, performans alta taşınmış</figcaption></figure>
+</div>
+<ul>
+<li><strong>Her sahne kendi sekmesinde açılır</strong>; geri alma geçmişi, seçimi ve görünümü kendisinindir. Sekme değiştirirken bir şey sorulmaz, hiçbir şey kaybolmaz: kaydedilmemiş sekmeler ● ile işaretlenir. <code>⌘W</code> ya da <em>×</em> sekmeyi kapatır, yalnız kaydedilmemiş iş varsa sorar; son sekme kalır. <code>⌥⌘S</code> (<em>Save all</em>) bütün sekmeleri kaydeder.</li>
+<li><strong>Paneller taşınır:</strong> bir sekmeyi sola, sağa ya da alta sürükleyin veya sağ tıklayıp <em>Move to …</em> seçin. Yerleşim hatırlanır; <em>View → Reset layout</em> her şeyi geri koyar.</li>
+<li><strong><em>Distraction free</em></strong> (<code>⇧⌘F</code>) sahnenin çevresindeki her şeyi gizler ve olanı geri getirir.</li>
+<li>Uygulamada <em>UI 100%</em> düğmesi bütün arayüzü küçültür ya da büyütür; Unity editöründe Unity'nin kendi ayarını kullanın.</li>
+</ul>
+<h2 id="editing">Kopyalama, yapıştırma, yeniden adlandırma ve silme</h2>
+<div class="shots">
+<figure><img src="{assets}studio-asset-menu.png" alt="Bir asset’in menüsü" loading="lazy"><figcaption>Bir asset’in menüsü</figcaption></figure>
+<figure><img src="{assets}studio-delete.png" alt="Silme, asset’i kullanan dosyaları söyler" loading="lazy"><figcaption>Silme, asset’i kullanan dosyaları söyler</figcaption></figure>
+</div>
+<p><strong>Entity’ler:</strong> <code>⌘C</code>, <code>⌘X</code>, <code>⌘V</code>, Edit menüsü ya da sahne menüsündeki <em>Paste here</em>. Çocuklar ebeveyniyle gider. Panoda sıradan sahne metni durur; başka bir sahne sekmesine, projeye ya da metin editörüne yapıştırılabilir. Yapıştırılanlar boş adlar alır, aralarındaki referanslar kopyaları gösterir ve tek geri alma yapıştırmayı geri alır.</p>
+<p><strong>Kendi dosyası olan asset’ler</strong> (sprite, sahne, prefab, model, arayüz, tablo, font): <em>Rename…</em> ve <em>Delete</em> için sağ tıklayın.</p>
+<ul>
+<li>Yeni ad eskisinin durduğu yere yazılır; <code>Return</code> alır, <code>Escape</code> bırakır. Asset’i gösteren sahne, prefab, tilemap, klip, efekt, font ve atlas pivotları aynı adımda, yalnız referanslar değiştirilir: dosyanın kalanı yazıldığı gibi durur. Sahne tilemap ve zaman çizgilerini yanında götürür; Unity’nin <code>.meta</code> dosyaları dosyalarıyla taşınır.</li>
+<li>C# kodu <strong>değiştirilmez</strong>. Bir betik adı metin olarak yazıyorsa hangi dosyalar olduğu söylenir ve önce sorulur.</li>
+<li><em>Delete</em> önce asset’i kullanan dosyaları listeler. Asset <code>Library/FlintStudio/Trash</code> klasörüne gider; <em>Edit → Restore deleted asset</em> en yenisinden başlayarak geri getirir.</li>
+<li>Herhangi bir Studio penceresinde kaydedilmemiş iş varken ikisi de reddedilir. Sahnesi değişen sekme diskten yeniden okunur, geri alma geçmişi baştan başlar.</li>
+<li>Klipler ve efektler bir dosyanın parçasıdır: adlarını kendi editörlerinde değiştirin.</li>
 </ul>
 <h2 id="handles">Taşıma, döndürme ve ölçek tutamaçları</h2>
 <div class="table"><table><thead><tr><th>Araç</th><th>Tutamaçlar</th></tr></thead><tbody>
@@ -197,6 +225,12 @@
 <p>Unity editöründe aynısı <em>Flint → Play Inspector</em> penceresindedir; o ayrıca zamanda geri gidebilir.</p>
 <p>Sayılar döngünün kendi saat okumalarıdır; release derlemelerde de çalışır ve kimse bakmazken maliyeti yoktur. <em>Draw</em>, sprite'ları teslim etme süresidir, ekran kartınınki değil. Sistem başına döküm, bellek görünümü ya da betik hata ayıklayıcısı yoktur: kesme noktaları IDE'nizin işidir. Panele tıklamak oyunun işaretçisine de ulaşır. Her oyun kendini ölçebilir:</p>
 <!-- snippet:profile -->
+<h2 id="scripts">Betik sayfası</h2>
+<div class="shots">
+<figure><img src="{assets}studio-scripts.png" alt="Örnek oyunun bir betiği, satır numaraları ve renklerle" loading="lazy"><figcaption>Örnek oyunun bir betiği, satır numaraları ve renklerle</figcaption></figure>
+</div>
+<p><em>Window → Open script editor</em> (uygulamada <em>Scripts</em> sekmesi) projenin C# dosyalarını arama kutusuyla listeler. Metinde satır numaraları ve renkli anahtar sözcük, metin, sayı ve yorumlar vardır; <code>Tab</code> girinti verir, <code>Return</code> girintiyi korur. <em>New</em>, yanına yazılan adla <code>Assets/Game/Scripts</code> içine bir <a href="behaviours.html">behaviour</a> yapar; <em>Assets → Create → Flint → Behaviour</em> ile aynıdır. <code>⌘S</code> kaydeder; dosyayı Unity derler (uygulamada oyun bir sonraki derleme ya da çalıştırmada).</p>
+<p>Okumak ve küçük değişiklikler içindir: tamamlama, hata işaretleri, dosya içinde arama ve hata ayıklayıcı yoktur. <em>Open outside</em> dosyayı bilgisayarınızın programında açar. 100.000 karakterden uzun dosya yalnız orada açılır.</p>
 <h2 id="components">Oyununuzun component'leri</h2>
 <p>Studio ve içerik derleyicisi bunları editör assembly'sindeki bir <code>IContentSchema</code>'dan öğrenir:</p>
 <!-- snippet:studio-schema -->
@@ -210,7 +244,7 @@
 <tr><td>Rectangle</td><td><code>U</code></td><td>sürüklenen dikdörtgeni doldur; ⇧ siler</td></tr>
 <tr><td>Fill</td><td><code>G</code></td><td>işaretçinin altındaki bağlı alanı değiştir</td></tr>
 </tbody></table></div>
-<p>Görünümün üstündeki palet tile türlerini tutar. <em>+ Tile</em> ile ya da Assets'te bir sprite'a çift tıklayarak ekleyin ve hangilerinin katı olduğunu işaretleyin; boyarken katı tile'lar çerçevelenir. Harita için boyut seçilmez: boyadıkça büyür, sildikçe küçülür. Bir fırça darbesi tek geri alma adımıdır; geri al, sahne ve tile değişikliklerini yaptığınız sırayla dolaşır. Kaydetmek sahnenin yanına <code>ad.tilemap.json</code> yazar.</p>
+<p>Görünümün üstündeki palet tile türlerini tutar. <em>+ Tile</em> ile ya da Assets'te bir sprite'a çift tıklayarak ekleyin ve hangilerinin katı olduğunu işaretleyin; bir türü haritadan çıkarmak için sağ tıklayın; boyarken katı tile'lar çerçevelenir. Harita için boyut seçilmez: boyadıkça büyür, sildikçe küçülür. Bir fırça darbesi tek geri alma adımıdır; geri al, sahne ve tile değişikliklerini yaptığınız sırayla dolaşır. Kaydetmek sahnenin yanına <code>ad.tilemap.json</code> yazar.</p>
 <h2 id="ux">Neyi farklı yapıyor?</h2>
 <ul>
 <li><strong>Sahneler okunur kalır.</strong> Satır başına bir entity, yalnızca değiştirdiğiniz alanlar. Dokunulmamış dosyayı açıp kaydetmek hiçbir şeyi değiştirmez; sürüm kontrolü gerçek düzenlemeleri gösterir.</li>
@@ -228,10 +262,10 @@
 <h2 id="compare">Godot ve Unity ile yan yana</h2>
 <p>Düzen (hiyerarşi, görünüm, inspector, asset ve konsol), sağ tık menüleri, aranabilir component listesi, <code>F2</code> ile ad değiştirme ve komut araması bu editörlerin kullanıcılarına öğrettiği beklentilerdir. Karşılaştırma belgelerinden yapıldı, ikisini de kullanan kişilerle değil. Studio şunlarda <strong>onların gerisindedir</strong>:</p>
 <ul>
-<li>Paneller başka yere sürüklenemez ya da koparılamaz; aynı anda tek sahne açıktır, sahne sekmesi yoktur.</li>
-<li>Tema ya da düzen seçimi yoktur ve arayüz yalnız İngilizcedir.</li>
-<li>Betik editörü, görsel betik, eklenti mağazası ya da betik hata ayıklayıcısı yoktur.</li>
-<li>Entity kopyalanıp yapıştırılamaz; asset’ler yeniden adlandırılamaz, taşınamaz, silinemez.</li>
+<li>Paneller kendi pencerelerine koparılamaz ve bir yer aynı anda tek panel gösterir.</li>
+<li>Tema seçimi yoktur ve arayüz yalnız İngilizcedir.</li>
+<li>Betik sayfasında tamamlama, hata işareti ve hata ayıklayıcı yoktur; görsel betik ve eklenti mağazası da yoktur.</li>
+<li>Asset’ler atlaslar ya da klasörler arasında taşınamaz ve gezilecek klasör yoktur.</li>
 </ul>
 <h2 id="genres">Her türün hâlâ neye ihtiyacı var?</h2>
 <div class="table"><table><thead><tr><th>Tür</th><th>Bugün kullanılabilen</th><th>Motorda eksik</th><th>Studio'da eksik</th></tr></thead><tbody>
@@ -245,11 +279,11 @@
 <p>Kart ve match-3 oyunları, Unity ve Godot ile yan yana ayrıntılı olarak: <a href="genres.html">neler gerekir</a>.</p>
 <h2 id="limits">Bu sürümün sınırları</h2>
 <ul>
-<li>Kopyala-yapıştır ve sahne görünümünde oynatma yok.</li>
+<li>Sahne görünümünde oynatma yok.</li>
 <li>Prefab tek entity'dir; varyant yoktur.</li>
 <li>Animasyon durum makinesi editörü yoktur.</li>
-<li>Studio'da sahne başına tek tile katmanı; birden çok tile'ı damgalama ve paletten tür silme yok.</li>
-<li>Panelden asset yeniden adlandırılamaz, taşınamaz, silinemez; içe aktarma ve dilimleme hep <code>sprites</code> atlasınadır.</li>
+<li>Studio'da sahne başına tek tile katmanı; birden çok tile'ı damgalama yok.</li>
+<li>Panelden asset taşınamaz; içe aktarma ve dilimleme hep <code>sprites</code> atlasınadır.</li>
 <li><em>Play scene</em>'de oyun mantığı ve ses yoktur; duvarlar yalnızca oyuncuyu durdurur.</li>
 <li>Studio dışından eklenen resim <em>Reload sprites</em> sonrası görünür.</li>
 <li>Yalnızca macOS'ta kullanıldı. Klavye kısayolları, sürükleme ve masaüstünden dosya bırakma elle denenmedi.</li>

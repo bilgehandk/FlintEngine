@@ -46,6 +46,9 @@ namespace Flint.Studio
             return window;
         }
 
+        /// <summary>Shows a script file.</summary>
+        internal void ShowFile(string file) => Switch(file);
+
         private protected override string Suffix => ".cs";
         private protected override string NewName => "NewBehaviour";
         private protected override ScriptDocument CreateEmpty() => ScriptDocument.Behaviour(NewName);

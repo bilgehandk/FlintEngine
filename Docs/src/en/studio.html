@@ -7,7 +7,7 @@
 <h2 id="open">Opening it</h2>
 <p><em>Flint → Studio</em>, or <a href="studio-app.html">without the Unity editor</a>. It opens the <code>*.scene.json</code> files in <code>Assets/Game/Source</code> and draws them with the engine's own render queue and sprite shader, from atlases compiled out of the same folder.</p>
 <h2 id="window">The window: menus and docks</h2>
-<p>A menu bar (<em>File, Edit, Entity, Tools, View, Window</em>) holds every command, and <code>⌘K</code> finds any of them by name. The hierarchy is on the left, the inspector, performance and atlas tabs on the right, and the assets, animation and console tabs at the bottom. Drag the line between two parts to resize them; sizes are remembered, and <em>View → Toggle …</em> hides a side and brings it back.</p>
+<p>A menu bar (<em>File, Edit, Entity, Tools, View, Window</em>) holds every command, and <code>⌘K</code> finds any of them by name. The hierarchy is on the left, the inspector, performance and atlas tabs on the right, and the assets, animation and console tabs at the bottom. Drag the line between two parts to resize them; sizes are remembered, and <em>View → Toggle …</em> hides a side and brings it back. Scenes are open in <a href="#tabs">tabs</a>, and the panels can be moved.</p>
 <div class="table"><table><thead><tr><th>Part</th><th>What is in it</th></tr></thead><tbody>
 <tr><td>Top left</td><td>pages: Scene, Animation, Effects, UI, Data, Layers, Mixer, Input (tabs of the application; separate windows in Unity)</td></tr>
 <tr><td>Menu and toolbar</td><td>the open file, new, save, undo, redo, every command by name, run game, play scene</td></tr>
@@ -27,6 +27,9 @@
 <tr><td>Undo, redo, save</td><td><code>⌘Z</code>, <code>⇧⌘Z</code>, <code>⌘S</code></td></tr>
 <tr><td>Add, duplicate, delete, select all</td><td><code>⇧⌘N</code>, <code>⌘D</code>, <code>⌫</code>, <code>⌘A</code></td></tr>
 <tr><td>Menu of an entity</td><td>right click it in the hierarchy or in the scene (without dragging)</td></tr>
+<tr><td>Copy, cut, paste</td><td><code>⌘C</code>, <code>⌘X</code>, <code>⌘V</code></td></tr>
+<tr><td>Close a scene tab, save all</td><td><code>⌘W</code>, <code>⌥⌘S</code></td></tr>
+<tr><td>Distraction free</td><td><code>⇧⌘F</code></td></tr>
 <tr><td>Rename in the hierarchy</td><td><code>F2</code>, or <code>Return</code> while the hierarchy has the keyboard; <code>Escape</code> gives up</td></tr>
 <tr><td>Zoom in steps, back to 100 %</td><td><em>−</em>, <em>+</em> and the percentage in the corner of a flat scene</td></tr>
 <tr><td>List of shortcuts</td><td><code>⌘/</code></td></tr>
@@ -46,8 +49,33 @@
 <li><strong>Hierarchy:</strong> arrows fold children away; an entity without a picture has a sign (◆ prefab copy, ■ mesh, ○ other); the eye shows when the pointer is on a row.</li>
 <li><strong>Add Component</strong> opens a list that is narrowed by typing and taken with <code>Return</code>; what the entity already has is greyed out.</li>
 <li><strong>What happened</strong> is said in a short note at the bottom, which goes by itself or with a click; errors stay longer. <em>● Unsaved</em> stands beside Save while there is something to save.</li>
-<li><strong>Assets:</strong> the chosen one is marked and named below the grid with its kind and file; right click offers placing or opening it, copying its name and opening its folder.</li>
+<li><strong>Assets:</strong> the chosen one is marked and named below the grid with its kind and file; right click offers placing or opening it, <a href="#editing">renaming and deleting</a> it, copying its name and opening its folder.</li>
 <li><strong>Every search box</strong> says what it searches.</li>
+</ul>
+<h2 id="tabs">Scene tabs and the places of panels</h2>
+<div class="shots">
+<figure><img src="{assets}studio-tabs.png" alt="Two scenes open in tabs; the dot marks unsaved work" loading="lazy"><figcaption>Two scenes open in tabs; the dot marks unsaved work</figcaption></figure>
+<figure><img src="{assets}studio-layout.png" alt="The console moved to the left, performance to the bottom" loading="lazy"><figcaption>The console moved to the left, performance to the bottom</figcaption></figure>
+</div>
+<ul>
+<li><strong>Every scene opens in a tab</strong> of its own, with its own undo history, selection and view. Nothing is asked when you change tabs, and nothing is lost: unsaved tabs are marked with ●. <code>⌘W</code> or <em>×</em> closes a tab and asks only if it has unsaved work; the last tab stays. <code>⌥⌘S</code> (<em>Save all</em>) saves every tab.</li>
+<li><strong>Panels move:</strong> drag a tab to the left, the right or the bottom, or right click it and choose <em>Move to …</em>. The layout is remembered; <em>View → Reset layout</em> puts everything back.</li>
+<li><strong><em>Distraction free</em></strong> (<code>⇧⌘F</code>) hides everything around the scene, and brings back what was there.</li>
+<li>In the application the button <em>UI 100%</em> makes the whole interface smaller or larger; in the Unity editor use Unity's own setting.</li>
+</ul>
+<h2 id="editing">Copy, paste, rename and delete</h2>
+<div class="shots">
+<figure><img src="{assets}studio-asset-menu.png" alt="The menu of an asset" loading="lazy"><figcaption>The menu of an asset</figcaption></figure>
+<figure><img src="{assets}studio-delete.png" alt="Deleting says which files use the asset" loading="lazy"><figcaption>Deleting says which files use the asset</figcaption></figure>
+</div>
+<p><strong>Entities:</strong> <code>⌘C</code>, <code>⌘X</code> and <code>⌘V</code>, the Edit menu, or <em>Paste here</em> in the menu of the scene. Children go with their parent. The clipboard holds ordinary scene text, so it can be pasted into another scene tab, another project or a text editor. Pasted entities get free names, references among them point to the copies, and one undo takes the paste back.</p>
+<p><strong>Assets</strong> with a file of their own (sprites, scenes, prefabs, models, interfaces, tables, fonts): right click for <em>Rename…</em> and <em>Delete</em>.</p>
+<ul>
+<li>The new name is typed where the old one stands; <code>Return</code> takes it, <code>Escape</code> leaves it. Scenes, prefabs, tilemaps, clips, effects, fonts and the atlas pivots that refer to the asset are changed in the same step, and only the references: the rest of each file stays as written. A scene takes its tilemap and timelines along, and Unity's <code>.meta</code> files move with their files.</li>
+<li>C# code is <strong>not</strong> changed. If a script writes the name in a string, you are told which files, and asked first.</li>
+<li><em>Delete</em> first lists the files that use the asset. It goes to <code>Library/FlintStudio/Trash</code>, and <em>Edit → Restore deleted asset</em> brings it back, newest first.</li>
+<li>Both are refused while any Studio window has unsaved work. A tab whose scene changed is read again from disk, so its undo history starts anew.</li>
+<li>Clips and effects are parts of a file: rename them in their editors.</li>
 </ul>
 <h2 id="handles">Move, rotate and scale handles</h2>
 <div class="table"><table><thead><tr><th>Tool</th><th>Handles</th></tr></thead><tbody>
@@ -197,6 +225,12 @@
 <p>In the Unity editor the same is in <em>Flint → Play Inspector</em>, which can also go back in time.</p>
 <p>The numbers are the loop’s own clock readings; they work in release builds and cost nothing while nobody looks. <em>Draw</em> is the time to hand the sprites over, not the graphics card’s. There is no per-system breakdown, memory view or script debugger: break points belong to your IDE. A click on the panel also reaches the game’s pointer. Any game can measure itself:</p>
 <!-- snippet:profile -->
+<h2 id="scripts">Script page</h2>
+<div class="shots">
+<figure><img src="{assets}studio-scripts.png" alt="A script of the sample game, with line numbers and colours" loading="lazy"><figcaption>A script of the sample game, with line numbers and colours</figcaption></figure>
+</div>
+<p><em>Window → Open script editor</em> (the <em>Scripts</em> tab of the application) lists the C# files of the project with a search box. The text has line numbers and coloured keywords, strings, numbers and comments; <code>Tab</code> indents and <code>Return</code> keeps the indent. <em>New</em> makes a <a href="behaviours.html">behaviour</a> in <code>Assets/Game/Scripts</code> under the name typed beside it, the same as <em>Assets → Create → Flint → Behaviour</em>. <code>⌘S</code> saves; Unity compiles the file (in the application, when the game is next built or run).</p>
+<p>It is for reading and small changes: there is no completion, error marks, search inside files or debugger. <em>Open outside</em> opens the file in the program of your computer. A file of more than 100,000 characters opens only there.</p>
 <h2 id="components">Your game's components</h2>
 <p>Studio and the content compiler learn them from an <code>IContentSchema</code> in an editor assembly:</p>
 <!-- snippet:studio-schema -->
@@ -210,7 +244,7 @@
 <tr><td>Rectangle</td><td><code>U</code></td><td>fill the dragged rectangle; ⇧ erases it</td></tr>
 <tr><td>Fill</td><td><code>G</code></td><td>replace the connected area under the pointer</td></tr>
 </tbody></table></div>
-<p>The palette above the view holds the kinds of tile. Add one with <em>+ Tile</em> or by double clicking a sprite in Assets, and mark which kinds are solid; solid tiles are outlined while painting. The map has no size to choose: it grows with what you paint and shrinks again. A stroke is one undo step, and undo walks through scene and tile changes in the order you made them. Saving writes <code>name.tilemap.json</code> next to the scene.</p>
+<p>The palette above the view holds the kinds of tile. Add one with <em>+ Tile</em> or by double clicking a sprite in Assets, and mark which kinds are solid; right click a kind to remove it from the map; solid tiles are outlined while painting. The map has no size to choose: it grows with what you paint and shrinks again. A stroke is one undo step, and undo walks through scene and tile changes in the order you made them. Saving writes <code>name.tilemap.json</code> next to the scene.</p>
 <h2 id="ux">What it does differently</h2>
 <ul>
 <li><strong>Scenes stay readable.</strong> One entity per line, only the fields you changed. Opening and saving an untouched file changes nothing, so version control shows real edits.</li>
@@ -228,10 +262,10 @@
 <h2 id="compare">Next to Godot and Unity</h2>
 <p>The layout (hierarchy, view, inspector, assets and console), right click menus, a searchable list of components, renaming with <code>F2</code> and a command search are what those editors have taught their users to expect. The comparison was made from their documentation, not with people using both. Studio is <strong>behind them</strong> in these:</p>
 <ul>
-<li>Panels cannot be dragged elsewhere or torn off, and there is one scene open at a time, without tabs for scenes.</li>
-<li>There is no choice of theme or of layout, and the interface is in English only.</li>
-<li>There is no script editor, visual scripting, plug-in store or script debugger.</li>
-<li>Entities cannot be copied and pasted, and assets cannot be renamed, moved or deleted.</li>
+<li>Panels cannot be torn off into windows of their own, and a place shows one panel at a time.</li>
+<li>There is no choice of theme, and the interface is in English only.</li>
+<li>The script page has no completion, error marks or debugger, and there is no visual scripting or plug-in store.</li>
+<li>Assets cannot be moved between atlases or folders, and there are no folders to browse.</li>
 </ul>
 <h2 id="genres">What each genre still needs</h2>
 <div class="table"><table><thead><tr><th>Genre</th><th>Usable today</th><th>Missing in the engine</th><th>Missing in Studio</th></tr></thead><tbody>
@@ -245,11 +279,11 @@
 <p>Card and match three games in detail, next to Unity and Godot: <a href="genres.html">what it takes</a>.</p>
 <h2 id="limits">Limits of this version</h2>
 <ul>
-<li>No copy and paste, or play inside the scene view.</li>
+<li>No play inside the scene view.</li>
 <li>Prefabs have one entity; there are no variants.</li>
 <li>No animation state machine editor.</li>
-<li>One tile layer per scene in Studio; no stamping several tiles at once, or removing a kind from the palette.</li>
-<li>Assets cannot be renamed, moved or deleted from the panel, and imports and slices always go to the <code>sprites</code> atlas.</li>
+<li>One tile layer per scene in Studio; no stamping several tiles at once.</li>
+<li>Assets cannot be moved from the panel, and imports and slices always go to the <code>sprites</code> atlas.</li>
 <li><em>Play scene</em> has no game logic or sound, and only the player is stopped by walls.</li>
 <li>A new picture appears after <em>Reload sprites</em> if it was added outside Studio.</li>
 <li>Used on macOS only. Keyboard shortcuts, dragging and dropping files from the desktop were not tried by hand.</li>

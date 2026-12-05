@@ -106,12 +106,38 @@ namespace Flint.Studio
         /// <summary>The element menus open over.</summary>
         internal static VisualElement Surface;
 
-        private readonly GenericDropdownMenu menu = new GenericDropdownMenu();
+        // At least as high as the application draws them.
+        private const float ItemHeight = 32, SeparatorHeight = 10, Frame = 12;
 
-        public void AddItem(GUIContent content, bool on, Action chosen) => menu.AddItem(content.text, on, chosen);
-        public void AddDisabledItem(GUIContent content) => menu.AddDisabledItem(content.text, false);
-        public void AddSeparator(string path) => menu.AddSeparator(path);
-        public void DropDown(Rect at) => menu.DropDown(at, Surface, false);
+        private readonly GenericDropdownMenu menu = new GenericDropdownMenu();
+        private float height = Frame;
+
+        public void AddItem(GUIContent content, bool on, Action chosen)
+        {
+            menu.AddItem(content.text, on, chosen);
+            height += ItemHeight;
+        }
+
+        public void AddDisabledItem(GUIContent content)
+        {
+            menu.AddDisabledItem(content.text, false);
+            height += ItemHeight;
+        }
+
+        public void AddSeparator(string path)
+        {
+            menu.AddSeparator(path);
+            height += SeparatorHeight;
+        }
+
+        // A player's menu opened near the foot of the window is squeezed into the room below the pointer and scrolls
+        // there, so it is opened high enough for all of it.
+        public void DropDown(Rect at)
+        {
+            var lowest = Surface.panel.visualTree.layout.height - height;
+            at.y = Mathf.Max(0, Mathf.Min(at.y, lowest - at.height));
+            menu.DropDown(at, Surface, false);
+        }
     }
 
     internal static class ObjectNames

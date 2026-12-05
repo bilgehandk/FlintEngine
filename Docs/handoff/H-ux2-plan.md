@@ -35,3 +35,10 @@ Y5 betik sayfası · Y6 dikkat dağıtmayan mod, ölçek, palet · Y7 elle denem
 
 Windows'ta çalıştırma (bilgisayar yok), Android ölçümü (cihaz yok), iOS boyut tabanını yükseltmek (kullanıcı onayı),
 eklenti mağazası, görsel betik, betik hata ayıklayıcısı.
+
+## 4. Durum
+
+Y1–Y6 ve Y8 yapıldı. Y7 (elle deneme) yapılamadı: ekran denetimi için macOS izinleri verilmemiş. Bunun yerine
+uygulamanın kendi denemesi genişletildi (37 kontrol) ve görüntüler tek tek incelendi; bulunan kusurlar düzeltildi:
+pencerenin altında açılan sağ tık menüsü sıkışıyordu, ekran dışındaki asset'in ad alanı görünmüyordu, sekmeler ve
+betik listesi uygulamada düğme kutusu gibi duruyordu, dar paneldeki Console çubuğu kesiliyordu.

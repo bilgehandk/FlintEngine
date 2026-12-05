@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace Flint.Studio
 {
     // The open scenes, each in a tab with its own session, undo history, selection and view.
-    public sealed partial class StudioWindow
+    partial class StudioWindow
     {
         // Survives script reloads, with the unsaved work.
         [Serializable]

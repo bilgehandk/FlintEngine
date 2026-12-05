@@ -182,6 +182,21 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator RenamingAnAssetOutOfSight_BringsItIntoView()
+        {
+            yield return Open();
+            var last = Panel.Shown.Last();
+
+            Panel.BeginRename(last);
+            for (var i = 0; i < 4; i++) yield return null;
+
+            var field = Panel.Q<TextField>("asset-rename");
+            var view = Panel.Q<ScrollView>().contentViewport.worldBound;
+            Assert.Less(field.worldBound.center.y, view.yMax);
+            Assert.Greater(field.worldBound.center.y, view.yMin);
+        }
+
+        [UnityTest]
         public IEnumerator UnsavedWork_RefusesADeletion()
         {
             yield return OpenWithAPrefab();

@@ -48,6 +48,8 @@ namespace Flint.Studio
             AddToClassList("panel");
             var header = new VisualElement();
             header.AddToClassList("panel-header");
+            // The header holds nothing but the name, which a tab already says.
+            header.AddToClassList("title-only");
             header.Add(new Label("Inspector"));
             Add(header);
             content.style.flexGrow = 1;

@@ -146,6 +146,83 @@ namespace Flint.Studio
             yield return Picture("1o-selected");
         }
 
+        // Copies, tabs, files of assets, panels that move and the page of scripts.
+        private IEnumerator Working(StudioWindow window)
+        {
+            var clipboard = GUIUtility.systemCopyBuffer;
+            var first = window.Session;
+            var count = first.Document.Entities.Count;
+            first.Select(first.Document.Entities[0].Id);
+            window.Run("Copy");
+            window.Run("Paste");
+            Check(first.Document.Entities.Count > count, "an entity was copied and pasted through the clipboard");
+            GUIUtility.systemCopyBuffer = clipboard;
+
+            var other = Directory.GetFiles(Path.GetDirectoryName(first.Path), "*.scene.json")
+                .First(f => Path.GetFileName(f) != Path.GetFileName(first.Path) && Path.GetFileName(f).StartsWith("arena", StringComparison.Ordinal));
+            var shown = first.Path;
+            window.OpenScene(other);
+            yield return Wait(10);
+            Check(window.rootVisualElement.Query(className: "scene-tab").ToList().Count == 2 && window.hasUnsavedChanges,
+                "another scene opens in a tab, the unsaved one stays");
+            yield return Picture("1p-tabs");
+            window.OpenScene(shown);
+            Check(window.Session == first, "and comes back as it was left");
+            while (first.IsDirty && first.CanUndo) first.Undo();
+            window.Run("Close scene");
+            window.OpenScene(shown);
+            yield return Wait(5);
+
+            window.MovePanel("Console", PanelArea.Left);
+            window.MovePanel("Performance", PanelArea.Bottom);
+            yield return Wait(10);
+            yield return Picture("1q-layout");
+            window.Run("Reset layout");
+            window.Run("Distraction free");
+            yield return Wait(10);
+            yield return Picture("1r-distraction-free");
+            window.Run("Distraction free");
+            yield return Wait(5);
+
+            var assets = window.rootVisualElement.Q<AssetsPanel>();
+            var sprite = assets.Shown.First(e => e.Kind == AssetKind.Sprite && e.Name == "hero");
+            var tile = assets.Query(className: "asset-tile").ToList()[assets.Shown.ToList().IndexOf(sprite)];
+            tile.GetFirstAncestorOfType<ScrollView>().ScrollTo(tile);
+            yield return Wait(5);
+            window.ShowSceneMenu(window.AssetItems(sprite), tile.worldBound.center);
+            yield return Wait(10);
+            yield return Picture("1s-asset-menu");
+            var assetMenu = window.rootVisualElement.panel.visualTree.Q(className: "unity-base-dropdown");
+            var items = assetMenu?.Query(className: "unity-base-dropdown__item").ToList();
+            var screen = window.rootVisualElement.panel.visualTree.worldBound;
+            Check(items != null && items.Count > 0 && items.All(i => screen.Contains(i.worldBound.min) && screen.Contains(i.worldBound.max)),
+                "the menu of an asset at the foot of the window is shown whole");
+            assetMenu?.RemoveFromHierarchy();
+            assets.BeginRename(sprite);
+            yield return Wait(10);
+            Check(assets.Q<TextField>("asset-rename") != null, "an asset is renamed where its name is");
+            yield return Picture("1t-rename");
+            window.AssetItems(sprite).First(i => i.Title == "Delete").Run();
+            yield return Wait(10);
+            yield return Picture("1u-delete");
+            app.CloseDialog();
+
+            app.Show(typeof(ScriptWindow));
+            var scripts = app.Page<ScriptWindow>();
+            yield return Wait(10);
+            scripts.ShowFile("Assets/Game/Arcade/ArcadeApp.cs");
+            yield return Wait(10);
+            Check(scripts.Document != null && scripts.rootVisualElement.Q<Label>("script-colors").text.Contains("<color="),
+                "a script is shown in colours");
+            yield return Picture("5f-scripts");
+            var page = scripts.rootVisualElement.Q<ScrollView>("script-page");
+            page.scrollOffset = new Vector2(0, page.verticalScroller.highValue);
+            yield return Wait(10);
+            yield return Picture("5g-scripts-end");
+            app.Show(typeof(StudioWindow));
+            yield return Wait(5);
+        }
+
         // A child under a parent that came from a prefab and was then changed: hierarchy and override in one picture.
         private IEnumerator Prefab(StudioWindow window)
         {
@@ -342,6 +419,7 @@ namespace Flint.Studio
             window.Run("Show assets");
             Check(!window.Session.IsDirty, "the clip was added and taken back");
             yield return Handling(window);
+            yield return Working(window);
 
             window.Run("Play");
             yield return Wait(90);

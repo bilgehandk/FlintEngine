@@ -39,7 +39,9 @@ namespace Flint.Studio
             AddToClassList("assets");
             var header = new VisualElement();
             header.AddToClassList("panel-header");
-            header.Add(new Label("Assets"));
+            var title = new Label("Assets");
+            title.AddToClassList("panel-title");
+            header.Add(title);
             kind = new DropdownField(new[] { "All" }.Concat(Enum.GetNames(typeof(AssetKind))).ToList(), 0) { name = "asset-kind" };
             kind.RegisterValueChangedCallback(_ => Draw());
             header.Add(kind);
@@ -173,6 +175,7 @@ namespace Flint.Studio
             });
             field.schedule.Execute(() =>
             {
+                grid.ScrollTo(tile);
                 field.Focus();
                 field.SelectAll();
             });

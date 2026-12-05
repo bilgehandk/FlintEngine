@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 namespace Flint.Studio
 {
     // The panels around the scene: each place holds tabs, and a tab can be moved to another place. Remembered.
-    public sealed partial class StudioWindow
+    partial class StudioWindow
     {
         private const string LayoutKey = "Flint.Studio.Layout";
         private static readonly string[] DockNames = { "dock-left", "dock-right", "dock-bottom" };

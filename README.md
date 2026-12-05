@@ -180,7 +180,7 @@ tools/studio_app.sh open
   <img src="Docs/src/assets/studio-timeline.png" alt="The animation timeline in Flint Studio" width="720">
 </p>
 
-It starts on your recent projects, and what you need is a right click or a few letters away: a menu in the scene, a searchable list of components and of shortcuts (⌘/), renaming with F2, and a note for what just happened. It is [still behind Godot and Unity](https://bilgehandk.github.io/FlintEngine/studio.html#compare) in docking, scripting and more.
+It starts on your recent projects, and what you need is a right click or a few letters away: a menu in the scene, a searchable list of components and of shortcuts (⌘/), renaming with F2, and a note for what just happened. Scenes open in tabs and panels can be moved; entities are copied and pasted; renaming an asset changes what refers to it, and a deleted one can be brought back; a script page reads and changes the C# of the game. It is [still behind Godot and Unity](https://bilgehandk.github.io/FlintEngine/studio.html#compare) in floating windows, code completion, debugging scripts and more.
 
 <p align="center">
   <img src="Docs/src/assets/studio-start.png" alt="The start screen with recent projects" width="356">
@@ -190,6 +190,11 @@ It starts on your recent projects, and what you need is a right click or a few l
 <p align="center">
   <img src="Docs/src/assets/studio-components.png" alt="Adding a component by typing" width="356">
   <img src="Docs/src/assets/studio-shortcuts.png" alt="The searchable list of shortcuts" width="356">
+</p>
+
+<p align="center">
+  <img src="Docs/src/assets/studio-tabs.png" alt="Scenes in tabs" width="356">
+  <img src="Docs/src/assets/studio-scripts.png" alt="The script page" width="356">
 </p>
 
 Curves between keys, parents and prefabs, a sound mixer and an input map are edited in the same place:

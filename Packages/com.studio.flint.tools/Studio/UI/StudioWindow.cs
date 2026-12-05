@@ -608,7 +608,7 @@ namespace Flint.Studio
             return items;
         }
 
-        private IReadOnlyList<SceneMenuItem> AssetItems(AssetEntry entry)
+        internal IReadOnlyList<SceneMenuItem> AssetItems(AssetEntry entry)
         {
             var placed = entry.Kind == AssetKind.Sprite || entry.Kind == AssetKind.Prefab || entry.Kind == AssetKind.Model;
             var opened = entry.Kind == AssetKind.Scene || entry.Kind == AssetKind.Animation || entry.Kind == AssetKind.Effect
