@@ -59,6 +59,9 @@ namespace Flint.Studio
         private SceneViewPanel scene;
         private InspectorPanel inspector;
         private CommandPalette palette;
+        private ToastStack toasts;
+        private CommandPalette shortcuts;
+        private Label unsaved;
         private ListView problemList;
         private AssetsPanel assets;
         private TabPanel tabs;
@@ -149,7 +152,7 @@ namespace Flint.Studio
                 LoadPreview(true);
                 ShowAssets();
                 Refresh();
-            }, Report);
+            }, (message, error) => Report(message, error));
             tabs = new TabPanel();
             tabs.Add("Inspector", inspector);
             tabs.Add("Atlas", atlas);
@@ -246,6 +249,10 @@ namespace Flint.Studio
             var picker = new CommandPalette(() => inspector.ComponentChoices(), "Search components") { name = "component-picker" };
             inspector.AddRequested += picker.Open;
             root.Add(picker);
+            shortcuts = new CommandPalette(Shortcuts, "Search shortcuts") { name = "shortcut-list" };
+            root.Add(shortcuts);
+            toasts = new ToastStack();
+            root.Add(toasts);
 
             LoadPreview();
             ShowAssets();
@@ -490,6 +497,20 @@ namespace Flint.Studio
             menu.DropDown(new Rect(at, Vector2.zero));
         }
 
+        // Every command with keys, and what the pointer does in the scene view, which no command names.
+        private IReadOnlyList<StudioCommand> Shortcuts()
+        {
+            var list = commands.Where(c => c.Shortcut.Length > 0).ToList();
+            foreach (var (what, how) in new[]
+            {
+                ("Every command", "⌘K"), ("Zoom the scene", "wheel"), ("Pan the scene", "right drag"), ("Orbit in 3D", "right drag"),
+                ("Add to the selection", "⇧ click"), ("Snap the other way while dragging", "hold ⌘"), ("Nudge the selection", "arrows"),
+                ("Menu of the scene", "right click"),
+            })
+                list.Add(new StudioCommand(what, how, () => { }, () => false));
+            return list;
+        }
+
         private VisualElement MenuBar()
         {
             var bar = new VisualElement { name = "menu-bar" };
@@ -554,6 +575,10 @@ namespace Flint.Studio
             bar.Add(save);
             bar.Add(undo);
             bar.Add(redo);
+            unsaved = new Label("● Unsaved") { name = "unsaved-mark" };
+            unsaved.AddToClassList("unsaved-mark");
+            unsaved.style.visibility = Visibility.Hidden;
+            bar.Add(unsaved);
             var spacer = new VisualElement();
             spacer.AddToClassList("spacer");
             bar.Add(spacer);
@@ -685,6 +710,7 @@ namespace Flint.Studio
                     var at = SceneViewport.Snap(scene.Viewport.Center, scene.SnapStep);
                     session.AddEntity(at.x, at.y);
                 }), Open),
+                new StudioCommand("Keyboard shortcuts", "⌘/", () => shortcuts.Open()),
                 new StudioCommand("Rename", "F2", () => hierarchy.BeginRename(session.Selection[0]), () => Selected() && session.Selection.Count == 1),
                 new StudioCommand("Duplicate", "⌘D", () => Attempt(session.DuplicateSelection), Selected),
                 new StudioCommand("Delete", "⌫", () => Attempt(session.DeleteSelection), Selected),
@@ -851,7 +877,7 @@ namespace Flint.Studio
                 scene.Space.Reset();
                 ShowSpace(SceneSpace.Has3D(session.Document));
                 scene.Show(session);
-                Report("Opened " + path);
+                Report("Opened " + path, note: false);
                 Refresh();
                 if (viewHalfHeight <= 0) scene.schedule.Execute(() => scene.Frame(false));
             });
@@ -872,6 +898,7 @@ namespace Flint.Studio
             timeline.Refresh();
             scene.Redraw();
             save.SetEnabled(session.IsDirty);
+            unsaved.style.visibility = session.IsDirty ? Visibility.Visible : Visibility.Hidden;
             undo.SetEnabled(session.CanUndo);
             redo.SetEnabled(session.CanRedo);
             undo.tooltip = session.CanUndo ? $"Undo {session.UndoName}  ⌘Z" : "Nothing to undo";
@@ -903,9 +930,11 @@ namespace Flint.Studio
         private void Logged(string message, string trace, LogType type) => log.Add(
             type == LogType.Log ? ConsoleLevel.Info : type == LogType.Warning ? ConsoleLevel.Warning : ConsoleLevel.Error, message, trace);
 
-        private void Report(string message, bool error = false)
+        // With a note, it is also shown over the editor for a moment.
+        private void Report(string message, bool error = false, bool note = true)
         {
             log.Add(error ? ConsoleLevel.Error : ConsoleLevel.Info, message);
+            if (note) toasts?.Show(message, error);
             if (status == null) return;
             status.text = message;
             status.EnableInClassList("error", error);
@@ -978,7 +1007,8 @@ namespace Flint.Studio
             // While a name is typed, Return belongs to its field.
             var returnInTheList = !hierarchy.Renaming && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
                                   && e.target is VisualElement at && hierarchy.Contains(at);
-            if (e.keyCode == KeyCode.F2 || returnInTheList) Run("Rename");
+            if (e.actionKey && e.keyCode == KeyCode.Slash) Run("Keyboard shortcuts");
+            else if (e.keyCode == KeyCode.F2 || returnInTheList) Run("Rename");
             else if (e.keyCode == KeyCode.F) Run(e.shiftKey ? "Frame whole scene" : "Frame selection");
             else if (e.keyCode == KeyCode.S && e.shiftKey && !e.actionKey) Run("Frame screen");
             else if (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) Run("Delete");

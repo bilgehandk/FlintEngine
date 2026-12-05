@@ -99,7 +99,7 @@ namespace Flint.Studio
             refreshers.Clear();
             if (session == null || session.Selection.Count == 0)
             {
-                var hint = new Label("Select an entity in the scene or the hierarchy.\n\n⌘K  every command\nF  frame the selection\nwheel  zoom · right drag  pan (3D: orbit)");
+                var hint = new Label("Select an entity in the scene or the hierarchy.\n\n⌘K  every command\n⌘/  keyboard shortcuts\nF  frame the selection\nwheel  zoom · right drag  pan (3D: orbit)");
                 hint.AddToClassList("hint");
                 content.Add(hint);
                 return;
