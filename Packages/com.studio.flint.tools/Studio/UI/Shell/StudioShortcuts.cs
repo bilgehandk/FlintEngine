@@ -15,6 +15,7 @@ namespace Flint.Studio
             switch (key)
             {
                 case KeyCode.S: return shift ? null : "Save";
+                case KeyCode.F: return shift ? "Distraction free" : null;
                 case KeyCode.W: return shift ? null : "Close scene";
                 case KeyCode.Z: return shift ? "Redo" : "Undo";
                 case KeyCode.Y: return shift ? null : "Redo";

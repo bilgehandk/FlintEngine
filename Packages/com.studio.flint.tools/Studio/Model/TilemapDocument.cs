@@ -124,6 +124,21 @@ namespace Flint.Studio
             return kinds.Length;
         }
 
+        /// <summary>Takes a kind out of the map, as one step: its cells become empty and the kinds after it move up.</summary>
+        public void RemoveKind(int kind)
+        {
+            if ((uint)kind >= (uint)history.State.Kinds.Length) throw new ArgumentOutOfRangeException(nameof(kind));
+            var old = history.State;
+            var kinds = new TileKind[old.Kinds.Length - 1];
+            Array.Copy(old.Kinds, kinds, kind);
+            Array.Copy(old.Kinds, kind + 1, kinds, kind, kinds.Length - kind);
+            var cells = new byte[old.Cells.Length];
+            // A cell holds the number of its kind, counted from one; zero is empty.
+            for (var i = 0; i < cells.Length; i++)
+                cells[i] = old.Cells[i] == kind + 1 ? (byte)0 : old.Cells[i] > kind + 1 ? (byte)(old.Cells[i] - 1) : old.Cells[i];
+            Apply("Remove tile", Trim(new State { Min = old.Min, Size = old.Size, Cells = cells, Kinds = kinds }));
+        }
+
         /// <summary>Changes whether a kind stops bodies.</summary>
         public void SetSolid(int kind, bool solid)
         {

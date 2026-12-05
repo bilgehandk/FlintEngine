@@ -101,6 +101,7 @@ namespace Flint.Studio
             var style = StudioShell.Style;
             if (style != null) root.styleSheets.Add(style);
             commands = CreateCommands();
+            heldBack = null;
 
             root.Add(MenuBar());
             root.Add(Toolbar());
@@ -128,6 +129,10 @@ namespace Flint.Studio
             };
             tilePalette.Solidity += (kind, solid) => Attempt(() => session.Tiles.SetSolid(kind, solid));
             tilePalette.Added += AddTile;
+            tilePalette.ContextRequested += (kind, at) => ShowSceneMenu(new[]
+            {
+                new SceneMenuItem("Remove from the map", true, () => RemoveTile(kind)),
+            }, at);
             var column = new VisualElement();
             column.AddToClassList("scene-column");
             column.Add(SceneTabs());
@@ -303,6 +308,13 @@ namespace Flint.Studio
             scene.ThreeD = shown;
             ShowStatistics();
         }
+
+        private void RemoveTile(int kind) => Attempt(() =>
+        {
+            // The brush stays on what it painted, or on the one before.
+            if (scene.Brush >= kind && scene.Brush > 0) scene.Brush--;
+            session.Tiles.RemoveKind(kind);
+        });
 
         private void ShowPalette() => tilePalette.Show(session?.Tiles, scene.Brush, scene.Tool.IsTile());
 
@@ -490,6 +502,19 @@ namespace Flint.Studio
         });
 
         private void ToggleDock(string dock) => rootVisualElement.Q<Dock>(dock).Toggle();
+
+        // Which places were hidden before everything but the scene was; null while nothing is held back.
+        private bool[] heldBack;
+
+        private void DistractionFree()
+        {
+            var docks = DockNames.Select(name => rootVisualElement.Q<Dock>(name)).ToArray();
+            var leave = heldBack == null;
+            var hidden = leave ? docks.Select(d => d.Hidden).ToArray() : heldBack;
+            for (var i = 0; i < docks.Length; i++)
+                if (docks[i].Hidden != (leave || hidden[i])) docks[i].Toggle();
+            heldBack = leave ? hidden : null;
+        }
 
         /// <summary>
         /// Adds the entity of a prefab file to the scene at a world position. One of space goes to
@@ -883,6 +908,7 @@ namespace Flint.Studio
                 new StudioCommand("Show console", "", () => ShowPanel("Console")),
                 new StudioCommand("Show performance", "", () => ShowPanel("Performance")),
                 new StudioCommand("Reset layout", "", ResetLayout),
+                new StudioCommand("Distraction free", "⇧⌘F", DistractionFree),
                 new StudioCommand("Show atlas", "", () =>
                 {
                     ShowPanel("Atlas");
@@ -1069,6 +1095,8 @@ namespace Flint.Studio
         private static void SaveAllShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Save all");
         [Shortcut("Flint Studio/Close scene", typeof(StudioWindow), KeyCode.W, ShortcutModifiers.Action)]
         private static void CloseSceneShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Close scene");
+        [Shortcut("Flint Studio/Distraction free", typeof(StudioWindow), KeyCode.F, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
+        private static void DistractionShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Distraction free");
         [Shortcut("Flint Studio/Undo", typeof(StudioWindow), KeyCode.Z, ShortcutModifiers.Action)]
         private static void UndoShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Undo");
         [Shortcut("Flint Studio/Redo", typeof(StudioWindow), KeyCode.Z, ShortcutModifiers.Action | ShortcutModifiers.Shift)]

@@ -68,8 +68,7 @@ namespace Flint.Studio
             Application.targetFrameRate = 60;
             recent = new RecentProjects(Path.Combine(Application.persistentDataPath, "recent-projects.txt"));
             setup.panel.scaleMode = PanelScaleMode.ConstantPixelSize;
-            // Quarter steps of the screen's density: 1 on a plain monitor, 2 on a high density laptop.
-            setup.panel.scale = Mathf.Clamp(Mathf.Round(Screen.dpi / 120f * 4) / 4, 1, 3);
+            setup.panel.scale = InterfaceScale.Of(Screen.dpi);
             SizeWindow(setup.panel.scale);
             background = new GameObject("Background").AddComponent<Camera>();
             background.clearFlags = CameraClearFlags.SolidColor;
@@ -207,8 +206,28 @@ namespace Flint.Studio
                 menu.DropDown(make.worldBound);
             };
             bar.Add(make);
+            var size = new Button { name = "interface-scale", text = ScaleName(InterfaceScale.Chosen), tooltip = "Size of the interface" };
+            size.clicked += () =>
+            {
+                var menu = new GenericMenu();
+                foreach (var scale in InterfaceScale.Choices)
+                {
+                    var chosen = scale;
+                    menu.AddItem(new GUIContent(ScaleName(chosen)), chosen == InterfaceScale.Chosen, () =>
+                    {
+                        InterfaceScale.Chosen = chosen;
+                        setup.panel.scale = InterfaceScale.Of(Screen.dpi);
+                        size.text = ScaleName(chosen);
+                    });
+                }
+
+                menu.DropDown(size.worldBound);
+            };
+            bar.Add(size);
             bar.Add(new Button(() => LeaveAll(ShowStart)) { text = "Projects…" });
         }
+
+        private static string ScaleName(float scale) => "UI " + Mathf.RoundToInt(scale * 100) + "%";
 
         internal EditorWindow Show(Type type)
         {

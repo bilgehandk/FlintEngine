@@ -29,6 +29,9 @@ namespace Flint.Studio
         /// <summary>A sprite should become a kind.</summary>
         public event Action<string> Added;
 
+        /// <summary>The right button was pressed on a kind, at a position of the window.</summary>
+        public event Action<int, Vector2> ContextRequested;
+
         public void Show(TilemapDocument tiles, int brush, bool visible)
         {
             style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
@@ -42,7 +45,14 @@ namespace Flint.Studio
                 entry.AddToClassList("tile-entry");
                 entry.EnableInClassList("active", i == brush);
 
-                var button = new Button(() => Chosen?.Invoke(index)) { tooltip = kind.Sprite };
+                entry.RegisterCallback<PointerDownEvent>(e =>
+                {
+                    if (e.button != 1) return;
+                    ContextRequested?.Invoke(index, (Vector2)e.position);
+                    e.StopPropagation();
+                }, TrickleDown.TrickleDown);
+
+                var button = new Button(() => Chosen?.Invoke(index)) { tooltip = kind.Sprite + " · right click to remove" };
                 button.AddToClassList("tile-button");
                 var thumbnail = picture(kind.Sprite);
                 if (thumbnail == null) button.text = "?";

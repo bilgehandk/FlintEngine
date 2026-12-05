@@ -43,7 +43,7 @@ namespace Flint.Studio
             new StudioMenu("Tools", "Tool: *"),
             new StudioMenu("View", "Frame selection", "Frame whole scene", "Frame screen", "View: 3D", null, "Toggle hierarchy", "Toggle inspector",
                 "Toggle assets", null, "Show inspector", "Show performance", "Show atlas", "Show assets", "Show animation", "Show console",
-                null, "Reset layout"),
+                null, "Distraction free", "Reset layout"),
             new StudioMenu("Window", "Open animation editor", "Open effect editor", "Open UI designer", "Open table editor", "Open script editor", "Open sorting layers", "Open mixer", "Open input map", null, "Keyboard shortcuts"),
         };
 
