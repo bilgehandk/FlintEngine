@@ -26,6 +26,9 @@ namespace Flint.Studio
         private IReadOnlyList<AssetEntry> all = new AssetEntry[0];
         private readonly Slider thumbnail;
         private Label ghost;
+        private readonly Label info;
+        // The path of the chosen asset, or null.
+        private string selected;
         private Vector2 pressed;
         private bool dragging;
 
@@ -54,6 +57,9 @@ namespace Flint.Studio
             Add(header);
             var slicing = new VisualElement();
             slicing.AddToClassList("slice-bar");
+            slicing.style.display = DisplayStyle.None;
+            header.Add(new Button(() => slicing.style.display = slicing.resolvedStyle.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None)
+                { name = "slice-toggle", text = "Slice…", tooltip = "Cut a sprite sheet into sprites" });
             CellWidth = new IntegerField("Cell") { name = "slice-width", value = 16, tooltip = "Width of one cell of a sprite sheet, in pixels" };
             CellHeight = new IntegerField("×") { name = "slice-height", value = 16, tooltip = "Height of one cell, in pixels" };
             slicing.Add(CellWidth);
@@ -63,6 +69,10 @@ namespace Flint.Studio
             grid.contentContainer.AddToClassList("asset-grid");
             grid.style.flexGrow = 1;
             Add(grid);
+            info = new Label { name = "asset-info" };
+            info.AddToClassList("asset-info");
+            info.style.display = DisplayStyle.None;
+            Add(info);
 
 #if UNITY_EDITOR
             RegisterCallback<DragUpdatedEvent>(_ => DragAndDrop.visualMode = DragAndDropVisualMode.Copy);
@@ -105,7 +115,21 @@ namespace Flint.Studio
             Shown = AssetCatalog.Filter(all, search.value, only);
             grid.Clear();
             foreach (var entry in Shown) grid.Add(Tile(entry));
+            if (Shown.All(e => e.Path + e.Name != selected)) info.style.display = DisplayStyle.None;
         }
+
+        private void Select(VisualElement tile, AssetEntry entry)
+        {
+            foreach (var other in grid.Query(className: "selected").ToList()) other.RemoveFromClassList("selected");
+            tile.AddToClassList("selected");
+            // Sprites of one atlas share its path.
+            selected = entry.Path + entry.Name;
+            info.text = $"{entry.Name}  ·  {entry.Kind}  ·  {entry.Path}" + (entry.Problem == null ? string.Empty : "  ·  " + entry.Problem);
+            info.style.display = DisplayStyle.Flex;
+        }
+
+        /// <summary>The right button was pressed on an asset, at a position of the window.</summary>
+        public event Action<AssetEntry, Vector2> ContextRequested;
 
         private VisualElement Tile(AssetEntry entry)
         {
@@ -130,6 +154,7 @@ namespace Flint.Studio
                 tile.Add(icon);
             }
 
+            if (entry.Path + entry.Name == selected) tile.AddToClassList("selected");
             var name = new Label(entry.Name);
             name.AddToClassList("asset-name");
             name.style.width = side + 16;
@@ -138,7 +163,16 @@ namespace Flint.Studio
 
             tile.RegisterCallback<PointerDownEvent>(e =>
             {
+                if (e.button == 1)
+                {
+                    Select(tile, entry);
+                    ContextRequested?.Invoke(entry, (Vector2)e.position);
+                    e.StopPropagation();
+                    return;
+                }
+
                 if (e.button != 0) return;
+                Select(tile, entry);
                 if (e.clickCount == 2)
                 {
                     Chosen?.Invoke(entry);

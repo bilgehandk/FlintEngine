@@ -208,6 +208,7 @@ namespace Flint.Studio
                 else if (entry.Kind == AssetKind.Model) PlaceModel(entry.Name, null);
             };
             assets.Import += Import;
+            assets.ContextRequested += (entry, at) => ShowSceneMenu(AssetItems(entry), at);
             assets.Slice += () => Run("Slice sprite sheet…");
             timeline = new TimelinePanel(Attempt);
             timeline.Posed += () => scene.Redraw();
@@ -484,6 +485,24 @@ namespace Flint.Studio
                 items.Add(new SceneMenuItem(name, command.CanRun(), () => Run(command.Name)));
             }
 
+            return items;
+        }
+
+        private IReadOnlyList<SceneMenuItem> AssetItems(AssetEntry entry)
+        {
+            var placed = entry.Kind == AssetKind.Sprite || entry.Kind == AssetKind.Prefab || entry.Kind == AssetKind.Model;
+            var opened = entry.Kind == AssetKind.Scene || entry.Kind == AssetKind.Animation || entry.Kind == AssetKind.Effect
+                         || entry.Kind == AssetKind.Interface || entry.Kind == AssetKind.Table;
+            var items = new List<SceneMenuItem>();
+            if (placed || opened)
+            {
+                items.Add(new SceneMenuItem(placed ? "Place in the scene" : "Open", session != null, () => assets.Choose(entry)));
+                items.Add(default);
+            }
+
+            items.Add(new SceneMenuItem("Copy name", true, () => GUIUtility.systemCopyBuffer = entry.Name));
+            items.Add(new SceneMenuItem("Open its folder", true,
+                () => Application.OpenURL(new Uri(Path.GetDirectoryName(Path.GetFullPath(entry.Path))).AbsoluteUri)));
             return items;
         }
 

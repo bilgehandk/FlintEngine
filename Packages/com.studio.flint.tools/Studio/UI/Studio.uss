@@ -298,3 +298,7 @@
 .toasts > .toast.unity-button { max-width: 620px; margin: 2px 0; padding: 7px 16px; white-space: normal; border-radius: 6px; border-width: 1px; border-color: rgb(90, 200, 120); background-color: rgb(40, 42, 50); color: rgb(230, 232, 238); }
 .toasts > .toast-error.unity-button { border-color: rgb(235, 85, 70); }
 .unsaved-mark { color: rgb(255, 165, 90); font-size: 11px; margin-left: 4px; }
+
+/* The chosen asset, and what it is below the pictures. */
+.asset-tile.selected { background-color: rgba(214, 90, 36, 0.55); }
+.asset-info { flex-shrink: 0; padding: 2px 8px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; border-top-width: 1px; border-top-color: rgba(0, 0, 0, 0.35); }
