@@ -81,8 +81,15 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # bili
 <tr><td>Örnekler ve tür parçaları, G5–G7</td><td>871.763</td></tr>
 </tbody></table></div>
 <p>Proje artık fizik SDK’sı olarak “None” seçiyor (Project Settings, Physics); Flint Studio’nun oluşturduğu her proje de. Flint’i kendi içine kuran bir proje kendi ayarını korur; Unity fiziğini kullanmıyorsa orada “None” seç.</p>
-<div class="note"><strong>iOS boyut kapısı hâlâ başarısız:</strong> 37.662.201 bayt, 33.112.062 baytlık baseline’ın %13,7 üstünde; sınır %10. Kalan, motorun kendi büyümesidir. IL2CPP’nin boyut için eniyilemeye ayarlandığı bir deneme build’i 31.064.441 bayt ölçüldü; hıza etkisi ölçülmediği için benimsenmedi. Baseline değiştirilmedi.</div>
-<p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-size-6a090b0">iOS boyutu</a></p>
+<div class="note"><strong>iOS boyut kapısı yeniden geçiyor:</strong> 36.130.404 bayt, 33.112.062 baytlık baseline'ın %9,1 üstünde; sınır %10 ve baseline değiştirilmedi. Az pay kaldı.</div>
+<p>Önce 37.662.425 bayt (+%13,7) ölçülmüştü. Örneğin kullanmadığı iki şey hâlâ içine derleniyordu:</p>
+<div class="table"><table><thead><tr><th>Oyunların dışında bırakılan</th><th>Kazanılan bayt</th></tr></thead><tbody>
+<tr><td>Motorun ölçüm kodu, web isteği modülüyle birlikte</td><td>583.182</td></tr>
+<tr><td>3D göstermeyen bir oyunda 3D çekirdek, host ve örnek</td><td>948.839</td></tr>
+</tbody></table></div>
+<p>Burst, kullanılsın kullanılmasın bir player'daki her assembly'nin job'larını derler. Bu yüzden <code>Flint.Tools.BuildScript</code>, <code>!FLINT_NO_3D</code> kısıtı olan bir assembly'yi, derlenen hiçbir sahne ve <code>Resources</code> klasöründeki hiçbir şey ona götürmüyorsa ve başka bir assembly ona başvurmuyorsa dışarıda bırakır. Başka yoldan yapılan bir derleme her şeyi içerir. Ölçüm kodu yalnızca <code>Flint.Benchmarks.Editor.BenchmarkBuild</code>'in ölçüm için yaptığı player'lara derlenir.</p>
+<p>Bu iki değişiklikten önce IL2CPP'nin boyut için eniyilemeye ayarlandığı bir deneme build'i 31.064.441 bayt ölçüldü; hıza etkisi ölçülmediği için benimsenmedi.</p>
+<p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-size-6a090b0">iOS boyutu</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-size-dce5e6e">değişiklikten sonraki iOS boyutu</a></p>
 <h2 id="icons">Uygulama ikonları</h2>
 <p>İkonlar <code>Assets/Game/Icons</code> altındadır ve <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) ile oyuncu ayarlarına yazılır: masaüstü ve Web için şeffaf logo, iOS ve eski Android için opak sürüm, Android adaptive ikon için ayrı arka plan ve ön plan. Testler her yuvanın dolu olduğunu denetler.</p>
 <h2 id="ci">GitHub Actions</h2>

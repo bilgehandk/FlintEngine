@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-05",
+ "what": "unsigned iOS app, uncompressed bytes",
+ "command": "tools/ios.sh app",
+ "xcode": "16.4",
+ "unity": "6000.3.7f1",
+ "baseline": 33112062,
+ "builds": [
+  { "commit": "dce5e6e~1", "note": "before this change", "bytes": 37662425 },
+  { "commit": "dce5e6e", "note": "benchmarks left out of games", "bytes": 37079243 },
+  { "commit": "dce5e6e", "note": "also the unused 3D assemblies; what the commit builds", "bytes": 36130404 }
+ ]
+}

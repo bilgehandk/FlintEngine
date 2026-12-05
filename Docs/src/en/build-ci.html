@@ -81,8 +81,15 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # a de
 <tr><td>Samples and genre pieces, G5 to G7</td><td>871,763</td></tr>
 </tbody></table></div>
 <p>The project now selects the physics SDK “None” (Project Settings, Physics), and so does every project Flint Studio makes. A project that installs Flint into itself keeps its own setting; select “None” there if it does not use Unity's physics.</p>
-<div class="note"><strong>The iOS size gate still fails:</strong> 37,662,201 bytes, 13.7% over the baseline of 33,112,062, and the limit is 10%. What is left is the engine's own growth. A trial build with IL2CPP set to optimise for size measured 31,064,441 bytes; it was not adopted, because its effect on speed has not been measured. The baseline has not been changed.</div>
-<p>Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-size-6a090b0">iOS size</a></p>
+<div class="note"><strong>The iOS size gate passes again:</strong> 36,130,404 bytes, 9.1% over the baseline of 33,112,062; the limit is 10% and the baseline has not been changed. Little room is left.</div>
+<p>It had measured 37,662,425 bytes (+13.7%). Two things the sample does not use were still compiled into it:</p>
+<div class="table"><table><thead><tr><th>Left out of games</th><th>Bytes saved</th></tr></thead><tbody>
+<tr><td>The benchmark code of the engine, with its web request module</td><td>583,182</td></tr>
+<tr><td>3D core, host and sample, in a game that shows nothing in 3D</td><td>948,839</td></tr>
+</tbody></table></div>
+<p>Burst compiles the jobs of every assembly of a player, used or not. <code>Flint.Tools.BuildScript</code> therefore leaves an assembly with the constraint <code>!FLINT_NO_3D</code> out when no scene of the build and nothing in a <code>Resources</code> folder leads to it and no other assembly references it. A build made any other way contains everything. The benchmarks are only compiled into the players that <code>Flint.Benchmarks.Editor.BenchmarkBuild</code> makes for measuring.</p>
+<p>A trial build with IL2CPP set to optimise for size measured 31,064,441 bytes before these two changes; it was not adopted, because its effect on speed has not been measured.</p>
+<p>Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-size-6a090b0">iOS size</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-size-dce5e6e">iOS size after the change</a></p>
 <h2 id="icons">App icons</h2>
 <p>The icons live in <code>Assets/Game/Icons</code> and <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) writes them into the player settings: the transparent logo for desktop and Web, an opaque version for iOS and legacy Android, and separate background and foreground for Android adaptive icons. Tests check that every slot is filled.</p>
 <h2 id="ci">GitHub Actions</h2>
