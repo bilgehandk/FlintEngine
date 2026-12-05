@@ -20,8 +20,6 @@ namespace Flint.Studio
         private const float SizeSnap = 0.25f;
         private const float SmallestSize = 0.05f;
         private const float StartPitch = 0.6f;
-        private const int GridPieces = 20;
-        private const int MostLines = 40;
 
         private enum Mode { Idle, Orbit, Pan, Pressed, Move, Turn, Scale, Area }
 
@@ -76,7 +74,8 @@ namespace Flint.Studio
                 Frame(false);
             }
 
-            return Shown.Render(Session.Document, Camera, width, height, Session.IsHidden);
+            var grid = panel.Grid ? new GridPlan(Orbit.Target, Orbit.Distance, panel.SnapStep) : (GridPlan?)null;
+            return Shown.Render(Session.Document, Camera, width, height, Session.IsHidden, grid);
         }
 
         public void Frame(bool selectionOnly)
@@ -271,7 +270,6 @@ namespace Flint.Studio
         public void Paint(Painter2D painter)
         {
             if (Session == null || preview() == null) return;
-            if (panel.Grid) PaintGrid(painter);
             var space = Shown;
             foreach (var entity in Session.Document.Entities)
             {
@@ -304,33 +302,6 @@ namespace Flint.Studio
             Stroke(painter, new float2(current.x, pressed.y), current);
             Stroke(painter, current, new float2(pressed.x, current.y));
             Stroke(painter, new float2(pressed.x, current.y), pressed);
-        }
-
-        // Lines on the level ground around the middle of the view.
-        private void PaintGrid(Painter2D painter)
-        {
-            var step = panel.SnapStep > 0 ? math.max(panel.SnapStep, 0.25f) : 1;
-            var reach = math.clamp(Orbit.Distance, 5, 5000);
-            while (2 * reach / step > MostLines) step *= 2;
-            var middle = math.round(Orbit.Target.xz / step) * step;
-            var count = (int)math.ceil(reach / step);
-            painter.lineWidth = 1;
-            for (var i = -count; i <= count; i++)
-            {
-                var x = middle.x + i * step;
-                var z = middle.y + i * step;
-                painter.strokeColor = new Color(1, 1, 1, math.abs(x) < step / 2 ? 0.3f : 0.07f);
-                Ground(painter, new float3(x, 0, middle.y - count * step), new float3(x, 0, middle.y + count * step));
-                painter.strokeColor = new Color(1, 1, 1, math.abs(z) < step / 2 ? 0.3f : 0.07f);
-                Ground(painter, new float3(middle.x - count * step, 0, z), new float3(middle.x + count * step, 0, z));
-            }
-        }
-
-        // In pieces, so that the part of a long line in front of the camera shows although the rest is behind it.
-        private void Ground(Painter2D painter, float3 from, float3 to)
-        {
-            for (var i = 0; i < GridPieces; i++)
-                Segment(painter, math.lerp(from, to, (float)i / GridPieces), math.lerp(from, to, (float)(i + 1) / GridPieces));
         }
 
         private void PaintGizmo(Painter2D painter)

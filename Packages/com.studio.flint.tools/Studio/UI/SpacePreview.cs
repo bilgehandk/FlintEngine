@@ -19,6 +19,7 @@ namespace Flint.Studio
         private readonly List<string> materialNames = new List<string>();
         private readonly List<Entity> entities = new List<Entity>();
         private readonly Dictionary<Entity, int> ids = new Dictionary<Entity, int>();
+        private readonly SpaceGrid ground = new SpaceGrid();
         private readonly UnityEngine.Rendering.CommandBuffer commands = new UnityEngine.Rendering.CommandBuffer { name = "Flint Studio 3D" };
         private World world;
         private int capacity;
@@ -68,7 +69,8 @@ namespace Flint.Studio
 
         public bool Knows(string mesh) => mesh != null && sizes.ContainsKey(mesh);
 
-        public RenderTexture Render(SceneDocument document, in Camera3D camera, int width, int height, Func<int, bool> hidden)
+        public RenderTexture Render(SceneDocument document, in Camera3D camera, int width, int height, Func<int, bool> hidden,
+            GridPlan? grid = null)
         {
             width = Mathf.Clamp(width, 1, 8192);
             height = Mathf.Clamp(height, 1, 8192);
@@ -85,6 +87,7 @@ namespace Flint.Studio
             commands.Clear();
             commands.SetRenderTarget(target);
             stage.Record(commands, (float)width / height);
+            if (grid.HasValue) ground.Record(commands, grid.Value);
             Graphics.ExecuteCommandBuffer(commands);
             return target;
         }
@@ -156,6 +159,7 @@ namespace Flint.Studio
         {
             Release();
             commands.Release();
+            ground.Dispose();
             world?.Dispose();
             stage.Dispose();
         }

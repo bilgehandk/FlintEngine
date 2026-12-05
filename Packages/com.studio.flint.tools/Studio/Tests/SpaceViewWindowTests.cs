@@ -119,6 +119,42 @@ namespace Flint.Studio.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheGrid_LiesOnTheGround_AndWhatStandsInFrontHidesIt()
+        {
+            yield return Open();
+            // Both on the line z = 0 of the grid: one point of bare ground, one covered by a gem.
+            var bare = Local(new float3(3.5f, 0, 0));
+            var covered = Local(new float3(-1.5f, 0, 0));
+            var lit = Seen(bare);
+            var gem = Seen(covered);
+
+            View.Grid = false;
+            View.Redraw();
+            yield return null;
+
+            Assert.Greater(lit.r, Seen(bare).r + 20, "the picture itself draws the grid");
+            Assert.AreEqual(Seen(covered), gem, "the grid is not painted over the gem");
+        }
+
+        [UnityTest]
+        public IEnumerator ThePicture_IsOpaque_SoThatNothingBehindThePanelShowsThrough()
+        {
+            yield return Open(Text.Replace("\"Mesh\": \"jewel3d-ruby\"}",
+                "\"Mesh\": \"jewel3d-ruby\"}, \"flint3d.blob-shadow\": {\"Radius\": 1, \"Strength\": 0.5, \"Ground\": -0.6}"));
+
+            var target = (RenderTexture)View.Picture;
+            var picture = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false);
+            var previous = RenderTexture.active;
+            RenderTexture.active = target;
+            picture.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            RenderTexture.active = previous;
+            var lowest = picture.GetPixels32().Min(pixel => pixel.a);
+            Object.DestroyImmediate(picture);
+
+            Assert.AreEqual(255, lowest);
+        }
+
+        [UnityTest]
         public IEnumerator TheAnimator_OffersTheTracksOfSpace_ForAnEntityThatIsThere()
         {
             yield return Open();
