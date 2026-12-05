@@ -8,13 +8,13 @@
 <line x1="70.0" y1="276.0" x2="650.0" y2="276.0" stroke="#d0d3da" stroke-width="1"/>
 <text x="62.0" y="280.0" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">31.6</text>
 <line x1="70.0" y1="204.0" x2="650.0" y2="204.0" stroke="#d0d3da" stroke-width="1"/>
-<text x="62.0" y="208.0" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">47.4</text>
+<text x="62.0" y="208.0" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">47.3</text>
 <line x1="70.0" y1="132.0" x2="650.0" y2="132.0" stroke="#d0d3da" stroke-width="1"/>
-<text x="62.0" y="136.0" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">63.2</text>
+<text x="62.0" y="136.0" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">63.1</text>
 <line x1="70.0" y1="60.0" x2="650.0" y2="60.0" stroke="#d0d3da" stroke-width="1"/>
-<text x="62.0" y="64.0" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">79</text>
-<line x1="70.0" y1="344.3" x2="650.0" y2="344.3" stroke="#8a1c1c" stroke-width="1" stroke-dasharray="6 3"/>
-<text x="646.0" y="340.3" font-size="11" text-anchor="end" fill="#8a1c1c" font-weight="normal">16.6 ms (60 FPS)</text>
+<text x="62.0" y="64.0" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">78.9</text>
+<line x1="70.0" y1="344.2" x2="650.0" y2="344.2" stroke="#8a1c1c" stroke-width="1" stroke-dasharray="6 3"/>
+<text x="646.0" y="340.2" font-size="11" text-anchor="end" fill="#8a1c1c" font-weight="normal">16.6 ms (60 FPS)</text>
 <line x1="70.0" y1="383.5" x2="650.0" y2="383.5" stroke="#8a1c1c" stroke-width="1" stroke-dasharray="6 3"/>
 <text x="646.0" y="379.5" font-size="11" text-anchor="end" fill="#8a1c1c" font-weight="normal">8 ms</text>
 <text x="110.0" y="438.0" font-size="12" text-anchor="middle" fill="#5a5f6b" font-weight="normal">1,000</text>
@@ -29,52 +29,52 @@
 <text x="360.0" y="458.0" font-size="12" text-anchor="middle" fill="#1b1d24" font-weight="normal">sprite</text>
 <text x="70.0" y="50.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">medyan kare süresi (ms)</text>
 <line x1="110.0" y1="417.3" x2="172.5" y2="409.1" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
-<line x1="172.5" y1="409.1" x2="235.0" y2="397.7" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
-<line x1="235.0" y1="397.7" x2="297.5" y2="356.2" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
-<line x1="297.5" y1="356.2" x2="360.0" y2="273.3" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
-<line x1="360.0" y1="273.3" x2="422.5" y2="92.7" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
+<line x1="172.5" y1="409.1" x2="235.0" y2="397.6" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
+<line x1="235.0" y1="397.6" x2="297.5" y2="356.6" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
+<line x1="297.5" y1="356.6" x2="360.0" y2="273.9" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
+<line x1="360.0" y1="273.9" x2="422.5" y2="92.7" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
 <circle cx="110.0" cy="417.3" r="4.5" fill="#d55e00"/>
 <circle cx="172.5" cy="409.1" r="4.5" fill="#d55e00"/>
-<circle cx="235.0" cy="397.7" r="4.5" fill="#d55e00"/>
-<circle cx="297.5" cy="356.2" r="4.5" fill="#d55e00"/>
-<circle cx="360.0" cy="273.3" r="4.5" fill="#d55e00"/>
+<circle cx="235.0" cy="397.6" r="4.5" fill="#d55e00"/>
+<circle cx="297.5" cy="356.6" r="4.5" fill="#d55e00"/>
+<circle cx="360.0" cy="273.9" r="4.5" fill="#d55e00"/>
 <circle cx="422.5" cy="92.7" r="4.5" fill="#d55e00"/>
 <line x1="665.0" y1="70.0" x2="695.0" y2="70.0" stroke="#d55e00" stroke-width="2" stroke-dasharray="2 4"/>
 <circle cx="680.0" cy="70.0" r="4.5" fill="#d55e00"/>
 <text x="702.0" y="74.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C0 naive SpriteRenderer</text>
-<text x="702.0" y="89.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">71.8 ms @ 100,000</text>
+<text x="702.0" y="89.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">71.7 ms @ 100,000</text>
 <line x1="110.0" y1="417.3" x2="172.5" y2="410.0" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
-<line x1="172.5" y1="410.0" x2="235.0" y2="399.5" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
-<line x1="235.0" y1="399.5" x2="297.5" y2="361.6" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
-<line x1="297.5" y1="361.6" x2="360.0" y2="274.6" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
-<line x1="360.0" y1="274.6" x2="422.5" y2="97.8" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
+<line x1="172.5" y1="410.0" x2="235.0" y2="399.9" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
+<line x1="235.0" y1="399.9" x2="297.5" y2="362.0" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
+<line x1="297.5" y1="362.0" x2="360.0" y2="276.2" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
+<line x1="360.0" y1="276.2" x2="422.5" y2="97.8" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
 <rect x="106.0" y="413.3" width="8.0" height="8.0" fill="#e69f00"/>
 <rect x="168.5" y="406.0" width="8.0" height="8.0" fill="#e69f00"/>
-<rect x="231.0" y="395.5" width="8.0" height="8.0" fill="#e69f00"/>
-<rect x="293.5" y="357.6" width="8.0" height="8.0" fill="#e69f00"/>
-<rect x="356.0" y="270.6" width="8.0" height="8.0" fill="#e69f00"/>
+<rect x="231.0" y="395.9" width="8.0" height="8.0" fill="#e69f00"/>
+<rect x="293.5" y="358.0" width="8.0" height="8.0" fill="#e69f00"/>
+<rect x="356.0" y="272.2" width="8.0" height="8.0" fill="#e69f00"/>
 <rect x="418.5" y="93.8" width="8.0" height="8.0" fill="#e69f00"/>
 <line x1="665.0" y1="110.0" x2="695.0" y2="110.0" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
 <rect x="676.0" y="106.0" width="8.0" height="8.0" fill="#e69f00"/>
 <text x="702.0" y="114.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C1 optimized Unity</text>
-<text x="702.0" y="129.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">70.7 ms @ 100,000</text>
-<line x1="110.0" y1="419.3" x2="172.5" y2="419.1" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
+<text x="702.0" y="129.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">70.6 ms @ 100,000</text>
+<line x1="110.0" y1="419.4" x2="172.5" y2="419.1" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
 <line x1="172.5" y1="419.1" x2="235.0" y2="419.1" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
 <line x1="235.0" y1="419.1" x2="297.5" y2="418.2" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
 <line x1="297.5" y1="418.2" x2="360.0" y2="416.8" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
 <line x1="360.0" y1="416.8" x2="422.5" y2="412.7" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
 <line x1="422.5" y1="412.7" x2="485.0" y2="400.9" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
-<line x1="485.0" y1="400.9" x2="547.5" y2="373.1" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
-<line x1="547.5" y1="373.1" x2="610.0" y2="314.3" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
-<polygon points="110.0,413.3 116.0,419.3 110.0,425.3 104.0,419.3" fill="#009e73"/>
+<line x1="485.0" y1="400.9" x2="547.5" y2="373.0" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
+<line x1="547.5" y1="373.0" x2="610.0" y2="314.1" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
+<polygon points="110.0,413.4 116.0,419.4 110.0,425.4 104.0,419.4" fill="#009e73"/>
 <polygon points="172.5,413.1 178.5,419.1 172.5,425.1 166.5,419.1" fill="#009e73"/>
 <polygon points="235.0,413.1 241.0,419.1 235.0,425.1 229.0,419.1" fill="#009e73"/>
 <polygon points="297.5,412.2 303.5,418.2 297.5,424.2 291.5,418.2" fill="#009e73"/>
 <polygon points="360.0,410.8 366.0,416.8 360.0,422.8 354.0,416.8" fill="#009e73"/>
 <polygon points="422.5,406.7 428.5,412.7 422.5,418.7 416.5,412.7" fill="#009e73"/>
 <polygon points="485.0,394.9 491.0,400.9 485.0,406.9 479.0,400.9" fill="#009e73"/>
-<polygon points="547.5,367.1 553.5,373.1 547.5,379.1 541.5,373.1" fill="#009e73"/>
-<polygon points="610.0,308.3 616.0,314.3 610.0,320.3 604.0,314.3" fill="#009e73"/>
+<polygon points="547.5,367.0 553.5,373.0 547.5,379.0 541.5,373.0" fill="#009e73"/>
+<polygon points="610.0,308.1 616.0,314.1 610.0,320.1 604.0,314.1" fill="#009e73"/>
 <line x1="665.0" y1="150.0" x2="695.0" y2="150.0" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
 <polygon points="680.0,144.0 686.0,150.0 680.0,156.0 674.0,150.0" fill="#009e73"/>
 <text x="702.0" y="154.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C2 hand written job + mesh</text>
@@ -83,23 +83,23 @@
 <line x1="172.5" y1="419.1" x2="235.0" y2="418.6" stroke="#0072b2" stroke-width="2"/>
 <line x1="235.0" y1="418.6" x2="297.5" y2="417.7" stroke="#0072b2" stroke-width="2"/>
 <line x1="297.5" y1="417.7" x2="360.0" y2="416.8" stroke="#0072b2" stroke-width="2"/>
-<line x1="360.0" y1="416.8" x2="422.5" y2="413.2" stroke="#0072b2" stroke-width="2"/>
-<line x1="422.5" y1="413.2" x2="485.0" y2="406.4" stroke="#0072b2" stroke-width="2"/>
-<line x1="485.0" y1="406.4" x2="547.5" y2="387.6" stroke="#0072b2" stroke-width="2"/>
-<line x1="547.5" y1="387.6" x2="610.0" y2="353.5" stroke="#0072b2" stroke-width="2"/>
+<line x1="360.0" y1="416.8" x2="422.5" y2="413.1" stroke="#0072b2" stroke-width="2"/>
+<line x1="422.5" y1="413.1" x2="485.0" y2="406.3" stroke="#0072b2" stroke-width="2"/>
+<line x1="485.0" y1="406.3" x2="547.5" y2="387.7" stroke="#0072b2" stroke-width="2"/>
+<line x1="547.5" y1="387.7" x2="610.0" y2="353.8" stroke="#0072b2" stroke-width="2"/>
 <polygon points="110.0,413.1 116.0,424.1 104.0,424.1" fill="#0072b2"/>
 <polygon points="172.5,413.1 178.5,424.1 166.5,424.1" fill="#0072b2"/>
 <polygon points="235.0,412.6 241.0,423.6 229.0,423.6" fill="#0072b2"/>
 <polygon points="297.5,411.7 303.5,422.7 291.5,422.7" fill="#0072b2"/>
 <polygon points="360.0,410.8 366.0,421.8 354.0,421.8" fill="#0072b2"/>
-<polygon points="422.5,407.2 428.5,418.2 416.5,418.2" fill="#0072b2"/>
-<polygon points="485.0,400.4 491.0,411.4 479.0,411.4" fill="#0072b2"/>
-<polygon points="547.5,381.6 553.5,392.6 541.5,392.6" fill="#0072b2"/>
-<polygon points="610.0,347.5 616.0,358.5 604.0,358.5" fill="#0072b2"/>
+<polygon points="422.5,407.1 428.5,418.1 416.5,418.1" fill="#0072b2"/>
+<polygon points="485.0,400.3 491.0,411.3 479.0,411.3" fill="#0072b2"/>
+<polygon points="547.5,381.7 553.5,392.7 541.5,392.7" fill="#0072b2"/>
+<polygon points="610.0,347.8 616.0,358.8 604.0,358.8" fill="#0072b2"/>
 <line x1="665.0" y1="190.0" x2="695.0" y2="190.0" stroke="#0072b2" stroke-width="2"/>
 <polygon points="680.0,184.0 686.0,195.0 674.0,195.0" fill="#0072b2"/>
 <text x="702.0" y="194.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Flint A (mesh)</text>
-<text x="702.0" y="209.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">14.6 ms @ 1,000,000</text>
+<text x="702.0" y="209.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">14.5 ms @ 1,000,000</text>
 <line x1="110.0" y1="419.5" x2="172.5" y2="419.1" stroke="#cc79a7" stroke-width="2" stroke-dasharray="12 3 2 3"/>
 <line x1="172.5" y1="419.1" x2="235.0" y2="419.1" stroke="#cc79a7" stroke-width="2" stroke-dasharray="12 3 2 3"/>
 <line x1="235.0" y1="419.1" x2="297.5" y2="418.2" stroke="#cc79a7" stroke-width="2" stroke-dasharray="12 3 2 3"/>
@@ -131,63 +131,63 @@
 <line x1="675.0" y1="235.0" x2="685.0" y2="225.0" stroke="#cc79a7" stroke-width="2.5"/>
 <text x="702.0" y="234.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Flint B (instancing)</text>
 <text x="702.0" y="249.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">13.5 ms @ 1,000,000</text>
-<line x1="110.0" y1="419.5" x2="172.5" y2="419.1" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
+<line x1="110.0" y1="419.4" x2="172.5" y2="419.1" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
 <line x1="172.5" y1="419.1" x2="235.0" y2="419.1" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
 <line x1="235.0" y1="419.1" x2="297.5" y2="418.6" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
 <line x1="297.5" y1="418.6" x2="360.0" y2="418.2" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
-<line x1="360.0" y1="418.2" x2="422.5" y2="417.1" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
-<line x1="422.5" y1="417.1" x2="485.0" y2="413.8" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
-<line x1="485.0" y1="413.8" x2="547.5" y2="404.2" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
-<line x1="547.5" y1="404.2" x2="610.0" y2="382.2" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
-<polygon points="110.0,413.5 116.0,424.5 104.0,424.5" fill="#d4a017"/>
+<line x1="360.0" y1="418.2" x2="422.5" y2="417.7" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
+<line x1="422.5" y1="417.7" x2="485.0" y2="415.9" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
+<line x1="485.0" y1="415.9" x2="547.5" y2="408.3" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
+<line x1="547.5" y1="408.3" x2="610.0" y2="393.4" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
+<polygon points="110.0,413.4 116.0,424.4 104.0,424.4" fill="#d4a017"/>
 <polygon points="172.5,413.1 178.5,424.1 166.5,424.1" fill="#d4a017"/>
 <polygon points="235.0,413.1 241.0,424.1 229.0,424.1" fill="#d4a017"/>
 <polygon points="297.5,412.6 303.5,423.6 291.5,423.6" fill="#d4a017"/>
 <polygon points="360.0,412.2 366.0,423.2 354.0,423.2" fill="#d4a017"/>
-<polygon points="422.5,411.1 428.5,422.1 416.5,422.1" fill="#d4a017"/>
-<polygon points="485.0,407.8 491.0,418.8 479.0,418.8" fill="#d4a017"/>
-<polygon points="547.5,398.2 553.5,409.2 541.5,409.2" fill="#d4a017"/>
-<polygon points="610.0,376.2 616.0,387.2 604.0,387.2" fill="#d4a017"/>
+<polygon points="422.5,411.7 428.5,422.7 416.5,422.7" fill="#d4a017"/>
+<polygon points="485.0,409.9 491.0,420.9 479.0,420.9" fill="#d4a017"/>
+<polygon points="547.5,402.3 553.5,413.3 541.5,413.3" fill="#d4a017"/>
+<polygon points="610.0,387.4 616.0,398.4 604.0,398.4" fill="#d4a017"/>
 <line x1="665.0" y1="270.0" x2="695.0" y2="270.0" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 2 2 2"/>
 <polygon points="680.0,264.0 686.0,275.0 674.0,275.0" fill="#d4a017"/>
 <text x="702.0" y="274.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Flint C (24 B records)</text>
-<text x="702.0" y="289.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">8.28 ms @ 1,000,000</text>
-<line x1="110.0" y1="418.1" x2="172.5" y2="416.3" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
-<line x1="172.5" y1="416.3" x2="235.0" y2="412.8" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
-<line x1="235.0" y1="412.8" x2="297.5" y2="388.3" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
-<line x1="297.5" y1="388.3" x2="360.0" y2="335.0" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
-<line x1="360.0" y1="335.0" x2="422.5" y2="195.5" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
+<text x="702.0" y="289.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">5.82 ms @ 1,000,000</text>
+<line x1="110.0" y1="418.1" x2="172.5" y2="416.5" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
+<line x1="172.5" y1="416.5" x2="235.0" y2="412.8" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
+<line x1="235.0" y1="412.8" x2="297.5" y2="388.4" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
+<line x1="297.5" y1="388.4" x2="360.0" y2="334.8" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
+<line x1="360.0" y1="334.8" x2="422.5" y2="195.7" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
 <circle cx="110.0" cy="418.1" r="4.5" fill="#56b4e9"/>
-<circle cx="172.5" cy="416.3" r="4.5" fill="#56b4e9"/>
+<circle cx="172.5" cy="416.5" r="4.5" fill="#56b4e9"/>
 <circle cx="235.0" cy="412.8" r="4.5" fill="#56b4e9"/>
-<circle cx="297.5" cy="388.3" r="4.5" fill="#56b4e9"/>
-<circle cx="360.0" cy="335.0" r="4.5" fill="#56b4e9"/>
-<circle cx="422.5" cy="195.5" r="4.5" fill="#56b4e9"/>
+<circle cx="297.5" cy="388.4" r="4.5" fill="#56b4e9"/>
+<circle cx="360.0" cy="334.8" r="4.5" fill="#56b4e9"/>
+<circle cx="422.5" cy="195.7" r="4.5" fill="#56b4e9"/>
 <line x1="665.0" y1="310.0" x2="695.0" y2="310.0" stroke="#56b4e9" stroke-width="2" stroke-dasharray="1 3"/>
 <circle cx="680.0" cy="310.0" r="4.5" fill="#56b4e9"/>
 <text x="702.0" y="314.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Godot C# Sprite2D nodes</text>
-<text x="702.0" y="329.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">49.3 ms @ 100,000</text>
-<line x1="110.0" y1="418.1" x2="172.5" y2="418.1" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
-<line x1="172.5" y1="418.1" x2="235.0" y2="418.0" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
-<line x1="235.0" y1="418.0" x2="297.5" y2="417.6" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
-<line x1="297.5" y1="417.6" x2="360.0" y2="416.3" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
-<line x1="360.0" y1="416.3" x2="422.5" y2="416.2" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+<text x="702.0" y="329.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">49.1 ms @ 100,000</text>
+<line x1="110.0" y1="418.1" x2="172.5" y2="418.2" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+<line x1="172.5" y1="418.2" x2="235.0" y2="418.1" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+<line x1="235.0" y1="418.1" x2="297.5" y2="417.7" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+<line x1="297.5" y1="417.7" x2="360.0" y2="416.5" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+<line x1="360.0" y1="416.5" x2="422.5" y2="416.2" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
 <line x1="422.5" y1="416.2" x2="485.0" y2="414.3" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
 <line x1="485.0" y1="414.3" x2="547.5" y2="403.1" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
-<line x1="547.5" y1="403.1" x2="610.0" y2="385.7" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
+<line x1="547.5" y1="403.1" x2="610.0" y2="385.8" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
 <rect x="106.0" y="414.1" width="8.0" height="8.0" fill="#000000"/>
-<rect x="168.5" y="414.1" width="8.0" height="8.0" fill="#000000"/>
-<rect x="231.0" y="414.0" width="8.0" height="8.0" fill="#000000"/>
-<rect x="293.5" y="413.6" width="8.0" height="8.0" fill="#000000"/>
-<rect x="356.0" y="412.3" width="8.0" height="8.0" fill="#000000"/>
+<rect x="168.5" y="414.2" width="8.0" height="8.0" fill="#000000"/>
+<rect x="231.0" y="414.1" width="8.0" height="8.0" fill="#000000"/>
+<rect x="293.5" y="413.7" width="8.0" height="8.0" fill="#000000"/>
+<rect x="356.0" y="412.5" width="8.0" height="8.0" fill="#000000"/>
 <rect x="418.5" y="412.2" width="8.0" height="8.0" fill="#000000"/>
 <rect x="481.0" y="410.3" width="8.0" height="8.0" fill="#000000"/>
 <rect x="543.5" y="399.1" width="8.0" height="8.0" fill="#000000"/>
-<rect x="606.0" y="381.7" width="8.0" height="8.0" fill="#000000"/>
+<rect x="606.0" y="381.8" width="8.0" height="8.0" fill="#000000"/>
 <line x1="665.0" y1="350.0" x2="695.0" y2="350.0" stroke="#000000" stroke-width="2" stroke-dasharray="10 3 2 3"/>
 <rect x="676.0" y="346.0" width="8.0" height="8.0" fill="#000000"/>
 <text x="702.0" y="354.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Godot C# hand written MultiMesh</text>
-<text x="702.0" y="369.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">7.52 ms @ 1,000,000</text>
-<text x="70.0" y="480.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">Mac14,10 · Mac OS X 15.6.1 · Unity 6000.3.7f1 · Mono · Burst on · 2026-12-06 · commit cf9d926 · Godot 4.7.2 · .NET 9 · commit cf9d926</text>
+<text x="702.0" y="369.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">7.49 ms @ 1,000,000</text>
+<text x="70.0" y="480.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">Mac14,10 · Mac OS X 15.6.1 · Unity 6000.3.7f1 · Mono · Burst on · 2026-12-06 · commit b3e3f31 · Godot 4.7.2 · .NET 9 · commit b3e3f31</text>
 <text x="70.0" y="498.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">⚠ gürültülü. Masaüstü sonucu, telefon değil.</text>
 </svg>

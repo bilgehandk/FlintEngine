@@ -1,0 +1,6 @@
+FLINT_BENCH godotNodes 1000: frame 0.411 ms, prepare 0.126 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotNodes 5000: frame 0.815 ms, prepare 0.263 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotNodes 10000: frame 1.595 ms, prepare 0.616 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotNodes 25000: frame 6.857 ms, prepare 3.369 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotNodes 50000: frame 18.678 ms, prepare 7.682 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotNodes 100000: frame 49.145 ms, prepare 16.376 ms, main thread NaN ms, gpu NaN ms
