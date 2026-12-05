@@ -42,7 +42,10 @@ namespace Flint.Studio
             AddToClassList("panel");
             var header = new VisualElement();
             header.AddToClassList("panel-header");
-            header.Add(new Label("Hierarchy"));
+            var title = new Label("Hierarchy");
+            // The tab above says it where the panel is in a place with tabs.
+            title.AddToClassList("panel-title");
+            header.Add(title);
             var spacer = new VisualElement();
             spacer.AddToClassList("spacer");
             header.Add(spacer);

@@ -316,3 +316,8 @@
 .scene-tab.active .scene-tab-title { -unity-font-style: bold; }
 .scene-tab-close { margin: 0 4px 0 0; padding: 0 4px; border-width: 0; background-color: rgba(0,0,0,0); opacity: 0.55; }
 .scene-tab-close:hover { opacity: 1; background-color: rgba(255,255,255,0.12); }
+
+.tab-body .panel-title { display: none; }
+.tab-body > * { flex-grow: 1; }
+.tab.dragged { opacity: 0.55; border-bottom-color: rgb(214, 90, 36); }
+.area-empty { display: none; flex-grow: 1; white-space: normal; -unity-text-align: middle-center; padding: 12px; opacity: 0.6; }

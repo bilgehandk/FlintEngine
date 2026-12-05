@@ -59,11 +59,9 @@ namespace Flint.Studio
         private Label unsaved;
         private ListView problemList;
         private AssetsPanel assets;
-        private TabPanel tabs;
         private AtlasPanel atlas;
         private PerfPanel performance;
         private TilePalette tilePalette;
-        private TabPanel lower;
         private TimelinePanel timeline;
         private ConsolePanel console;
         private readonly ConsoleLog log = new ConsoleLog();
@@ -149,15 +147,10 @@ namespace Flint.Studio
                 ShowAssets();
                 Refresh();
             }, (message, error) => Report(message, error));
-            tabs = new TabPanel();
-            tabs.Add("Inspector", inspector);
-            tabs.Add("Atlas", atlas);
             performance = new PerfPanel(() => (session, preview, scene.Screen, scene.ScreenView));
-            tabs.Add("Performance", performance);
-            // Measuring costs time, so it happens only while the panel is on show.
-            tabs.Shown += _ => MeasureIfShown();
-            var right = new Dock("dock-right", 1, 320, TwoPaneSplitViewOrientation.Horizontal, column, tabs);
-            var split = new Dock("dock-left", 0, 220, TwoPaneSplitViewOrientation.Horizontal, hierarchy, right);
+            CreateAreas();
+            var right = new Dock("dock-right", 1, 320, TwoPaneSplitViewOrientation.Horizontal, column, Area(PanelArea.Right));
+            var split = new Dock("dock-left", 0, 220, TwoPaneSplitViewOrientation.Horizontal, Area(PanelArea.Left), right);
 
             problemList = new ListView(problems, 18, () => new Label(), (element, i) =>
             {
@@ -218,17 +211,14 @@ namespace Flint.Studio
                 timeline.Recording && session.Document.Find(id).Name == session.Timeline.Clips[timeline.Clip].Entity
                     ? new RecordSession3D(session.Timeline, timeline.Clip, timeline.Shown) : null;
             console = new ConsolePanel(log);
-            lower = new TabPanel();
-            lower.Add("Assets", assets);
-            lower.Add("Animation", timeline);
-            lower.Add("Console", console);
-            lower.Shown += panel => timeline.Active = panel == timeline;
+            var lower = Area(PanelArea.Bottom);
             var bottom = new Dock("dock-problems", 1, 320, TwoPaneSplitViewOrientation.Horizontal, lower, problemList);
             bottom.AddToClassList("bottom");
             var whole = new Dock("dock-bottom", 1, 240, TwoPaneSplitViewOrientation.Vertical, split, bottom);
             lower.Foldable = true;
             lower.FoldChanged += folded => whole.Fold(folded, TabBarHeight);
             root.Add(whole);
+            ApplyLayout();
 
             var bar = new VisualElement();
             bar.AddToClassList("status");
@@ -814,7 +804,7 @@ namespace Flint.Studio
 
         private void MeasureIfShown()
         {
-            if (performance != null && tabs.Current == performance) performance.Refresh();
+            if (performance != null && OnShow(performance)) performance.Refresh();
         }
 
         private ToolbarButton Button(string text, string shortcut, string command) =>
@@ -886,14 +876,15 @@ namespace Flint.Studio
                 new StudioCommand("Toggle hierarchy", "", () => ToggleDock("dock-left")),
                 new StudioCommand("Toggle inspector", "", () => ToggleDock("dock-right")),
                 new StudioCommand("Toggle assets", "", () => ToggleDock("dock-bottom")),
-                new StudioCommand("Show inspector", "", () => tabs.Show(inspector)),
-                new StudioCommand("Show assets", "", () => lower.Show(assets)),
-                new StudioCommand("Show animation", "", () => lower.Show(timeline)),
-                new StudioCommand("Show console", "", () => lower.Show(console)),
-                new StudioCommand("Show performance", "", () => tabs.Show(performance)),
+                new StudioCommand("Show inspector", "", () => ShowPanel("Inspector")),
+                new StudioCommand("Show assets", "", () => ShowPanel("Assets")),
+                new StudioCommand("Show animation", "", () => ShowPanel("Animation")),
+                new StudioCommand("Show console", "", () => ShowPanel("Console")),
+                new StudioCommand("Show performance", "", () => ShowPanel("Performance")),
+                new StudioCommand("Reset layout", "", ResetLayout),
                 new StudioCommand("Show atlas", "", () =>
                 {
-                    tabs.Show(atlas);
+                    ShowPanel("Atlas");
                     atlas.Refresh();
                 }),
                 new StudioCommand("Import picture…", "", () =>
