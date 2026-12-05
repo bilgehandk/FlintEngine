@@ -16,7 +16,8 @@ namespace Flint.Studio
 
         private const string VersionFile = "ProjectSettings/ProjectVersion.txt";
         private const string VersionKey = "m_EditorVersion:";
-        private const string FirstScene = "platformer";
+        /// <summary>The template a new project starts with unless another is chosen.</summary>
+        public const string FirstScene = "platformer";
 
         // The physics SDK "None": the tool package switches Unity's physics module on, and Flint uses none of it,
         // so without this a game would carry PhysX. Unity fills in the rest of the file when it opens the project.
@@ -37,9 +38,9 @@ namespace Flint.Studio
 
         /// <summary>
         /// Makes a project in <paramref name="folder"/>, which must be empty or missing: the packages copied from
-        /// <paramref name="packagesFolder"/>, a first scene and the art it uses. Nothing here needs Unity.
+        /// <paramref name="packagesFolder"/>, a first scene of <paramref name="template"/> and the art it uses. Nothing here needs Unity.
         /// </summary>
-        public static void Create(string folder, string unityVersion, string packagesFolder)
+        public static void Create(string folder, string unityVersion, string packagesFolder, string template = FirstScene)
         {
             if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
                 throw new FlintAssetException($"{folder} is not empty: a new project needs a folder of its own.");
@@ -56,7 +57,24 @@ namespace Flint.Studio
             var source = Path.Combine(folder, ScenePlayer.SourceFolder);
             Directory.CreateDirectory(source);
             StarterArt.Ensure(source);
-            SceneTemplates.Create(source, FirstScene, ContentSchemas.Create());
+            SceneTemplates.Create(source, template, ContentSchemas.Create());
+        }
+
+        /// <summary>The folder as a person reads it: with ~ for <paramref name="home"/>.</summary>
+        public static string ShortPath(string folder, string home)
+        {
+            if (string.IsNullOrEmpty(home) || !folder.StartsWith(home, StringComparison.Ordinal)) return folder;
+            if (folder.Length == home.Length) return "~";
+            var next = folder[home.Length];
+            return next == '/' || next == '\\' ? "~" + folder.Substring(home.Length) : folder;
+        }
+
+        /// <summary>When something of the game was last written, or the folder itself without one.</summary>
+        public static DateTime LastEdit(string folder)
+        {
+            var source = Path.Combine(folder, ScenePlayer.SourceFolder);
+            var files = Directory.Exists(source) ? Directory.GetFiles(source) : new string[0];
+            return files.Length == 0 ? Directory.GetLastWriteTime(folder) : files.Max(File.GetLastWriteTime);
         }
 
         private static void Write(string folder, string file, string text)

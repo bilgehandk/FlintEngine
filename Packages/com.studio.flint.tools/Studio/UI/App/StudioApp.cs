@@ -137,32 +137,20 @@ namespace Flint.Studio
             Project = null;
             bar.Clear();
             body.Clear();
-            var start = Element("start");
-            var title = new Label("Flint Studio");
-            title.AddToClassList("start-title");
-            start.Add(title);
-            var actions = Element("start-actions");
-            actions.Add(new Button(AskNewProject) { text = "New project…" });
-            actions.Add(new Button(() => Choose("Open a project folder", null, Open)) { text = "Open project…" });
-            start.Add(actions);
-            foreach (var folder in recent.Folders)
-            {
-                var open = folder;
-                var row = new Button(() => Open(open)) { text = $"{Path.GetFileName(folder)}    {folder}" };
-                row.AddToClassList("chooser-row");
-                start.Add(row);
-            }
-
+            var start = new StartScreen(recent, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            start.Chosen += Open;
+            start.NewProject += AskNewProject;
+            start.OpenProject += () => Choose("Open a project folder", null, Open);
             body.Add(start);
         }
 
         private void AskNewProject() => Choose("Choose the folder to make the project in", null, parent =>
         {
-            var name = new TextField("Name") { value = "My Game" };
-            Dialog("New project", name, "Create", () => Guard(() =>
+            var form = new NewProjectForm();
+            Dialog("New project", form, "Create", () => Guard(() =>
             {
-                var folder = Path.Combine(parent, name.value.Trim());
-                StudioProject.Create(folder, Application.unityVersion, PackagesFolder);
+                var folder = Path.Combine(parent, form.ProjectName);
+                StudioProject.Create(folder, Application.unityVersion, PackagesFolder, form.Template);
                 Open(folder);
             }));
         });
