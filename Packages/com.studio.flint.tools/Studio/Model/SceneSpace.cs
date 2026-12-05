@@ -25,11 +25,16 @@ namespace Flint.Studio
     /// <summary>The 3D entities of a scene document: those with a flint3d.position.</summary>
     public static class SceneSpace
     {
-        internal const string PositionKey = "flint3d.position";
-        internal const string RotationKey = "flint3d.rotation";
-        internal const string ScaleKey = "flint3d.scale";
-        internal const string PreviousKey = "flint3d.previous";
-        internal const string MeshKey = "flint3d.mesh";
+        /// <summary>The component of the place.</summary>
+        public const string PositionKey = "flint3d.position";
+        /// <summary>The component of the turn.</summary>
+        public const string RotationKey = "flint3d.rotation";
+        /// <summary>The component of the size.</summary>
+        public const string ScaleKey = "flint3d.scale";
+        /// <summary>The component of the transform before a step.</summary>
+        public const string PreviousKey = "flint3d.previous";
+        /// <summary>The component of the mesh.</summary>
+        public const string MeshKey = "flint3d.mesh";
 
         /// <summary>Whether any entity has a place in space.</summary>
         public static bool Has3D(SceneDocument document)

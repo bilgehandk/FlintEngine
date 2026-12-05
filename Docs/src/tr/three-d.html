@@ -76,7 +76,13 @@
 <tr><td>Taşıma aracı: bir ok</td><td>x (kırmızı), y (yeşil) ya da z (mavi) boyunca taşı</td></tr>
 <tr><td>Döndürme aracı: halka</td><td>dik eksen çevresinde döndür</td></tr>
 <tr><td>Ölçek aracı: bir kol; kare</td><td>o eksende ölçekle; eşit ölçekle</td></tr>
+<tr><td>Assets’te bir modele çift tıkla ya da görünüme sürükle</td><td>zemine yerleştir</td></tr>
+<tr><td><em>Add entity</em>; ok tuşları</td><td>görünümün baktığı yere boş bir 3D varlık ekle; seçimi zemin üzerinde azıcık kaydır</td></tr>
 </tbody></table></div>
+<p>Inspector <em>Transform 3D</em>’yi (konum, derece olarak üç açı, ölçek) ve projenin mesh ile materyal listeleriyle mesh’i gösterir. Eksik olanlar sorun olarak listelenir. Depodaki <code>table3d.scene.json</code> bunu denemek için bir tahtadır.</p>
 <p>Her sürükleme tek bir geri alma adımıdır. Yakalama taşımaya uygulanır; dönüşler 15 derecelik, boyutlar çeyreklik adımlarla yakalanır. Karolar ve sprite’lar düz görünümde düzenlenir.</p>
+<div class="shots">
+<figure><img src="{assets}studio-3d.png" alt="3D görünümde örnek tahta table3d: tutamaçlarıyla seçili bir taş; inspector’da 3D dönüşüm, mesh ve gölge" loading="lazy"><figcaption>3D görünümde örnek tahta table3d: tutamaçlarıyla seçili bir taş; inspector’da 3D dönüşüm, mesh ve gölge</figcaption></figure>
+</div>
 <h2 id="cost">Maliyet</h2>
 <p>Dönen ve ara değerlenen 5.000 örnek yaklaşık 0,3 ms’de hazırlanır (Apple M2 Pro, editör, Burst; bütçe 2 ms). Sekiz mesh’in 5.000 örneğiyle bütün bir sahne karesi (hazırlık ve gönderim) yaklaşık 0,24 ms sürer. 5.000 dönmüş mesh arasında seçme yaklaşık 0,05 ms sürer (bütçe 1 ms). Telefonda ve tarayıcıda ölçülmedi. Bkz. <a href="performance.html">ölçüm kuralları</a>.</p>

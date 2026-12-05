@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using Flint.Core3D;
 using NUnit.Framework;
+using UnityEditor.UIElements;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -243,6 +244,59 @@ namespace Flint.Studio.Tests
             StringAssert.Contains("2D", Status);
             Run("View: 3D");
             Assert.IsFalse(View.ThreeD);
+        }
+
+        [UnityTest]
+        public IEnumerator TheInspector_EditsPlaceTurnSizeAndMesh()
+        {
+            yield return Open();
+            window.Session.Select(Id("ruby"));
+            yield return null;
+            var inspector = (InspectorPanel)typeof(StudioWindow).GetField("inspector", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(window);
+            FloatField Number(string tooltip) => inspector.Query<FloatField>().Where(f => f.tooltip == tooltip).First();
+
+            Number("position z").value = 2.5f;
+            Assert.AreEqual(new float3(-1.5f, 0, 2.5f), Read("ruby").Position);
+            Number("turn y").value = 90;
+            Assert.AreEqual(1, math.mul(Read("ruby").Rotation, new float3(0, 0, 1)).x, 1e-3f);
+            Assert.AreEqual(90, Number("turn y").value, 0.01f);
+            Number("turn x").value = 30;
+            Assert.AreEqual(90, Number("turn y").value, 0.01f, "the other angles stay");
+            Number("size y").value = 3;
+            Assert.AreEqual(new float3(1, 3, 1), Read("ruby").Scale);
+
+            var mesh = inspector.Q<DropdownField>("mesh-name");
+            CollectionAssert.Contains(mesh.choices, "jewel3d-topaz");
+            Assert.AreEqual("jewel3d-ruby", mesh.value);
+            mesh.value = "jewel3d-topaz";
+            Assert.AreEqual("jewel3d-topaz", Read("ruby").Mesh);
+            mesh.value = "(none)";
+            Assert.IsNull(Read("ruby").Mesh);
+        }
+
+        [UnityTest]
+        public IEnumerator NewEntitiesAndModels_AppearWhereTheViewLooks_AndArrowsNudgeThem()
+        {
+            yield return Open("{\"format\": \"flint.scene\", \"version\": 1, \"entities\": []}");
+            var model = AssetCatalog.Filter(AssetCatalog.Scan("Assets/Game/Source"), "jewel3d-ruby", AssetKind.Model).Single();
+
+            var assets = (AssetsPanel)typeof(StudioWindow).GetField("assets", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(window);
+            assets.Choose(model);
+
+            Assert.IsTrue(View.ThreeD, "a model is placed in space");
+            var id = window.Session.Selection.Single();
+            SceneSpace.TryRead(window.Session.Document, id, out var placed);
+            Assert.AreEqual("jewel3d-ruby", placed.Mesh);
+            Assert.AreEqual(0, placed.Position.y);
+            Run("Add entity");
+            SceneSpace.TryRead(window.Session.Document, window.Session.Selection.Single(), out var added);
+            Assert.IsNull(added.Mesh);
+
+            View.Focus();
+            window.SendEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.UpArrow });
+            SceneSpace.TryRead(window.Session.Document, window.Session.Selection.Single(), out var nudged);
+            Assert.Greater(nudged.Position.z, added.Position.z);
+            Assert.AreEqual(added.Position.y, nudged.Position.y);
         }
     }
 }

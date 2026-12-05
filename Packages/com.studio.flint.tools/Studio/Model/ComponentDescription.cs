@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text;
 using Flint.Core;
+using Flint.Core3D;
 
 namespace Flint.Studio
 {
@@ -32,6 +33,12 @@ namespace Flint.Studio
         Entity,
         /// <summary>Anything else; edited as text in the file.</summary>
         Other,
+        /// <summary>The name of a mesh.</summary>
+        Mesh,
+        /// <summary>The name of a material, or none for the default one.</summary>
+        Material,
+        /// <summary>A turn in space, edited as three angles in degrees.</summary>
+        Rotation,
     }
 
     /// <summary>One field of a component.</summary>
@@ -101,6 +108,9 @@ namespace Flint.Studio
         private static FieldDescription Describe(string name, Type type, object value)
         {
             if (type == typeof(SpriteId)) return new FieldDescription(name, FieldKind.Sprite, SceneValue.Null);
+            if (type == typeof(MeshId)) return new FieldDescription(name, FieldKind.Mesh, SceneValue.Null);
+            if (type == typeof(MaterialId)) return new FieldDescription(name, FieldKind.Material, SceneValue.Null);
+            if (type == typeof(Unity.Mathematics.quaternion)) return new FieldDescription(name, FieldKind.Rotation, SceneValue.Null);
             if (type == typeof(Entity)) return new FieldDescription(name, FieldKind.Entity, SceneValue.Null);
             if (type == typeof(bool)) return new FieldDescription(name, FieldKind.Boolean, SceneValue.Bool((bool)value));
             if (type.IsEnum)

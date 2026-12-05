@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Flint.Core;
+using Flint.Core3D;
 
 namespace Flint.Studio
 {
@@ -28,6 +29,8 @@ namespace Flint.Studio
         Table,
         /// <summary>An entity kept in a file of its own.</summary>
         Prefab,
+        /// <summary>A model of a mesh, with its material.</summary>
+        Model,
     }
 
     /// <summary>One thing the asset panel shows.</summary>
@@ -110,6 +113,19 @@ namespace Flint.Studio
                 catch (FlintAssetException exception)
                 {
                     entries.Add(new AssetEntry(AssetKind.Prefab, Stem(file, ".prefab.json"), file, problem: exception.Message));
+                }
+            }
+
+            foreach (var file in Directory.GetFiles(sourceFolder, "*.glb"))
+            {
+                try
+                {
+                    GlbReader.Read(File.ReadAllBytes(file));
+                    entries.Add(new AssetEntry(AssetKind.Model, Stem(file, ".glb"), file));
+                }
+                catch (FlintAssetException exception)
+                {
+                    entries.Add(new AssetEntry(AssetKind.Model, Stem(file, ".glb"), file, problem: exception.Message));
                 }
             }
 

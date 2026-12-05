@@ -49,6 +49,8 @@ namespace Flint.Studio
         private float2 Size => new float2(panel.contentRect.width, panel.contentRect.height);
         private Camera3D Camera => Orbit.Camera;
 
+        public int MeshesShown => preview()?.Space.InstanceCount ?? 0;
+
         // Looks at the whole of the next scene from the usual side.
         public void Reset()
         {
@@ -171,11 +173,20 @@ namespace Flint.Studio
             mode = Mode.Idle;
         }
 
+        // The point of the ground in the middle of the view, which new entities are put on.
+        public float3 Looked => new float3(Orbit.Target.x, 0, Orbit.Target.z);
+
+        // The point of the ground under a point of the panel, or the one looked at where the pointer misses the ground.
+        public float3 GroundAt(float2 at)
+        {
+            if (!(Size.x > 0 && Size.y > 0)) return Looked;
+            var ray = Gizmo3D.Ray(Camera, Size, at);
+            return ray.TryHitPlane(float3.zero, new float3(0, 1, 0), out var distance) ? ray.At(distance) : Looked;
+        }
+
         private void Hover(float2 at)
         {
-            var ray = Gizmo3D.Ray(Camera, Size, at);
-            if (!ray.TryHitPlane(float3.zero, new float3(0, 1, 0), out var distance)) return;
-            var ground = ray.At(distance);
+            var ground = GroundAt(at);
             panel.Hover($"x {ground.x:0.00}   z {ground.z:0.00}");
         }
 

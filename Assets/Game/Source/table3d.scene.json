@@ -1,0 +1,27 @@
+{
+  "format": "flint.scene",
+  "version": 1,
+  "entities": [
+    {"name": "tile 0 0", "components": {"flint3d.position": {"Value": [-1.5, -0.4, -1.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 1 0", "components": {"flint3d.position": {"Value": [-0.5, -0.4, -1.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 2 0", "components": {"flint3d.position": {"Value": [0.5, -0.4, -1.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 3 0", "components": {"flint3d.position": {"Value": [1.5, -0.4, -1.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 0 1", "components": {"flint3d.position": {"Value": [-1.5, -0.4, -0.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 1 1", "components": {"flint3d.position": {"Value": [-0.5, -0.4, -0.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 2 1", "components": {"flint3d.position": {"Value": [0.5, -0.4, -0.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 3 1", "components": {"flint3d.position": {"Value": [1.5, -0.4, -0.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 0 2", "components": {"flint3d.position": {"Value": [-1.5, -0.4, 0.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 1 2", "components": {"flint3d.position": {"Value": [-0.5, -0.4, 0.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 2 2", "components": {"flint3d.position": {"Value": [0.5, -0.4, 0.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 3 2", "components": {"flint3d.position": {"Value": [1.5, -0.4, 0.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 0 3", "components": {"flint3d.position": {"Value": [-1.5, -0.4, 1.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 1 3", "components": {"flint3d.position": {"Value": [-0.5, -0.4, 1.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 2 3", "components": {"flint3d.position": {"Value": [0.5, -0.4, 1.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "tile 3 3", "components": {"flint3d.position": {"Value": [1.5, -0.4, 1.5]}, "flint3d.mesh": {"Mesh": "jewel3d-tile"}}},
+    {"name": "ruby", "components": {"flint3d.position": {"Value": [-1.5, 0, -1.5]}, "flint3d.rotation": {"Value": [0, 0, 0]}, "flint3d.mesh": {"Mesh": "jewel3d-ruby"}, "flint3d.blob-shadow": {"Radius": 0.45, "Strength": 0.4, "Ground": -0.3}}},
+    {"name": "topaz", "components": {"flint3d.position": {"Value": [-0.5, 0, 0.5]}, "flint3d.rotation": {"Value": [0, 25, 0]}, "flint3d.mesh": {"Mesh": "jewel3d-topaz"}, "flint3d.blob-shadow": {"Radius": 0.45, "Strength": 0.4, "Ground": -0.3}}},
+    {"name": "emerald", "components": {"flint3d.position": {"Value": [0.5, 0, -0.5]}, "flint3d.rotation": {"Value": [0, 50, 0]}, "flint3d.mesh": {"Mesh": "jewel3d-emerald"}, "flint3d.blob-shadow": {"Radius": 0.45, "Strength": 0.4, "Ground": -0.3}}},
+    {"name": "sapphire", "components": {"flint3d.position": {"Value": [1.5, 0, 1.5]}, "flint3d.rotation": {"Value": [0, 75, 0]}, "flint3d.mesh": {"Mesh": "jewel3d-sapphire"}, "flint3d.blob-shadow": {"Radius": 0.45, "Strength": 0.4, "Ground": -0.3}}},
+    {"name": "amber", "components": {"flint3d.position": {"Value": [1.5, 0, -1.5]}, "flint3d.rotation": {"Value": [0, 100, 0]}, "flint3d.mesh": {"Mesh": "jewel3d-amber"}, "flint3d.blob-shadow": {"Radius": 0.45, "Strength": 0.4, "Ground": -0.3}}}
+  ]
+}

@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.UIElements;
 #endif
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -19,6 +20,11 @@ namespace Flint.Studio
         private readonly ScrollView content = new ScrollView();
         private readonly List<Action> refreshers = new List<Action>();
         private readonly Func<IReadOnlyList<string>> sprites;
+        private readonly Func<IReadOnlyList<string>> meshes;
+        private readonly Func<IReadOnlyList<string>> materials;
+        private const string Place = SceneSpace.PositionKey;
+        private const string TurnKey = SceneSpace.RotationKey;
+        private const string SizeKey = SceneSpace.ScaleKey;
         private readonly Action<Action> attempt;
         private const string Position = "flint.position";
         private const string SpriteKey = "flint.sprite";
@@ -31,8 +37,11 @@ namespace Flint.Studio
         private string shape;
 
         public InspectorPanel(Func<IReadOnlyList<string>> sprites, Action<Action> attempt,
-            Func<string, (Texture texture, Rect uv)?> picture = null)
+            Func<string, (Texture texture, Rect uv)?> picture = null, Func<IReadOnlyList<string>> meshes = null,
+            Func<IReadOnlyList<string>> materials = null)
         {
+            this.meshes = meshes ?? (() => Array.Empty<string>());
+            this.materials = materials ?? (() => Array.Empty<string>());
             this.sprites = sprites;
             this.attempt = attempt;
             this.picture = picture;
@@ -78,7 +87,7 @@ namespace Flint.Studio
             refreshers.Clear();
             if (session == null || session.Selection.Count == 0)
             {
-                var hint = new Label("Select an entity in the scene or the hierarchy.\n\n⌘K  every command\nF  frame the selection\nwheel  zoom · right drag  pan");
+                var hint = new Label("Select an entity in the scene or the hierarchy.\n\n⌘K  every command\nF  frame the selection\nwheel  zoom · right drag  pan (3D: orbit)");
                 hint.AddToClassList("hint");
                 content.Add(hint);
                 return;
@@ -99,8 +108,10 @@ namespace Flint.Studio
             var shared = session.SharedComponents();
             if (shared.Contains(Position) || shared.Contains(SpriteKey)) content.Add(Transform(shared));
             if (shared.Contains(SpriteKey)) content.Add(SpriteRenderer(session.Document.Description(SpriteKey)));
+            var placed = shared.Contains(Place);
+            if (placed) content.Add(SpaceTransformSection());
             foreach (var key in shared)
-                if (key != Position && key != SpriteKey && key != TiltKey)
+                if (key != Position && key != SpriteKey && key != TiltKey && !(placed && (key == Place || key == TurnKey || key == SizeKey)))
                     content.Add(Component(session.Document.Description(key)));
 
             var add = new Button { text = "Add Component" };
@@ -226,6 +237,57 @@ namespace Flint.Studio
                     SetPart(edit, id, SpriteKey, "Scale", part, flipped ? -value : value);
                 }));
             return box;
+        }
+
+        // Place, turn and size of 3D entities. A turn or size is added when first typed.
+        private VisualElement SpaceTransformSection()
+        {
+            var box = Section("Transform 3D", Place, Place);
+            var axes = new[] { "x", "y", "z" };
+            VisualElement Row(string title, string name, Func<SpaceEntity, float3> read, Action<SceneEdit, int, float3> write) =>
+                Parts(title, axes, new[] { name + " x", name + " y", name + " z" },
+                    (id, part) => SceneSpace.TryRead(session.Document, id, out var entity) ? read(entity)[part] : (float?)null,
+                    (edit, id, part, value) =>
+                    {
+                        if (!SceneSpace.TryRead(session.Document, id, out var entity)) return;
+                        var values = read(entity);
+                        values[part] = value;
+                        write(edit, id, values);
+                    });
+            box.Add(Row("Position", "position", e => e.Position, (edit, id, v) => WriteSpace(edit, id, Place, v)));
+            box.Add(Parts("Rotation °", axes, new[] { "turn x", "turn y", "turn z" },
+                (id, part) => Angles(id)?[part],
+                (edit, id, part, value) =>
+                {
+                    if (!(Angles(id) is float3 angles)) return;
+                    angles[part] = value;
+                    WriteSpace(edit, id, TurnKey, angles);
+                }));
+            box.Add(Row("Scale", "size", e => e.Scale, (edit, id, v) => WriteSpace(edit, id, SizeKey, v)));
+            return box;
+        }
+
+        // The turn as three angles in degrees: those of the file where it writes angles.
+        private float3? Angles(int id)
+        {
+            if (!SceneSpace.TryRead(session.Document, id, out var entity)) return null;
+            var written = session.Document.Find(id).Component(TurnKey)?.Written("Value");
+            if (written != null && written.Kind == SceneValueKind.Array && written.Items.Count == 3)
+            {
+                var parts = written.AsVector(3);
+                return new float3(parts[0], parts[1], parts[2]);
+            }
+
+            var turn = entity.Rotation.value;
+            var euler = new Quaternion(turn.x, turn.y, turn.z, turn.w).eulerAngles;
+            var angles = new float3(euler.x, euler.y, euler.z);
+            return math.round(math.select(angles, angles - 360, angles > 180) * 100) / 100;
+        }
+
+        private void WriteSpace(SceneEdit edit, int id, string key, float3 value)
+        {
+            if (session.Document.Find(id).Component(key) == null) edit.AddComponent(id, key);
+            edit.Set(id, key, "Value", SceneValue.Vector(value.x, value.y, value.z));
         }
 
         private static float Degrees(float radians) => Mathf.Round(radians * Mathf.Rad2Deg * 100) / 100;
@@ -407,6 +469,12 @@ namespace Flint.Studio
                     break;
                 case FieldKind.Sprite:
                     editor = Choice(title, () => Optional(sprites()), Shared, v => Write(v == None ? SceneValue.Null : SceneValue.Text(v)));
+                    break;
+                case FieldKind.Mesh:
+                case FieldKind.Material:
+                    var known = description.Kind == FieldKind.Mesh ? meshes : materials;
+                    editor = Choice(title, () => Optional(known()), Shared, v => Write(v == None ? SceneValue.Null : SceneValue.Text(v)));
+                    editor.name = description.Kind == FieldKind.Mesh ? "mesh-name" : "material-name";
                     break;
                 case FieldKind.Entity:
                     editor = Choice(title, () => Optional(session.Document.Entities.Select(e => e.Name).Where(n => n.Length > 0)),

@@ -100,6 +100,23 @@ namespace Flint.Studio
             while (session.IsDirty && session.CanUndo) session.Undo();
         }
 
+        // The sample board in space: drawn in the 3D view, with a gem selected and its handles shown.
+        private IEnumerator Space(StudioWindow window)
+        {
+            var flat = window.Session.Path;
+            window.OpenScene(Path.Combine(Path.GetDirectoryName(flat), "table3d.scene.json"));
+            yield return Wait(10);
+            var view = window.SceneView;
+            Check(view.ThreeD && view.Space.MeshesShown > 0, $"a scene in space opens in the 3D view ({view.Space.MeshesShown} meshes)");
+            window.Session.Select(window.Session.Document.Entities.First(e => e.Name == "ruby").Id);
+            window.Run("Tool: Move");
+            yield return Wait(5);
+            yield return Picture("1g-space");
+            window.Run("Tool: Select");
+            window.OpenScene(flat);
+            yield return Wait(5);
+        }
+
         // A small pause menu, laid out in the designer.
         private IEnumerator Menu(UiDesignerWindow designer)
         {
@@ -264,6 +281,7 @@ namespace Flint.Studio
             window.Run("Show inspector");
             window.Run("Show assets");
             yield return Prefab(window);
+            yield return Space(window);
 
             app.Show(typeof(AnimationEditorWindow));
             yield return Picture("3-animation");

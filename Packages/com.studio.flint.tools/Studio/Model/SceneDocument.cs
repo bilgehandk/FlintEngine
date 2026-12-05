@@ -219,7 +219,8 @@ namespace Flint.Studio
         /// Finds what compiles but will probably surprise: missing sprites, things that cannot be seen or touched.
         /// <paramref name="spriteExists"/> tells whether the project has a sprite of that name.
         /// </summary>
-        public IReadOnlyList<SceneProblem> Validate(Func<string, bool> spriteExists)
+        public IReadOnlyList<SceneProblem> Validate(Func<string, bool> spriteExists, Func<string, bool> meshExists = null,
+            Func<string, bool> materialExists = null)
         {
             var problems = new List<SceneProblem>();
             foreach (var entity in Entities)
@@ -233,6 +234,16 @@ namespace Flint.Studio
                     if (sprite == null) Report("The sprite component has no sprite chosen.");
                     else if (!spriteExists(sprite)) Report($"There is no sprite called '{sprite}'.");
                     if (!positioned) Report("It has a sprite but no position, so it is not drawn.");
+                }
+
+                if (meshExists != null && entity.Component(SceneSpace.MeshKey) != null)
+                {
+                    var mesh = Get(entity.Id, SceneSpace.MeshKey, "Mesh")?.AsText();
+                    if (mesh == null) Report("The mesh component has no mesh chosen.");
+                    else if (!meshExists(mesh)) Report($"There is no mesh called '{mesh}'.");
+                    var material = Get(entity.Id, SceneSpace.MeshKey, "Material")?.AsText();
+                    if (material != null && materialExists != null && !materialExists(material)) Report($"There is no material called '{material}'.");
+                    if (entity.Component(SceneSpace.PositionKey) == null) Report("It has a mesh but no 3D position, so it is not drawn.");
                 }
 
                 if (entity.Component("flint.collider") != null)

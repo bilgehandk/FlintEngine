@@ -83,9 +83,10 @@ namespace Flint.Studio
         }
 
         /// <summary>What <see cref="SceneDocument.Validate"/> finds, and tiles whose sprite is missing (entity id -1).</summary>
-        public IReadOnlyList<SceneProblem> Problems(Func<string, bool> spriteExists)
+        public IReadOnlyList<SceneProblem> Problems(Func<string, bool> spriteExists, Func<string, bool> meshExists = null,
+            Func<string, bool> materialExists = null)
         {
-            var problems = new List<SceneProblem>(Document.Validate(spriteExists));
+            var problems = new List<SceneProblem>(Document.Validate(spriteExists, meshExists, materialExists));
             foreach (var kind in Tiles.Kinds)
                 if (!spriteExists(kind.Sprite)) problems.Add(new SceneProblem(-1, $"A tile uses the missing sprite '{kind.Sprite}'."));
             return problems;
@@ -389,6 +390,30 @@ namespace Flint.Studio
                 edit.Set(id, Sprite, "Sprite", SceneValue.Text(sprite));
             });
             Select(id);
+        }
+
+        /// <summary>Adds an entity at a place in space, with a mesh when one is named, and selects it.</summary>
+        public void AddSpaceEntity(float3 at, string mesh = null, string material = null)
+        {
+            var id = 0;
+            Document.Change("Add entity", edit =>
+            {
+                id = edit.Add();
+                edit.AddComponent(id, SceneSpace.PositionKey);
+                edit.Set(id, SceneSpace.PositionKey, "Value", SceneValue.Vector(at.x, at.y, at.z));
+                if (mesh == null) return;
+                edit.AddComponent(id, SceneSpace.MeshKey);
+                edit.Set(id, SceneSpace.MeshKey, "Mesh", SceneValue.Text(mesh));
+                if (material != null) edit.Set(id, SceneSpace.MeshKey, "Material", SceneValue.Text(material));
+            });
+            Select(id);
+        }
+
+        /// <summary>Moves the selected 3D entities by a distance, as one step.</summary>
+        public void NudgeSpace(float3 delta)
+        {
+            using var drag = new SpaceTransform(Document, selection);
+            drag.Move(delta, 0);
         }
 
         /// <summary>

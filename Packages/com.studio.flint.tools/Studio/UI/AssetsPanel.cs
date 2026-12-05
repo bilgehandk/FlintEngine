@@ -78,6 +78,9 @@ namespace Flint.Studio
         public event Action<AssetEntry, Vector2> Dropped;
         /// <summary>An asset was double clicked.</summary>
         public event Action<AssetEntry> Chosen;
+
+        /// <summary>What a double click on an entry does.</summary>
+        internal void Choose(AssetEntry entry) => Chosen?.Invoke(entry);
         /// <summary>A sprite sheet is to be chosen and cut.</summary>
         public event Action Slice;
         /// <summary>Width of a cell of a sheet to cut.</summary>
@@ -148,7 +151,8 @@ namespace Flint.Studio
             });
             tile.RegisterCallback<PointerMoveEvent>(e =>
             {
-                if (!tile.HasPointerCapture(e.pointerId) || entry.Kind != AssetKind.Sprite && entry.Kind != AssetKind.Prefab) return;
+                if (!tile.HasPointerCapture(e.pointerId) || entry.Kind != AssetKind.Sprite && entry.Kind != AssetKind.Prefab
+                    && entry.Kind != AssetKind.Model) return;
                 if (!dragging && Vector2.Distance((Vector2)e.position, pressed) < DragStart) return;
                 if (!dragging)
                 {
@@ -174,7 +178,7 @@ namespace Flint.Studio
 
         private static string Icon(AssetKind kind) =>
             kind == AssetKind.Scene ? "▦" : kind == AssetKind.Animation ? "▶" : kind == AssetKind.Font ? "Aa"
-            : kind == AssetKind.Effect ? "✦" : kind == AssetKind.Interface ? "▣" : kind == AssetKind.Prefab ? "◆" : "▤";
+            : kind == AssetKind.Model ? "⬢" : kind == AssetKind.Effect ? "✦" : kind == AssetKind.Interface ? "▣" : kind == AssetKind.Prefab ? "◆" : "▤";
 
         private void EndDrag()
         {

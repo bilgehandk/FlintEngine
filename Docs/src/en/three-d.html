@@ -76,7 +76,13 @@
 <tr><td>Move tool: an arrow</td><td>move along x (red), y (green) or z (blue)</td></tr>
 <tr><td>Rotate tool: the ring</td><td>turn about the upright axis</td></tr>
 <tr><td>Scale tool: an arm; the square</td><td>scale along that axis; scale evenly</td></tr>
+<tr><td>Double click a model in Assets, or drag it into the view</td><td>place it on the ground</td></tr>
+<tr><td><em>Add entity</em>; arrow keys</td><td>add an empty 3D entity where the view looks; nudge the selection over the ground</td></tr>
 </tbody></table></div>
+<p>The inspector shows <em>Transform 3D</em> (position, three angles in degrees, scale) and the mesh with lists of the project’s meshes and materials. Missing ones are listed as problems. The repository’s <code>table3d.scene.json</code> is a board to try this on.</p>
 <p>Each drag is one undo step. Snapping applies to moves, in steps of 15 degrees to turns and of a quarter to sizes. Tiles and sprites are edited in the flat view.</p>
+<div class="shots">
+<figure><img src="{assets}studio-3d.png" alt="The sample board table3d in the 3D view: a selected gem with its handles, and the 3D transform, mesh and shadow in the inspector" loading="lazy"><figcaption>The sample board table3d in the 3D view: a selected gem with its handles, and the 3D transform, mesh and shadow in the inspector</figcaption></figure>
+</div>
 <h2 id="cost">Cost</h2>
 <p>5,000 turning, interpolated instances are prepared in about 0.3 ms (Apple M2 Pro, editor, Burst; budget 2 ms). A whole stage frame with 5,000 instances of eight meshes, preparation and submission, takes about 0.24 ms. Picking among 5,000 turned meshes takes about 0.05 ms (budget 1 ms). Not measured on a phone or in a browser. See the <a href="performance.html">measurement rules</a>.</p>

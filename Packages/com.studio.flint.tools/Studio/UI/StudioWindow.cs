@@ -119,7 +119,8 @@ namespace Flint.Studio
             stage.Add(scene);
             column.Add(stage);
             inspector = new InspectorPanel(() => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0], Attempt,
-                name => preview?.Picture(name));
+                name => preview?.Picture(name), () => preview?.Space.MeshNames ?? Array.Empty<string>(),
+                () => preview?.Space.MaterialNames ?? Array.Empty<string>());
             atlas = new AtlasPanel(SourceFolder, () => preview, () =>
             {
                 LoadPreview(true);
@@ -156,6 +157,12 @@ namespace Flint.Studio
             {
                 if (!scene.worldBound.Contains(at)) return;
                 var local = at - scene.worldBound.position;
+                if (entry.Kind == AssetKind.Model)
+                {
+                    PlaceModel(entry.Name, scene.Space.GroundAt(new Unity.Mathematics.float2(local.x, local.y)));
+                    return;
+                }
+
                 var world = scene.Viewport.ScreenToWorld(new Unity.Mathematics.float2(local.x, local.y));
                 if (entry.Kind == AssetKind.Prefab) PlacePrefab(entry.Path.Replace('\\', '/'), world);
                 else PlaceSprite(entry.Name, world);
@@ -170,6 +177,7 @@ namespace Flint.Studio
                 else if (entry.Kind == AssetKind.Effect) EffectEditorWindow.OpenFile(entry.Path.Replace('\\', '/'), entry.Name);
                 else if (entry.Kind == AssetKind.Interface) UiDesignerWindow.OpenFile(entry.Path.Replace('\\', '/'));
                 else if (entry.Kind == AssetKind.Table) TableEditorWindow.OpenFile(entry.Path.Replace('\\', '/'));
+                else if (entry.Kind == AssetKind.Model) PlaceModel(entry.Name, null);
             };
             assets.Import += Import;
             assets.Slice += () => Run("Slice sprite sheet…");
@@ -276,6 +284,22 @@ namespace Flint.Studio
         }
 
         private void ShowPalette() => tilePalette.Show(session?.Tiles, scene.Brush, scene.Tool.IsTile());
+
+        // A mesh is placed in space, so the view goes there; without a point it lands where the view looks.
+        private void PlaceModel(string name, Unity.Mathematics.float3? at)
+        {
+            if (session == null) return;
+            ShowSpace(true);
+            var to = Snapped(at ?? scene.Space.Looked);
+            Attempt(() => session.AddSpaceEntity(to, name, preview?.Space.MaterialNames.Contains(name) == true ? name : null));
+        }
+
+        // On the grid of the ground, when snapping is on.
+        private Unity.Mathematics.float3 Snapped(Unity.Mathematics.float3 at)
+        {
+            var ground = SceneViewport.Snap(at.xz, scene.SnapStep);
+            return new Unity.Mathematics.float3(ground.x, at.y, ground.y);
+        }
 
         private void PlaceSprite(string sprite, Unity.Mathematics.float2 world)
         {
@@ -558,6 +582,12 @@ namespace Flint.Studio
                 new StudioCommand("Redo", "⇧⌘Z", () => session.Redo(), () => Open() && session.CanRedo),
                 new StudioCommand("Add entity", "⇧⌘N", () => Attempt(() =>
                 {
+                    if (scene.ThreeD)
+                    {
+                        session.AddSpaceEntity(Snapped(scene.Space.Looked));
+                        return;
+                    }
+
                     var at = SceneViewport.Snap(scene.Viewport.Center, scene.SnapStep);
                     session.AddEntity(at.x, at.y);
                 }), Open),
@@ -631,6 +661,11 @@ namespace Flint.Studio
 
             return list;
         }
+
+        /// <summary>Opens another scene file, after asking about unsaved changes.</summary>
+        internal void OpenScene(string path) => Switch(path.Replace('\\', '/'));
+
+        internal SceneViewPanel SceneView => scene;
 
         internal void Run(string name)
         {
@@ -744,7 +779,8 @@ namespace Flint.Studio
             undo.tooltip = session.CanUndo ? $"Undo {session.UndoName}  ⌘Z" : "Nothing to undo";
             redo.tooltip = session.CanRedo ? $"Redo {session.RedoName}  ⇧⌘Z" : "Nothing to redo";
             problems.Clear();
-            if (preview != null) problems.AddRange(session.Problems(name => preview.Info(name) != null));
+            if (preview != null) problems.AddRange(session.Problems(name => preview.Info(name) != null, name => preview.Space.Knows(name),
+                name => preview.Space.MaterialNames.Contains(name)));
             problemList.RefreshItems();
             problemList.style.display = problems.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             MeasureIfShown();
@@ -845,12 +881,19 @@ namespace Flint.Studio
             else if (e.keyCode == KeyCode.S && e.shiftKey && !e.actionKey) Run("Frame screen");
             else if (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) Run("Delete");
             else if (!e.actionKey && Tools.Any(t => t.key == e.keyCode.ToString())) UseTool(Tools.First(t => t.key == e.keyCode.ToString()).tool);
-            else if (e.keyCode == KeyCode.LeftArrow && e.target == scene) Attempt(() => session.Nudge(-step, 0));
-            else if (e.keyCode == KeyCode.RightArrow && e.target == scene) Attempt(() => session.Nudge(step, 0));
-            else if (e.keyCode == KeyCode.UpArrow && e.target == scene) Attempt(() => session.Nudge(0, step));
-            else if (e.keyCode == KeyCode.DownArrow && e.target == scene) Attempt(() => session.Nudge(0, -step));
+            else if (e.keyCode == KeyCode.LeftArrow && e.target == scene) Nudge(-step, 0, 0);
+            else if (e.keyCode == KeyCode.RightArrow && e.target == scene) Nudge(step, 0, 0);
+            else if (e.keyCode == KeyCode.UpArrow && e.target == scene) Nudge(0, 0, step);
+            else if (e.keyCode == KeyCode.DownArrow && e.target == scene) Nudge(0, 0, -step);
             else return;
             e.StopPropagation();
+        }
+
+        // In space the arrows move over the ground: up is away along z.
+        private void Nudge(float x, float y, float z)
+        {
+            if (scene.ThreeD) Attempt(() => session.NudgeSpace(new Unity.Mathematics.float3(x, y, z)));
+            else Attempt(() => session.Nudge(x, y + z));
         }
 
         private void OnEnable()
