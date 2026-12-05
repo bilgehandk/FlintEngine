@@ -37,6 +37,8 @@ namespace Flint.Core
         [NativeDisableUnsafePtrRestriction] public SortItem* Items;
         [NativeDisableUnsafePtrRestriction] public SortItem* Scratch;
         [NativeDisableUnsafePtrRestriction] public SpriteVertex* Vertices;
+        /// <summary>Null for the vertex output. Only frames without <see cref="Shapes"/> and parts of pictures have records.</summary>
+        [NativeDisableUnsafePtrRestriction] public SpriteInstance2D* Records;
         [NativeDisableUnsafePtrRestriction] public int* QuadCount;
         [NativeDisableUnsafePtrRestriction] public SpriteBatch* Batches;
         [NativeDisableUnsafePtrRestriction] public int* BatchCount;
@@ -48,8 +50,9 @@ namespace Flint.Core
             var sorted = RadixSort.Sort(Items, Scratch, visible);
             // One loop for each case: with the answer known, Burst leaves the shapes out of the plain one.
             int quads, batches;
-            if (Shapes) Write(sorted, 0, visible, true, out quads, out batches);
-            else Write(sorted, 0, visible, false, out quads, out batches);
+            if (Records != null) Write(sorted, 0, visible, false, true, out quads, out batches);
+            else if (Shapes) Write(sorted, 0, visible, true, false, out quads, out batches);
+            else Write(sorted, 0, visible, false, false, out quads, out batches);
             *QuadCount = quads;
             *BatchCount = batches;
         }
@@ -58,7 +61,7 @@ namespace Flint.Core
         public bool Shapes => Slices.Count > 0 || Masked.Count > 0;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Write(SortItem* sorted, int from, int to, bool shapes, out int endQuad, out int written)
+        public void Write(SortItem* sorted, int from, int to, bool shapes, bool compact, out int endQuad, out int written)
         {
             // Without shapes every item is one quad, so a range of items can be written on its own.
             var quads = from;
@@ -70,6 +73,12 @@ namespace Flint.Core
                 if (i >= Sprites.Count)
                 {
                     var streamed = Stream + (i - Sprites.Count);
+                    if (compact)
+                    {
+                        Record(streamed->Sprite, streamed->Position, Table[streamed->Sprite.Sprite.Value - 1].Page, ref quads, ref batches);
+                        continue;
+                    }
+
                     var info = Table + (streamed->Sprite.Sprite.Value - 1);
                     if (streamed->Part != 0)
                     {
@@ -87,6 +96,12 @@ namespace Flint.Core
                 var position = SpriteCulling.DrawPosition(entity, Positions.Data[Positions.IndexOf(entity)].Value, Previous, Alpha);
                 var picture = Table + (sprite.Sprite.Value - 1);
                 if (Tilts.Count > 0) Tilt(entity, ref sprite, ref picture);
+                if (compact)
+                {
+                    Record(sprite, position, picture->Page, ref quads, ref batches);
+                    continue;
+                }
+
                 var sliced = shapes && Slices.Count > 0 ? Slices.IndexOf(entity) : -1;
                 var masked = shapes && Masked.Count > 0 ? Masked.IndexOf(entity) : -1;
                 if (sliced < 0 && masked < 0)
@@ -159,6 +174,20 @@ namespace Flint.Core
         // The part of a rectangle given as (left, bottom, right, top) fractions of it.
         private static float4 Within(float4 rect, float4 part) =>
             new float4(math.lerp(rect.xy, rect.zw, part.xy), math.lerp(rect.xy, rect.zw, part.zw));
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void Record(in Sprite2D sprite, float2 position, int page, ref int quads, ref int batches)
+        {
+            // No 16-bit indices, so a run of a page is one draw however long it is.
+            if (batches == 0 || page != Batches[batches - 1].Page)
+                Batches[batches++] = new SpriteBatch { FirstQuad = quads, Page = page };
+            Batches[batches - 1].QuadCount++;
+            Records[quads++] = new SpriteInstance2D
+            {
+                Position = position, Scale = (half2)sprite.Scale, Rotation = sprite.Rotation, Color = sprite.Color,
+                Sprite = (uint)(sprite.Sprite.Value - 1),
+            };
+        }
 
         // Inlined so that the counters of the plain loop stay in registers.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

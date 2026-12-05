@@ -9,7 +9,8 @@ namespace Flint.Core.Perf
     public sealed class RenderPrepPerfTests
     {
         // All sprites visible is the worst case: nothing is culled.
-        private static void Run(string name, int count, SpriteFlags flags, double budgetMs, bool interpolate = false, bool tilt = false)
+        private static void Run(string name, int count, SpriteFlags flags, double budgetMs, bool interpolate = false, bool tilt = false,
+            bool compact = false)
         {
             using var world = new World(count);
             var sprites = world.Register<Sprite2D>(count);
@@ -17,7 +18,7 @@ namespace Flint.Core.Perf
             var previous = interpolate ? world.Register<PreviousPosition2D>(count) : null;
             var tilts = tilt ? world.Register<Tilt2D>(count) : null;
             using var table = new SpriteTable(1);
-            using var queue = new SpriteRenderQueue(count);
+            using var queue = new SpriteRenderQueue(count) { WantsInstances = compact };
             var sprite = table.Add(new SpriteInfo { Uv = new float4(0, 0, 1, 1), Size = 1, Pivot = 0.5f });
             var random = new FlintRandom(1);
             for (var i = 0; i < count; i++)
@@ -55,6 +56,10 @@ namespace Flint.Core.Perf
 
         [Test, Performance, Category("Performance")]
         public void Render_Prepare50kYSorted() => Run("render.prepare.50k.ysort", 50000, SpriteFlags.YSort, 4.0);
+
+        // Records of 24 bytes instead of four vertices.
+        [Test, Performance, Category("Performance")]
+        public void Render_Prepare50kInstanced() => Run("render.prepare.50k.instanced", 50000, SpriteFlags.None, 4.0, compact: true);
 
         // Every sprite has a snapshot: the extra lookup and lerp must stay inside the same budget.
         [Test, Performance, Category("Performance")]

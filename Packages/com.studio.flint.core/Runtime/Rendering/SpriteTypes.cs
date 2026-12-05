@@ -150,6 +150,24 @@ namespace Flint.Core
         public bool Contains(float2 point) => math.all(point >= Min & point < Max);
     }
 
+    /// <summary>
+    /// What the compact output holds of one visible sprite, 24 bytes: the vertex shader makes the four corners from it
+    /// and the sprite table. The scale is kept in half precision.
+    /// </summary>
+    public struct SpriteInstance2D
+    {
+        /// <summary>Where the pivot is drawn.</summary>
+        public float2 Position;
+        /// <summary>Scale after any tilt; negative values mirror.</summary>
+        public half2 Scale;
+        /// <summary>Counter clockwise rotation in radians.</summary>
+        public float Rotation;
+        /// <summary>Tint as packed RGBA bytes.</summary>
+        public uint Color;
+        /// <summary>Index into the <see cref="SpriteTable"/>.</summary>
+        public uint Sprite;
+    }
+
     /// <summary>One vertex of a sprite quad, laid out as position, color, UV (Unity's attribute order).</summary>
     public struct SpriteVertex
     {

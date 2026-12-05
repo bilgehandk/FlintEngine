@@ -34,13 +34,13 @@ PLAYER=$(ls -d Builds/Bench/FlintBench.app/Contents/MacOS/* | head -1)
 SMALL=1000,5000,10000,25000,50000,100000
 LARGE=$SMALL,200000,500000,1000000
 for run in $(seq 1 "$RUNS"); do
-  for path in c0 c1 c2 flintA flintB; do
+  for path in c0 c1 c2 flintA flintB flintC; do
     case "$path" in c0|c1) COUNTS=$SMALL ;; *) COUNTS=$LARGE ;; esac
     "$PLAYER" -flintBenchPaths "$path" -flintBenchCounts "$COUNTS" -flintBenchRun "$run" -flintBenchOut "$WORK/run$run-$path.json" \
       -logFile "$WORK/run$run-$path.log" > /dev/null
     cp "$WORK/run$run-$path.json" "$EVIDENCE/"
     # Only the result lines: the rest of a player log names folders of this computer.
-    grep -E '^FLINT_BENCH (c0|c1|c2|flintA|flintB) ' "$WORK/run$run-$path.log" > "$EVIDENCE/run$run-$path.txt"
+    grep -E '^FLINT_BENCH (c0|c1|c2|flintA|flintB|flintC) ' "$WORK/run$run-$path.log" > "$EVIDENCE/run$run-$path.txt"
     python3 tools/perf_report.py add "$EVIDENCE/run$run-$path.json" --commit "$COMMIT" --date "$DATE" --run "$run" --evidence "$EVIDENCE"
   done
 done

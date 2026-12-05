@@ -240,7 +240,10 @@ namespace Flint.Core
                 // A block has at most one batch for each of its quads.
                 var frame = Frame;
                 frame.Batches += from;
-                frame.Write(Sorted, from, math.min(from + BlockSize, Count), false, out _, out var written);
+                var to = math.min(from + BlockSize, Count);
+                int written;
+                if (frame.Records != null) frame.Write(Sorted, from, to, false, true, out _, out written);
+                else frame.Write(Sorted, from, to, false, false, out _, out written);
                 Runs[block] = written;
             }
         }

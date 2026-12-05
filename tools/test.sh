@@ -56,7 +56,7 @@ case "${1:-all}" in
   # PlayMode keeps the graphics device so that the pixel tests draw for real.
   # The editor preview draws with the GPU too.
   playmode) GRAPHICS=1 run playmode PlayMode
-            GRAPHICS=1 run studio-render EditMode -testFilter "Flint.Studio.Tests;Flint.Benchmarks.Tests.BenchPixelTests" ;;
+            GRAPHICS=1 run studio-render EditMode -testFilter "Flint.Studio.Tests;Flint.Benchmarks.Tests.BenchPixelTests;Flint.Host.EditorTests.SpriteInstanceRendererTests" ;;
   noburst)  run noburst EditMode --burst-disable-compilation ;;
   coverage)
     # Both platforms write into one folder so that the report merges them (Host.Update only runs in PlayMode).

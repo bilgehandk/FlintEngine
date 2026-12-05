@@ -77,7 +77,7 @@ namespace Flint.Benchmarks.Tests
         {
             var options = BenchOptions.Parse(new[] { "player" }, "fallback.json");
             CollectionAssert.AreEqual(new[] { 1000, 5000, 10000, 25000, 50000, 100000 }, options.Counts);
-            CollectionAssert.AreEqual(new[] { "c0", "c1", "c2", "flintA", "flintB" }, options.Paths);
+            CollectionAssert.AreEqual(new[] { "c0", "c1", "c2", "flintA", "flintB", "flintC" }, options.Paths);
             Assert.AreEqual("fallback.json", options.Output);
             Assert.AreEqual(300, options.Frames);
             Assert.AreEqual(60, options.Warmup);

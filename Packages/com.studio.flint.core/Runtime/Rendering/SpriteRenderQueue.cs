@@ -14,6 +14,8 @@ namespace Flint.Core
         private SortItem* items;
         private SortItem* scratch;
         private SpriteVertex* vertices;
+        // Made when records are first asked for.
+        private SpriteInstance2D* records;
         private int* quadCount;
         private int* batchCount;
         private SpriteBatch* batches;
@@ -48,10 +50,38 @@ namespace Flint.Core
         /// <summary>The component sprites that only show inside a mask, or null, the default, when none does.</summary>
         public ComponentStore<Masked2D> Masked { get; set; }
 
+        /// <summary>The table of the last preparation, which the records of <see cref="Instances"/> index into.</summary>
+        public SpriteTable Table { get; private set; }
+
+        /// <summary>
+        /// Ask for one <see cref="SpriteInstance2D"/> per visible sprite instead of four vertices. A frame that cannot be
+        /// told that way, because something in it is sliced, masked or a part of a picture, is written as vertices.
+        /// </summary>
+        public bool WantsInstances { get; set; }
+        /// <summary>Whether the last preparation wrote <see cref="Instances"/>; otherwise it wrote <see cref="Vertices"/>.</summary>
+        public bool Instanced { get; private set; }
+        /// <summary>The records of the last instanced preparation, in draw order. Valid until the next preparation.</summary>
+        public SpriteInstance2D* Instances => records;
+
+        /// <summary>
+        /// <see cref="Instances"/> as a native array, for example for <c>GraphicsBuffer.SetData</c>. Like
+        /// <see cref="ChunkVertices"/> it aliases the queue's storage.
+        /// </summary>
+        public NativeArray<SpriteInstance2D> InstanceArray()
+        {
+            if (quadCount == null) throw new ObjectDisposedException(nameof(SpriteRenderQueue));
+            if (!Instanced) throw new InvalidOperationException("The last preparation wrote vertices.");
+            var array = NativeArrayUnsafeUtility.ConvertExistingDataToNativeArray<SpriteInstance2D>(records, QuadCount, Allocator.None);
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+            NativeArrayUnsafeUtility.SetAtomicSafetyHandle(ref array, safety);
+#endif
+            return array;
+        }
+
         /// <summary>Visible quads of the last preparation.</summary>
         public int QuadCount => quadCount == null ? 0 : *quadCount;
         /// <summary>Number of 16-bit index chunks needed to draw them.</summary>
-        public int ChunkCount => (QuadCount + QuadIndices.MaxQuadsPerChunk - 1) / QuadIndices.MaxQuadsPerChunk;
+        public int ChunkCount => Instanced ? 0 : (QuadCount + QuadIndices.MaxQuadsPerChunk - 1) / QuadIndices.MaxQuadsPerChunk;
         /// <summary>Number of draw calls: runs of equal atlas page, split at chunk boundaries.</summary>
         public int BatchCount => quadCount == null ? 0 : *batchCount;
 
@@ -143,6 +173,7 @@ namespace Flint.Core
             using (Marker.Auto())
             {
                 this.view = view;
+                Table = table;
                 var streamed = stream == null ? null : stream.Items;
                 var streamCount = streamed == null ? 0 : streamed->Length;
                 // A sliced sprite is up to nine quads.
@@ -177,6 +208,13 @@ namespace Flint.Core
                     Batches = batches,
                     BatchCount = batchCount,
                 };
+
+                Instanced = WantsInstances && !frame.Shapes && (stream == null || stream.PartList->Length == 0);
+                if (Instanced)
+                {
+                    if (records == null) records = Allocate<SpriteInstance2D>(capacity);
+                    frame.Records = records;
+                }
 
                 var total = sprites.Count + streamCount;
                 if (ParallelPreparation.Pays(total, frame.Shapes)) parallel.Run(frame, total);
@@ -216,6 +254,8 @@ namespace Flint.Core
             UnsafeUtility.Free(scratch, Allocator.Persistent);
             UnsafeUtility.Free(vertices, Allocator.Persistent);
             UnsafeUtility.Free(batches, Allocator.Persistent);
+            if (records != null) UnsafeUtility.Free(records, Allocator.Persistent);
+            records = null;
             parallel.Free();
             items = null;
 #if ENABLE_UNITY_COLLECTIONS_CHECKS

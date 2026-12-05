@@ -14,7 +14,7 @@ namespace Flint.Benchmarks
         /// The ways of drawing: naive SpriteRenderers, optimized SpriteRenderers, a hand written job and mesh, Flint's
         /// mesh path and Flint's instancing path.
         /// </summary>
-        public static readonly string[] AllPaths = { "c0", "c1", "c2", "flintA", "flintB" };
+        public static readonly string[] AllPaths = { "c0", "c1", "c2", "flintA", "flintB", "flintC" };
 
         private static readonly int[] AllCounts = { 1000, 5000, 10000, 25000, 50000, 100000 };
 

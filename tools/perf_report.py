@@ -29,6 +29,7 @@ PATHS = [("c0", "C0 naive SpriteRenderer", "#d55e00", "circle", "2 4"),
          ("c2", "C2 hand written job + mesh", "#009e73", "diamond", "2 2"),
          ("flintA", "Flint A (mesh)", "#0072b2", "triangle", ""),
          ("flintB", "Flint B (instancing)", "#cc79a7", "cross", "12 3 2 3"),
+         ("flintC", "Flint C (24 B records)", "#d4a017", "triangle", "6 2 2 2"),
          ("godotNodes", "Godot C# Sprite2D nodes", "#56b4e9", "circle", "1 3"),
          ("godotMulti", "Godot C# hand written MultiMesh", "#000000", "square", "10 3 2 3")]
 

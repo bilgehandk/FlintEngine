@@ -31,6 +31,20 @@ namespace Flint.Core
             return (uint)index < (uint)sprites.Length ? sprites[index] : throw new ArgumentOutOfRangeException(nameof(id));
         }
 
+        /// <summary>
+        /// The definitions in the order of their handles, without copying them, for a drawer that uploads them. Valid
+        /// until the next <see cref="Add"/>.
+        /// </summary>
+        public NativeArray<SpriteInfo> AsArray()
+        {
+            if (!sprites.IsCreated) throw new ObjectDisposedException(nameof(SpriteTable));
+            var array = NativeArrayUnsafeUtility.ConvertExistingDataToNativeArray<SpriteInfo>(sprites.Ptr, sprites.Length, Allocator.None);
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+            NativeArrayUnsafeUtility.SetAtomicSafetyHandle(ref array, AtomicSafetyHandle.GetTempMemoryHandle());
+#endif
+            return array;
+        }
+
         internal SpriteInfo* Pointer => sprites.Ptr;
 
         /// <inheritdoc />

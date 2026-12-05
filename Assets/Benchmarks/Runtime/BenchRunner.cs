@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using Flint.Core;
+using Flint.Host;
 using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
@@ -17,6 +18,8 @@ namespace Flint.Benchmarks
     {
         [SerializeField] private Material meshMaterial;
         [SerializeField] private Material instancedMaterial;
+        // Only keeps the shader of the compact path in the player.
+        [SerializeField] private Material compactMaterial;
         [SerializeField] private Camera viewCamera;
 
         private readonly FrameTiming[] timing = new FrameTiming[1];
@@ -25,10 +28,11 @@ namespace Flint.Benchmarks
         private bool gcCounts;
 
         /// <summary>Assigns the scene references; used by the scene generator.</summary>
-        public void Configure(Material mesh, Material instanced, Camera targetCamera)
+        public void Configure(Material mesh, Material instanced, Material compact, Camera targetCamera)
         {
             meshMaterial = mesh;
             instancedMaterial = instanced;
+            compactMaterial = compact;
             viewCamera = targetCamera;
         }
 
@@ -68,7 +72,7 @@ namespace Flint.Benchmarks
             foreach (var pathName in options.Paths)
             {
                 var samples = new BenchSamples(options.Frames);
-                if (pathName == "flintB" && !InstancedPath.IsSupported)
+                if (pathName == "flintB" && !InstancedPath.IsSupported || pathName == "flintC" && !SpriteInstanceRenderer.IsSupported)
                 {
                     report.AddUnsupported(pathName, count);
                     continue;
@@ -153,6 +157,7 @@ namespace Flint.Benchmarks
                 case "c2": return new ExpertMeshPath(world, meshMaterial);
                 case "flintA": return new MeshPath(world, meshMaterial);
                 case "flintB": return new InstancedPath(world, instancedMaterial);
+                case "flintC": return new CompactPath(world, meshMaterial);
                 default: throw new ArgumentException(pathName, nameof(pathName));
             }
         }

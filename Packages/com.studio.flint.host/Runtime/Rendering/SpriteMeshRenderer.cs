@@ -212,6 +212,10 @@ namespace Flint.Host
 
             var capacity = Math.Min(Mathf.NextPowerOfTwo(quads), QuadIndices.MaxQuadsPerChunk);
             mesh.SetVertexBufferParams(capacity * 4, Layout);
+            // The room beyond what a frame writes must not hold whatever was in memory: Unity reads it when the number of
+            // sub meshes changes and complains about bounds made of such numbers.
+            using (var empty = new NativeArray<SpriteVertex>(capacity * 4, Allocator.Temp))
+                mesh.SetVertexBufferData(empty, 0, 0, capacity * 4, 0, NoChecks);
             mesh.SetIndexBufferParams(capacity * 6, IndexFormat.UInt16);
             mesh.SetIndexBufferData(indices, 0, 0, capacity * 6, NoChecks);
             mesh.subMeshCount = 1;
