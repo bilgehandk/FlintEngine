@@ -35,7 +35,7 @@ namespace Flint.Studio
     /// Flint Studio: hierarchy, scene view, inspector and problems for the scene files of the game
     /// (menu <c>Flint → Studio</c>). It edits the JSON sources, so what you see is what version control sees.
     /// </summary>
-    public sealed class StudioWindow : EditorWindow
+    public sealed partial class StudioWindow : EditorWindow
     {
         private const string SourceFolder = "Assets/Game/Source";
         // How tall the lower panel is when only its tabs are left.
@@ -44,11 +44,6 @@ namespace Flint.Studio
 
         // Survive script reloads and entering play mode, including unsaved work.
         [SerializeField] private string scenePath;
-        [SerializeField] private string unsavedText;
-        [SerializeField] private string unsavedTiles;
-        [SerializeField] private string unsavedTimeline;
-        [SerializeField] private Vector2 viewCenter;
-        [SerializeField] private float viewHalfHeight;
         [SerializeField] private string screenId;
         [SerializeField] private bool screenLandscape;
         [SerializeField] private float screenHeight = 2 * ScenePlayApp.FollowHalfHeight;
@@ -137,6 +132,7 @@ namespace Flint.Studio
             tilePalette.Added += AddTile;
             var column = new VisualElement();
             column.AddToClassList("scene-column");
+            column.Add(SceneTabs());
             column.Add(ViewBar());
             column.Add(tilePalette);
             var stage = new VisualElement();
@@ -259,9 +255,7 @@ namespace Flint.Studio
             LoadPreview();
             ShowAssets();
             var scenes = Scenes();
-            if (string.IsNullOrEmpty(scenePath) || !File.Exists(scenePath)) scenePath = scenes.FirstOrDefault();
-            if (scenePath != null) Load(scenePath, unsavedText, unsavedTiles, unsavedTimeline);
-            else Report("There is no .scene.json file in " + SourceFolder + ".");
+            ShowOpenScenes(scenes);
         }
 
         // Prefab files may have changed while another window or program was in front.
@@ -271,11 +265,7 @@ namespace Flint.Studio
         {
             Application.logMessageReceived -= Logged;
             if (timeline != null) timeline.Playing = false;
-            if (scene != null)
-            {
-                viewCenter = scene.Viewport.Center;
-                viewHalfHeight = scene.Viewport.HalfHeight;
-            }
+            SaveView();
 
             preview?.Dispose();
             preview = null;
@@ -284,16 +274,14 @@ namespace Flint.Studio
         /// <inheritdoc />
         public override void SaveChanges()
         {
-            Run("Save");
-            if (session == null || !session.IsDirty) base.SaveChanges();
+            SaveAll();
+            if (!openScenes.Any(t => t.Dirty)) base.SaveChanges();
         }
 
         /// <inheritdoc />
         public override void DiscardChanges()
         {
-            unsavedText = null;
-            unsavedTiles = null;
-            unsavedTimeline = null;
+            foreach (var tab in openScenes) tab.Forget();
             base.DiscardChanges();
         }
 
@@ -390,9 +378,8 @@ namespace Flint.Studio
         private void DeleteAsset(AssetEntry entry) => Attempt(() =>
         {
             RequireSaved();
-            var open = entry.Kind == AssetKind.Scene && scenePath != null && SameFile(entry.Path, scenePath);
-            var next = Scenes().FirstOrDefault(s => !SameFile(s, entry.Path));
-            if (open && next == null) throw new FlintAssetException("This is the only scene: make another one before deleting it.");
+            if (entry.Kind == AssetKind.Scene && Scenes().Concat(openScenes.Select(t => t.path)).All(s => SameFile(s, entry.Path)))
+                throw new FlintAssetException("This is the only scene: make another one before deleting it.");
             var uses = AssetOperations.Uses(SourceFolder, entry, ContentSchemas.Create());
             var mentions = AssetOperations.CodeMentions(CodeFolder, entry);
             var message = $"Delete the {entry.Kind.ToString().ToLowerInvariant()} '{entry.Name}'?";
@@ -402,8 +389,7 @@ namespace Flint.Studio
             Ask("Delete " + entry.Name, message, "Delete", () => Attempt(() =>
             {
                 AssetOperations.Delete(SourceFolder, entry, TrashFolder);
-                if (open) scenePath = next;
-                FilesChanged(entry, uses, entry.Path.Replace('\\', '/'), null, open);
+                FilesChanged(entry, uses, entry.Path.Replace('\\', '/'), null);
                 Report($"Deleted {entry.Name}. Edit ▸ Restore deleted asset brings it back.");
             }));
         });
@@ -412,7 +398,7 @@ namespace Flint.Studio
         {
             RequireSaved();
             var name = AssetOperations.Restore(SourceFolder, TrashFolder);
-            FilesChanged(null, null, null, null, true);
+            FilesChanged(null, null, null, null);
             Report($"Brought back {name}.");
         });
 
@@ -424,23 +410,38 @@ namespace Flint.Studio
                 throw new FlintAssetException("Save or undo unsaved work first. " + string.Join(" ", unsaved));
         }
 
-        // The scene is read again only when it may show something that changed, for that forgets what could be undone.
-        private void FilesChanged(AssetEntry entry, IReadOnlyList<string> uses, string from, string to, bool read = false)
+        // A tab is read again only when its scene may show something that changed, for that forgets what could be undone.
+        private void FilesChanged(AssetEntry entry, IReadOnlyList<string> uses, string from, string to)
         {
-            if (from != null && to != null && scenePath != null && SameFile(scenePath, from))
+            SaveView();
+            var shown = CurrentTab;
+            var every = entry == null || entry.Kind == AssetKind.Prefab
+                        || uses.Any(u => u.EndsWith(".prefab.json", StringComparison.Ordinal));
+            foreach (var tab in openScenes.ToList())
             {
-                scenePath = to;
-                read = true;
+                if (from != null && SameFile(tab.path, from))
+                {
+                    if (to == null) openScenes.Remove(tab);
+                    else tab.path = to;
+                    tab.Forget();
+                }
+                else if (every || uses.Any(u => SameFile(u, tab.path) || SameFile(u, StudioSession.TilesPathOf(tab.path)))) tab.Forget();
             }
 
-            read |= entry != null && entry.Kind == AssetKind.Prefab
-                    || session != null && uses != null && uses.Any(u => u.EndsWith(".prefab.json", StringComparison.Ordinal)
-                        || SameFile(u, scenePath) || SameFile(u, session.TilesPath));
             LoadPreview();
-            if (read && scenePath != null) Load(scenePath, null);
             ShowAssets();
             sceneChoice.choices = Scenes().Select(Path.GetFileName).ToList();
-            Refresh();
+            if (shown == null || shown.session == null || !openScenes.Contains(shown))
+            {
+                if (session != null) session.Changed -= Refresh;
+                session = null;
+                if (shown != null && openScenes.Contains(shown)) scenePath = shown.path;
+                else scenePath = null;
+                if (openScenes.Count == 0 && Scenes().Count > 0) openScenes.Add(new SceneTab { path = Scenes()[0] });
+                ShowNear(Math.Max(0, openScenes.FindIndex(t => t.path == scenePath)));
+            }
+            else Refresh();
+
             foreach (var view in StudioShell.Windows.OfType<IFileView>().ToList()) view.ReadAgain(from, to);
 #if UNITY_EDITOR
             AssetDatabase.Refresh();
@@ -490,24 +491,13 @@ namespace Flint.Studio
             Refresh();
         }
 
-        private void NewScene(string template)
+        private void NewScene(string template) => Attempt(() =>
         {
-            LeavingScene(() => Attempt(() =>
-            {
-                if (StarterArt.Ensure(SourceFolder)) LoadPreview();
-                var path = SceneTemplates.Create(SourceFolder, template, ContentSchemas.Create()).Replace('\\', '/');
-                ShowAssets();
-                viewHalfHeight = 0;
-                Load(path, null);
-            }));
-        }
-
-        // Runs at once when nothing would be lost, and otherwise once the question is answered with Discard.
-        private void LeavingScene(Action leave)
-        {
-            if (session == null || !session.IsDirty) leave();
-            else StudioShell.Confirm("Flint Studio", $"Discard the unsaved changes of {Path.GetFileName(scenePath)}?", "Discard", leave);
-        }
+            if (StarterArt.Ensure(SourceFolder)) LoadPreview();
+            var path = SceneTemplates.Create(SourceFolder, template, ContentSchemas.Create()).Replace('\\', '/');
+            ShowAssets();
+            Switch(path);
+        });
 
         private void ToggleDock(string dock) => rootVisualElement.Q<Dock>(dock).Toggle();
 
@@ -838,6 +828,8 @@ namespace Flint.Studio
             var list = new List<StudioCommand>
             {
                 new StudioCommand("Save", "⌘S", () => Attempt(() => { session.Save(); Report("Saved " + scenePath); }), Open),
+                new StudioCommand("Save all", "⌥⌘S", SaveAll, () => openScenes.Any(t => t.Dirty)),
+                new StudioCommand("Close scene", "⌘W", () => CloseTab(CurrentTab), () => Open() && openScenes.Count > 1),
                 new StudioCommand("Undo", "⌘Z", () => session.Undo(), () => Open() && session.CanUndo),
                 new StudioCommand("Redo", "⇧⌘Z", () => session.Redo(), () => Open() && session.CanRedo),
                 new StudioCommand("Add entity", "⇧⌘N", () => Attempt(() =>
@@ -909,7 +901,7 @@ namespace Flint.Studio
                     StudioShell.PickPicture(file => Import(new[] { file }));
                 }),
                 new StudioCommand("Slice sprite sheet…", "", () => StudioShell.PickPicture(SliceSheet)),
-                new StudioCommand("Reload scene from disk", "", () => Load(scenePath, null), () => Open() && !session.IsDirty),
+                new StudioCommand("Reload scene from disk", "", ReloadScene, () => Open() && !session.IsDirty),
                 new StudioCommand("Play", "⌥⌘P", PlayScene, Open),
                 new StudioCommand("Run game", "", RunGame, Open),
             };
@@ -928,7 +920,18 @@ namespace Flint.Studio
             return list;
         }
 
-        /// <summary>Opens another scene file, after asking about unsaved changes.</summary>
+        private void ReloadScene()
+        {
+            var tab = CurrentTab;
+            SaveView();
+            session.Changed -= Refresh;
+            session = null;
+            tab.Forget();
+            if (!Show(tab)) openScenes.Remove(tab);
+            ShowTabs();
+        }
+
+        /// <summary>Shows a scene file in a tab of its own.</summary>
         internal void OpenScene(string path) => Switch(path.Replace('\\', '/'));
 
         internal SceneViewPanel SceneView => scene;
@@ -977,67 +980,11 @@ namespace Flint.Studio
             }
         }
 
-        private void Switch(string path)
-        {
-            if (path == scenePath) return;
-            sceneChoice.SetValueWithoutNotify(Path.GetFileName(scenePath));
-            LeavingScene(() =>
-            {
-                viewHalfHeight = 0;
-                Load(path, null);
-            });
-        }
-
-        private void Load(string path, string restore, string restoreTiles = null, string restoreTimeline = null)
-        {
-            Attempt(() =>
-            {
-                var schema = ContentSchemas.Create();
-                // The content compiler reads prefabs from the source folder, so the Studio does too.
-                var next = StudioSession.Open(path, schema, SourceFolder);
-                if (!string.IsNullOrEmpty(restore) || !string.IsNullOrEmpty(restoreTiles) || !string.IsNullOrEmpty(restoreTimeline))
-                {
-                    // Unsaved work of before a script reload, against what the files hold now.
-                    var document = string.IsNullOrEmpty(restore) ? next.Document
-                        : SceneDocument.Restore(restore, File.ReadAllText(path), schema, SourceFolder);
-                    var tiles = string.IsNullOrEmpty(restoreTiles) ? next.Tiles
-                        : TilemapDocument.Restore(restoreTiles,
-                            File.Exists(next.TilesPath) ? File.ReadAllText(next.TilesPath) : TilemapDocument.Empty().ToJson());
-                    var clips = string.IsNullOrEmpty(restoreTimeline) ? next.Timeline
-                        : TimelineDocument.Restore(restoreTimeline,
-                            File.Exists(next.TimelinePath) ? File.ReadAllText(next.TimelinePath) : TimelineDocument.Empty().ToJson());
-                    next = new StudioSession(document, path, tiles, clips);
-                }
-                scenePath = path;
-                session = next;
-                session.Changed += Refresh;
-                sceneChoice.choices = Scenes().Select(Path.GetFileName).ToList();
-                sceneChoice.SetValueWithoutNotify(Path.GetFileName(path));
-                scene.Brush = 0;
-                hierarchy.Show(session);
-                inspector.Show(session);
-                timeline.Show(session);
-                scene.Viewport.Center = viewCenter;
-                scene.Viewport.HalfHeight = viewHalfHeight > 0 ? viewHalfHeight : 16;
-                scene.Space.Reset();
-                ShowSpace(SceneSpace.Has3D(session.Document));
-                scene.Show(session);
-                Report("Opened " + path, note: false);
-                Refresh();
-                if (viewHalfHeight <= 0) scene.schedule.Execute(() => scene.Frame(false));
-            });
-        }
-
         private void Refresh()
         {
             if (session == null) return;
-            var document = session.Document;
-            unsavedText = document.IsDirty ? document.ToJson() : null;
-            unsavedTiles = session.Tiles.IsDirty ? session.Tiles.ToJson() : null;
-            unsavedTimeline = session.Timeline.IsDirty ? session.Timeline.ToJson() : null;
-            hasUnsavedChanges = session.IsDirty;
+            KeepUnsaved();
             ShowPalette();
-            saveChangesMessage = $"{Path.GetFileName(scenePath)} has unsaved changes.";
             hierarchy.Refresh();
             inspector.Refresh();
             timeline.Refresh();
@@ -1126,6 +1073,10 @@ namespace Flint.Studio
         // Context shortcuts win over the editor's global ones while the window has focus.
         [Shortcut("Flint Studio/Save", typeof(StudioWindow), KeyCode.S, ShortcutModifiers.Action)]
         private static void SaveShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Save");
+        [Shortcut("Flint Studio/Save all", typeof(StudioWindow), KeyCode.S, ShortcutModifiers.Action | ShortcutModifiers.Alt)]
+        private static void SaveAllShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Save all");
+        [Shortcut("Flint Studio/Close scene", typeof(StudioWindow), KeyCode.W, ShortcutModifiers.Action)]
+        private static void CloseSceneShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Close scene");
         [Shortcut("Flint Studio/Undo", typeof(StudioWindow), KeyCode.Z, ShortcutModifiers.Action)]
         private static void UndoShortcut(ShortcutArguments a) => ((StudioWindow)a.context).Run("Undo");
         [Shortcut("Flint Studio/Redo", typeof(StudioWindow), KeyCode.Z, ShortcutModifiers.Action | ShortcutModifiers.Shift)]

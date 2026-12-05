@@ -308,3 +308,11 @@
     margin: 0;
     font-size: 11px;
 }
+
+.scene-tabs { flex-direction: row; flex-shrink: 0; overflow: hidden; background-color: rgb(32, 34, 42); border-bottom-width: 1px; border-bottom-color: rgba(0,0,0,0.35); }
+.scene-tab { flex-direction: row; align-items: center; flex-shrink: 1; min-width: 40px; border-right-width: 1px; border-right-color: rgba(0,0,0,0.3); border-top-width: 2px; border-top-color: rgba(0,0,0,0); }
+.scene-tab.active { background-color: rgb(40, 42, 50); border-top-color: rgb(214, 90, 36); }
+.scene-tab-title { flex-shrink: 1; overflow: hidden; margin: 0; padding: 3px 6px 3px 10px; border-width: 0; background-color: rgba(0,0,0,0); }
+.scene-tab.active .scene-tab-title { -unity-font-style: bold; }
+.scene-tab-close { margin: 0 4px 0 0; padding: 0 4px; border-width: 0; background-color: rgba(0,0,0,0); opacity: 0.55; }
+.scene-tab-close:hover { opacity: 1; background-color: rgba(255,255,255,0.12); }

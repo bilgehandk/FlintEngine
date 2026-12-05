@@ -11,10 +11,11 @@ namespace Flint.Studio
         public static string Command(KeyCode key, bool action, bool shift, bool alt)
         {
             if (!action) return null;
-            if (alt) return key == KeyCode.P && !shift ? "Play" : null;
+            if (alt) return shift ? null : key == KeyCode.P ? "Play" : key == KeyCode.S ? "Save all" : null;
             switch (key)
             {
                 case KeyCode.S: return shift ? null : "Save";
+                case KeyCode.W: return shift ? null : "Close scene";
                 case KeyCode.Z: return shift ? "Redo" : "Undo";
                 case KeyCode.Y: return shift ? null : "Redo";
                 case KeyCode.N: return shift ? "Add entity" : null;

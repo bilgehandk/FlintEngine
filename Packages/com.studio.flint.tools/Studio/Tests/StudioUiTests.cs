@@ -69,22 +69,6 @@ namespace Flint.Studio.Tests
             }
         }
 
-        [Test]
-        public void Window_FramesTheSceneWhenFirstOpened()
-        {
-            var window = ScriptableObject.CreateInstance<StudioWindow>();
-            try
-            {
-                // A zoom of zero means "not chosen yet", which makes loading frame the whole scene.
-                var zoom = typeof(StudioWindow).GetField("viewHalfHeight", BindingFlags.NonPublic | BindingFlags.Instance);
-                Assert.AreEqual(0f, zoom.GetValue(window));
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(window);
-            }
-        }
-
         private static string Label(KeyCode key, ShortcutModifiers modifiers) =>
             ((modifiers & ShortcutModifiers.Alt) != 0 ? "⌥" : "") + ((modifiers & ShortcutModifiers.Shift) != 0 ? "⇧" : "")
             + ((modifiers & ShortcutModifiers.Action) != 0 ? "⌘" : "") + (key == KeyCode.Backspace ? "⌫" : key == KeyCode.Slash ? "/" : key.ToString());

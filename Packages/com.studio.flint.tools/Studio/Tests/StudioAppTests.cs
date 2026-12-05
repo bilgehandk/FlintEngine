@@ -343,6 +343,8 @@ namespace Flint.Studio.Tests
         [TestCase(KeyCode.C, false, false, "Copy")]
         [TestCase(KeyCode.X, false, false, "Cut")]
         [TestCase(KeyCode.V, false, false, "Paste")]
+        [TestCase(KeyCode.W, false, false, "Close scene")]
+        [TestCase(KeyCode.S, false, true, "Save all")]
         [TestCase(KeyCode.Q, false, false, null)]
         public void Shortcuts_NameTheCommandsOfTheStudio(KeyCode key, bool shift, bool alt, string command)
         {

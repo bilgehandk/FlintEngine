@@ -464,7 +464,7 @@ namespace Flint.Studio
             var command = StudioShortcuts.Command(e.keyCode, e.actionKey, e.shiftKey, e.altKey);
             if (command == null) return;
             // Inside a text field these keys edit the text.
-            if (e.target is TextElement && command != "Save" && command != "Play" && command != "Command palette") return;
+            if (e.target is TextElement && command != "Save" && command != "Save all" && command != "Play" && command != "Command palette") return;
             if (current.Shortcut(command)) e.StopPropagation();
         }
 
