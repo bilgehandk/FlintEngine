@@ -23,12 +23,14 @@ VALUES = ["median_ms", "p95_ms", "p99_ms", "main_thread_ms", "render_thread_ms",
 KEY = ["platform", "device", "os", "unity_version", "backend", "burst", "commit", "scenario", "path", "sprites"]
 NOISE = 0.10
 
-# Every comparison names all five, measured or not. Okabe-Ito colours, and a shape and dash of their own.
+# Every comparison names all of them, measured or not. Okabe-Ito colours, and a shape and dash of their own.
 PATHS = [("c0", "C0 naive SpriteRenderer", "#d55e00", "circle", "2 4"),
          ("c1", "C1 optimized Unity", "#e69f00", "square", "8 4"),
          ("c2", "C2 hand written job + mesh", "#009e73", "diamond", "2 2"),
          ("flintA", "Flint A (mesh)", "#0072b2", "triangle", ""),
-         ("flintB", "Flint B (instancing)", "#cc79a7", "cross", "12 3 2 3")]
+         ("flintB", "Flint B (instancing)", "#cc79a7", "cross", "12 3 2 3"),
+         ("godotNodes", "Godot C# Sprite2D nodes", "#56b4e9", "circle", "1 3"),
+         ("godotMulti", "Godot C# hand written MultiMesh", "#000000", "square", "10 3 2 3")]
 
 WORDS = {
     "en": {"frame-log": "Frame time by sprite count (log scale)", "frame-linear": "Frame time by sprite count (linear scale)",
@@ -66,13 +68,19 @@ def write(path, rows):
         writer.writerows(rows)
 
 
+def is_godot(engine):
+    """The engine column holds a Unity version, or the name and version of another engine."""
+    return str(engine).startswith("Godot")
+
+
 def add(data, source, commit, date, run, evidence):
     """Appends the results of one player run; returns how many rows were added."""
     report = json.loads(Path(source).read_text(encoding="utf-8"))
     for name in ("device", "os"):
         if PERSONAL.search(str(report.get(name, ""))):
             raise ValueError(f"'{name}' looks personal; write the model, not the owner's name for the device")
-    if not report["burst"] and report["platform"] != "web":
+    godot = is_godot(report["unity"])
+    if not godot and not report["burst"] and report["platform"] != "web":
         raise ValueError("this player ran without Burst: something is wrong with the build")
     backend = report["backend"] + (" development" if report.get("development") else "")
     rows = load(data)
@@ -90,7 +98,7 @@ def add(data, source, commit, date, run, evidence):
             return text((result.get(name) or {}).get(which))
 
         row = {"date": date, "commit": commit, "device": report["device"], "os": report["os"],
-               "unity_version": report["unity"], "backend": backend, "burst": "on" if report["burst"] else "off",
+               "unity_version": report["unity"], "backend": backend, "burst": "n/a" if godot else "on" if report["burst"] else "off",
                "platform": report["platform"], "path": result["path"], "scenario": result.get("scenario", "sprites"),
                "sprites": text(result["sprites"]), "run": text(run),
                "median_ms": stat("frameMs"), "p95_ms": stat("frameMs", "p95"), "p99_ms": stat("frameMs", "p99"),
@@ -176,10 +184,22 @@ class Svg:
 
 
 def environment(entries, words):
-    one = entries[0]
-    commits = ", ".join(sorted({e["commit"] for e in entries}))
-    line = (f"{one['device']} · {one['os']} · Unity {one['unity_version']} · {one['backend']} · Burst {one['burst']} · "
-            f"{max(e['date'] for e in entries)} · commit {commits}")
+    unity = [e for e in entries if not is_godot(e["unity_version"])]
+    others = [e for e in entries if is_godot(e["unity_version"])]
+
+    def commits(of):
+        return ", ".join(sorted({e["commit"] for e in of}))
+
+    one = (unity or others)[0]
+    parts = [one["device"], one["os"]]
+    if unity:
+        parts += [f"Unity {one['unity_version']}", one["backend"], f"Burst {one['burst']}",
+                  max(e["date"] for e in entries), f"commit {commits(unity)}"]
+    else:
+        parts += [one["unity_version"], one["backend"], max(e["date"] for e in entries), f"commit {commits(others)}"]
+    if unity and others:
+        parts += [others[0]["unity_version"], others[0]["backend"], f"commit {commits(others)}"]
+    line = " · ".join(parts)
     flags = sorted({f for e in entries for f in e["flags"]})
     note = ", ".join(words[f] for f in flags)
     phone = one["platform"] in ("android", "ios")
@@ -270,7 +290,9 @@ def bar_chart(entries, words, title, series, footnote="", unit="ms"):
 # Frame time of a baseline divided by Flint's: where the advantage appears, and where it is not there.
 RATIOS = [("c1", "flintA", "C1 / Flint A", "#e69f00", "square", "8 4"),
           ("c2", "flintA", "C2 / Flint A", "#009e73", "diamond", "2 2"),
-          ("c2", "flintB", "C2 / Flint B", "#cc79a7", "cross", "12 3 2 3")]
+          ("c2", "flintB", "C2 / Flint B", "#cc79a7", "cross", "12 3 2 3"),
+         ("godotNodes", "flintA", "Godot nodes / Flint A", "#56b4e9", "circle", "1 3"),
+         ("godotMulti", "flintA", "Godot MultiMesh / Flint A", "#000000", "square", "10 3 2 3")]
 
 
 def ratio_chart(entries, words, title):
@@ -316,16 +338,28 @@ def ratio_chart(entries, words, title):
 
 
 def environments(rows):
-    """The measured cases of every environment and scenario, each from its newest commit only."""
+    """
+    The measured cases of every environment and scenario, each engine from its newest commit only. Godot is compared
+    in the environment of the Unity release player of the same machine, where there is one.
+    """
     groups = {}
     for entry in summarize(rows):
         if entry["median_ms"] is not None:
             key = (entry["platform"], entry["device"], entry["backend"], entry["scenario"])
             groups.setdefault(key, []).append(entry)
+    for key in [k for k, e in groups.items() if is_godot(e[0]["unity_version"]) and not k[2].endswith(" development")]:
+        hosts = [k for k, e in groups.items() if (k[0], k[1], k[3]) == (key[0], key[1], key[3])
+                 and not is_godot(e[0]["unity_version"]) and not k[2].endswith(" development")]
+        for host in hosts:
+            groups[host] += [e for e in groups[key] if is_godot(e["unity_version"])]
+        if hosts:
+            del groups[key]
     for key, entries in sorted(groups.items()):
         # Older rows stay in the data.
-        newest = max(entries, key=lambda e: (e["date"], e["commit"]))["commit"]
-        yield key, [e for e in entries if e["commit"] == newest]
+        newest = {}
+        for entry in sorted(entries, key=lambda e: (e["date"], e["commit"])):
+            newest[is_godot(entry["unity_version"])] = entry["commit"]
+        yield key, [e for e in entries if e["commit"] == newest[is_godot(e["unity_version"])]]
 
 
 def table(rows, language):

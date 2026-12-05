@@ -150,6 +150,43 @@ class PerfReportTests(unittest.TestCase):
         self.assertIn("| 10,000 | not measured | 6 | 0.8 | 1 | not measured |", table)
         self.assertIn("ölçülmedi", report.table(report.load(self.data), "tr"))
 
+    def add_godot(self, frame, path, commit="9999999"):
+        source = self.root / f"{path}.json"
+        data = run_json(frame, path=path)
+        data.update(unity="Godot 4.7.2", backend=".NET 9", os="macOS 15", burst=False)
+        source.write_text(json.dumps(data))
+        report.add(self.data, source, commit=commit, date="2026-12-05", run=1, evidence="")
+
+    def test_a_godot_player_needs_no_burst(self):
+        self.add_godot(2.0, "godotMulti")
+        self.assertEqual("n/a", self.rows()[0]["burst"])
+
+    def test_godot_is_compared_in_the_unity_environment_of_the_same_machine(self):
+        self.add(1.0, 1)
+        self.add_godot(7.5, "godotNodes")
+        self.add_godot(2.0, "godotMulti")
+        out = self.root / "charts"
+        names = report.charts(report.load(self.data), out)
+        self.assertEqual({"macos-mac14-10-mono"}, {n.split("-frame")[0] for n in names if "-frame-log" in n})
+        drawing = (out / "macos-mac14-10-mono-frame-log.svg").read_text()
+        for wanted in ("Unity 6000.3.7f1", "commit abc1234", "Godot 4.7.2", ".NET 9", "commit 9999999", "7.5 ms", "2 ms"):
+            self.assertIn(wanted, drawing)
+        table = report.table(report.load(self.data), "en")
+        self.assertEqual(1, table.count("### sprites"))
+        self.assertIn("| 10,000 | not measured | not measured | not measured | 1 | not measured | 7.5 | 2 |", table)
+        ratio = (out / "macos-mac14-10-mono-ratio.svg").read_text()
+        self.assertIn("Godot MultiMesh / Flint A", ratio)
+        self.assertIn("2× @ 10,000", ratio)
+
+    def test_godot_alone_has_an_environment_of_its_own(self):
+        self.add_godot(2.0, "godotMulti")
+        names = report.charts(report.load(self.data), self.root / "charts")
+        self.assertIn("macos-mac14-10-net-9-frame-log.svg", names)
+        drawing = (self.root / "charts" / "macos-mac14-10-net-9-frame-log.svg").read_text()
+        self.assertIn("Godot 4.7.2", drawing)
+        self.assertNotIn("Unity Godot", drawing)
+        self.assertNotIn("Burst", drawing)
+
 
 if __name__ == "__main__":
     unittest.main()
