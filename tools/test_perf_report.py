@@ -173,7 +173,7 @@ class PerfReportTests(unittest.TestCase):
             self.assertIn(wanted, drawing)
         table = report.table(report.load(self.data), "en")
         self.assertEqual(1, table.count("### sprites"))
-        self.assertIn("| 10,000 | not measured | not measured | not measured | 1 | not measured | 7.5 | 2 |", table)
+        self.assertIn("| 10,000 | not measured | not measured | not measured | 1 | not measured | not measured | 7.5 | 2 |", table)
         ratio = (out / "macos-mac14-10-mono-ratio.svg").read_text()
         self.assertIn("Godot MultiMesh / Flint A", ratio)
         self.assertIn("2× @ 10,000", ratio)
