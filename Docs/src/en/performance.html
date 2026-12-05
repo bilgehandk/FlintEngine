@@ -45,7 +45,7 @@
 <tr><td><code>scene.change.10k</code> (G1)</td><td>1.387</td><td>1.478</td><td>1.523</td><td>8.0</td></tr>
 </tbody></table></div>
 <p>Current reference values are under <code>Perf/baselines/</code>. The hash and command buffer budgets were not in the first draft; they were set after the first measurements.</p>
-<div class="note">Editor results do not count for players or phones. There are <strong>no valid measurements</strong> on a Windows reference desktop, Android or iOS, and no published Web times for sprites. The Web times that are published are those of the <a href="#three-d">3D stage</a>.</div>
+<div class="note">Editor results do not count for players or phones. There are <strong>no valid measurements</strong> on a Windows reference desktop or Android, and no published Web times for sprites; on iOS only <a href="#iphone">the start-up</a> has been timed. The Web times that are published are those of the <a href="#three-d">3D stage</a>.</div>
 <p>In one run the p99 of <code>ecs.commandbuffer.10k</code> jumped to 4.36 ms (median 1.54 ms). The gate looks at the median, so it passed; single spikes do not fail a test today.</p>
 <h2 id="comparison">Against Unity: player comparison</h2>
 <div class="note">Desktop only. <strong>No phone has been measured</strong>, so nothing here is evidence about phones.</div>
@@ -117,6 +117,16 @@
 <li><strong>Not measured:</strong> any Android phone or iPhone, Windows, a macOS IL2CPP player, GPU time, heat and battery.</li>
 </ul>
 <p>Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-3d-release-22e4882">macOS release</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-3d-development-1b24d64">macOS development</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-web-3d-release-60879cc">Web</a>. The two other 3D folders of that day come from an earlier version of the tool with six meshes and are not quoted.</p>
+<h2 id="iphone">iPhone: first start-up on a device</h2>
+<p>2026-12-05, commit 6a090b0: the sample game, signed for development and installed on an iPhone 16e (A18, iOS 26.6) with <code>tools/ios.sh device</code>, seven launches over a wireless link.</p>
+<div class="table"><table><thead><tr><th>Measurement</th><th>Value</th></tr></thead><tbody>
+<tr><td>Launch command to first sprites, median of 7</td><td>0.705 s</td></tr>
+<tr><td>First launch right after installing</td><td>6.862 s</td></tr>
+<tr><td>The engine's own part, median</td><td>0.031 s</td></tr>
+</tbody></table></div>
+<p>One further launch was watched for 25 seconds: the game kept running and its console had no line with an error, an exception or a crash.</p>
+<div class="note"><strong>Not checked on the phone:</strong> the picture on the screen, touch, sound, frame times, memory, heat and battery. This is a start-up time, not a performance budget.</div>
+<p>Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-startup-6a090b0">iPhone start-up</a></p>
 <h2 id="player">Render paths: the first player measurement (M2)</h2>
 <p>macOS Mono player, Apple M2 Pro, Metal, 1280×720 window, vSync off; 60 warm-up frames, 300 measured. Moving sprites, all visible, 4 layers. Median milliseconds (second run; raw data in <code>Perf/bench/</code>). Measured in M2.</p>
 <div class="table"><table><thead><tr><th>Path</th><th>Sprites</th><th>Prepare</th><th>Render CPU</th><th>Render thread</th><th>GPU</th><th>Frame</th></tr></thead><tbody>

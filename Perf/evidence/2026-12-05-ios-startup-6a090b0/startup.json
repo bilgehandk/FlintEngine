@@ -1,0 +1,59 @@
+{
+ "date": "2026-12-05",
+ "commit": "6a090b0",
+ "unity": "6000.3.7f1",
+ "device": "iPhone 16e (Apple A18), iOS 26.6",
+ "build": "sample game, Release, IL2CPP, automatic development signing, Xcode 16.4",
+ "command": "tools/ios.sh device <id>",
+ "link": "wireless (local network)",
+ "wall": "launch command on the Mac to the line FLINT_FIRST_SPRITES",
+ "launches": [
+  {
+   "wall_s": 6.862,
+   "engine_s": 0.059
+  },
+  {
+   "wall_s": 0.705,
+   "engine_s": 0.029
+  },
+  {
+   "wall_s": 0.679,
+   "engine_s": 0.031
+  },
+  {
+   "wall_s": 0.715,
+   "engine_s": 0.024
+  },
+  {
+   "wall_s": 0.659,
+   "engine_s": 0.027
+  },
+  {
+   "wall_s": 0.668,
+   "engine_s": 0.036
+  },
+  {
+   "wall_s": 0.76,
+   "engine_s": 0.034
+  }
+ ],
+ "summary": {
+  "wall_median_s": 0.705,
+  "wall_max_s": 6.862,
+  "engine_median_s": 0.031
+ },
+ "console": "one further launch watched for 25 s: no line containing error, exception or crash; still running; then terminated",
+ "not_checked": [
+  "the picture on the screen",
+  "touch",
+  "sound",
+  "frame times",
+  "memory",
+  "heat and battery"
+ ],
+ "size_bytes": {
+  "unsigned_app": 41697885,
+  "signed_app": 42046160,
+  "unsigned_baseline": 33112062
+ }
+}

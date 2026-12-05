@@ -4,7 +4,7 @@
 #   tools/ios.sh simulator <udid>    build for the simulator, install, and time the start-up there
 #   tools/ios.sh device <id>         sign with your own team, install on a paired phone, time the start-up
 #                                    needs FLINT_IOS_TEAM=<team id>; Xcode must be signed in to that account;
-#                                    not run yet: it stopped at "No Accounts"
+#                                    the phone must be paired, unlocked and in Developer Mode
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

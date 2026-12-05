@@ -45,7 +45,7 @@
 <tr><td><code>scene.change.10k</code> (G1)</td><td>1,387</td><td>1,478</td><td>1,523</td><td>8,0</td></tr>
 </tbody></table></div>
 <p>Güncel referans değerler <code>Perf/baselines/</code> altındadır. Hash ve command buffer bütçeleri ilk taslakta yoktu; ilk ölçümlerden sonra belirlendi.</p>
-<div class="note">Editör sonuçları player veya mobil adına kabul edilmez. Windows referans masaüstü, Android ve iOS üzerinde <strong>geçerli hiçbir ölçüm yok</strong>; sprite’lar için yayımlanmış Web süresi de yok. Yayımlanan Web süreleri <a href="#three-d">3D sahneye</a> aittir.</div>
+<div class="note">Editör sonuçları player veya mobil adına kabul edilmez. Windows referans masaüstü ve Android üzerinde <strong>geçerli hiçbir ölçüm yok</strong>; sprite’lar için yayımlanmış Web süresi de yok. iOS’ta yalnız <a href="#iphone">açılış süresi</a> ölçüldü. Yayımlanan Web süreleri <a href="#three-d">3D sahneye</a> aittir.</div>
 <p>Bir koşuda <code>ecs.commandbuffer.10k</code> p99 değeri 4,36 ms'ye sıçradı (medyan 1,54 ms). Kapı medyana baktığı için geçti; tekil sıçramalar şu an testi düşürmez.</p>
 <h2 id="comparison">Unity'ye karşı: player karşılaştırması</h2>
 <div class="note">Yalnızca masaüstü. <strong>Hiçbir telefon ölçülmedi</strong>; buradaki hiçbir şey telefonlar için kanıt değildir.</div>
@@ -117,6 +117,16 @@
 <li><strong>Ölçülmedi:</strong> hiçbir Android telefon veya iPhone, Windows, macOS IL2CPP player, GPU süresi, ısınma ve pil.</li>
 </ul>
 <p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-3d-release-22e4882">macOS release</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-3d-development-1b24d64">macOS development</a>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-web-3d-release-60879cc">Web</a>. O günün diğer iki 3D klasörü aracın altı mesh’li önceki sürümünden kalmadır ve alıntılanmaz.</p>
+<h2 id="iphone">iPhone: cihazda ilk açılış ölçümü</h2>
+<p>2026-12-05, commit 6a090b0: örnek oyun geliştirme imzasıyla <code>tools/ios.sh device</code> kullanılarak bir iPhone 16e’ye (A18, iOS 26.6) kuruldu; kablosuz bağlantı üzerinden yedi açılış.</p>
+<div class="table"><table><thead><tr><th>Ölçüm</th><th>Değer</th></tr></thead><tbody>
+<tr><td>Başlatma komutundan ilk sprite’lara, 7 açılışın medyanı</td><td>0,705 sn</td></tr>
+<tr><td>Kurulumdan hemen sonraki ilk açılış</td><td>6,862 sn</td></tr>
+<tr><td>Motorun kendi payı, medyan</td><td>0,031 sn</td></tr>
+</tbody></table></div>
+<p>Bir açılış daha 25 saniye izlendi: oyun çalışmayı sürdürdü, konsolunda hata, istisna veya çökme içeren satır yoktu.</p>
+<div class="note"><strong>Telefonda kontrol edilmedi:</strong> ekrandaki görüntü, dokunma, ses, kare süreleri, bellek, ısınma ve pil. Bu bir açılış süresidir, performans bütçesi değildir.</div>
+<p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-startup-6a090b0">iPhone açılışı</a></p>
 <h2 id="player">Render yolları: ilk player ölçümü (M2)</h2>
 <p>macOS Mono player, Apple M2 Pro, Metal, 1280×720 pencere, vSync kapalı; 60 kare ısınma, 300 kare ölçüm. Hareketli, hepsi görünür sprite'lar, 4 katman. Medyan ms (ikinci koşu; ham veri <code>Perf/bench/</code>).</p>
 <div class="table"><table><thead><tr><th>Yol</th><th>Sprite</th><th>Hazırlık</th><th>Render CPU</th><th>Render thread</th><th>GPU</th><th>Kare</th></tr></thead><tbody>

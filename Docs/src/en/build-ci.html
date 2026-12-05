@@ -22,7 +22,7 @@
 <h2 id="smoke">Smoke results (local, macOS)</h2>
 <div class="table"><table><thead><tr><th>Platform</th><th>Result</th></tr></thead><tbody>
 <tr><td>Android</td><td><span class="ok">succeeds</span> (M7): AAB 12.8 MiB, about 1 minute with a warm cache; the Burst library and content files are inside. Not run on a device.</td></tr>
-<tr><td>iOS</td><td><span class="partial">runs in the simulator</span> (M7): the unsigned device app compiles (31.6 MiB uncompressed); on the iPhone 16 Pro simulator (iOS 18.6) content loads, sprites and text draw inside the safe area, taps burst sparks and contacts register. No signing, no physical device; sound not listened to.</td></tr>
+<tr><td>iOS</td><td><span class="partial">runs in the simulator</span> (M7): the unsigned device app compiles (31.6 MiB uncompressed); on the iPhone 16 Pro simulator (iOS 18.6) content loads, sprites and text draw inside the safe area, taps burst sparks and contacts register. Since 2026-12-05 a development-signed build also installs and starts on an iPhone 16e (<a href="performance.html#iphone">start-up times</a>); touch and the picture were not checked there; sound not listened to.</td></tr>
 <tr><td>iOS, sample game</td><td><span class="partial">played in the simulator</span> (M8): Ember Run draws inside the safe area; the play button, dragging, a coin, a hit and the pause button work. Start to first sprites, median of 7 launches: 0.81 s.</td></tr>
 <tr><td>Web, sample game</td><td><span class="partial">builds and runs</span>: Brotli build files 3.38 MB (data 0.97, code 2.31, JavaScript 0.10); in headless Chrome 158 on the M2 Pro it loads and draws its first sprites. Not tried on a phone browser; not played by hand.</td></tr>
 <tr><td>Windows</td><td><span class="todo">module not installed (code 2)</span></td></tr>
@@ -58,6 +58,7 @@ adb pull /sdcard/Android/data/com.flint.bench/files/flint-bench.json</code></pre
 <pre><code>tools/build.sh android                  # builds, then fails if the bundle grew by more than 10 %
 tools/ios.sh app                        # unsigned device app, same size gate
 tools/ios.sh simulator &lt;udid&gt;           # build, install and time 7 launches
+tools/ios.sh device &lt;id&gt;                # sign with your own team, install on a phone, time 7 launches
 python3 tools/measure.py size android Builds/Android/Flint.aab --update   # a deliberate new baseline</code></pre>
 <p>Size baselines are in <code>Perf/baselines/builds.json</code>. The start-up time is the wall time from the launch command to the line <code>FLINT_FIRST_SPRITES</code>, which <code>FlintHost</code> logs once, when the first frame with sprites has been drawn.</p>
 <div class="table"><table><thead><tr><th>Measurement (M7)</th><th>Value</th><th>Baseline gate</th></tr></thead><tbody>
@@ -70,6 +71,7 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # a de
 <h3 id="ui-module">What a package module costs</h3>
 <p>The size gate caught the Android bundle growing by 12.4% (13.38 → 15.05 MB) after the editor was added. The cause was one line in <code>Packages/manifest.json</code>: the UI Toolkit module, which the editor tool does not need there, ships with the player and brings the UI, IMGUI, hierarchy and physics modules. Without it the bundle is 13,328,624 bytes, 0.4% under the baseline. A test keeps the line out; the baseline was not changed.</p>
 <p>Measured again after M8 (sample game, UI module removed): Android bundle 13,328,624 bytes (−0.4%), unsigned iOS app 31,901,754 bytes (−3.7%), simulator start to first sprites median 0.83 s over 7 launches. A 12 second simulator log showed no warning or error line; the build type line still says “Development”.</p>
+<div class="note"><strong>The iOS size gate fails as of 2026-12-05</strong> (commit 6a090b0): the unsigned app is 41,697,885 bytes, 25.9% over the baseline. Against an unsigned build of 32,214,621 bytes kept on this machine, <code>UnityFramework</code> grew from 26,498,368 to 35,542,024 bytes and the IL2CPP metadata from 1,631,520 to 1,960,744. Which change added the code has not been established. The baseline has not been changed.</div>
 <h2 id="icons">App icons</h2>
 <p>The icons live in <code>Assets/Game/Icons</code> and <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) writes them into the player settings: the transparent logo for desktop and Web, an opaque version for iOS and legacy Android, and separate background and foreground for Android adaptive icons. Tests check that every slot is filled.</p>
 <h2 id="ci">GitHub Actions</h2>

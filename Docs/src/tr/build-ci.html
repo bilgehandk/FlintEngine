@@ -22,7 +22,7 @@
 <h2 id="smoke">Duman testi sonuçları (yerel, macOS)</h2>
 <div class="table"><table><thead><tr><th>Platform</th><th>Sonuç</th></tr></thead><tbody>
 <tr><td>Android</td><td><span class="ok">başarılı</span> (M7): AAB 12,8 MiB, sıcak önbellekle yaklaşık 1 dakika; Burst kütüphanesi ve içerik dosyaları içinde. Cihazda çalıştırılmadı.</td></tr>
-<tr><td>iOS</td><td><span class="partial">simülatörde çalışıyor</span> (M7): imzasız cihaz uygulaması derleniyor (31,6 MiB, sıkıştırılmamış); iPhone 16 Pro simülatöründe (iOS 18.6) içerik yükleniyor, sprite ve metin güvenli alanda çiziliyor, dokunma kıvılcım patlatıyor ve temaslar algılanıyor. İmzalama ve fiziksel cihaz yok; ses dinlenmedi.</td></tr>
+<tr><td>iOS</td><td><span class="partial">simülatörde çalışıyor</span> (M7): imzasız cihaz uygulaması derleniyor (31,6 MiB, sıkıştırılmamış); iPhone 16 Pro simülatöründe (iOS 18.6) içerik yükleniyor, sprite ve metin güvenli alanda çiziliyor, dokunma kıvılcım patlatıyor ve temaslar algılanıyor. 2026-12-05’ten beri geliştirme imzalı bir build bir iPhone 16e’ye kurulup açılıyor (<a href="performance.html#iphone">açılış süreleri</a>); dokunma ve görüntü orada kontrol edilmedi; ses dinlenmedi.</td></tr>
 <tr><td>iOS, örnek oyun</td><td><span class="partial">simülatörde oynandı</span> (M8): Ember Run güvenli alanın içinde çiziliyor; oynat düğmesi, sürükleme, altın, temas ve duraklatma düğmesi çalışıyor. İlk sprite'lara kadar açılış, 7 başlatmanın medyanı: 0,81 s.</td></tr>
 <tr><td>Web, örnek oyun</td><td><span class="partial">paketleniyor ve çalışıyor</span>: Brotli build dosyaları 3,38 MB (veri 0,97, kod 2,31, JavaScript 0,10); M2 Pro üzerinde headless Chrome 158'de yükleniyor ve ilk sprite'larını çiziyor. Telefon tarayıcısında denenmedi; elle oynanmadı.</td></tr>
 <tr><td>Windows</td><td><span class="todo">modül kurulu değil (kod 2)</span></td></tr>
@@ -58,6 +58,7 @@ adb pull /sdcard/Android/data/com.flint.bench/files/flint-bench.json</code></pre
 <pre><code>tools/build.sh android                  # derler; paket %10'dan fazla büyüdüyse başarısız olur
 tools/ios.sh app                        # imzasız cihaz uygulaması, aynı boyut kapısı
 tools/ios.sh simulator &lt;udid&gt;           # derler, kurar ve 7 açılışı ölçer
+tools/ios.sh device &lt;id&gt;                # kendi takımınla imzalar, telefona kurar, 7 açılışı ölçer
 python3 tools/measure.py size android Builds/Android/Flint.aab --update   # bilinçli yeni baseline</code></pre>
 <p>Boyut baseline'ları <code>Perf/baselines/builds.json</code> içindedir. Açılış süresi, başlatma komutundan <code>FLINT_FIRST_SPRITES</code> satırına kadar geçen gerçek süredir; <code>FlintHost</code> bu satırı sprite içeren ilk kare çizildiğinde bir kez yazar.</p>
 <div class="table"><table><thead><tr><th>Ölçüm (M7)</th><th>Değer</th><th>Baseline kapısı</th></tr></thead><tbody>
@@ -70,6 +71,7 @@ python3 tools/measure.py size android Builds/Android/Flint.aab --update   # bili
 <h3 id="ui-module">Bir paket modülünün bedeli</h3>
 <p>Boyut kapısı, editör eklendikten sonra Android paketinin %12,4 büyüdüğünü yakaladı (13,38 → 15,05 MB). Neden <code>Packages/manifest.json</code> içindeki tek satırdı: editör aracının orada ihtiyaç duymadığı UI Toolkit modülü player ile birlikte gidiyor ve UI, IMGUI, hierarchy ve physics modüllerini de getiriyordu. Satır olmadan paket 13.328.624 bayt, baseline'ın %0,4 altında. Bir test satırı dışarıda tutuyor; baseline değiştirilmedi.</p>
 <p>M8'den sonra yeniden ölçüldü (örnek oyun, UI modülü kaldırıldı): Android paketi 13.328.624 bayt (−%0,4), imzasız iOS uygulaması 31.901.754 bayt (−%3,7), simülatörde ilk sprite'lara kadar açılış 7 başlatmanın medyanında 0,83 s. 12 saniyelik simülatör logunda uyarı veya hata satırı görülmedi; build türü satırı hâlâ “Development” diyor.</p>
+<div class="note"><strong>iOS boyut kapısı 2026-12-05 itibarıyla başarısız</strong> (commit 6a090b0): imzasız uygulama 41.697.885 bayt, baseline’ın %25,9 üstünde. Bu makinede duran 32.214.621 baytlık imzasız build’e göre <code>UnityFramework</code> 26.498.368 bayttan 35.542.024 bayta, IL2CPP metadata’sı 1.631.520’den 1.960.744’e çıktı. Kodu hangi değişikliğin eklediği belirlenmedi. Baseline değiştirilmedi.</div>
 <h2 id="icons">Uygulama ikonları</h2>
 <p>İkonlar <code>Assets/Game/Icons</code> altındadır ve <em>Flint → Apply App Icons</em> (<code>Flint.Tools.AppIcons.ApplyDefault</code>) ile oyuncu ayarlarına yazılır: masaüstü ve Web için şeffaf logo, iOS ve eski Android için opak sürüm, Android adaptive ikon için ayrı arka plan ve ön plan. Testler her yuvanın dolu olduğunu denetler.</p>
 <h2 id="ci">GitHub Actions</h2>
