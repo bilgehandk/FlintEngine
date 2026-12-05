@@ -19,5 +19,7 @@ project/assembly_name="FlintBenchGodot"
 
 [rendering]
 
+; The faster of the two desktop renderers for this 2D scene on the measured machine.
+renderer/rendering_method="mobile"
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)
 textures/vram_compression/import_etc2_astc=true

@@ -118,9 +118,12 @@ def add(data, source, commit, date, run, evidence):
 def summarize(rows):
     """One entry per measured case: the median over its valid runs, with what makes it doubtful."""
     groups = {}
-    for row in rows:
+    order = {}
+    for number, row in enumerate(rows):
         if row["valid"] == "true":
-            groups.setdefault(tuple(row[k] for k in KEY), []).append(row)
+            key = tuple(row[k] for k in KEY)
+            groups.setdefault(key, []).append(row)
+            order[key] = number
     result = []
     for key, runs in sorted(groups.items()):
         entry = dict(zip(KEY, key))
@@ -134,7 +137,7 @@ def summarize(rows):
             flags.append("few runs")
         elif entry["median_ms"] and (max(frames) - min(frames)) / entry["median_ms"] > NOISE:
             flags.append("noisy")
-        entry.update(runs=len(runs), flags=flags, date=max(r["date"] for r in runs),
+        entry.update(runs=len(runs), flags=flags, date=max(r["date"] for r in runs), recorded=order[key],
                      evidence_dir=runs[-1]["evidence_dir"])
         result.append(entry)
     return result
@@ -357,7 +360,8 @@ def environments(rows):
     for key, entries in sorted(groups.items()):
         # Older rows stay in the data.
         newest = {}
-        for entry in sorted(entries, key=lambda e: (e["date"], e["commit"])):
+        # Rows are only ever appended: of two commits of one day, the one recorded later is the newer.
+        for entry in sorted(entries, key=lambda e: (e["date"], e["recorded"])):
             newest[is_godot(entry["unity_version"])] = entry["commit"]
         yield key, [e for e in entries if e["commit"] == newest[is_godot(e["unity_version"])]]
 

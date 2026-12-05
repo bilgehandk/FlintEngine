@@ -1,0 +1,24 @@
+{
+  "device": "Mac14,10",
+  "os": "macOS 15.6.1",
+  "cpu": "Apple M2 Pro",
+  "gpu": "Apple M2 Pro (Apple8)",
+  "api": "metal forward_plus",
+  "unity": "Godot 4.7.2",
+  "platform": "macos",
+  "backend": ".NET 9",
+  "screen": "1280x720@120",
+  "burst": false,
+  "development": false,
+  "gcCounterProven": true,
+  "frames": 300,
+  "run": 3,
+  "results": [
+    { "path": "godotNodes", "scenario": "sprites", "sprites": 1000, "simulationMs": { "median": 0.0047, "p95": 0.0916, "p99": 0.1803 }, "prepareMs": { "median": 0.3001, "p95": 0.9762, "p99": 1.2336 }, "renderCpuMs": { "median": 0.3001, "p95": 0.9762, "p99": 1.2336 }, "frameMs": { "median": 2.0318, "p95": 16.3939, "p99": 18.9951 }, "mainThreadMs": { "median": null, "p95": null, "p99": null }, "presentWaitMs": { "median": null, "p95": null, "p99": null }, "renderThreadMs": { "median": null, "p95": null, "p99": null }, "gpuMs": { "median": null, "p95": null, "p99": null }, "gcBytesPerFrame": 0, "drawCalls": 1, "vertices": null, "peakMemoryMb": null },
+    { "path": "godotNodes", "scenario": "sprites", "sprites": 5000, "simulationMs": { "median": 0.0142, "p95": 0.0165, "p99": 0.0179 }, "prepareMs": { "median": 0.4021, "p95": 0.5884, "p99": 0.9386 }, "renderCpuMs": { "median": 0.4021, "p95": 0.5884, "p99": 0.9386 }, "frameMs": { "median": 1.748, "p95": 16.6382, "p99": 17.6085 }, "mainThreadMs": { "median": null, "p95": null, "p99": null }, "presentWaitMs": { "median": null, "p95": null, "p99": null }, "renderThreadMs": { "median": null, "p95": null, "p99": null }, "gpuMs": { "median": null, "p95": null, "p99": null }, "gcBytesPerFrame": 0, "drawCalls": 1, "vertices": null, "peakMemoryMb": null },
+    { "path": "godotNodes", "scenario": "sprites", "sprites": 10000, "simulationMs": { "median": 0.0167, "p95": 0.0265, "p99": 0.043 }, "prepareMs": { "median": 1.2835, "p95": 1.6467, "p99": 1.7119 }, "renderCpuMs": { "median": 1.2835, "p95": 1.6467, "p99": 1.7119 }, "frameMs": { "median": 2.7465, "p95": 15.2283, "p99": 16.139 }, "mainThreadMs": { "median": null, "p95": null, "p99": null }, "presentWaitMs": { "median": null, "p95": null, "p99": null }, "renderThreadMs": { "median": null, "p95": null, "p99": null }, "gpuMs": { "median": null, "p95": null, "p99": null }, "gcBytesPerFrame": 0, "drawCalls": 1, "vertices": null, "peakMemoryMb": null },
+    { "path": "godotNodes", "scenario": "sprites", "sprites": 25000, "simulationMs": { "median": 0.035, "p95": 0.0409, "p99": 0.045 }, "prepareMs": { "median": 3.6321, "p95": 3.8011, "p99": 3.8795 }, "renderCpuMs": { "median": 3.6321, "p95": 3.8011, "p99": 3.8795 }, "frameMs": { "median": 7.3858, "p95": 8.2168, "p99": 8.8827 }, "mainThreadMs": { "median": null, "p95": null, "p99": null }, "presentWaitMs": { "median": null, "p95": null, "p99": null }, "renderThreadMs": { "median": null, "p95": null, "p99": null }, "gpuMs": { "median": null, "p95": null, "p99": null }, "gcBytesPerFrame": 0, "drawCalls": 2, "vertices": null, "peakMemoryMb": null },
+    { "path": "godotNodes", "scenario": "sprites", "sprites": 50000, "simulationMs": { "median": 0.0765, "p95": 0.0844, "p99": 0.0924 }, "prepareMs": { "median": 7.5917, "p95": 7.7771, "p99": 8.0081 }, "renderCpuMs": { "median": 7.5917, "p95": 7.7771, "p99": 8.0081 }, "frameMs": { "median": 21.2772, "p95": 22.1197, "p99": 22.8178 }, "mainThreadMs": { "median": null, "p95": null, "p99": null }, "presentWaitMs": { "median": null, "p95": null, "p99": null }, "renderThreadMs": { "median": null, "p95": null, "p99": null }, "gpuMs": { "median": null, "p95": null, "p99": null }, "gcBytesPerFrame": 0, "drawCalls": 4, "vertices": null, "peakMemoryMb": null },
+    { "path": "godotNodes", "scenario": "sprites", "sprites": 100000, "simulationMs": { "median": 0.1417, "p95": 0.1507, "p99": 0.1539 }, "prepareMs": { "median": 15.3599, "p95": 15.7524, "p99": 16.142 }, "renderCpuMs": { "median": 15.3599, "p95": 15.7524, "p99": 16.142 }, "frameMs": { "median": 50.8484, "p95": 51.6754, "p99": 52.3644 }, "mainThreadMs": { "median": null, "p95": null, "p99": null }, "presentWaitMs": { "median": null, "p95": null, "p99": null }, "renderThreadMs": { "median": null, "p95": null, "p99": null }, "gpuMs": { "median": null, "p95": null, "p99": null }, "gcBytesPerFrame": 0, "drawCalls": 7, "vertices": null, "peakMemoryMb": null }
+  ]
+}

@@ -1,0 +1,6 @@
+FLINT_BENCH godotMulti 1000: frame 2.294 ms, prepare 0.028 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotMulti 5000: frame 2.424 ms, prepare 0.105 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotMulti 10000: frame 2.169 ms, prepare 0.191 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotMulti 25000: frame 2.647 ms, prepare 0.314 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotMulti 50000: frame 2.440 ms, prepare 0.664 ms, main thread NaN ms, gpu NaN ms
+FLINT_BENCH godotMulti 100000: frame 2.237 ms, prepare 0.972 ms, main thread NaN ms, gpu NaN ms

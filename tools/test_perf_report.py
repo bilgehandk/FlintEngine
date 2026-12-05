@@ -178,6 +178,14 @@ class PerfReportTests(unittest.TestCase):
         self.assertIn("Godot MultiMesh / Flint A", ratio)
         self.assertIn("2× @ 10,000", ratio)
 
+    # Hashes have no order: on one day the commit recorded last is the newer one.
+    def test_the_commit_recorded_last_is_the_newest_of_a_day(self):
+        self.add_godot(5.0, "godotMulti", commit="fffffff")
+        (self.root / "godotMulti.json").unlink()
+        self.add_godot(3.0, "godotMulti", commit="1111111")
+        entries = next(e for _, e in report.environments(report.load(self.data)))
+        self.assertEqual([("1111111", 3.0)], [(e["commit"], e["median_ms"]) for e in entries])
+
     def test_godot_alone_has_an_environment_of_its_own(self):
         self.add_godot(2.0, "godotMulti")
         names = report.charts(report.load(self.data), self.root / "charts")
