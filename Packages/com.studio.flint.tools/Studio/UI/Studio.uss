@@ -287,3 +287,8 @@
 .entity-row > .entity-eye.unity-button { opacity: 0; }
 .entity-row:hover > .entity-eye.unity-button { opacity: 0.8; }
 .entity-hidden > .entity-eye.unity-button { opacity: 1; }
+
+/* The zoom of the scene view, in its lower right corner. */
+.zoom-bar { position: absolute; right: 8px; bottom: 8px; flex-direction: row; align-items: center; padding: 2px; border-radius: 6px; background-color: rgba(40, 42, 50, 0.92); }
+.zoom-bar > .unity-button { height: 20px; min-width: 24px; margin: 0 1px; padding: 0 6px; }
+.zoom-bar > #zoom-reset { min-width: 48px; }

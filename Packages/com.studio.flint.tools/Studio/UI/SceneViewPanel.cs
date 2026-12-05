@@ -67,6 +67,11 @@ namespace Flint.Studio
         private bool landscape;
         private float viewHeight = 16;
         private bool threeD;
+        /// <summary>The half height at which the zoom reads 100%: how a scene opens.</summary>
+        public const float DefaultHalfHeight = 16;
+        private const float ZoomStep = 1.25f;
+        private readonly VisualElement zoomBar = new VisualElement { name = "zoom-bar" };
+        private readonly Button zoomReset;
 
         private enum Mode { Idle, Pan, Pressed, Move, Area, Stroke, Box, Transform, Record }
 
@@ -85,6 +90,15 @@ namespace Flint.Studio
             screenLabel.AddToClassList("screen-label");
             screenLabel.style.display = DisplayStyle.None;
             Add(screenLabel);
+            zoomBar.AddToClassList("zoom-bar");
+            // A press on the bar is not a press on the scene.
+            zoomBar.RegisterCallback<PointerDownEvent>(e => e.StopPropagation());
+            zoomBar.Add(new Button(() => Zoom(ZoomStep)) { name = "zoom-out", text = "−", tooltip = "Zoom out" });
+            zoomReset = new Button(() => Zoom(DefaultHalfHeight / Viewport.HalfHeight))
+                { name = "zoom-reset", tooltip = "Back to 100%, which shows 32 units from top to bottom" };
+            zoomBar.Add(zoomReset);
+            zoomBar.Add(new Button(() => Zoom(1 / ZoomStep)) { name = "zoom-in", text = "+", tooltip = "Zoom in" });
+            Add(zoomBar);
             RegisterCallback<GeometryChangedEvent>(_ => Redraw());
             RegisterCallback<WheelEvent>(e =>
             {
@@ -97,6 +111,22 @@ namespace Flint.Studio
             RegisterCallback<PointerMoveEvent>(Move);
             RegisterCallback<PointerUpEvent>(Up);
             RegisterCallback<PointerCaptureOutEvent>(_ => Finish());
+        }
+
+        /// <summary>The right button was clicked, not dragged: at a position of the window and of this view.</summary>
+        public event Action<Vector2, Vector2> ContextRequested;
+
+        // Zooms about the middle; a factor below one is closer.
+        private void Zoom(float factor)
+        {
+            Viewport.ZoomAt(Viewport.Size * 0.5f, factor);
+            Redraw();
+        }
+
+        private void ShowZoom()
+        {
+            zoomBar.style.display = ThreeD ? DisplayStyle.None : DisplayStyle.Flex;
+            zoomReset.text = $"{Mathf.RoundToInt(100 * DefaultHalfHeight / Viewport.HalfHeight)}%";
         }
 
         /// <summary>Raised after the picture was drawn again, also by panning and zooming.</summary>
@@ -116,6 +146,7 @@ namespace Flint.Studio
                 if (threeD == value) return;
                 Finish();
                 threeD = value;
+                ShowZoom();
                 PlaceScreenLabel();
                 Redraw();
             }
@@ -266,6 +297,7 @@ namespace Flint.Studio
             image.MarkDirtyRepaint();
             overlay.MarkDirtyRepaint();
             PlaceScreenLabel();
+            ShowZoom();
             Redrawn?.Invoke();
         }
 
@@ -496,8 +528,17 @@ namespace Flint.Studio
                 session.Select(session.Selection.Concat(found).Distinct().ToArray());
             }
 
+            var clicked = e.button == 1 && (ThreeD || mode == Mode.Pan) && math.distance((Vector2)e.localPosition, pressed) <= DragStart;
             this.ReleasePointer(e.pointerId);
             Finish();
+            if (!clicked || session == null) return;
+            if (!ThreeD)
+            {
+                var hit = ScenePicker.Pick(session.Document, Info, Viewport.ScreenToWorld((Vector2)e.localPosition), MarkerRadius, Posing, session.IsHidden);
+                if (hit >= 0 && !session.Selection.Contains(hit)) session.Select(hit);
+            }
+
+            ContextRequested?.Invoke((Vector2)e.position, (Vector2)e.localPosition);
         }
 
         private void Finish()

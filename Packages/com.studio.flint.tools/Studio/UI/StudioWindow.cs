@@ -16,6 +16,21 @@ using UnityEngine.UIElements;
 
 namespace Flint.Studio
 {
+    /// <summary>One line of the menu that opens in the scene view; a null title stands for a dividing line.</summary>
+    internal readonly struct SceneMenuItem
+    {
+        public SceneMenuItem(string title, bool enabled, Action run)
+        {
+            Title = title;
+            Enabled = enabled;
+            Run = run;
+        }
+
+        public string Title { get; }
+        public bool Enabled { get; }
+        public Action Run { get; }
+    }
+
     /// <summary>
     /// Flint Studio: hierarchy, scene view, inspector and problems for the scene files of the game
     /// (menu <c>Flint → Studio</c>). It edits the JSON sources, so what you see is what version control sees.
@@ -103,6 +118,11 @@ namespace Flint.Studio
             hierarchy.Renamed += (id, name) => Attempt(() => session.Rename(id, name));
             scene = new SceneViewPanel(() => preview, text => pointer.text = text);
             scene.Redrawn += ShowStatistics;
+            if (ShowSceneMenu == null) ShowSceneMenu = DropDown;
+            scene.ContextRequested += (at, local) =>
+            {
+                if (session != null) ShowSceneMenu(SceneItems(local), at);
+            };
             scene.Refused += message => Report(message, true);
             tilePalette = new TilePalette(name => preview?.Picture(name), () => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0]);
             tilePalette.Chosen += kind =>
@@ -427,6 +447,49 @@ namespace Flint.Studio
             else StudioShell.Confirm("Flint Studio", $"Write over {Path.GetFileName(path)}?", "Write over", Save);
         }
 
+        // What the menu that opens at a point of the scene view offers; greyed out as things are when it opens.
+        private IReadOnlyList<SceneMenuItem> SceneItems(Vector2 local)
+        {
+            var items = new List<SceneMenuItem>
+            {
+                new SceneMenuItem("Add entity here", true, () => Attempt(() =>
+                {
+                    var at = new Unity.Mathematics.float2(local.x, local.y);
+                    if (scene.ThreeD)
+                    {
+                        session.AddSpaceEntity(Snapped(scene.Space.GroundAt(at)));
+                        return;
+                    }
+
+                    var world = SceneViewport.Snap(scene.Viewport.ScreenToWorld(at), scene.SnapStep);
+                    session.AddEntity(world.x, world.y);
+                })),
+            };
+            foreach (var name in new[] { null, "Rename", "Duplicate", "Delete", null, "Frame selection", "Frame whole scene", "Show all hidden" })
+            {
+                if (name == null)
+                {
+                    items.Add(default);
+                    continue;
+                }
+
+                var command = commands.First(c => c.Name == name);
+                items.Add(new SceneMenuItem(name, command.CanRun(), () => Run(command.Name)));
+            }
+
+            return items;
+        }
+
+        private void DropDown(IReadOnlyList<SceneMenuItem> items, Vector2 at)
+        {
+            var menu = new GenericMenu();
+            foreach (var item in items)
+                if (item.Title == null) menu.AddSeparator(string.Empty);
+                else if (item.Enabled) menu.AddItem(new GUIContent(item.Title), false, () => item.Run());
+                else menu.AddDisabledItem(new GUIContent(item.Title));
+            menu.DropDown(new Rect(at, Vector2.zero));
+        }
+
         private VisualElement MenuBar()
         {
             var bar = new VisualElement { name = "menu-bar" };
@@ -698,6 +761,9 @@ namespace Flint.Studio
         internal void OpenScene(string path) => Switch(path.Replace('\\', '/'));
 
         internal SceneViewPanel SceneView => scene;
+
+        // How the menu of the scene view is put on screen.
+        internal Action<IReadOnlyList<SceneMenuItem>, Vector2> ShowSceneMenu;
 
         internal void Run(string name)
         {
