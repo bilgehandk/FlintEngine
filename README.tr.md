@@ -18,60 +18,34 @@
 
 ## Performans
 
-**Yalnızca masaüstünde ölçüldü; telefon ölçümü bekleniyor.** Apple M2 Pro'da (macOS Mono player), **8,3 ms'ye** (120 FPS) sığan ölçülmüş en büyük hareketli sprite sayısı **Flint ile 500.000**, bu tek sahne için elle yazılmış Burst job ve mesh ile (C2) 200.000, optimize SpriteRenderer'larla (C1) 10.000. Elle yazılmış Godot `MultiMesh` **1.000.000**'a ulaşıyor.
-
-Yani bu makinede Flint, SpriteRenderer kurulumlarının çok önünde (5.000 sprite'tan itibaren 11 – 48 kat). Elle yazılmış Unity koduna karşı **10.000 ve 25.000'de geride**, **5.000 ve 50.000'de aynı**, **100.000'den itibaren önde** (200.000'den itibaren üçte bir daha az süre); üstelik her karede culling ve sıralama da yapıyor. **C# ile Godot 4.7.2'ye** karşı 25.000'den itibaren sprite başına bir `Sprite2D` node'unun 14 – 33 kat önünde; ama **elle yazılmış Godot `MultiMesh` 100.000 sprite'tan itibaren Flint'i geçiyor, 200.000'den itibaren yaklaşık iki kat** ([ayrıntı](#against-godot)).
-
-Büyük sahneler tüm çekirdeklerde hazırlanıyor; 50.000 sprite'ta bu, editörde hazırlığı 0,57'den 0,20 ms'ye indirdi ([nasıl](https://bilgehandk.github.io/FlintEngine/tr/rendering.html#cores)).
+Apple M2 Pro'da (macOS Mono player) **Flint 1.000.000 hareketli sprite'ı karede 5,82 ms'de çiziyor.** Bu tek sahne için elle yazılmış Burst job ve mesh 23,2 ms, C# ile elle yazılmış Godot `MultiMesh` 7,49 ms istiyor. Flint **5.000'den itibaren ölçülen her sayıda** diğerlerinin en iyisiyle aynı ya da önde; üstelik her karede culling ve sıralama da yapıyor.
 
 <p align="center">
-  <img src="Docs/src/assets/perf/macos-mac14-10-mono-frame-log-tr.svg" alt="C0, C1, C2, Flint A ve Flint B için sprite sayısına göre medyan kare süresi, log ölçek" width="760">
-</p>
-<p align="center">
-  <img src="Docs/src/assets/perf/macos-mac14-10-mono-threads-tr.svg" alt="100.000 sprite'ta ana thread, render thread ve GPU süresi" width="760">
+  <img src="Docs/src/assets/perf/macos-mac14-10-mono-frame-log-tr.svg" alt="Sprite sayısına göre medyan kare süresi, log ölçek" width="760">
 </p>
 
-Kanıt: [`Perf/evidence/2026-12-06-macos-sprites-7bc2ba7`](Perf/evidence/2026-12-06-macos-sprites-7bc2ba7) · ham veri: [`Perf/data/results.csv`](Perf/data/results.csv)
+Milisaniye cinsinden medyan kare süresi, üç çalıştırma, Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, Mono player, Burst açık, Godot 4.7.2 .NET release paketi, 2026-12-06, commit `b3e3f31`. ⚠: çalıştırmalar arasında %10'dan fazla fark var.
 
-Milisaniye cinsinden medyan kare süresi, üç çalıştırma, Apple M2 Pro, macOS 15.6.1, Unity 6000.3.7f1, Mono player, Burst açık, commit `7bc2ba7`. ⚠: çalıştırmalar arasında %10'dan fazla fark var. Sprite başına bir SpriteRenderer 100.000'in üstünde çalıştırılmadı.
-
-| Sprite | C1: optimize Unity | C2: elle yazılmış job + mesh | Flint A (mesh) | Flint B (instancing) |
+| Sprite | C1: optimize Unity | C2: elle yazılmış Unity job + mesh | Godot C#: elle yazılmış `MultiMesh` | **Flint (varsayılan)** |
 |---|---|---|---|---|
-| 1.000 | 0,60 | 0,14 ⚠ | 0,20 | 0,11 |
-| 5.000 | 2,20 | 0,20 | 0,20 ⚠ | 0,20 |
-| 10.000 | 4,41 | 0,20 | 0,30 ⚠ | 0,30 |
-| 50.000 | 31,8 | 0,70 | 0,70 ⚠ | 0,71 |
-| 100.000 | 71,4 | 1,79 | 1,50 ⚠ | 1,40 |
-| 200.000 | ölçülmedi | 4,40 | 2,90 | 2,70 |
-| 500.000 | ölçülmedi | 10,9 ⚠ | 7,41 | 7,20 |
-| 1.000.000 | ölçülmedi | 25,0 ⚠ | 15,7 | 14,9 |
+| 1.000 | 0,60 | 0,14 ⚠ | 0,41 ⚠ | **0,13** |
+| 5.000 | 2,20 | 0,20 | 0,40 | **0,20** |
+| 10.000 | 4,40 | 0,20 | 0,42 | **0,20** |
+| 25.000 | 12,7 | 0,40 | 0,51 | **0,30** |
+| 50.000 | 31,5 | 0,70 | 0,78 ⚠ | **0,40** |
+| 100.000 | 70,6 | 1,59 | 0,83 | **0,50** |
+| 200.000 | ölçülmedi | 4,19 | 1,26 | **0,90** |
+| 500.000 | ölçülmedi | 10,3 | 3,71 | **2,55** |
+| 1.000.000 | ölçülmedi | 23,2 | 7,49 | **5,82** |
 | Karma oyun sahnesi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| Herhangi bir telefon | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
 
-<a id="against-godot"></a>**Godot'a karşı (C#)**
+- **Nasıl:** her sprite GPU'ya [24 bayt](https://bilgehandk.github.io/FlintEngine/tr/rendering.html#records) olarak tek draw call'da gider ve bütün çekirdeklerle doğrudan GPU belleğine yazılır; mesh yolu (Web, özel shader, dilimli ve maskeli kareler) 96 bayt gönderir.
+- **Adil okuyun:** elle yazılmış karşılaştırmalar iyi ama mümkün olan en iyisi değil; aynı tekniği elle yazan biri farkın çoğunu kapatır. Yaklaşık 0,5 ms'nin altında Godot'un kendi tabanı (tek sprite için 0,39 ms) karşılaştırılacak az şey bırakır.
+- Tek bilgisayar, yalnızca hareketli ve görünür sprite'lar. Windows, Android ve karma oyun sahnesi ölçülmedi.
 
-Aynı rastgele sayı üreteciyle kurulan aynı sahne, Godot 4.7.2 release paketinde (.NET 9, Mobile renderer, Metal), aynı Mac'te aynı gün, üç çalıştırma, aynı commit.
+Kanıt: [Unity ve Flint](Perf/evidence/2026-12-06-macos-sprites-b3e3f31) · [Godot](Perf/evidence/2026-12-06-macos-sprites-godot-b3e3f31) · ham veri: [`Perf/data/results.csv`](Perf/data/results.csv)
 
-| Sprite | Godot: sprite başına bir `Sprite2D` node'u | Godot: tüm çekirdeklerde doldurulan elle yazılmış `MultiMesh` | Flint A (mesh) |
-|---|---|---|---|
-| 1.000 | 0,41 | 0,41 ⚠ | 0,20 |
-| 5.000 | 0,77 | 0,41 ⚠ | 0,20 ⚠ |
-| 10.000 | 1,60 | 0,44 ⚠ | 0,30 ⚠ |
-| 25.000 | 6,88 | 0,52 ⚠ | 0,50 ⚠ |
-| 50.000 | 18,6 | 0,89 ⚠ | 0,70 ⚠ |
-| 100.000 | 49,4 | 1,28 ⚠ | 1,50 ⚠ |
-| 200.000 | ölçülmedi | 1,32 ⚠ | 2,90 |
-| 500.000 | ölçülmedi | 4,05 ⚠ | 7,41 |
-| 1.000.000 | ölçülmedi | 7,94 ⚠ | 15,7 |
-
-- **Godot'un elle yazılmış `MultiMesh`'i 100.000 sprite'tan itibaren Flint'ten hızlı:** 100.000'de %15, 200.000'den itibaren yaklaşık iki kat. GPU'ya her karede sprite başına 48 bayt gönderiyor, Flint'in mesh yolu 96; olası neden bu, ama henüz kanıtlanmadı. Culling ve sıralama yapmıyor.
-- 50.000'e kadar Flint aynı düzeyde veya önde; ancak burada tek sprite'lık bir Godot sahnesi bile 0,39 ms sürüyor, bu civardaki farklar az şey söyler.
-- Godot'un node'ları Flint'in epey gerisinde (25.000'den itibaren 14 – 33 kat), Unity'nin SpriteRenderer'larının önünde.
-- Bu, bir gün önceki ölçümün yerine geçer: o ölçüm 1,7 ms'lik bir taban bulmuş ve hüküm verememişti; başka programlar çalışırken alınmıştı. Bugünkü üç `MultiMesh` çalıştırmasından biri 10.000 sprite'tan itibaren yine 6,9 ms civarında kaldı; medyan onu dışarıda bırakıyor, işaret de gösteriyor.
-
-Kanıt: [`Perf/evidence/2026-12-06-macos-sprites-godot-7bc2ba7`](Perf/evidence/2026-12-06-macos-sprites-godot-7bc2ba7)
-
-Çöp: bu ölçümde her Unity ve Flint yolu kare başına 0 B ayırdı; geliştirme player'ında ölçüldü ([kanıt](Perf/evidence/2026-12-05-macos-sprites-development-187d797)).
+Geliştirme player’ında Flint’in sprite yolları bir milyona kadar her sayıda **karede 0 B** ayırıyor ([kanıt](Perf/evidence/2026-12-06-macos-sprites-development-aa7a4a8)).
 
 Flint bir Unity oyununu küçültmüyor veya daha hızlı açmıyor: boş projeye göre örnek, Android paketine 2,5 MB, macOS açılışına 0,1 sn ekliyor ([kanıt](Perf/evidence/2026-12-03-macos-startup-size-058d554)).
 
@@ -95,15 +69,7 @@ tools/bench_godot.sh measure 3
 
 Ölçüm betiği player'ı paketler, her yolu ayrı bir süreçte çalıştırır, veri dosyasına satır ekler ve grafikleri yeniden çizer. Godot betiği hiçbir şey indirmez: beklediği dosyalar başlığında yazılı.
 
-> **Sınırlamalar**
-> - Telefon, tablet veya Windows ölçümü ve kullanılabilir Web süresi yok. Bu sayılar telefonlar hakkında bir şey söylemez.
-> - Godot: yalnızca kare süresi; bellek, telefonlar ve diğer paket türleri ölçülmedi.
-> - Tek bilgisayar, Unity `6000.3.7f1`, Mono player (IL2CPP değil), Built-in render pipeline (C1'in URP sürümü henüz yok), vSync kapalı, 1280×720 pencere.
-> - Yalnızca hareketli ve hepsi görünür sprite'lar. Karma oyun sahnesi, telefonda açılış, ısınma ve pil ölçülmedi.
-> - 2 ms altındaki birçok medyan yaklaşık 0,1–0,2 ms'lik basamaklara oturuyor. Nedeni belirlenmedi; bu kadar küçük farklar az şey söyler.
-> - Henüz cihaz fotoğrafı veya Profiler görüntüsü yok; kanıt, ham raporlar ve player günlük satırlarıdır.
-
-[Tüm sayılar ve yöntem](https://bilgehandk.github.io/FlintEngine/tr/performance.html#comparison)
+[Tüm sayılar, yöntem ve sınırlamalar](https://bilgehandk.github.io/FlintEngine/tr/performance.html#comparison)
 
 <p align="center">
   <img src="Docs/src/assets/game-run.gif" alt="Örnek oyun Ember Run, yatay ekranda" width="560">
@@ -116,7 +82,7 @@ Pencereyi açmak, girdiyi okumak, ses çalmak, ekran kartıyla konuşmak ve uygu
 
 Ekranda çok sayıda nesne olan 2D, kart veya tahta oyunları yapıyor ve kodunun tam olarak ne kadar zaman harcadığını bilmek istiyorsan sana göre.
 
-- **Masaüstünde hızlı:** Apple M2 Pro'da 50.000 hareketli sprite, kare başına yaklaşık 0,7 ms sürer; neyle karşılaştırıldığı için [Performans](#performans) bölümüne bak.
+- **Masaüstünde hızlı:** Apple M2 Pro'da 50.000 hareketli sprite kare başına yaklaşık 0,4 ms, bir milyonu 5,8 ms sürer; neyle karşılaştırıldığı için [Performans](#performans) bölümüne bak.
 - **Çöp üretmez:** oyun döngüsü kare başına 0 bayt bellek ayırır; testler bunu denetler.
 - **Testli:** 1.000'den fazla test; yavaşlamada kırmızıya dönen performans testleri dahil.
 - **Belgeli:** akış şemaları ve etkileşimli gösterimler, Türkçe ve İngilizce.

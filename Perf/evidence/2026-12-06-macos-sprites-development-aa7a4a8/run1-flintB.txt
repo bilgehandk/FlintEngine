@@ -1,0 +1,9 @@
+FLINT_BENCH flintB 1000: frame 0.188 ms, prepare 0.010 ms, main thread 0.185 ms, gpu 0.026 ms
+FLINT_BENCH flintB 5000: frame 0.200 ms, prepare 0.053 ms, main thread 0.200 ms, gpu 0.042 ms
+FLINT_BENCH flintB 10000: frame 0.298 ms, prepare 0.094 ms, main thread 0.297 ms, gpu 0.061 ms
+FLINT_BENCH flintB 25000: frame 0.401 ms, prepare 0.235 ms, main thread 0.400 ms, gpu 0.139 ms
+FLINT_BENCH flintB 50000: frame 0.718 ms, prepare 0.477 ms, main thread 0.714 ms, gpu 0.439 ms
+FLINT_BENCH flintB 100000: frame 1.299 ms, prepare 0.938 ms, main thread 1.299 ms, gpu 0.879 ms
+FLINT_BENCH flintB 200000: frame 2.495 ms, prepare 1.885 ms, main thread 2.493 ms, gpu 1.815 ms
+FLINT_BENCH flintB 500000: frame 6.598 ms, prepare 5.477 ms, main thread 6.595 ms, gpu 4.761 ms
+FLINT_BENCH flintB 1000000: frame 13.497 ms, prepare 11.021 ms, main thread 13.495 ms, gpu 7.793 ms
