@@ -20,7 +20,7 @@
 
 **Yalnızca masaüstünde ölçüldü; telefon ölçümü bekleniyor.** Apple M2 Pro'da (macOS Mono player) 50.000 hareketli sprite'ın bir karesi Flint'in varsayılan mesh yoluyla **0,70 ms**, bu tek sahne için elle yazılmış Burst job ve mesh ile (C2) **0,70 ms**, optimize edilmiş SpriteRenderer'larla (C1) **34 ms** sürüyor.
 
-Yani bu makinede Flint, SpriteRenderer kurulumlarının çok önünde (5.000 sprite'tan itibaren 11 – 49 kat). Elle yazılmış koda karşı **10.000 ve 25.000'de geride**, **5.000 ve 50.000'de aynı**, **100.000'de önde** (1,81'e karşı 1,60 ms); üstelik her karede culling ve sıralama da yapıyor. **Godot ölçülmedi**; buradaki hiçbir sayı Flint'i onunla karşılaştırmaz.
+Yani bu makinede Flint, SpriteRenderer kurulumlarının çok önünde (5.000 sprite'tan itibaren 11 – 49 kat). Elle yazılmış koda karşı **10.000 ve 25.000'de geride**, **5.000 ve 50.000'de aynı**, **100.000'de önde** (1,81'e karşı 1,60 ms); üstelik her karede culling ve sıralama da yapıyor. **C# ile Godot 4.7.2'ye karşı**: 25.000 sprite'tan itibaren Flint, sprite başına bir `Sprite2D` node'una göre **15 – 32 kat daha az** süre alıyor; elle yazılmış Godot `MultiMesh`'e karşı bu makine **hüküm vermiyor** ([neden](#against-godot)).
 
 Büyük sahneler tüm çekirdeklerde hazırlanıyor; 50.000 sprite'ta bu, editörde hazırlığı 0,57'den 0,20 ms'ye indirdi ([nasıl](https://bilgehandk.github.io/FlintEngine/tr/rendering.html#cores)).
 
@@ -43,10 +43,27 @@ Milisaniye cinsinden medyan kare süresi, üç çalıştırma, Apple M2 Pro, mac
 | 50.000 | 34,0 | 0,70 | 0,70 | 0,71 |
 | 100.000 | 76,9 | 1,81 | 1,60 | 1,40 |
 | Karma oyun sahnesi | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
-| Godot 4 (C#), aynı sahne | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
 | Herhangi bir telefon | ölçülmedi | ölçülmedi | ölçülmedi | ölçülmedi |
 
-Çöp: bu ölçümde her yol kare başına 0 B ayırdı; geliştirme player'ında ölçüldü ([kanıt](Perf/evidence/2026-12-05-macos-sprites-development-187d797)).
+<a id="against-godot"></a>**Godot'a karşı (C#)**
+
+Aynı rastgele sayı üreteciyle kurulan aynı sahne, Godot 4.7.2 release paketinde (.NET 9, Mobile renderer, Metal), aynı Mac'te aynı gün, üç çalıştırma, commit `2ea130a`.
+
+| Sprite | Godot: sprite başına bir `Sprite2D` node'u | Godot: tüm çekirdeklerde doldurulan elle yazılmış `MultiMesh` | Flint A (mesh) |
+|---|---|---|---|
+| 1.000 | 2,20 ⚠ | 2,09 ⚠ | 0,20 |
+| 5.000 | 2,00 ⚠ | 2,83 ⚠ | 0,20 |
+| 10.000 | 3,16 ⚠ | 2,59 ⚠ | 0,30 |
+| 25.000 | 7,52 | 2,10 ⚠ | 0,50 |
+| 50.000 | 21,1 | 2,44 ⚠ | 0,70 |
+| 100.000 | 51,2 | 2,12 ⚠ | 1,60 |
+
+- Burada **tek sprite'lık** bir Godot sahnesi bile karede 1,69 ms sürüyor (p95 14 ms): kareleri görüntünün ekrana teslimini bekliyor. Unity player'ı böyle beklemiyor. Bu yüzden yaklaşık 3 ms'nin altındaki sayılar çizim hakkında bir şey söylemez; 1.000'den 100.000 sprite'a kadar 2 – 3 ms'de kalan `MultiMesh` yoluna karşı **Flint'e daha hızlı veya daha yavaş denemez**.
+- Çizimin ağır bastığı yerde Godot'un node'ları Flint'in epey gerisinde, Unity'nin SpriteRenderer'larının önünde (50.000'de 34'e karşı 21 ms).
+
+Kanıt: [`Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a`](Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a)
+
+Çöp: bu ölçümde her Unity ve Flint yolu kare başına 0 B ayırdı; geliştirme player'ında ölçüldü ([kanıt](Perf/evidence/2026-12-05-macos-sprites-development-187d797)).
 
 Flint bir Unity oyununu küçültmüyor veya daha hızlı açmıyor: boş projeye göre örnek, Android paketine 2,5 MB, macOS açılışına 0,1 sn ekliyor ([kanıt](Perf/evidence/2026-12-03-macos-startup-size-058d554)).
 
@@ -64,10 +81,15 @@ tools/bench.sh macos 3
 tools/startup_size.sh
 ```
 
-Ölçüm betiği player'ı paketler, her yolu ayrı bir süreçte çalıştırır, veri dosyasına satır ekler ve grafikleri yeniden çizer.
+```bash
+tools/bench_godot.sh measure 3
+```
+
+Ölçüm betiği player'ı paketler, her yolu ayrı bir süreçte çalıştırır, veri dosyasına satır ekler ve grafikleri yeniden çizer. Godot betiği hiçbir şey indirmez: beklediği dosyalar başlığında yazılı.
 
 > **Sınırlamalar**
 > - Telefon, tablet veya Windows ölçümü ve kullanılabilir Web süresi yok. Bu sayılar telefonlar hakkında bir şey söylemez.
+> - Godot: yalnızca kare süresi; bellek, telefonlar ve diğer paket türleri ölçülmedi.
 > - Tek bilgisayar, Unity `6000.3.7f1`, Mono player (IL2CPP değil), Built-in render pipeline (C1'in URP sürümü henüz yok), vSync kapalı, 1280×720 pencere.
 > - Yalnızca hareketli ve hepsi görünür sprite'lar. Karma oyun sahnesi, telefonda açılış, ısınma ve pil ölçülmedi.
 > - 2 ms altındaki birçok medyan yaklaşık 0,1–0,2 ms'lik basamaklara oturuyor. Nedeni belirlenmedi; bu kadar küçük farklar az şey söyler.

@@ -417,3 +417,9 @@
 <tr><td>266</td><td>Ne tek thread'de kalır?</td><td>Bir bloğun nereye yazacağını önceden bilemeyen dilimli ve maskeli kareler ile job thread'i olmayan player'lar.</td></tr>
 <tr><td>267</td><td>Bir oyun kullanmadığı neyi taşır?</td><td>Ölçüm kodunu ve hiçbir sahne ona götürmüyorsa 3D sahneyi taşımaz: Burst ve IL2CPP ikisini de her player'a derlerdi. Boyut kapısı baseline oynatılmadan yeniden geçiyor. Kural temkinlidir: koddan gelen her başvuru assembly'yi tutar.</td></tr>
 </tbody></table></div>
+<h2 id="round-51">Tur 51: Godot'un ölçülmesi</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Soru</th><th>Karar ve gerekçe</th></tr></thead><tbody>
+<tr><td>268</td><td>Godot'ta ne karşılaştırılır?</td><td>Aynı sahne C# ile, bir kez node'larla bir kez elle yazılarak, release paketinde. Rastgele sayı üreteci, istatistik ve rapor, Unity ölçümünün derlediği dosyaların aynısı.</td></tr>
+<tr><td>269</td><td>Ne iddia edilebilir?</td><td>Yalnızca Godot player'ında tek sprite'lık sahnenin aldığı 1,69 ms'nin üstünde duran: 25.000 sprite'tan itibaren Sprite2D node'larının çok önünde; elle yazılmış MultiMesh'e karşı hüküm yok.</td></tr>
+<tr><td>270</td><td>İlk Godot player'ı neden çöktü?</td><td>Başarısız bir C# yayını dışa aktarım için yalnızca bir uyarı; player'da kod yoktu. Yayın bir ASP.NET çalışma zamanı istiyordu, artık istenmiyor; betik de assembly'si olmayan player'ı başlatmıyor.</td></tr>
+</tbody></table></div>

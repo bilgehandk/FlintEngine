@@ -20,7 +20,7 @@
 
 **Measured on a desktop only; phone measurements are pending.** On an Apple M2 Pro (macOS Mono player), 50,000 moving sprites take **0.70 ms** a frame with Flint's default mesh path, **0.70 ms** with a Burst job and mesh written by hand for this one scene (C2), and **34 ms** with optimized SpriteRenderers (C1).
 
-So on this machine Flint is far ahead of SpriteRenderer setups (11 to 49 times from 5,000 sprites up). Against hand-written code it is **behind at 10,000 and 25,000** sprites, **level at 5,000 and 50,000** and **ahead at 100,000** (1.60 against 1.81 ms), while it also culls and sorts every frame. **Godot has not been measured**, so nothing here compares Flint with it.
+So on this machine Flint is far ahead of SpriteRenderer setups (11 to 49 times from 5,000 sprites up). Against hand-written code it is **behind at 10,000 and 25,000** sprites, **level at 5,000 and 50,000** and **ahead at 100,000** (1.60 against 1.81 ms), while it also culls and sorts every frame. Against **Godot 4.7.2 with C#**: from 25,000 sprites up, Flint takes **15 to 32 times less** than one `Sprite2D` node per sprite; against a hand-written Godot `MultiMesh` this machine gives **no verdict** ([why](#against-godot)).
 
 Large scenes are prepared on every core; at 50,000 sprites that took the preparation in the editor from 0.57 to 0.20 ms ([how](https://bilgehandk.github.io/FlintEngine/rendering.html#cores)).
 
@@ -43,10 +43,27 @@ Median frame time in milliseconds, three runs, Apple M2 Pro, macOS 15.6.1, Unity
 | 50,000 | 34.0 | 0.70 | 0.70 | 0.71 |
 | 100,000 | 76.9 | 1.81 | 1.60 | 1.40 |
 | Mixed game scene | not measured | not measured | not measured | not measured |
-| Godot 4 (C#), same scene | not measured | not measured | not measured | not measured |
 | Any phone | not measured | not measured | not measured | not measured |
 
-Garbage: every path allocated 0 B a frame in this benchmark, measured in a development player ([evidence](Perf/evidence/2026-12-05-macos-sprites-development-187d797)).
+<a id="against-godot"></a>**Against Godot (C#)**
+
+The same scene, from the same random generator, in a Godot 4.7.2 release export (.NET 9, Mobile renderer, Metal), measured on the same Mac the same day, three runs, commit `2ea130a`.
+
+| Sprites | Godot: one `Sprite2D` node each | Godot: hand-written `MultiMesh`, filled on every core | Flint A (mesh) |
+|---|---|---|---|
+| 1,000 | 2.20 ⚠ | 2.09 ⚠ | 0.20 |
+| 5,000 | 2.00 ⚠ | 2.83 ⚠ | 0.20 |
+| 10,000 | 3.16 ⚠ | 2.59 ⚠ | 0.30 |
+| 25,000 | 7.52 | 2.10 ⚠ | 0.50 |
+| 50,000 | 21.1 | 2.44 ⚠ | 0.70 |
+| 100,000 | 51.2 | 2.12 ⚠ | 1.60 |
+
+- A Godot scene with **one sprite** already takes 1.69 ms a frame here (p95 14 ms): its frames wait for the picture to be handed to the display. Unity's player does not wait like that. Below about 3 ms these numbers therefore say nothing about drawing, and against the `MultiMesh` path, which stays at 2 to 3 ms from 1,000 to 100,000 sprites, **Flint cannot be called faster or slower**.
+- Where drawing dominates, Godot's nodes are well behind Flint, and ahead of Unity's SpriteRenderers (21 against 34 ms at 50,000).
+
+Evidence: [`Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a`](Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a)
+
+Garbage: every Unity and Flint path allocated 0 B a frame in this benchmark, measured in a development player ([evidence](Perf/evidence/2026-12-05-macos-sprites-development-187d797)).
 
 Flint does not shrink or speed up the start of a Unity game: next to an empty project the sample adds 2.5 MB to the Android bundle and 0.1 s to a macOS start ([evidence](Perf/evidence/2026-12-03-macos-startup-size-058d554)).
 
@@ -64,10 +81,15 @@ tools/bench.sh macos 3
 tools/startup_size.sh
 ```
 
-The benchmark script builds the player, runs every path in its own process, adds rows to the data file and redraws the charts.
+```bash
+tools/bench_godot.sh measure 3
+```
+
+The benchmark script builds the player, runs every path in its own process, adds rows to the data file and redraws the charts. The Godot script downloads nothing: its header lists the files it expects.
 
 > **Limitations**
 > - No phone, tablet or Windows measurement, and no usable Web timing. These numbers say nothing about phones.
+> - Godot: frame times only; memory, phones and its other exports are not measured.
 > - One computer, Unity `6000.3.7f1`, a Mono player (not IL2CPP), the Built-in render pipeline (no URP variant of C1 yet), vSync off, a 1280×720 window.
 > - Only moving sprites, all of them visible. A mixed game scene, phone start-up, heat and battery are not measured.
 > - Many medians under 2 ms fall on steps of about 0.1–0.2 ms. The cause is not established, so differences that small mean little.

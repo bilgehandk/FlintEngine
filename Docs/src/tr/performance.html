@@ -65,8 +65,8 @@
 <tr><td>50.000</td><td>35,3 ⚠</td><td>34,0</td><td>0,70</td><td>0,70</td><td>0,71</td><td>&lt; 4 ms masaüstü: karşılandı</td></tr>
 <tr><td>100.000</td><td>80,4</td><td>76,9</td><td>1,81</td><td>1,60</td><td>1,40</td><td>—</td></tr>
 <tr><td>Karma oyun sahnesi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>—</td></tr>
-<tr><td>Godot 4 (C#), aynı sahne</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>ölçülmedi</td><td>—</td></tr>
 </tbody></table></div>
+<p>Aşağıdaki grafiklerde iki Godot yolu da var; <a href="#godot">onları neyin sınırladığıyla</a> birlikte okuyun.</p>
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-log-tr.svg" alt="Sprite sayısına göre kare süresi, log ölçek" loading="lazy">
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-frame-linear-tr.svg" alt="Sprite sayısına göre kare süresi, doğrusal ölçek" loading="lazy">
 <img class="wide" src="{assets}perf/macos-mac14-10-mono-threads-tr.svg" alt="Ana thread, render thread ve GPU süresi" loading="lazy">
@@ -89,8 +89,6 @@
 <li>Her sprite'a ayrı kök vermek C1'i C0'dan pek hızlandırmıyor; asıl maliyet hiçbir zaman transform taşımak değildi.</li>
 <li>2 ms altındaki birçok medyan yaklaşık 0,1–0,2 ms'lik basamaklara oturuyor. Nedeni belirlenmedi; bir basamak veya daha küçük farklar az şey söyler.</li>
 </ul>
-<h3>Godot</h3>
-<p>Godot <strong>ölçülmedi</strong>. Burada Flint'in Godot'tan hızlı veya yavaş olduğuna dair bir iddia yok.</p>
 <h3>Boş projeye karşı boyut ve açılış</h3>
 <p>Örnek sahne <code>Arcade</code> ile aynı release ayarlı, Flint içermeyen üretilmiş bir Unity projesi yan yana (<code>tools/startup_size.sh</code>, commit <code>058d554</code>, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-03-macos-startup-size-058d554">kanıt</a>). Bu, Flint'in <em>ve</em> örneğin içeriğinin maliyetidir; aynı oyunun C1 sürümü olmadığı için o sütun yok.</p>
 <div class="table"><table><thead><tr><th>Ne</th><th>Boş Unity projesi</th><th>Flint örneği</th><th>Ortam</th></tr></thead><tbody>
@@ -104,6 +102,30 @@
 <p>Ölçüm sayfası paketleniyor ve M2 Pro üzerinde headless Chrome 158'de Metal ile çizerek çalışıyor. Sonuç dosyaları <strong>Burst kapalı</strong> diyor: job'lar WebAssembly içinde sıradan IL2CPP kodu olarak tek thread'de çalıştı; Flint B orada yok. Üç çalıştırmalı bir ölçüm alındı ve <strong>süreleri yayımlanmıyor</strong>: Mac pildeydi, çalışma sırasında uyuyup uyandı ve çoğu durum çalıştırmalar arasında %10'dan fazla farklı. Satırlar veride geçersiz işaretli duruyor (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-04-web-sprites-2ae262c">kanıt</a>). Uyanık ve prize takılı bir makinede tekrarlanmalı: <code>tools/bench_web.sh 3</code>.</p>
 <h3>Devam mı, değil mi</h3>
 <p>Devam ölçütü: orta seviye bir Android telefonda C1'den en az %30 kısa, karma oyun sahnesinde C2'nin en çok %10 gerisinde ve bütçeler tutmuş (<a href="decisions.html#round-34">karar 185</a>). Telefon da karma sahne de <strong>ölçülmedi</strong>, bu yüzden <strong>karar yok</strong>. Masaüstünde düz sprite çiziminde C2, Flint A'nın 10.000 ve 25.000'de hâlâ önünde, 50.000'de aynı, 100.000'de gerisinde.</p>
+<h2 id="godot">C# ile Godot'a karşı</h2>
+<p>Ölçüm sahnesi bir kez daha, <code>Perf/godot/</code> içinde: motorun rastgele sayı üretecini ve ölçümün istatistik ile rapor kodunu derler; yerleşim, hızlar, renkler, adım ve dosya biçimi aynıdır. Godot 4.7.2 .NET, <strong>release paketi</strong>, .NET 9, arm64, Metal üzerinde Mobile renderer, vSync kapalı, 1280×720, aynı gün aynı Apple M2 Pro; 5 sn bekleme, 60 ısınma ve 300 ölçülen kare; üç çalıştırma, her yol ayrı süreçte; commit <code>2ea130a</code>. Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a"><code>Perf/evidence/2026-12-05-macos-sprites-godot-2ea130a</code></a>.</p>
+<ul>
+<li><strong>Sprite2D node'ları</strong>: sprite başına C#'tan taşınan bir node, alışılmış yol; dört katman dört üst node'dur, hiçbir şey sıralanmaz.</li>
+<li><strong>Elle yazılmış MultiMesh</strong>: C2'nin karşılığı. Tek MultiMesh, katman sırası bir kez belirlenir, sınırlar sabittir, tampon tüm çekirdeklerde doldurulup tek çağrıda teslim edilir.</li>
+</ul>
+<p>Milisaniye cinsinden medyan kare süresi; ⚠: çalıştırmalar arasında %10'dan fazla fark var.</p>
+<div class="table"><table><thead><tr><th>Sprite</th><th>Godot Sprite2D node'ları</th><th>Godot MultiMesh</th><th>Flint A</th></tr></thead><tbody>
+<tr><td>1.000</td><td>2,20 ⚠</td><td>2,09 ⚠</td><td>0,20</td></tr>
+<tr><td>5.000</td><td>2,00 ⚠</td><td>2,83 ⚠</td><td>0,20</td></tr>
+<tr><td>10.000</td><td>3,16 ⚠</td><td>2,59 ⚠</td><td>0,30</td></tr>
+<tr><td>25.000</td><td>7,52</td><td>2,10 ⚠</td><td>0,50</td></tr>
+<tr><td>50.000</td><td>21,1</td><td>2,44 ⚠</td><td>0,70</td></tr>
+<tr><td>100.000</td><td>51,2</td><td>2,12 ⚠</td><td>1,60</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Bir taban var.</strong> Aynı player tek sprite çizerken 1,69 ms sürüyor (üç çalıştırmanın medyanı; p95 yaklaşık 14 ms, <code>floor*-one-sprite.json</code> dosyaları). Kareleri görüntünün ekrana teslimini bekliyor; Unity player'ı bunu yapmıyor. Yaklaşık 3 ms'nin altında tablo çizim maliyeti hakkında bir şey söylemez.</li>
+<li><strong>Sprite2D node'larına</strong> karşı Flint A 25.000'de 15, 50.000'de 30, 100.000'de 32 kat daha az süre alıyor. 25.000'in altında taban bir oran için fazla şey gizliyor.</li>
+<li><strong>Elle yazılmış MultiMesh'e karşı hüküm yok</strong>: 1.000'den 100.000 sprite'a kadar tabana yakın, 2,1 ile 2,8 ms arasında kalıyor. Flint'in 100.000'deki 1,60 ms'si bu Godot player'ının tek sprite'la bile ulaşamadığı bir değer olduğu için hangisinin daha hızlı çizdiğini göstermez.</li>
+<li>Godot'un node'ları 5.000 sprite'tan itibaren Unity'nin SpriteRenderer'larının (C1) önünde: 50.000'de 34'e karşı 21 ms.</li>
+<li>Çöp: node yolu hiçbir sayıda bellek ayırmadı; MultiMesh yolu 5.000 sprite'tan itibaren paralel döngüsünü başlatmaktan kare başına 2 – 3 KB ayırdı.</li>
+<li>Önce Forward+ renderer ölçüldü (üç çalıştırma, <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-macos-sprites-godot-4266c17">commit <code>4266c17</code></a>) ve aynı taban görüldü. Yukarıdaki grafikler Mobile çalıştırmalarını gösterir.</li>
+<li>Resmi macOS şablonu evrensel ikili dosyalar içerir; <code>tools/bench_godot.sh</code> Apple silicon yarısını keser. <strong>Ölçülmedi:</strong> Godot'un belleği, ana thread ve GPU süreleri, başka makineler ve telefonlar.</li>
+</ul>
 <h2 id="three-d">3D sahne: player ölçümleri</h2>
 <p><a href="three-d.html">3D tahta ve kartlar</a>, 2026-12-05’te player’larda ölçüldü: prize takılı Apple M2 Pro, Unity 6000.3.7f1. Sekiz mesh (altı taş modeli ve iki kopyası, her biri en çok 80 üçgen), varsayılan malzeme, bütün örnekler görünür, her karede döner ve ara değerlenir; leke gölge yok. 5 sn durulma ve 120 ısınma karesinden sonra 600 kare ölçülür. CPU; anlık görüntü, döndürme, hazırlık ve gönderimin ana thread süresidir. <strong>Her biri tek koşu.</strong> <code>tools/bench3d.sh macos|web [--development]</code> tekrarlar.</p>
 <div class="table"><table><thead><tr><th>Player</th><th>Örnek</th><th>CPU medyan (ms)</th><th>CPU p95 (ms)</th><th>Kare medyan (ms)</th><th>Draw call, medyan (en az–en çok)</th></tr></thead><tbody>

@@ -417,3 +417,9 @@
 <tr><td>266</td><td>What stays on one thread?</td><td>Sliced and masked frames, which cannot know in advance where a block writes, and players without job threads.</td></tr>
 <tr><td>267</td><td>What does a game carry that it does not use?</td><td>Not the benchmarks, and not the 3D stage when no scene leads to it: Burst and IL2CPP would compile both into every player. The size gate passes again without moving its baseline. The rule is conservative: any reference from code keeps the assembly.</td></tr>
 </tbody></table></div>
+<h2 id="round-51">Round 51: measuring Godot</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>268</td><td>What is compared in Godot?</td><td>The same scene in C#, once as nodes and once written by hand, in a release export. Random generator, statistics and report are the same files the Unity benchmark compiles.</td></tr>
+<tr><td>269</td><td>What may be claimed?</td><td>Only what stands above the 1.69 ms a one-sprite scene takes in the Godot player: far ahead of Sprite2D nodes from 25,000 sprites up, and no verdict against a hand-written MultiMesh.</td></tr>
+<tr><td>270</td><td>Why did the first Godot player crash?</td><td>A failed C# publish is only a warning to the export, so the player held no code. The publish asked for an ASP.NET runtime that is no longer requested, and the script starts no player without its assembly.</td></tr>
+</tbody></table></div>
