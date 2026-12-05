@@ -44,7 +44,7 @@ namespace Flint.Studio
             new StudioMenu("View", "Frame selection", "Frame whole scene", "Frame screen", "View: 3D", null, "Toggle hierarchy", "Toggle inspector",
                 "Toggle assets", null, "Show inspector", "Show performance", "Show atlas", "Show assets", "Show animation", "Show console",
                 null, "Reset layout"),
-            new StudioMenu("Window", "Open animation editor", "Open effect editor", "Open UI designer", "Open table editor", "Open sorting layers", "Open mixer", "Open input map", null, "Keyboard shortcuts"),
+            new StudioMenu("Window", "Open animation editor", "Open effect editor", "Open UI designer", "Open table editor", "Open script editor", "Open sorting layers", "Open mixer", "Open input map", null, "Keyboard shortcuts"),
         };
 
         /// <summary>The commands of the menu that opens on an entity; null stands for a dividing line.</summary>

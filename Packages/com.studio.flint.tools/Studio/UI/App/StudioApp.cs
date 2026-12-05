@@ -29,6 +29,7 @@ namespace Flint.Studio
             ("Effects", typeof(EffectEditorWindow)),
             ("UI", typeof(UiDesignerWindow)),
             ("Data", typeof(TableEditorWindow)),
+            ("Scripts", typeof(ScriptWindow)),
             ("Layers", typeof(LayersWindow)),
             ("Mixer", typeof(MixerWindow)),
             ("Input", typeof(InputMapWindow)),

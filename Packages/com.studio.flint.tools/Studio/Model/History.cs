@@ -44,6 +44,15 @@ namespace Flint.Studio
         public string RedoName => redo.Count > 0 ? redo.Peek().Name : null;
         public bool IsDirty => Text != saved;
 
+        /// <summary>Changes the state as part of the step made last: undoing takes both back.</summary>
+        public void Amend(TState state, string text)
+        {
+            State = state;
+            Text = text;
+            redo.Clear();
+            changed();
+        }
+
         public void MarkSaved() => saved = Text;
         public void SetSaved(string text) => saved = text;
 

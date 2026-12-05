@@ -321,3 +321,21 @@
 .tab-body > * { flex-grow: 1; }
 .tab.dragged { opacity: 0.55; border-bottom-color: rgb(214, 90, 36); }
 .area-empty { display: none; flex-grow: 1; white-space: normal; -unity-text-align: middle-center; padding: 12px; opacity: 0.6; }
+
+.script-body { flex-direction: row; flex-grow: 1; }
+.script-side { width: 220px; flex-shrink: 0; border-right-width: 1px; border-right-color: rgba(0,0,0,0.35); }
+.script-side .unity-toolbar-search-field { width: auto; }
+.script-file { margin: 0; padding: 2px 8px; border-width: 0; border-radius: 0; background-color: rgba(0,0,0,0); -unity-text-align: middle-left; }
+.script-file:hover { background-color: rgba(255,255,255,0.06); }
+.script-file.active { background-color: rgba(214, 90, 36, 0.35); }
+.script-page { flex-grow: 1; background-color: rgb(24, 26, 33); }
+.script-row { flex-direction: row; flex-grow: 1; flex-shrink: 0; padding-top: 4px; }
+.script-lines { flex-shrink: 0; min-width: 40px; margin: 0; padding: 0 8px 0 4px; -unity-text-align: upper-right; opacity: 0.4; }
+.script-stack { flex-grow: 1; }
+.script-code, .script-code .unity-text-element { white-space: pre; font-size: 13px; }
+.script-text { margin: 0; padding: 0; }
+.script-text > .unity-base-text-field__input { margin: 0; padding: 0; border-width: 0; background-color: rgba(0,0,0,0); --unity-cursor-color: rgb(235, 235, 235); --unity-selection-color: rgba(90, 130, 220, 0.45); }
+.script-text .unity-text-element { color: rgba(0,0,0,0); margin: 0; padding: 0; }
+.script-colors { position: absolute; left: 0; top: 0; margin: 0; padding: 0; color: rgb(214, 218, 228); }
+.script-note { white-space: normal; padding: 10px; opacity: 0.75; }
+.script-name { width: 170px; }

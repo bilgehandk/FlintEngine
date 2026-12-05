@@ -70,12 +70,19 @@ namespace Flint.Studio
                 var file = FileToCreate();
                 if (!File.Exists(file))
                 {
-                    Directory.CreateDirectory(folder);
-                    CreateEmpty().Save(file);
+                    var made = CreateFor(file);
+                    Directory.CreateDirectory(Path.GetDirectoryName(file));
+                    made.Save(file);
                 }
 
                 Load(file, null);
             }));
+
+        /// <summary>What the choice of files calls one; <c>folder/</c> and it are the file.</summary>
+        private protected virtual string Choice(string file) => Path.GetFileName(file);
+
+        /// <summary>The empty document New writes into a file.</summary>
+        private protected virtual TDocument CreateFor(string file) => CreateEmpty();
 
         /// <summary>The file New makes: by default the first free name. A kind with one file per folder names that one.</summary>
         private protected virtual string FileToCreate()
@@ -104,7 +111,7 @@ namespace Flint.Studio
         {
             if (file == path && Document != null) return;
             // The choice shows the file that is open until the other one really opens.
-            if (Document != null) files.SetValueWithoutNotify(Path.GetFileName(path));
+            if (Document != null) files.SetValueWithoutNotify(Choice(path));
             Leaving(() => Load(file, null));
         }
 
@@ -116,6 +123,7 @@ namespace Flint.Studio
                 Document.Save(path);
                 Refresh();
                 Report("Saved " + path);
+                Saved();
             });
         }
 
@@ -132,7 +140,7 @@ namespace Flint.Studio
             if (!Busy) Document?.Redo();
         }
 
-        private protected List<string> Files() => Directory.Exists(folder)
+        private protected virtual List<string> Files() => Directory.Exists(folder)
             ? Directory.GetFiles(folder, "*" + Suffix).Select(p => p.Replace('\\', '/')).OrderBy(p => p, StringComparer.Ordinal).ToList()
             : new List<string>();
 
@@ -225,8 +233,8 @@ namespace Flint.Studio
                 path = file;
                 Document = next;
                 Document.Changed += Refresh;
-                files.choices = Files().Select(Path.GetFileName).ToList();
-                files.SetValueWithoutNotify(Path.GetFileName(file));
+                files.choices = Files().Select(Choice).ToList();
+                files.SetValueWithoutNotify(Choice(file));
                 Opened();
                 Refresh();
                 Report("Opened " + file);
@@ -244,6 +252,11 @@ namespace Flint.Studio
         }
 
 #endif
+        /// <summary>The file was written.</summary>
+        private protected virtual void Saved()
+        {
+        }
+
         /// <summary>Another document was opened; called before it is shown.</summary>
         private protected virtual void Opened()
         {
