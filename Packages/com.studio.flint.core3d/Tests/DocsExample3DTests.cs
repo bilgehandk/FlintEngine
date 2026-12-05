@@ -9,6 +9,45 @@ namespace Flint.Core3D.Tests
     public sealed class DocsExample3DTests
     {
         [Test]
+        public void ACard_IsDealtAlongATimeline()
+        {
+            const string json = @"{ ""format"": ""flint.timeline"", ""version"": 1, ""clips"": [ { ""entity"": ""card"", ""name"": ""deal"", ""length"": 1,
+                ""tracks"": [ { ""property"": ""position.z"", ""keys"": [ { ""t"": 0, ""v"": 0 }, { ""t"": 1, ""v"": 3 } ] },
+                              { ""property"": ""rotation.y"", ""keys"": [ { ""t"": 0, ""v"": 180 }, { ""t"": 1, ""v"": 0 } ] } ] } ] }";
+
+            // snippet:timeline-3d
+            using var clips = new TimelineLibrary();
+            clips.Add(TimelineAsset.Load(TimelineJson.Compile(json)));
+            using var world = new World(16);
+            var timelines = world.Register<Timeline2D>(16);
+            var bases = world.Register<TimelineBase3D>(16);
+            var positions = world.Register<Position3D>(16);
+            var rotations = world.Register<Rotation3D>(16);
+            var scales = world.Register<Scale3D>(16);
+
+            var card = world.CreateEntity();
+            var at = new float3(1, 0.05f, 0);
+            positions.Add(card, new Position3D { Value = at });
+            rotations.Add(card, new Rotation3D { Value = quaternion.identity });
+            // The tracks are relative to this: one clip serves every card, wherever it starts.
+            bases.Add(card, new TimelineBase3D { Position = at, Rotation = quaternion.identity, Scale = 1 });
+            timelines.Add(card, Timeline2D.Play(clips.Find("card", "deal"), default, default, default));
+
+            // In every fixed step: advance the timelines, then pose the entities in space.
+            new PlayTimelinesJob { Timelines = timelines.View(), Clips = clips.View(), DeltaTime = 0.5f }.Run();
+            new PoseTimelines3DJob
+            {
+                Bases = bases.View(), Timelines = timelines.View(), Positions = positions.View(),
+                Rotations = rotations.View(), Scales = scales.View(), Clips = clips.View(),
+            }.Run();
+            // endsnippet
+
+            Assert.AreEqual(new float3(1, 0.05f, 1.5f), positions.Get(card).Value);
+            var half = quaternion.RotateY(math.PI / 2);
+            Assert.Greater(math.abs(math.dot(half, rotations.Get(card).Value)), 0.99999f);
+        }
+
+        [Test]
         public void ATiltedCard_BecomesOneInstance()
         {
             // snippet:mesh-queue

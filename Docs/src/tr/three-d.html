@@ -5,7 +5,7 @@
 </div>
 <h2 id="scope">Ne olduğu ve ne olmadığı</h2>
 <p>Flint 2D bir motor olarak kalır. <code>Flint.Core3D</code>, bir kart masasının ya da 3D match-3’ün gerektirdiklerini ekler: dönüşümler, kamera, culling ve mesh örneği partileri. Unity Physics yok, entity başına GameObject veya renderer yok, iskelet animasyonu yok.</p>
-<div class="note"><strong>Yapım aşamasında.</strong> Çekirdek, çizim, model dosyaları, seçme, bir <a href="sample-game.html#jewels-3d">örnek oyun</a> ve <a href="#studio">Studio görünümü</a> hazır ve testli. 3D zaman çizelgesi izleri, 3D prefab ve cihaz ölçümleri <a href="roadmap.html">planın</a> sıradaki aşamaları.</div>
+<div class="note"><strong>Yapım aşamasında.</strong> Çekirdek, çizim, model dosyaları, seçme, bir <a href="sample-game.html#jewels-3d">örnek oyun</a> ve <a href="#studio">Studio görünümü</a> hazır ve testli. Cihaz ölçümleri <a href="roadmap.html">planın</a> sıradaki aşaması.</div>
 <h2 id="components">Bileşenler</h2>
 <div class="table"><table><thead><tr><th>Bileşen</th><th>Anlamı</th><th>Yoksa</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x sağa, y yukarı, z ekranın içine</td><td>entity çizilmez</td></tr>
@@ -65,6 +65,16 @@
 <!-- snippet:model-load -->
 <p>Flint Studio’nun <em>Play scene</em> düğmesi ve kodsuz bir projeden derlediği oyun, sahnedeki bütün mesh’leri önden ve yukarıdan, ekrana sığdırarak gösterir: sahnede henüz 3D kamera yoktur. Kodu olan oyun kendi kamerasını kurar.</p>
 <div class="note"><code>Instantiate</code>’e verilen ötelemeler yalnız 2D konumları taşır.</div>
+<h2 id="timelines">3B’de zaman çizelgeleri</h2>
+<p>Düz dünyanın <a href="animation.html#timelines">anahtar kareli zaman çizelgeleri</a> uzaydaki varlıkları da canlandırır: aynı dosyalar, oynatıcı, olaylar ve çapraz geçiş; iki iz fazlasıyla: <code>position.z</code> ve <code>scale.z</code>. <code>PlayTimelinesJob</code> klibi ilerletir; <code>PoseTimelines3DJob</code> ardından çalışır ve <code>Position3D</code>, <code>Rotation3D</code>, <code>Scale3D</code> değerlerini başlangıçta alınan <code>TimelineBase3D</code>’ye göre yazar.</p>
+<!-- snippet:timeline-3d -->
+<ul>
+<li>Konum izleri tabana eklenir, ölçek izleri onu çarpar, dönme izleri onu dünya eksenleri etrafında (sırasıyla z, x, y) daha da döndürür.</li>
+<li>Yalnız klibin ya da içinden geçilen klibin izi olan şeyler yazılır. Saydamlık izi mesh’e etki etmez.</li>
+<li>Bileşenin adı iki dünya için de <code>Timeline2D</code>’dir.</li>
+<li>Kodsuz oynatılan sahnede her varlığın ilk klibi kendiliğinden başlar ve hareket eden şeyler iki adım arasında çizilir.</li>
+<li>Dokuz izin hepsiyle 5.000 varlığa poz vermek, oynatmanın üstüne yaklaşık 0,22 ms sürer (Apple M2 Pro, editör, Burst; bütçe 2 ms).</li>
+</ul>
 <h2 id="studio">Flint Studio’da</h2>
 <p>İçinde <code>flint3d.position</code> taşıyan bir şey olan sahne 3D görünümde açılır; sahnenin üstündeki <em>3D</em> düğmesi ya da <em>View: 3D</em> komutu iki görünüm arasında geçer. Görünümü oyunun kendi sahnesi çizer, kaynak klasörün <code>.glb</code> dosyalarından. Mesh’i eksik olan varlık artı işareti olarak görünür; yine seçilip taşınabilir.</p>
 <div class="table"><table><thead><tr><th>Şunu yap</th><th>Sonuç</th></tr></thead><tbody>
@@ -80,6 +90,8 @@
 <tr><td><em>Add entity</em>; ok tuşları</td><td>görünümün baktığı yere boş bir 3D varlık ekle; seçimi zemin üzerinde azıcık kaydır</td></tr>
 </tbody></table></div>
 <p>Inspector <em>Transform 3D</em>’yi (konum, derece olarak üç açı, ölçek) ve projenin mesh ile materyal listeleriyle mesh’i gösterir. Eksik olanlar sorun olarak listelenir. Depodaki <code>table3d.scene.json</code> bunu denemek için bir tahtadır.</p>
+<p><strong>Canlandırma:</strong> seçili bir 3B varlık için <em>Animation</em> sekmesi konum X, Y, Z, dönme X, Y, Z ve ölçek X, Y, Z izlerini sunar. Görünüm varlığı klibin oynatma başındaki hâliyle gösterir. <em>Record</em> açıkken sürükleme sahneyi değiştirmek yerine, değiştirdiği eksenler için anahtar yazar.</p>
+<p><strong>Prefab’ler:</strong> 3B varlık her <a href="studio.html#prefabs">prefab</a> gibi kaydedilir ve yerleştirilir. <code>flint3d.position</code> kopyanın kendisinindir: prefab’e uygulamak da prefab’e döndürmek de kopyayı yerinden oynatmaz. Yerleştirmek 3B görünüme geçer ve kopyayı zemine koyar.</p>
 <p>Her sürükleme tek bir geri alma adımıdır. Yakalama taşımaya uygulanır; dönüşler 15 derecelik, boyutlar çeyreklik adımlarla yakalanır. Karolar ve sprite’lar düz görünümde düzenlenir.</p>
 <div class="shots">
 <figure><img src="{assets}studio-3d.png" alt="3D görünümde örnek tahta table3d: tutamaçlarıyla seçili bir taş; inspector’da 3D dönüşüm, mesh ve gölge" loading="lazy"><figcaption>3D görünümde örnek tahta table3d: tutamaçlarıyla seçili bir taş; inspector’da 3D dönüşüm, mesh ve gölge</figcaption></figure>

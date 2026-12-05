@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Flint.Core;
+using Flint.Core3D;
 using Unity.Mathematics;
 
 namespace Flint.Studio
@@ -42,7 +43,7 @@ namespace Flint.Studio
         /// <summary>The events in order of time.</summary>
         public IReadOnlyList<TimelineMarker> Events => events;
 
-        internal static TimelineKey[][] NoTracks() => new TimelineKey[(int)TimelineProperty.Alpha + 1][];
+        internal static TimelineKey[][] NoTracks() => new TimelineKey[(int)TimelineProperty.ScaleZ + 1][];
 
         internal EditedTimeline With(string entity = null, string name = null, float? length = null, TimelineLoop? loop = null) =>
             new EditedTimeline(entity ?? Entity, name ?? Name, length ?? Length, loop ?? Loop, tracks, events);
@@ -78,6 +79,17 @@ namespace Flint.Studio
             position.x += TimelineDocument.Sample(clip, TimelineProperty.PositionX, time);
             position.y += TimelineDocument.Sample(clip, TimelineProperty.PositionY, time);
         }
+
+        // An entity in space, as the clip has it: moved, turned further and sized, as the game does it.
+        internal void Place(ref SpaceEntity entity)
+        {
+            entity.Position += new float3(At(TimelineProperty.PositionX), At(TimelineProperty.PositionY), At(TimelineProperty.PositionZ));
+            var turn = new float3(At(TimelineProperty.RotationX), At(TimelineProperty.RotationY), At(TimelineProperty.RotationZ));
+            entity.Rotation = TimelineBase3D.Turned(entity.Rotation, math.radians(turn));
+            entity.Scale *= new float3(At(TimelineProperty.ScaleX), At(TimelineProperty.ScaleY), At(TimelineProperty.ScaleZ));
+        }
+
+        private float At(TimelineProperty property) => TimelineDocument.Sample(clip, property, time);
 
         // The frame, which is the posed entity's own place within its parent, as the clip has it.
         internal Frame2D Apply(in Frame2D frame)
@@ -156,7 +168,8 @@ namespace Flint.Studio
         }
 
         /// <summary>The value a property has without keys: no offset, or the factor one.</summary>
-        public static float Rest(TimelineProperty property) => property >= TimelineProperty.ScaleX ? 1 : 0;
+        public static float Rest(TimelineProperty property) => property == TimelineProperty.ScaleX || property == TimelineProperty.ScaleY
+            || property == TimelineProperty.ScaleZ || property == TimelineProperty.Alpha ? 1 : 0;
 
         /// <summary>Indices of the clips of an entity, in file order.</summary>
         public IReadOnlyList<int> ClipsOf(string entity)
@@ -438,7 +451,7 @@ namespace Flint.Studio
 
                 to.Append(", \"tracks\": [");
                 var first = true;
-                for (var p = TimelineProperty.PositionX; p <= TimelineProperty.Alpha; p++)
+                for (var p = TimelineProperty.PositionX; p <= TimelineProperty.ScaleZ; p++)
                 {
                     var keys = clip.Keys(p);
                     if (keys.Count == 0) continue;

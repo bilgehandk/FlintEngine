@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.Mathematics;
 
 namespace Flint.Core
 {
@@ -44,6 +45,56 @@ namespace Flint.Core
             Tracks = tracks;
             Keys = keys;
             Count = count;
+        }
+
+        /// <summary>
+        /// The pose of a timeline as <see cref="PlayTimelinesJob"/> last left it, blending included; false before its
+        /// first step or when its clip is unknown.
+        /// </summary>
+        public bool TryPose(in Timeline2D timeline, out TimelinePose pose)
+        {
+            pose = default;
+            var id = timeline.Clip.Value - 1;
+            if ((uint)id >= (uint)Count || timeline.written == 0) return false;
+            fixed (float* values = pose.values)
+            {
+                var clip = Clips[id];
+                Sample(clip, TimelineMath.Local(clip.Length, clip.Loop, timeline.Time), values);
+                var old = timeline.from.Value - 1;
+                if ((uint)old < (uint)Count)
+                {
+                    var left = Clips[old];
+                    var before = stackalloc float[TimelinePose.Count];
+                    Sample(left, TimelineMath.Local(left.Length, left.Loop, timeline.fromTime), before);
+                    Mix(before, values, math.saturate(timeline.faded / timeline.fade));
+                }
+            }
+
+            pose.tracked = timeline.written;
+            return true;
+        }
+
+        // Fills in every property, untracked ones with what leaves the base as it is; returns which have a track.
+        internal int Sample(in TimelineRecord clip, float local, float* pose)
+        {
+            for (var p = 0; p < TimelinePose.Count; p++) pose[p] = 0;
+            pose[(int)TimelineProperty.ScaleX] = pose[(int)TimelineProperty.ScaleY] = 1;
+            pose[(int)TimelineProperty.ScaleZ] = pose[(int)TimelineProperty.Alpha] = 1;
+            var tracked = 0;
+            for (var t = 0; t < clip.TrackCount; t++)
+            {
+                var track = Tracks[clip.FirstTrack + t];
+                pose[(int)track.Property] = TimelineMath.Sample(Keys + track.FirstKey, track.KeyCount, local);
+                tracked |= 1 << (int)track.Property;
+            }
+
+            return tracked;
+        }
+
+        // The pose a share of the way from the one being left to the new one, which it replaces.
+        internal static void Mix(float* old, float* pose, float share)
+        {
+            for (var p = 0; p < TimelinePose.Count; p++) pose[p] = math.lerp(old[p], pose[p], share);
         }
     }
 

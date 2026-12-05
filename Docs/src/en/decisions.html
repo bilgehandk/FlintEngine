@@ -403,3 +403,10 @@
 <tr><td>258</td><td>How does a pointer move something in depth?</td><td>Freely over the level ground through it, with Shift upright, and along an axis by its arrow. The ring turns about the upright axis only; other turns are typed.</td></tr>
 <tr><td>259</td><td>What does an entity with a missing mesh look like?</td><td>A cross where it is, still selectable: a renamed model must not make entities unreachable.</td></tr>
 </tbody></table></div>
+<h2 id="round-49">Round 49: timelines and prefabs in space</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>260</td><td>Does space get a player of its own?</td><td>No. The same clips, component, events and cross fade; a second job reads the pose the player wrote and applies it to 3D transforms, relative to a base of its own. One file format and one editor.</td></tr>
+<tr><td>261</td><td>What does a rotation track mean in space?</td><td>A further turn about the world axes, applied z, x, then y, on top of how the entity was turned. A track on y is the same turn the ring in the Studio makes.</td></tr>
+<tr><td>262</td><td>What is a copy’s own place in space?</td><td><code>flint3d.position</code>, as <code>flint.position</code> is in the flat world: apply and revert leave it. Turn and size follow the prefab unless changed.</td></tr>
+<tr><td>263</td><td>Which tracks does the animator offer?</td><td>Those that fit the selected entity: depth for 3D, opacity for flat. A track a clip already has is always shown.</td></tr>
+</tbody></table></div>

@@ -133,7 +133,9 @@ namespace Flint.Studio
         public Func<ScenePose> Pose { get; set; }
         /// <summary>A drag that writes keys instead of moving the entity, or null when it is not being recorded.</summary>
         public Func<int, GizmoMode, GizmoHandle, RecordSession> Recorder { get; set; }
-        private ScenePose Posing => Pose?.Invoke();
+        /// <summary>Like <see cref="Recorder"/> for a drag in space.</summary>
+        public Func<int, ISpaceDrag> SpaceRecorder { get; set; }
+        internal ScenePose Posing => Pose?.Invoke();
         public bool Grid { get; set; } = true;
         public SceneTool Tool { get; set; }
         /// <summary>The tile kind painted by the tile tools.</summary>

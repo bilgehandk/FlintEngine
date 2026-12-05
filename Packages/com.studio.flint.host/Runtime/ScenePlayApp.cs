@@ -142,7 +142,7 @@ namespace Flint.Host
 
             new SnapshotPositionsJob { Positions = positions.View(), Previous = previous.View() }.Run();
             new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = deltaTime }.Run();
-            Pose(deltaTime);
+            Pose(world, deltaTime);
             Follow();
             if (!world.IsAlive(player) || !positions.Has(player)) return;
             var offset = input.Move * (PlayerSpeed * deltaTime);
@@ -155,11 +155,15 @@ namespace Flint.Host
 
         private void Follow() => hierarchy.Resolve(children, positions, sprites);
 
-        private void Pose(float deltaTime) => new PlayTimelinesJob
+        private void Pose(World world, float deltaTime)
         {
-            Timelines = timelines.View(), Positions = positions.View(), Sprites = sprites.View(), Tilts = tilts.View(),
-            Children = children.View(), Clips = clips.View(), DeltaTime = deltaTime,
-        }.Run();
+            new PlayTimelinesJob
+            {
+                Timelines = timelines.View(), Positions = positions.View(), Sprites = sprites.View(), Tilts = tilts.View(),
+                Children = children.View(), Clips = clips.View(), DeltaTime = deltaTime,
+            }.Run();
+            extension?.PoseTimelines(world, clips.View(), deltaTime);
+        }
 
         // Every entity starts the first clip the file has for it; clips of entities the scene lost are left out.
         private void StartTimelines(World world)
@@ -180,9 +184,10 @@ namespace Flint.Host
                 timelines.Add(entity, children.TryGet(entity, out var child)
                     ? Timeline2D.Play(id, child, sprite, tilt)
                     : Timeline2D.Play(id, position, sprite, tilt));
+                extension?.StartTimeline(world, entity, clips, id);
             }
 
-            Pose(0);
+            Pose(world, 0);
         }
 
         // The box that meets the tiles: the tile body, else the collider, else a little less than a unit.

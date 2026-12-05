@@ -28,7 +28,7 @@ namespace Flint.Studio
         private readonly SceneViewPanel panel;
         private readonly Func<ScenePreview> preview;
         private readonly float3[] corners = new float3[8];
-        private SpaceTransform transform;
+        private ISpaceDrag transform;
         private GizmoHandle handle;
         private float3 origin;
         private GizmoArms arms;
@@ -46,6 +46,16 @@ namespace Flint.Studio
         }
 
         private StudioSession Session => panel.Session;
+        // The picture of space, showing what the animator shows.
+        private SpacePreview Shown
+        {
+            get
+            {
+                var space = preview().Space;
+                space.Posing = panel.Posing;
+                return space;
+            }
+        }
         private float2 Size => new float2(panel.contentRect.width, panel.contentRect.height);
         private Camera3D Camera => Orbit.Camera;
 
@@ -66,7 +76,7 @@ namespace Flint.Studio
                 Frame(false);
             }
 
-            return preview().Space.Render(Session.Document, Camera, width, height, Session.IsHidden);
+            return Shown.Render(Session.Document, Camera, width, height, Session.IsHidden);
         }
 
         public void Frame(bool selectionOnly)
@@ -75,7 +85,7 @@ namespace Flint.Studio
             var chosen = selectionOnly && Session.Selection.Count > 0
                 ? Session.Selection : Session.Document.Entities.Select(e => e.Id).Where(id => !Session.IsHidden(id)).ToList();
             var size = Size;
-            if (preview().Space.TryExtent(Session.Document, chosen, out var min, out var max))
+            if (Shown.TryExtent(Session.Document, chosen, out var min, out var max))
                 Orbit.Frame(min, max, size.y > 0 ? size.x / size.y : 1);
         }
 
@@ -104,7 +114,7 @@ namespace Flint.Studio
             }
 
             if (BeginHandle()) return;
-            var hit = preview().Space.Pick(Session.Document, Camera, Size, pressed, MarkerPixels, Session.IsHidden);
+            var hit = Shown.Pick(Session.Document, Camera, Size, pressed, MarkerPixels, Session.IsHidden);
             if (e.shiftKey || e.actionKey)
             {
                 if (hit >= 0) Session.Toggle(hit);
@@ -114,7 +124,7 @@ namespace Flint.Studio
             {
                 if (!Session.Selection.Contains(hit)) Session.Select(hit);
                 // The entity under the pointer leads, so it is the one that snaps.
-                SceneSpace.TryRead(Session.Document, hit, out var lead);
+                SceneSpace.TryRead(Session.Document, hit, panel.Posing, out var lead);
                 origin = lead.Position;
                 handle = GizmoHandle.Both;
                 mode = Mode.Pressed;
@@ -145,8 +155,8 @@ namespace Flint.Studio
             current = at;
             if (mode == Mode.Pressed && math.distance(at, pressed) > DragStart)
             {
-                var leader = preview().Space.Pick(Session.Document, Camera, Size, pressed, MarkerPixels, Session.IsHidden);
-                transform = new SpaceTransform(Session.Document, Session.Selection.OrderBy(id => id == leader ? 0 : 1));
+                var leader = Shown.Pick(Session.Document, Camera, Size, pressed, MarkerPixels, Session.IsHidden);
+                transform = Begin(Session.Selection.OrderBy(id => id == leader ? 0 : 1));
                 mode = Mode.Move;
             }
 
@@ -162,7 +172,7 @@ namespace Flint.Studio
         {
             if (mode != Mode.Area || math.distance(current, pressed) <= DragStart) return;
             var found = SceneSpace.PickArea(Session.Document, Camera, Size, math.min(pressed, current), math.max(pressed, current),
-                Session.IsHidden);
+                Session.IsHidden, panel.Posing);
             Session.Select(Session.Selection.Concat(found).Distinct().ToArray());
         }
 
@@ -198,7 +208,7 @@ namespace Flint.Studio
             if (Session == null || panel.Tool.Handles() == GizmoMode.None) return false;
             foreach (var id in Session.Selection)
             {
-                if (!SceneSpace.TryRead(Session.Document, id, out var placed)) continue;
+                if (!SceneSpace.TryRead(Session.Document, id, panel.Posing, out var placed)) continue;
                 at = placed.Position;
                 return Gizmo3D.TryArms(Camera, Size, at, out found);
             }
@@ -214,9 +224,21 @@ namespace Flint.Studio
             origin = at;
             arms = shown;
             handle = hit;
-            transform = new SpaceTransform(Session.Document, Session.Selection);
+            transform = Begin(Session.Selection);
             mode = panel.Tool == SceneTool.Move ? Mode.Move : panel.Tool == SceneTool.Rotate ? Mode.Turn : Mode.Scale;
             return true;
+        }
+
+        // A drag of these entities: keys of the clip when the animator records one of them, else the scene itself.
+        private ISpaceDrag Begin(IEnumerable<int> ids)
+        {
+            foreach (var id in ids)
+            {
+                var recording = panel.SpaceRecorder?.Invoke(id);
+                if (recording != null) return recording;
+            }
+
+            return new SpaceTransform(Session.Document, ids);
         }
 
         // The angle the pointer went round the origin; seen from below, a turn goes the other way on screen.
@@ -250,12 +272,12 @@ namespace Flint.Studio
         {
             if (Session == null || preview() == null) return;
             if (panel.Grid) PaintGrid(painter);
-            var space = preview().Space;
+            var space = Shown;
             foreach (var entity in Session.Document.Entities)
             {
                 var selected = Session.Selection.Contains(entity.Id);
                 if (!selected && Session.IsHidden(entity.Id)) continue;
-                if (!SceneSpace.TryRead(Session.Document, entity.Id, out var placed)) continue;
+                if (!SceneSpace.TryRead(Session.Document, entity.Id, panel.Posing, out var placed)) continue;
                 var boxed = space.TryCorners(Session.Document, entity.Id, corners);
                 if (!selected && boxed) continue;
                 painter.strokeColor = selected ? new Color(1, 0.55f, 0.2f) : new Color(0.55f, 0.7f, 1, 0.7f);

@@ -1,6 +1,6 @@
 # D — Flint'e 3D desteği: plan (2026-12-04)
 
-**Durum: 7 karar 2026-12-04’te onaylandı (karar 204–208). D0 ölçüldü: DEVAM (bölüm 9). D1 bitti: `Flint.Core3D`. D2 bitti: `Flint.Host3D`** (Web build doğrulaması D4 örneğiyle yapıldı). **D3 bitti: `.glb` okuyucu, mesh ve malzeme dosyaları, sahne alanları. D4 bitti: ışınla seçme ve Jewels 3D** (PlayMode otomatik hamle testi; Web, iOS Simülatörü ve macOS build’i denendi; fiziksel telefonda denenmedi).
+**Durum: 7 karar 2026-12-04’te onaylandı (karar 204–208). D0 ölçüldü: DEVAM (bölüm 9). D1 bitti: `Flint.Core3D`. D2 bitti: `Flint.Host3D`** (Web build doğrulaması D4 örneğiyle yapıldı). **D3 bitti: `.glb` okuyucu, mesh ve malzeme dosyaları, sahne alanları. D4 bitti: ışınla seçme ve Jewels 3D** (PlayMode otomatik hamle testi; Web, iOS Simülatörü ve macOS build’i denendi; fiziksel telefonda denenmedi). **D5 bitti: Studio’da 3D görünüm, gizmo, Inspector, model yerleştirme. D6 bitti: zaman çizelgesinde 3D izler (`position.z`, `scale.z`, kayıt kipi) ve 3D prefab.**
 
 ## 1. Amaç ve sınır
 

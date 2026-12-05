@@ -21,6 +21,10 @@ namespace Flint.Core
         ScaleY,
         /// <summary>Factor on the base opacity.</summary>
         Alpha,
+        /// <summary>World units added to the base position of a 3D entity, away from a camera that is not turned.</summary>
+        PositionZ,
+        /// <summary>Factor on the base depth of a 3D entity.</summary>
+        ScaleZ,
     }
 
     /// <summary>What a timeline does at its end.</summary>
@@ -100,6 +104,8 @@ namespace Flint.Core
         internal float fromTime;
         internal float fade;
         internal float faded;
+        // Which properties the last step wrote, a bit each.
+        internal int written;
         /// <summary>Position the position tracks add to.</summary>
         public float2 Position;
         /// <summary>Scale the scale tracks multiply.</summary>
@@ -151,6 +157,23 @@ namespace Flint.Core
                 Clip = clip, Speed = speed, Position = child.Position, Scale = child.Scale, Tilt = tilt.Angles,
                 Rotation = child.Rotation, Color = sprite.Color,
             };
+    }
+
+    /// <summary>
+    /// What the last step of <see cref="PlayTimelinesJob"/> made of the properties of one timeline, in the units of
+    /// <see cref="TimelineProperty"/>; for what poses more than the job does, such as 3D entities.
+    /// </summary>
+    public unsafe struct TimelinePose
+    {
+        internal const int Count = (int)TimelineProperty.ScaleZ + 1;
+        internal fixed float values[Count];
+        internal int tracked;
+
+        /// <summary>Whether the property is written: a clip being played or faded from has a track for it.</summary>
+        public bool Has(TimelineProperty property) => (tracked & 1 << (int)property) != 0;
+
+        /// <summary>The value of a property that <see cref="Has"/> answers true for.</summary>
+        public float this[TimelineProperty property] => values[(int)property];
     }
 
     internal static unsafe class TimelineMath

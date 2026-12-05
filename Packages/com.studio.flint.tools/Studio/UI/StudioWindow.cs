@@ -164,7 +164,9 @@ namespace Flint.Studio
                 }
 
                 var world = scene.Viewport.ScreenToWorld(new Unity.Mathematics.float2(local.x, local.y));
-                if (entry.Kind == AssetKind.Prefab) PlacePrefab(entry.Path.Replace('\\', '/'), world);
+                if (entry.Kind == AssetKind.Prefab)
+                    PlacePrefab(entry.Path.Replace('\\', '/'), world,
+                        scene.ThreeD ? scene.Space.GroundAt(new Unity.Mathematics.float2(local.x, local.y)) : (Unity.Mathematics.float3?)null);
                 else PlaceSprite(entry.Name, world);
             };
             assets.Chosen += entry =>
@@ -188,6 +190,9 @@ namespace Flint.Studio
                 timeline.Recording && session.Document.Find(id).Name == session.Timeline.Clips[timeline.Clip].Entity
                     ? new RecordSession(session.Timeline, timeline.Clip, timeline.Shown, mode, handle,
                         SceneHierarchy.ParentFrame(session.Document, id)) : null;
+            scene.SpaceRecorder = id =>
+                timeline.Recording && session.Document.Find(id).Name == session.Timeline.Clips[timeline.Clip].Entity
+                    ? new RecordSession3D(session.Timeline, timeline.Clip, timeline.Shown) : null;
             console = new ConsolePanel(log);
             lower = new TabPanel();
             lower.Add("Assets", assets);
@@ -369,14 +374,31 @@ namespace Flint.Studio
 
         private void ToggleDock(string dock) => rootVisualElement.Q<Dock>(dock).Toggle();
 
-        /// <summary>Adds the entity of a prefab file to the scene at a world position.</summary>
-        internal void PlacePrefab(string path, Unity.Mathematics.float2 at)
+        /// <summary>
+        /// Adds the entity of a prefab file to the scene at a world position. One of space goes to
+        /// <paramref name="ground"/>, without it to where the 3D view looks, and the view shows space.
+        /// </summary>
+        internal void PlacePrefab(string path, Unity.Mathematics.float2 at, Unity.Mathematics.float3? ground = null)
         {
             if (session == null) return;
             Attempt(() =>
             {
-                var to = SceneViewport.Snap(at, scene.SnapStep);
-                session.AddPrefab(path, to.x, to.y);
+                if (session.IsSpacePrefab(path))
+                {
+                    ShowSpace(true);
+                    session.AddPrefab(path, Snapped(ground ?? scene.Space.Looked));
+                }
+                else if (scene.ThreeD)
+                {
+                    Report("This prefab is 2D: switch off 3D to place it.", true);
+                    return;
+                }
+                else
+                {
+                    var to = SceneViewport.Snap(at, scene.SnapStep);
+                    session.AddPrefab(path, to.x, to.y);
+                }
+
                 Report("Placed " + Path.GetFileName(path));
             });
         }

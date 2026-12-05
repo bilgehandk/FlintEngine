@@ -218,6 +218,19 @@ namespace Flint.Studio
             Select(id);
         }
 
+        /// <summary>Places an entity linked to a prefab file at a place in space and selects it.</summary>
+        public void AddPrefab(string path, float3 at)
+        {
+            var prefab = Use(path);
+            var id = 0;
+            Document.Change("Place prefab", edit => id = edit.Place(prefab, at));
+            Select(id);
+        }
+
+        /// <summary>Whether the entity of a prefab file has a place in space.</summary>
+        public bool IsSpacePrefab(string path) =>
+            Document.ReadPrefab(File.ReadAllText(path)).Component(SceneSpace.PositionKey) != null;
+
         /// <summary>Links an entity to a prefab file, so that it follows the file from now on.</summary>
         public void LinkToPrefab(int id, string path)
         {

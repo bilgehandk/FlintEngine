@@ -22,6 +22,18 @@ namespace Flint.Host
         /// <summary>Makes what it loaded and returns the names a scene may use for it. Throws for what failed.</summary>
         IAssetNames Build();
 
+        /// <summary>
+        /// A timeline was put on an entity of the scene and is about to play: whatever of the extension's the entity has
+        /// is remembered as what the tracks are relative to.
+        /// </summary>
+        void StartTimeline(World world, Entity entity, TimelineLibrary clips, TimelineId clip);
+
+        /// <summary>
+        /// Runs in every step, after the timelines have advanced by <paramref name="deltaTime"/> seconds; 0 when they
+        /// were only posed at their start.
+        /// </summary>
+        void PoseTimelines(World world, TimelineView clips, float deltaTime);
+
         /// <summary>Prepares its picture of the world for a frame.</summary>
         void Render(World world, RenderFrame frame);
 

@@ -15,7 +15,7 @@ namespace Flint.Core
     public static class TimelineJson
     {
         private static readonly string[] Properties =
-            { "position.x", "position.y", "rotation.x", "rotation.y", "rotation.z", "scale.x", "scale.y", "alpha" };
+            { "position.x", "position.y", "rotation.x", "rotation.y", "rotation.z", "scale.x", "scale.y", "alpha", "position.z", "scale.z" };
 
         private static readonly string[] Loops = { "once", "loop", "pingpong" };
 

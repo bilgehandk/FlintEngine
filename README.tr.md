@@ -151,7 +151,7 @@ new IntegrateVelocityJob
 | İçerik | Atlas paketleyici, binary'ye derlenen JSON sahneler, prefab, kaydetme |
 | Editör | **Flint Studio**: sahne ve tile, taşıma, döndürme ve ölçek tutamaçları, anahtar kare zaman çizgisi, boyutlanan paneller, konsol, prefab, tablolar, sayfa dilimleme, şablonlar, cihaz ekranı önizlemesi, UI tasarımcısı, animasyon ve efekt editörleri |
 | Kart ve match-3 | Sürükleme, geri alma, yelpaze el, iki yüzlü kartlar, [match-3 kuralları](https://bilgehandk.github.io/FlintEngine/tr/genres.html) |
-| 3D | Kart, tahta ve bulmaca oyunları için yapılıyor ([plan](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37)). [Çekirdek, çizim, model dosyaları, seçme ve Studio görünümü](https://bilgehandk.github.io/FlintEngine/tr/three-d.html) hazır, bir [match-3 örneği](https://bilgehandk.github.io/FlintEngine/tr/sample-game.html#jewels-3d) ile; 3D zaman çizelgesi, 3D prefab ve cihaz ölçümleri yok |
+| 3D | Kart, tahta ve bulmaca oyunları için yapılıyor ([plan](https://bilgehandk.github.io/FlintEngine/tr/decisions.html#round-37)). [Çekirdek, çizim, model dosyaları, seçme ve Studio görünümü](https://bilgehandk.github.io/FlintEngine/tr/three-d.html) hazır, [3D zaman çizelgeleri](https://bilgehandk.github.io/FlintEngine/tr/three-d.html#timelines), 3D prefab ve bir [match-3 örneği](https://bilgehandk.github.io/FlintEngine/tr/sample-game.html#jewels-3d) ile; cihaz ölçümleri yok |
 | Paketleme | Boyut denetimli komut satırı build'i |
 
 ## Editör: Flint Studio

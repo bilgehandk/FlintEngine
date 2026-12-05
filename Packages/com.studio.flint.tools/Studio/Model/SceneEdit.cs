@@ -1,3 +1,4 @@
+using Unity.Mathematics;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -80,13 +81,33 @@ namespace Flint.Studio
         // A new entity linked to a prefab, at the end, under the prefab entity's name or the next free numbered one.
         internal int Place(string prefab, float x, float y)
         {
+            var id = Link(prefab);
+            if (Find(id).Component("flint.position") == null) AddComponent(id, "flint.position");
+            Set(id, "flint.position", "Value", SceneValue.Vector(x, y));
+            return id;
+        }
+
+        // The same in space; the transform before a step starts at the place too.
+        internal int Place(string prefab, float3 at)
+        {
+            var id = Link(prefab);
+            if (Find(id).Component(SceneSpace.PositionKey) == null) AddComponent(id, SceneSpace.PositionKey);
+            Set(id, SceneSpace.PositionKey, "Value", SceneValue.Vector(at.x, at.y, at.z));
+            if (Find(id).Component(SceneSpace.PreviousKey) != null)
+                Set(id, SceneSpace.PreviousKey, "Position", SceneValue.Vector(at.x, at.y, at.z));
+            return id;
+        }
+
+        private SceneEntity Find(int id) => Entities[IndexOf(id)];
+
+        // A new entity that is a copy of a prefab, under a free name.
+        private int Link(string prefab)
+        {
             var source = document.Prefabs.Find(prefab);
             var name = source.Name.Length == 0 || !Entities.Exists(e => e.Name == source.Name) ? source.Name : NextName(source.Name);
             var link = new PrefabLink(document.Prefabs, prefab, new SceneComponent[0], new string[0]);
             var entity = new SceneEntity(document.TakeId(), name, link);
             Entities.Add(entity);
-            if (entity.Component("flint.position") == null) AddComponent(entity.Id, "flint.position");
-            Set(entity.Id, "flint.position", "Value", SceneValue.Vector(x, y));
             return entity.Id;
         }
 

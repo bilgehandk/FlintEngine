@@ -20,9 +20,11 @@ namespace Flint.Studio
         private static readonly (TimelineProperty property, string title, string axis)[] Rows =
         {
             (TimelineProperty.PositionX, "Position X", "x"), (TimelineProperty.PositionY, "Position Y", "y"),
+            (TimelineProperty.PositionZ, "Position Z", "z"),
             (TimelineProperty.RotationX, "Rotation X °", "x"), (TimelineProperty.RotationY, "Rotation Y °", "y"),
             (TimelineProperty.RotationZ, "Rotation Z °", "z"), (TimelineProperty.ScaleX, "Scale ×X", "x"),
-            (TimelineProperty.ScaleY, "Scale ×Y", "y"), (TimelineProperty.Alpha, "Opacity ×", "z"),
+            (TimelineProperty.ScaleY, "Scale ×Y", "y"), (TimelineProperty.ScaleZ, "Scale ×Z", "z"),
+            (TimelineProperty.Alpha, "Opacity ×", "z"),
         };
 
         private readonly Action<Action> attempt;
@@ -41,6 +43,8 @@ namespace Flint.Studio
 
         private StudioSession session;
         private bool active;
+        // Whether the selected entity is one of space, which has depth and no opacity.
+        private bool spatial;
         private int chosen;
         private float head;
         private (TimelineProperty property, int index)? key;
@@ -265,6 +269,7 @@ namespace Flint.Studio
         public void Refresh()
         {
             var entity = session != null && session.Selection.Count > 0 ? session.Document.Find(session.Selection[0]) : null;
+            spatial = entity?.Component(SceneSpace.PositionKey) != null;
             var found = entity == null || entity.Name.Length == 0 ? (IReadOnlyList<int>)new int[0] : session.Timeline.ClipsOf(entity.Name);
             chosen = math.clamp(chosen, 0, math.max(found.Count - 1, 0));
             Clip = found.Count == 0 ? -1 : found[chosen];
@@ -367,9 +372,18 @@ namespace Flint.Studio
         private void ShowCurve()
         {
             var on = curves.value && Clip >= 0;
-            foreach (var (_, _, lane) in rows) lane.parent.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
+            foreach (var (property, _, lane) in rows)
+                lane.parent.style.display = on || !Offered(property) ? DisplayStyle.None : DisplayStyle.Flex;
             curve.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             curve.MarkDirtyRepaint();
+        }
+
+        // Depth belongs to space and opacity to sprites; a track the clip has anyway is never hidden.
+        private bool Offered(TimelineProperty property)
+        {
+            if (KeysOf(property).Count > 0) return true;
+            if (property == TimelineProperty.PositionZ || property == TimelineProperty.ScaleZ) return spatial;
+            return property != TimelineProperty.Alpha || !spatial;
         }
 
         internal IReadOnlyList<TimelineKey> KeysOf(TimelineProperty property) =>

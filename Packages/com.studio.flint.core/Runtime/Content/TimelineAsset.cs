@@ -12,7 +12,7 @@ namespace Flint.Core
         /// <summary>Creates a track. It needs at least one key; times ascend and values are finite.</summary>
         public TimelineTrackData(TimelineProperty property, IReadOnlyList<TimelineKey> keys)
         {
-            if ((uint)property > (uint)TimelineProperty.Alpha) throw new ArgumentException($"Unknown property {(int)property}.");
+            if ((uint)property > (uint)TimelineProperty.ScaleZ) throw new ArgumentException($"Unknown property {(int)property}.");
             if (keys == null || keys.Count == 0) throw new ArgumentException($"The {property} track needs at least one key.");
             this.keys = new TimelineKey[keys.Count];
             var previous = float.NegativeInfinity;

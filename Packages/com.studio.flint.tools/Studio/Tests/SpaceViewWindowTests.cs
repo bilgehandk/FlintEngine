@@ -108,6 +108,79 @@ namespace Flint.Studio.Tests
             return color;
         }
 
+        private TimelinePanel Animator => (TimelinePanel)typeof(StudioWindow).GetField("timeline", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(window);
+
+        private IEnumerator Animate(string name)
+        {
+            window.Session.Select(Id(name));
+            window.Session.AddTimeline(Id(name));
+            ((TabPanel)Animator.GetFirstAncestorOfType<TabPanel>()).Show(Animator);
+            for (var i = 0; i < 5; i++) yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TheAnimator_OffersTheTracksOfSpace_ForAnEntityThatIsThere()
+        {
+            yield return Open();
+
+            yield return Animate("ruby");
+
+            Assert.AreEqual(DisplayStyle.Flex, Animator.Q<TimelineLane>("lane-position.z").parent.resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.Flex, Animator.Q<TimelineLane>("lane-scale.z").parent.resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.None, Animator.Q<TimelineLane>("lane-alpha").parent.resolvedStyle.display);
+        }
+
+        [UnityTest]
+        public IEnumerator ThePoseOfTheClip_IsShown_AndRecordingADragWritesKeys()
+        {
+            yield return Open();
+            yield return Animate("ruby");
+            var clip = Animator.Clip;
+            window.Session.Timeline.SetKey(clip, Flint.Core.TimelineProperty.PositionZ, 0, -2);
+            for (var i = 0; i < 5; i++) yield return null;
+            var posed = new float3(-1.5f, 0, -2);
+
+            var ruby = Seen(Local(posed));
+            Assert.Greater(ruby.r, ruby.b + 30, $"drawn where the clip has it: {ruby}");
+            // The pose is that of the selected entity's clip: a click that takes it out of the selection must hit it there.
+            Click(Local(posed), EventModifiers.Shift);
+            CollectionAssert.IsEmpty(window.Session.Selection, "and picked there");
+            window.Session.Select(Id("ruby"));
+            for (var i = 0; i < 3; i++) yield return null;
+
+            Animator.Recording = true;
+            Drag(Local(posed), Local(posed + new float3(1, 0, 0)));
+
+            Assert.AreEqual(1, window.Session.Timeline.ValueAt(clip, Flint.Core.TimelineProperty.PositionX, 0), 0.1f);
+            Assert.AreEqual(-2, window.Session.Timeline.ValueAt(clip, Flint.Core.TimelineProperty.PositionZ, 0), 0.1f);
+            Assert.AreEqual(new float3(-1.5f, 0, 0), Read("ruby").Position, "the scene stays");
+        }
+
+        [UnityTest]
+        public IEnumerator APrefabOfSpace_IsPlacedInTheSpaceView()
+        {
+            yield return Open();
+            // Prefabs of a scene are those of its source folder.
+            var path = window.Session.SavePrefab(Id("ruby"), "Assets/Game/Source");
+            try
+            {
+                Run("View: 3D");
+                Assert.IsFalse(View.ThreeD);
+
+                window.PlacePrefab(path, float2.zero);
+
+                Assert.IsTrue(View.ThreeD, "a prefab of space is looked at in space");
+                Assert.AreEqual(1, window.Session.Selection.Count, Status);
+                Assert.IsTrue(SceneSpace.TryRead(window.Session.Document, window.Session.Selection[0], out var read));
+                Assert.AreEqual(0, read.Position.y);
+            }
+            finally
+            {
+                File.Delete(path);
+                if (File.Exists(path + ".meta")) File.Delete(path + ".meta");
+            }
+        }
+
         [UnityTest]
         public IEnumerator ASceneInSpace_OpensInTheSpaceView_FramedAndDrawn()
         {

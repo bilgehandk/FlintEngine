@@ -274,6 +274,8 @@ namespace Flint.Studio
             var source = entity.Link.Source;
             var components = new List<SceneComponent>(Referring(entity.Components, entity.Name, source.Name));
             Keep(components, source, "flint.position", "Value");
+            Keep(components, source, SceneSpace.PositionKey, "Value");
+            Keep(components, source, SceneSpace.PreviousKey, "Position");
             components.RemoveAll(c => c.Key == SceneHierarchy.Child);
             var parent = source.Component(SceneHierarchy.Child);
             if (parent != null) components.Add(parent);

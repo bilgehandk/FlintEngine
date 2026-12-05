@@ -157,7 +157,7 @@ Text uses [TrueType fonts compiled into the atlas](https://bilgehandk.github.io/
 | Content | Atlas packer, JSON scenes compiled to binary, prefabs, saving |
 | Editor | **Flint Studio**: scenes and tiles, move, rotate and scale handles, keyframe timelines, resizable panels, console, prefabs, tables, sheet slicing, templates, device screen previews, UI designer, animation and effect editors |
 | Cards and match three | Dragging, undo, fanned hands, two sided cards, [match three rules](https://bilgehandk.github.io/FlintEngine/genres.html) |
-| 3D | Being built for card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core, drawing, model files, picking and a Studio view](https://bilgehandk.github.io/FlintEngine/three-d.html) are there, with a [match three sample](https://bilgehandk.github.io/FlintEngine/sample-game.html#jewels-3d); 3D timelines, 3D prefabs and device measurements are not |
+| 3D | Being built for card, board and puzzle games ([plan](https://bilgehandk.github.io/FlintEngine/decisions.html#round-37)). [Core, drawing, model files, picking and a Studio view](https://bilgehandk.github.io/FlintEngine/three-d.html) are there, with [3D timelines](https://bilgehandk.github.io/FlintEngine/three-d.html#timelines), 3D prefabs and a [match three sample](https://bilgehandk.github.io/FlintEngine/sample-game.html#jewels-3d); device measurements are not |
 | Building | Command line builds with a size check |
 
 ## Flint Studio, the editor

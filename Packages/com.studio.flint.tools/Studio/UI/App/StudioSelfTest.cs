@@ -112,6 +112,21 @@ namespace Flint.Studio
             window.Run("Tool: Move");
             yield return Wait(5);
             yield return Picture("1g-space");
+            var ruby = window.Session.Selection[0];
+            var clip = window.Session.AddTimeline(ruby);
+            window.Session.Timeline.SetKey(clip, Flint.Core.TimelineProperty.PositionY, 0, 0);
+            window.Session.Timeline.SetKey(clip, Flint.Core.TimelineProperty.PositionY, 1, 3);
+            window.Session.Timeline.SetKey(clip, Flint.Core.TimelineProperty.PositionZ, 0, 0);
+            window.Session.Timeline.SetKey(clip, Flint.Core.TimelineProperty.RotationY, 1, 180);
+            window.Run("Show animation");
+            var timeline = window.rootVisualElement.Q<TimelinePanel>();
+            timeline.Seek(0.5f);
+            yield return Wait(10);
+            Check(timeline.Q<TimelineLane>("lane-position.z").parent.resolvedStyle.display == DisplayStyle.Flex,
+                "the animator offers the tracks of space");
+            yield return Picture("1h-space-timeline");
+            while (window.Session.IsDirty && window.Session.CanUndo) window.Session.Undo();
+            window.Run("Show assets");
             window.Run("Tool: Select");
             window.OpenScene(flat);
             yield return Wait(5);
@@ -333,6 +348,24 @@ namespace Flint.Studio
             yield return Wait(60);
             Check(app.Playing, "its scene plays");
             yield return Picture("7-new-project-play");
+            app.Stop();
+
+            // The new project is given the board in space with its models, and that scene is what gets built.
+            var source = Path.Combine(made, "Assets", "Game", "Source");
+            foreach (var model in Directory.GetFiles(Path.GetDirectoryName(file), "jewel3d-*.glb"))
+                File.Copy(model, Path.Combine(source, Path.GetFileName(model)));
+            var board = Path.Combine(source, "table3d.scene.json");
+            File.Copy(Path.Combine(Path.GetDirectoryName(file), "table3d.scene.json"), board);
+            app.Open(made);
+            yield return Wait(10);
+            app.Page<StudioWindow>().OpenScene(board);
+            yield return Wait(10);
+            var space = app.Page<StudioWindow>().SceneView;
+            Check(space.ThreeD && space.Space.MeshesShown > 0, $"a project in space was set up ({space.Space.MeshesShown} meshes)");
+            app.Page<StudioWindow>().Run("Play");
+            yield return Wait(60);
+            Check(app.Playing, "its scene in space plays");
+            yield return Picture("7b-new-project-space");
             app.Stop();
 
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-flintStudioSelfTestBuild") >= 0)

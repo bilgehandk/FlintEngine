@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Flint.Core;
 using Flint.Core3D;
@@ -67,7 +68,7 @@ namespace Flint.Host3D.EditorTests
             using var app = App(Content(), ComponentSchema.CreateStandard(), new ScenePlay3D(new[] { "gem.mesh.bytes", "no.mesh.bytes" }));
             using var loop = new HostLoop(app, 64, spriteCapacity: 64);
 
-            var error = Assert.Throws<System.InvalidOperationException>(() => { for (var i = 0; i < 3; i++) loop.Frame(1.0 / 60); });
+            var error = Assert.Throws<InvalidOperationException>(() => { for (var i = 0; i < 3; i++) loop.Frame(1.0 / 60); });
 
             StringAssert.Contains("no.mesh.bytes", error.Message);
         }
@@ -96,8 +97,8 @@ namespace Flint.Host3D.EditorTests
             }
             finally
             {
-                Object.DestroyImmediate(asset);
-                Object.DestroyImmediate(meshes);
+                UnityEngine.Object.DestroyImmediate(asset);
+                UnityEngine.Object.DestroyImmediate(meshes);
             }
         }
 
@@ -114,6 +115,41 @@ namespace Flint.Host3D.EditorTests
 
             Assert.IsTrue(app.Ready);
             Assert.IsNull(app.Underlay, "the sprite camera keeps clearing the screen itself");
+        }
+
+        [Test]
+        public void TimelinesOfASceneMoveItsMeshes_FromWhereTheSceneHasThem()
+        {
+            var content = Content().Add("level.timeline.bytes", TimelineJson.Compile(
+                @"{ ""format"": ""flint.timeline"", ""version"": 1, ""clips"": [ { ""entity"": ""gem"", ""name"": ""fly"", ""length"": 1, ""tracks"": [
+                    { ""property"": ""position.z"", ""keys"": [ { ""t"": 0, ""v"": 1 }, { ""t"": 1, ""v"": 61 } ] },
+                    { ""property"": ""rotation.y"", ""keys"": [ { ""t"": 0, ""v"": 90 } ] },
+                    { ""property"": ""scale.x"", ""keys"": [ { ""t"": 0, ""v"": 2 } ] } ] } ] }"));
+            using var app = new ScenePlayApp(content, ComponentSchema.CreateStandard(), "level.scene.bytes", new[] { "one.atlas.bytes" },
+                timelineFile: "level.timeline.bytes", extension: new ScenePlay3D(new[] { "gem.mesh.bytes" }));
+            using var loop = new HostLoop(app, 64, spriteCapacity: 64) { Screen = ScreenInfo.FromPixels(800, 600) };
+
+            for (var i = 0; i < 100 && !app.Ready; i++) loop.Frame(1.0 / 60);
+            Assert.IsTrue(app.Ready);
+            var gem = app.Entity("gem");
+            var positions = loop.World.Store<Position3D>();
+
+            Assert.AreEqual(new float3(4, 0, 3), positions.Get(gem).Value, "posed at the start of the clip");
+            Assert.AreEqual(new float3(2, 1, 1), loop.World.Store<Scale3D>().Get(gem).Value, "a size was added for the scale track");
+            var turned = loop.World.Store<Rotation3D>().Get(gem).Value;
+            Assert.Greater(math.abs(math.dot(turned, quaternion.RotateY(math.PI / 2))), 0.99999f);
+            Assert.AreEqual(3, loop.World.Store<Previous3D>().Get(gem).Position.z, 1e-5f, "no jump on the first picture");
+
+            loop.Frame(1.0 / 60);
+            loop.Frame(1.0 / 60);
+
+            var now = positions.Get(gem).Value.z;
+            var before = loop.World.Store<Previous3D>().Get(gem).Position.z;
+            Assert.Greater(now, 3.5f);
+            Assert.AreEqual(1, now - before, 1e-3f, "drawn between the last two steps");
+
+            Action step = () => app.FixedStep(loop.World, default, 1f / 600);
+            AllocAssert.Zero(step);
         }
 
         [Test]

@@ -95,7 +95,8 @@ namespace Flint.Studio
 
         // Whether a field says where this entity is among the others, which a prefab cannot know.
         public static bool IsPlace(string key, string field) =>
-            key == SceneHierarchy.Child || key == "flint.position" && field == "Value";
+            key == SceneHierarchy.Child || key == "flint.position" && field == "Value"
+            || key == SceneSpace.PositionKey && field == "Value" || key == SceneSpace.PreviousKey && field == "Position";
 
         // The prefab's components as an entity of this name inherits them: what the prefab calls itself means the entity.
         public IReadOnlyList<SceneComponent> Inherited(string entityName)

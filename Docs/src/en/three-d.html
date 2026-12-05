@@ -5,7 +5,7 @@
 </div>
 <h2 id="scope">What it is, and what it is not</h2>
 <p>Flint stays a 2D engine. <code>Flint.Core3D</code> adds what a card table or a 3D match-3 needs: transforms, a camera, culling and batches of mesh instances. There is no Unity Physics, no GameObject or renderer per entity, no skeletal animation.</p>
-<div class="note"><strong>Under construction.</strong> The core, the drawing, model files, picking, a <a href="sample-game.html#jewels-3d">sample game</a> and the <a href="#studio">Studio view</a> are here and tested. 3D timeline tracks, 3D prefabs and measurements on devices are the next stages of the <a href="roadmap.html">plan</a>.</div>
+<div class="note"><strong>Under construction.</strong> The core, the drawing, model files, picking, a <a href="sample-game.html#jewels-3d">sample game</a> and the <a href="#studio">Studio view</a> are here and tested. Measurements on devices are the next stage of the <a href="roadmap.html">plan</a>.</div>
 <h2 id="components">Components</h2>
 <div class="table"><table><thead><tr><th>Component</th><th>Meaning</th><th>Without it</th></tr></thead><tbody>
 <tr><td><code>Position3D</code></td><td>x right, y up, z into the screen</td><td>the entity is not drawn</td></tr>
@@ -65,6 +65,16 @@
 <!-- snippet:model-load -->
 <p>Flint Studio’s <em>Play scene</em>, and a game it builds from a project without code, show every mesh of the scene from the front and above, framed to the screen: a scene has no 3D camera yet. A game with code points its own camera.</p>
 <div class="note">Offsets given to <code>Instantiate</code> move 2D positions only.</div>
+<h2 id="timelines">Timelines in 3D</h2>
+<p>The <a href="animation.html#timelines">keyframe timelines</a> of the flat world animate entities in space too: the same files, player, events and cross fade, with two more tracks, <code>position.z</code> and <code>scale.z</code>. <code>PlayTimelinesJob</code> advances the clip; <code>PoseTimelines3DJob</code> runs after it and writes <code>Position3D</code>, <code>Rotation3D</code> and <code>Scale3D</code> relative to the <code>TimelineBase3D</code> taken at the start.</p>
+<!-- snippet:timeline-3d -->
+<ul>
+<li>Position tracks are added to the base, scale tracks multiply it, and rotation tracks turn it further about the world axes, applied z, x, then y.</li>
+<li>Only what the clip, or the clip being faded from, has tracks for is written. The opacity track does nothing to a mesh.</li>
+<li>The component is called <code>Timeline2D</code> for both worlds.</li>
+<li>In a scene played without code the first clip of each entity starts by itself, and what moves is drawn between two steps.</li>
+<li>Posing 5,000 entities with all nine tracks takes about 0.22 ms on top of playing them (Apple M2 Pro, editor, Burst; budget 2 ms).</li>
+</ul>
 <h2 id="studio">In Flint Studio</h2>
 <p>A scene in which something has a <code>flint3d.position</code> opens in the 3D view; the <em>3D</em> switch above the scene, or <em>View: 3D</em>, changes between the two views. The view is drawn by the game’s own stage, from the <code>.glb</code> files of the source folder. An entity whose mesh is missing shows as a cross and can still be selected and moved.</p>
 <div class="table"><table><thead><tr><th>Do this</th><th>To</th></tr></thead><tbody>
@@ -80,6 +90,8 @@
 <tr><td><em>Add entity</em>; arrow keys</td><td>add an empty 3D entity where the view looks; nudge the selection over the ground</td></tr>
 </tbody></table></div>
 <p>The inspector shows <em>Transform 3D</em> (position, three angles in degrees, scale) and the mesh with lists of the project’s meshes and materials. Missing ones are listed as problems. The repository’s <code>table3d.scene.json</code> is a board to try this on.</p>
+<p><strong>Animating:</strong> for a selected 3D entity the <em>Animation</em> tab offers position X, Y and Z, rotation X, Y and Z and scale X, Y and Z. The view shows the entity as the clip has it at the playhead. With <em>Record</em> on, a drag writes keys for the axes it changed instead of editing the scene.</p>
+<p><strong>Prefabs:</strong> a 3D entity is saved and placed like any <a href="studio.html#prefabs">prefab</a>. Its <code>flint3d.position</code> is its own: neither applying to the prefab nor reverting to it moves a copy. Placing one switches to the 3D view and puts it on the ground.</p>
 <p>Each drag is one undo step. Snapping applies to moves, in steps of 15 degrees to turns and of a quarter to sizes. Tiles and sprites are edited in the flat view.</p>
 <div class="shots">
 <figure><img src="{assets}studio-3d.png" alt="The sample board table3d in the 3D view: a selected gem with its handles, and the 3D transform, mesh and shadow in the inspector" loading="lazy"><figcaption>The sample board table3d in the 3D view: a selected gem with its handles, and the 3D transform, mesh and shadow in the inspector</figcaption></figure>

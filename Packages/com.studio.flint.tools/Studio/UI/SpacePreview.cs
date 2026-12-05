@@ -63,6 +63,9 @@ namespace Flint.Studio
         public int InstanceCount => stage.Queue.InstanceCount;
         public int DrawCalls => stage.Queue.BatchCount;
 
+        // How the animator shows one entity right now, or null.
+        public ScenePose Posing { get; set; }
+
         public bool Knows(string mesh) => mesh != null && sizes.ContainsKey(mesh);
 
         public RenderTexture Render(SceneDocument document, in Camera3D camera, int width, int height, Func<int, bool> hidden)
@@ -94,7 +97,7 @@ namespace Flint.Studio
             foreach (var entity in document.Entities)
             {
                 if (hidden != null && hidden(entity.Id)) continue;
-                if (!SceneSpace.TryRead(document, entity.Id, out var placed) || Knows(placed.Mesh)) continue;
+                if (!SceneSpace.TryRead(document, entity.Id, Posing, out var placed) || Knows(placed.Mesh)) continue;
                 if (!Gizmo3D.TryProject(camera, size, placed.Position, out var at) || math.distance(at, pointer) > nearest) continue;
                 nearest = math.distance(at, pointer);
                 best = entity.Id;
@@ -110,7 +113,7 @@ namespace Flint.Studio
         // The eight corners of the box around an entity's mesh, turned and scaled with it; bit 0 of the index is x, 1 y, 2 z.
         public bool TryCorners(SceneDocument document, int id, float3[] corners)
         {
-            if (!SceneSpace.TryRead(document, id, out var placed) || !Knows(placed.Mesh)) return false;
+            if (!SceneSpace.TryRead(document, id, Posing, out var placed) || !Knows(placed.Mesh)) return false;
             var (center, extents) = sizes[placed.Mesh];
             for (var i = 0; i < 8; i++)
             {
@@ -130,7 +133,7 @@ namespace Flint.Studio
             var any = false;
             foreach (var id in chosen)
             {
-                if (!SceneSpace.TryRead(document, id, out var placed)) continue;
+                if (!SceneSpace.TryRead(document, id, Posing, out var placed)) continue;
                 any = true;
                 if (!TryCorners(document, id, corners))
                 {
@@ -189,7 +192,7 @@ namespace Flint.Studio
             foreach (var written in document.Entities)
             {
                 if (hidden != null && hidden(written.Id)) continue;
-                if (!SceneSpace.TryRead(document, written.Id, out var placed)) continue;
+                if (!SceneSpace.TryRead(document, written.Id, Posing, out var placed)) continue;
                 var entity = world.CreateEntity();
                 entities.Add(entity);
                 ids[entity] = written.Id;

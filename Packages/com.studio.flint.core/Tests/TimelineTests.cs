@@ -87,7 +87,7 @@ namespace Flint.Core.Tests
         [TestCase(@"""entity"": ""a"", ""name"": ""c"", ""length"": 0, ""tracks"": []", "length")]
         [TestCase(@"""entity"": """", ""name"": ""c"", ""length"": 1, ""tracks"": []", "entity")]
         [TestCase(@"""entity"": ""a"", ""name"": ""c"", ""length"": 1, ""loop"": ""twice"", ""tracks"": []", "loop")]
-        [TestCase(@"""entity"": ""a"", ""name"": ""c"", ""length"": 1, ""tracks"": [ { ""property"": ""position.z"", ""keys"": [] } ]", "property")]
+        [TestCase(@"""entity"": ""a"", ""name"": ""c"", ""length"": 1, ""tracks"": [ { ""property"": ""position.w"", ""keys"": [] } ]", "property")]
         [TestCase(@"""entity"": ""a"", ""name"": ""c"", ""length"": 1, ""tracks"": [ { ""property"": ""alpha"", ""keys"": [] } ]", "key")]
         [TestCase(@"""entity"": ""a"", ""name"": ""c"", ""length"": 1, ""tracks"": [ { ""property"": ""alpha"", ""keys"": [ { ""t"": 2, ""v"": 1 } ] } ]", "t")]
         [TestCase(@"""entity"": ""a"", ""name"": ""c"", ""length"": 1, ""tracks"": [ { ""property"": ""alpha"", ""keys"": [ { ""t"": 0.5, ""v"": 1 }, { ""t"": 0.5, ""v"": 0 } ] } ]", "later")]

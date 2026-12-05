@@ -34,7 +34,7 @@ namespace Flint.Core
         /// <summary>Step length in seconds.</summary>
         public float DeltaTime;
 
-        private const int Properties = (int)TimelineProperty.Alpha + 1;
+        private const int Properties = TimelinePose.Count;
 
         /// <inheritdoc />
         public void Execute()
@@ -60,28 +60,13 @@ namespace Flint.Core
                 timeline.finished = ended ? 1 : 0;
                 timeline.Time = time;
 
-                var tracked = Pose(clip, TimelineMath.Local(clip.Length, clip.Loop, time), pose);
+                var tracked = Clips.Sample(clip, TimelineMath.Local(clip.Length, clip.Loop, time), pose);
                 if (timeline.from.Value != 0) tracked = Blend(ref timeline, step, tracked, pose);
+                timeline.written = tracked;
                 Write(entity, timeline, tracked, pose);
             }
 
             Marker.End();
-        }
-
-        // Fills in every property, untracked ones with what leaves the base as it is; returns which have a track.
-        private int Pose(in TimelineRecord clip, float local, float* pose)
-        {
-            for (var p = 0; p < Properties; p++)
-                pose[p] = p >= (int)TimelineProperty.ScaleX ? 1 : 0;
-            var tracked = 0;
-            for (var t = 0; t < clip.TrackCount; t++)
-            {
-                var track = Clips.Tracks[clip.FirstTrack + t];
-                pose[(int)track.Property] = TimelineMath.Sample(Clips.Keys + track.FirstKey, track.KeyCount, local);
-                tracked |= 1 << (int)track.Property;
-            }
-
-            return tracked;
         }
 
         // Moves the clip being left on and mixes its pose into the new one; returns what either of them tracks.
@@ -99,8 +84,8 @@ namespace Flint.Core
             timeline.faded += math.abs(DeltaTime);
             var share = math.saturate(timeline.faded / timeline.fade);
             var old = pose + Properties;
-            tracked |= Pose(clip, TimelineMath.Local(clip.Length, clip.Loop, timeline.fromTime), old);
-            for (var p = 0; p < Properties; p++) pose[p] = math.lerp(old[p], pose[p], share);
+            tracked |= Clips.Sample(clip, TimelineMath.Local(clip.Length, clip.Loop, timeline.fromTime), old);
+            TimelineView.Mix(old, pose, share);
             if (share >= 1) timeline.from = default;
             return tracked;
         }
