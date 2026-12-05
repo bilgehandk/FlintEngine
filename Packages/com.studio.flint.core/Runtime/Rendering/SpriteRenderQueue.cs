@@ -17,6 +17,7 @@ namespace Flint.Core
         private int* quadCount;
         private int* batchCount;
         private SpriteBatch* batches;
+        private ParallelPreparation parallel;
         private int capacity;
         private int growthCount;
         private Rect2D view;
@@ -152,7 +153,7 @@ namespace Flint.Core
                     growthCount++;
                 }
 
-                new PrepareSpritesJob
+                var frame = new PrepareSpritesJob
                 {
                     Sprites = sprites.View(),
                     Positions = positions.View(),
@@ -175,7 +176,11 @@ namespace Flint.Core
                     QuadCount = quadCount,
                     Batches = batches,
                     BatchCount = batchCount,
-                }.Run();
+                };
+
+                var total = sprites.Count + streamCount;
+                if (ParallelPreparation.Pays(total, frame.Shapes)) parallel.Run(frame, total);
+                else frame.Run();
             }
         }
 
@@ -201,6 +206,7 @@ namespace Flint.Core
             vertices = Allocate<SpriteVertex>(capacity * 4);
             // Worst case: every quad uses another page than its neighbour.
             batches = Allocate<SpriteBatch>(capacity);
+            parallel.Allocate(capacity);
         }
 
         private void Release()
@@ -210,6 +216,7 @@ namespace Flint.Core
             UnsafeUtility.Free(scratch, Allocator.Persistent);
             UnsafeUtility.Free(vertices, Allocator.Persistent);
             UnsafeUtility.Free(batches, Allocator.Persistent);
+            parallel.Free();
             items = null;
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
             AtomicSafetyHandle.Release(safety);

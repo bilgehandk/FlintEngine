@@ -6,7 +6,10 @@ using Unity.Mathematics;
 
 namespace Flint.Core
 {
-    /// <summary>Culls, sorts and writes four vertices per visible sprite.</summary>
+    /// <summary>
+    /// Culls, sorts and writes four vertices per visible sprite, on the calling thread.
+    /// <see cref="ParallelPreparation"/> runs the same steps over blocks on several threads.
+    /// </summary>
     [BurstCompile(CompileSynchronously = true)]
     internal unsafe struct PrepareSpritesJob : IJob
     {
@@ -44,17 +47,24 @@ namespace Flint.Core
             visible = SpriteCulling.CullStream(Stream, StreamCount, Sprites.Count, Table, TableCount, View, Items, visible);
             var sorted = RadixSort.Sort(Items, Scratch, visible);
             // One loop for each case: with the answer known, Burst leaves the shapes out of the plain one.
-            if (Slices.Count > 0 || Masked.Count > 0) Write(sorted, visible, true);
-            else Write(sorted, visible, false);
+            int quads, batches;
+            if (Shapes) Write(sorted, 0, visible, true, out quads, out batches);
+            else Write(sorted, 0, visible, false, out quads, out batches);
+            *QuadCount = quads;
+            *BatchCount = batches;
         }
 
+        /// <summary>Whether a sprite can be more or less than one quad.</summary>
+        public bool Shapes => Slices.Count > 0 || Masked.Count > 0;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void Write(SortItem* sorted, int count, bool shapes)
+        public void Write(SortItem* sorted, int from, int to, bool shapes, out int endQuad, out int written)
         {
-            var quads = 0;
+            // Without shapes every item is one quad, so a range of items can be written on its own.
+            var quads = from;
             var batches = 0;
             SpriteInfo partial;
-            for (var item = 0; item < count; item++)
+            for (var item = from; item < to; item++)
             {
                 var i = sorted[item].Index;
                 if (i >= Sprites.Count)
@@ -84,8 +94,8 @@ namespace Flint.Core
                 else Shaped(sprite, *picture, position, sliced, masked, ref quads, ref batches);
             }
 
-            *QuadCount = quads;
-            *BatchCount = batches;
+            endQuad = quads;
+            written = batches;
         }
 
         // A sprite that is sliced, masked or both.
@@ -155,7 +165,7 @@ namespace Flint.Core
         private void Quad(in QuadCorners corners, uint color, float4 uv, int page, ref int quads, ref int batches)
         {
             var inChunk = quads % QuadIndices.MaxQuadsPerChunk;
-            if (inChunk == 0 || page != Batches[batches - 1].Page)
+            if (batches == 0 || inChunk == 0 || page != Batches[batches - 1].Page)
                 Batches[batches++] = new SpriteBatch { Chunk = quads / QuadIndices.MaxQuadsPerChunk, FirstQuad = inChunk, Page = page };
             Batches[batches - 1].QuadCount++;
             var v = Vertices + quads * 4;

@@ -22,18 +22,24 @@ namespace Flint.Core
         public static int Cull(in ComponentView<Sprite2D> sprites, in ComponentView<Position2D> positions,
             in ComponentView<PreviousPosition2D> previous, float alpha, in ComponentView<Sliced2D> slices,
             SpriteInfo* table, int tableCount, in Rect2D view, SortItem* items) =>
+            Cull(sprites, 0, sprites.Count, positions, previous, alpha, slices, table, tableCount, view, items);
+
+        /// <summary>Like the other overload, for the dense slots from <paramref name="from"/> up to <paramref name="to"/>.</summary>
+        public static int Cull(in ComponentView<Sprite2D> sprites, int from, int to, in ComponentView<Position2D> positions,
+            in ComponentView<PreviousPosition2D> previous, float alpha, in ComponentView<Sliced2D> slices,
+            SpriteInfo* table, int tableCount, in Rect2D view, SortItem* items) =>
             // One loop for each case, as in the writer.
             slices.Count > 0
-                ? Cull(sprites, positions, previous, alpha, slices, true, table, tableCount, view, items)
-                : Cull(sprites, positions, previous, alpha, slices, false, table, tableCount, view, items);
+                ? Cull(sprites, from, to, positions, previous, alpha, slices, true, table, tableCount, view, items)
+                : Cull(sprites, from, to, positions, previous, alpha, slices, false, table, tableCount, view, items);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static int Cull(in ComponentView<Sprite2D> sprites, in ComponentView<Position2D> positions,
+        private static int Cull(in ComponentView<Sprite2D> sprites, int from, int to, in ComponentView<Position2D> positions,
             in ComponentView<PreviousPosition2D> previous, float alpha, in ComponentView<Sliced2D> slices, bool sliceable,
             SpriteInfo* table, int tableCount, in Rect2D view, SortItem* items)
         {
             var visible = 0;
-            for (var i = 0; i < sprites.Count; i++)
+            for (var i = from; i < to; i++)
             {
                 ref var sprite = ref sprites.Data[i];
                 var id = sprite.Sprite.Value - 1;
