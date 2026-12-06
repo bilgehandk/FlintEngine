@@ -144,10 +144,10 @@ def draw(name):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    # The playing cards and the white pixel of the Pisti sample, drawn once.
+    # The playing cards and the white pixel of the Pisti sample, drawn once; names differ because a sprite may be in one atlas only.
     for file in sorted(os.listdir(PISTI)):
         if file.endswith(".png") and (file.startswith("card-")):
-            shutil.copyfile(os.path.join(PISTI, file), os.path.join(OUT, file))
+            shutil.copyfile(os.path.join(PISTI, file), os.path.join(OUT, "lucky-" + file))
     shutil.copyfile(os.path.join(PISTI, "pisti-pixel.png"), os.path.join(OUT, "lucky-pixel.png"))
     base.setup()
     done = []

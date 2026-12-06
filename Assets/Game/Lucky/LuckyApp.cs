@@ -234,7 +234,7 @@ namespace Game.Lucky
             particles.Add(EffectAsset.Load(effectRequest.GetBytes()), library);
             scoreEffect = particles.Find("score");
             coinEffect = particles.Find("coin");
-            back = library.Find("card-back");
+            back = library.Find("lucky-card-back");
             for (var card = 0; card < LuckyCards.Count; card++) faces[card] = library.Find(LuckyCards.Sprite(card));
             for (var joker = 0; joker < jokerSprites.Length; joker++)
                 jokerSprites[joker] = library.Find("joker-" + ((JokerKind)joker).ToString().ToLowerInvariant());

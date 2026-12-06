@@ -34,7 +34,7 @@ namespace Game.Lucky
             return rank == 1 ? 11 : Math.Min(rank, 10);
         }
 
-        /// <summary>The name of the picture of a card in the atlas, such as card-10d.</summary>
+        /// <summary>The name of the picture of a card in the atlas, such as lucky-card-10d.</summary>
         public static string Sprite(int card) => Names[card];
 
         private static string[] BuildNames()
@@ -42,7 +42,7 @@ namespace Game.Lucky
             var ranks = new[] { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" };
             var suits = new[] { "s", "h", "d", "c" };
             var names = new string[Count];
-            for (var card = 0; card < Count; card++) names[card] = "card-" + ranks[card % 13] + suits[card / 13];
+            for (var card = 0; card < Count; card++) names[card] = "lucky-card-" + ranks[card % 13] + suits[card / 13];
             return names;
         }
     }

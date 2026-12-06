@@ -17,8 +17,8 @@ namespace Game.Tests
         {
             Assert.AreEqual(1, LuckyCards.Rank(C(1, S)));
             Assert.AreEqual(LuckySuit.Heart, LuckyCards.SuitOf(C(5, H)));
-            Assert.AreEqual("card-10d", LuckyCards.Sprite(C(10, D)));
-            Assert.AreEqual("card-Ks", LuckyCards.Sprite(C(13, S)));
+            Assert.AreEqual("lucky-card-10d", LuckyCards.Sprite(C(10, D)));
+            Assert.AreEqual("lucky-card-Ks", LuckyCards.Sprite(C(13, S)));
             Assert.AreEqual(11, LuckyCards.Chips(C(1, K)), "an ace");
             Assert.AreEqual(10, LuckyCards.Chips(C(12, K)), "a face");
             Assert.AreEqual(7, LuckyCards.Chips(C(7, K)));
