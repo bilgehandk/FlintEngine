@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 668" width="900" height="668" role="img" aria-label="Frame time: median, p95 and p99" font-family="system-ui, sans-serif" font-size="12">
+<rect width="900" height="668" fill="#ffffff"/>
+<text x="40.0" y="26.0" font-size="17" text-anchor="start" fill="#1b1d24" font-weight="bold">Frame time: median, p95 and p99 — 100,000 sprites</text>
+<rect x="300.0" y="40.0" width="12.0" height="12.0" fill="#1b4f72"/>
+<text x="316.0" y="51.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">median</text>
+<rect x="440.0" y="40.0" width="12.0" height="12.0" fill="#5d9bc7"/>
+<text x="456.0" y="51.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">p95</text>
+<rect x="580.0" y="40.0" width="12.0" height="12.0" fill="#bcd7ea"/>
+<text x="596.0" y="51.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">p99</text>
+<text x="40.0" y="88.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C0 naive SpriteRenderer</text>
+<rect x="300.0" y="76.0" width="435.9" height="13.0" fill="#1b4f72"/>
+<text x="741.9" y="87.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">95 ms</text>
+<rect x="300.0" y="92.0" width="451.1" height="13.0" fill="#5d9bc7"/>
+<text x="757.1" y="103.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">98.3 ms</text>
+<rect x="300.0" y="108.0" width="466.7" height="13.0" fill="#bcd7ea"/>
+<text x="772.7" y="119.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">102 ms</text>
+<text x="40.0" y="154.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C1 optimized Unity</text>
+<rect x="300.0" y="142.0" width="444.2" height="13.0" fill="#1b4f72"/>
+<text x="750.2" y="153.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">96.8 ms</text>
+<rect x="300.0" y="158.0" width="464.6" height="13.0" fill="#5d9bc7"/>
+<text x="770.6" y="169.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">101 ms</text>
+<rect x="300.0" y="174.0" width="480.0" height="13.0" fill="#bcd7ea"/>
+<text x="786.0" y="185.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">105 ms</text>
+<text x="40.0" y="220.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C2 hand written job + mesh</text>
+<rect x="300.0" y="208.0" width="10.9" height="13.0" fill="#1b4f72"/>
+<text x="316.9" y="219.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">2.38 ms</text>
+<rect x="300.0" y="224.0" width="17.4" height="13.0" fill="#5d9bc7"/>
+<text x="323.4" y="235.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">3.8 ms</text>
+<rect x="300.0" y="240.0" width="27.3" height="13.0" fill="#bcd7ea"/>
+<text x="333.3" y="251.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">5.95 ms</text>
+<text x="40.0" y="286.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Flint A (mesh)</text>
+<rect x="300.0" y="274.0" width="28.8" height="13.0" fill="#1b4f72"/>
+<text x="334.8" y="285.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">6.28 ms</text>
+<rect x="300.0" y="290.0" width="30.6" height="13.0" fill="#5d9bc7"/>
+<text x="336.6" y="301.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">6.66 ms</text>
+<rect x="300.0" y="306.0" width="32.8" height="13.0" fill="#bcd7ea"/>
+<text x="338.8" y="317.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">7.16 ms</text>
+<text x="40.0" y="352.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Flint B (instancing)</text>
+<text x="302.0" y="351.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="302.0" y="367.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="302.0" y="383.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="40.0" y="418.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Flint C (24 B records)</text>
+<text x="302.0" y="417.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="302.0" y="433.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="302.0" y="449.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="40.0" y="484.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Godot C# Sprite2D nodes</text>
+<text x="302.0" y="483.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="302.0" y="499.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="302.0" y="515.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="40.0" y="550.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Godot C# hand written MultiMesh</text>
+<text x="302.0" y="549.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="302.0" y="565.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="302.0" y="581.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">not measured</text>
+<text x="40.0" y="640.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">Chrome 158.0.0.0 · MacOS 10.15.7 · Unity 6000.3.7f1 · IL2CPP · Burst off · 2026-12-06 · commit c704718</text>
+<text x="40.0" y="658.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">⚠ noisy. Desktop result, not a phone.</text>
+</svg>

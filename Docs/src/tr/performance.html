@@ -45,7 +45,7 @@
 <tr><td><code>scene.change.10k</code> (G1)</td><td>1,387</td><td>1,478</td><td>1,523</td><td>8,0</td></tr>
 </tbody></table></div>
 <p>Güncel referans değerler <code>Perf/baselines/</code> altındadır. Hash ve command buffer bütçeleri ilk taslakta yoktu; ilk ölçümlerden sonra belirlendi.</p>
-<div class="note">Editör sonuçları player veya mobil adına kabul edilmez. Windows referans masaüstü ve Android üzerinde <strong>geçerli hiçbir ölçüm yok</strong>; sprite’lar için yayımlanmış Web süresi de yok. iOS’ta yalnız <a href="#iphone">açılış süresi</a> ölçüldü. Yayımlanan Web süreleri <a href="#three-d">3D sahneye</a> aittir.</div>
+<div class="note">Editör sonuçları player veya mobil adına kabul edilmez. Windows referans masaüstü ve Android üzerinde <strong>geçerli hiçbir ölçüm yok</strong>; sprite’lar için Web süreleri <a href="#web">yayımlandı</a>, 3D olanlar <a href="#three-d">aşağıda</a>. iOS’ta <a href="#iphone">açılış ve sprite’lar</a> ölçüldü.</div>
 <p>Bir koşuda <code>ecs.commandbuffer.10k</code> p99 değeri 4,36 ms'ye sıçradı (medyan 1,54 ms). Kapı medyana baktığı için geçti; tekil sıçramalar şu an testi düşürmez.</p>
 <h2 id="comparison">Unity'ye karşı: player karşılaştırması</h2>
 <div class="note">Masaüstü, tek bilgisayar. Bu bölümdeki hiçbir şey telefon hakkında bir şey söylemez.</div>
@@ -143,8 +143,22 @@
 <tr><td>Paketlemeden sonraki ilk açılış</td><td>1,07 sn</td><td>1,13 sn</td><td>aynı</td></tr>
 </tbody></table></div>
 <p>Flint bir Unity oyununu küçültmüyor veya daha hızlı açmıyor: örnek yaklaşık 2,5 MB ve 0,1 sn ekliyor. Telefonda açılış ölçülmedi.</p>
-<h3>Web</h3>
-<p>Ölçüm sayfası paketleniyor ve M2 Pro üzerinde headless Chrome 158'de Metal ile çizerek çalışıyor. Sonuç dosyaları <strong>Burst kapalı</strong> diyor: job'lar WebAssembly içinde sıradan IL2CPP kodu olarak tek thread'de çalıştı; Flint B orada yok. Üç çalıştırmalı bir ölçüm alındı ve <strong>süreleri yayımlanmıyor</strong>: Mac pildeydi, çalışma sırasında uyuyup uyandı ve çoğu durum çalıştırmalar arasında %10'dan fazla farklı. Satırlar veride geçersiz işaretli duruyor (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-04-web-sprites-2ae262c">kanıt</a>). Uyanık ve prize takılı bir makinede tekrarlanmalı: <code>tools/bench_web.sh 3</code>.</p>
+<h3 id="web">Web</h3>
+<p>Ölçüm sayfası paketleniyor ve M2 Pro üzerinde headless Chrome 158’de Metal (WebGL 2) ile, prize takılıyken, 960×600 çalışıyor; 2026-12-06, commit <code>c704718</code>, üç koşu, her yol kendi tarayıcısında. Sonuç dosyaları <strong>Burst kapalı</strong> diyor: job’lar WebAssembly içinde sıradan IL2CPP kodu olarak tek thread’de çalıştı; bu yüzden Flint B ve 24 baytlık yol (Flint C) orada yok, bir oyunun aldığı Flint A’dır, yani mesh yolu. Medyan kare süresi ms; ⚠ koşular arası %10’dan fazla fark olanı gösterir.</p>
+<div class="table"><table><thead><tr><th>Sprite</th><th>C0</th><th>C1</th><th>C2</th><th>Flint A</th></tr></thead><tbody>
+<tr><td>1,000</td><td>0,57</td><td>0,56</td><td>0,11 ⚠</td><td>0,17</td></tr>
+<tr><td>5,000</td><td>2,65</td><td>2,69</td><td>0,32 ⚠</td><td>0,59 ⚠</td></tr>
+<tr><td>10,000</td><td>5,78</td><td>5,90</td><td>0,37 ⚠</td><td>1,22 ⚠</td></tr>
+<tr><td>25,000</td><td>19,02</td><td>19,93</td><td>0,64</td><td>1,64</td></tr>
+<tr><td>50,000</td><td>44,05</td><td>45,32</td><td>1,15</td><td>3,16</td></tr>
+<tr><td>100,000</td><td>94,99</td><td>96,79</td><td>2,38</td><td>6,28</td></tr>
+</tbody></table></div>
+<ul>
+<li>25.000 sprite’tan sonra sayılar sabittir. Flint A, 100.000 sprite’ta elle yazılmış SpriteRenderer yollarından (C0, C1) yaklaşık 12 kat hızlıdır, ama <strong>elle yazılmış mesh yolu C2’den 2,6 kat yavaştır</strong> (6,28 ve 2,38 ms); çünkü Burst ve thread olmadan köşeleri tek thread’de sıradan kod kurar.</li>
+<li>25.000’in altında C2 ve Flint A koşuları %10’dan fazla ayrışır; o satırlar yalnız büyüklük sırasını gösterir.</li>
+<li>Çöp ve GPU süresi Web’de ölçülmedi. Mac’teki headless Chrome ne bir telefondur ne de bir oyuncunun tarayıcısı.</li>
+</ul>
+<p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-web-sprites-c704718">Web sprite’ları</a></p>
 <h3>Devam mı, değil mi</h3>
 <p>Devam ölçütü: orta seviye bir Android telefonda C1'den en az %30 kısa, karma oyun sahnesinde C2'nin en çok %10 gerisinde ve bütçeler tutmuş (<a href="decisions.html#round-34">karar 185</a>). Masaüstünde <a href="#mixed">karma sahne</a> ölçüldü ve Flint her sayıda C2 ile aynı ya da önde; Android telefon <strong>ölçülmedi</strong>, bu yüzden <strong>karar yok</strong>.</p>
 <h2 id="godot">C# ile Godot'a karşı</h2>

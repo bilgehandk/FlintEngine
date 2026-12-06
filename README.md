@@ -94,7 +94,7 @@ Use it if you make 2D, card or board games with many things on screen and want t
 - **Tested:** more than 1,000 tests, including performance tests that fail on a slowdown.
 - **Documented:** flowcharts and interactive demos, in English and Turkish.
 
-> **Status: early.** Tested on one computer (Apple M2 Pro) and in the iOS Simulator. It has not been measured on a phone. The Web build runs in headless Chrome (3.38 MB with Brotli) but has no trusted timing yet; Windows has not been tried.
+> **Status: early.** Tested on one computer (Apple M2 Pro), in the iOS Simulator and on one iPhone 16e (sprite times only). Android and Windows have not been tried. The Web build (3.38 MB with Brotli) was timed in headless Chrome: it beats the hand-written SpriteRenderer paths about 12 times but is 2.6 times slower than a hand-written mesh path at 100,000 sprites, as Burst and threads do not exist there.
 
 ## Add it to your own project
 
