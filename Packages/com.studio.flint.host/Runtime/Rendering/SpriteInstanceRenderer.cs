@@ -228,7 +228,7 @@ namespace Flint.Host
         }
 
         // Row after row, two texels a record. Every number is exact in a float, so no device can bend one.
-        private void UploadTexture(SpriteRenderQueue queue, int count)
+        private unsafe void UploadTexture(SpriteRenderQueue queue, int count)
         {
             var rows = Mathf.Max(1, (count + RecordsPerRow - 1) / RecordsPerRow);
             if (recordTexture == null || recordTexture.height < rows)
@@ -239,7 +239,7 @@ namespace Flint.Host
             }
 
             var raw = recordTexture.GetRawTextureData<float4>();
-            new TexelJob { From = queue.InstanceArray(), To = raw }.Schedule((count + CopyBlock - 1) / CopyBlock, 1).Complete();
+            new TexelJob { From = queue.Instances, To = (float4*)raw.GetUnsafePtr(), Count = count }.Schedule((count + CopyBlock - 1) / CopyBlock, 1).Complete();
             recordTexture.Apply(false);
         }
 
@@ -298,19 +298,23 @@ namespace Flint.Host
         // The records as floats that hold every part exactly: the halves of the scale and of the colour are integers
         // below 65,536, the sprite is below 16,777,216.
         [BurstCompile(CompileSynchronously = true)]
-        private struct TexelJob : IJobParallelFor
+        private unsafe struct TexelJob : IJobParallelFor
         {
-            [ReadOnly] public NativeArray<SpriteInstance2D> From;
-            [NativeDisableParallelForRestriction] public NativeArray<float4> To;
+            [NativeDisableUnsafePtrRestriction] public SpriteInstance2D* From;
+            [NativeDisableUnsafePtrRestriction] public float4* To;
+            public int Count;
 
+            // Pointers and no bounds checks: where Burst is missing (WebGL) this is plain code, and every step shows.
             public void Execute(int block)
             {
-                var end = Math.Min((block + 1) * CopyBlock, From.Length);
-                for (var i = block * CopyBlock; i < end; i++)
+                var start = block * CopyBlock;
+                var end = Math.Min(start + CopyBlock, Count);
+                var from = From + start;
+                var to = To + 2 * start;
+                for (var i = start; i < end; i++, from++, to += 2)
                 {
-                    var record = From[i];
-                    To[2 * i] = new float4(record.Position, record.Rotation, record.Sprite);
-                    To[2 * i + 1] = new float4(record.Scale.x.value, record.Scale.y.value, record.Color & 0xFFFF, record.Color >> 16);
+                    to[0] = new float4(from->Position, from->Rotation, from->Sprite);
+                    to[1] = new float4(from->Scale.x.value, from->Scale.y.value, from->Color & 0xFFFF, from->Color >> 16);
                 }
             }
         }

@@ -6,5 +6,6 @@
     "Unity.Burst",
     "Unity.Collections",
     "Unity.Mathematics"
-  ]
+  ],
+  "allowUnsafeCode": true
 }

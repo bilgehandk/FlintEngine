@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" role="img" aria-label="Frame time compared with Flint" font-family="system-ui, sans-serif" font-size="12">
 <rect width="900" height="520" fill="#ffffff"/>
 <text x="70.0" y="26.0" font-size="17" text-anchor="start" fill="#1b1d24" font-weight="bold">Frame time compared with Flint</text>
-<line x1="70.0" y1="363.1" x2="650.0" y2="363.1" stroke="#d0d3da" stroke-width="1"/>
-<text x="62.0" y="367.1" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">0.5×</text>
-<line x1="70.0" y1="304.9" x2="650.0" y2="304.9" stroke="#8a1c1c" stroke-width="1"/>
-<text x="62.0" y="308.9" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">1×</text>
-<line x1="70.0" y1="246.7" x2="650.0" y2="246.7" stroke="#d0d3da" stroke-width="1"/>
-<text x="62.0" y="250.7" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">2×</text>
-<line x1="70.0" y1="169.8" x2="650.0" y2="169.8" stroke="#d0d3da" stroke-width="1"/>
-<text x="62.0" y="173.8" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">5×</text>
-<line x1="70.0" y1="111.6" x2="650.0" y2="111.6" stroke="#d0d3da" stroke-width="1"/>
-<text x="62.0" y="115.6" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">10×</text>
+<line x1="70.0" y1="375.6" x2="650.0" y2="375.6" stroke="#d0d3da" stroke-width="1"/>
+<text x="62.0" y="379.6" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">0.5×</text>
+<line x1="70.0" y1="315.1" x2="650.0" y2="315.1" stroke="#8a1c1c" stroke-width="1"/>
+<text x="62.0" y="319.1" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">1×</text>
+<line x1="70.0" y1="254.6" x2="650.0" y2="254.6" stroke="#d0d3da" stroke-width="1"/>
+<text x="62.0" y="258.6" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">2×</text>
+<line x1="70.0" y1="174.6" x2="650.0" y2="174.6" stroke="#d0d3da" stroke-width="1"/>
+<text x="62.0" y="178.6" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">5×</text>
+<line x1="70.0" y1="114.1" x2="650.0" y2="114.1" stroke="#d0d3da" stroke-width="1"/>
+<text x="62.0" y="118.1" font-size="12" text-anchor="end" fill="#5a5f6b" font-weight="normal">10×</text>
 <text x="110.0" y="438.0" font-size="12" text-anchor="middle" fill="#5a5f6b" font-weight="normal">1,000</text>
 <text x="210.0" y="438.0" font-size="12" text-anchor="middle" fill="#5a5f6b" font-weight="normal">5,000</text>
 <text x="310.0" y="438.0" font-size="12" text-anchor="middle" fill="#5a5f6b" font-weight="normal">10,000</text>
@@ -19,32 +19,32 @@
 <text x="610.0" y="438.0" font-size="12" text-anchor="middle" fill="#5a5f6b" font-weight="normal">100,000</text>
 <text x="360.0" y="458.0" font-size="12" text-anchor="middle" fill="#1b1d24" font-weight="normal">sprites</text>
 <text x="70.0" y="50.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">above 1: Flint is faster; below 1: Flint is slower</text>
-<line x1="110.0" y1="207.2" x2="210.0" y2="177.4" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
-<line x1="210.0" y1="177.4" x2="310.0" y2="172.3" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
-<line x1="310.0" y1="172.3" x2="410.0" y2="95.0" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
-<line x1="410.0" y1="95.0" x2="510.0" y2="81.4" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
-<line x1="510.0" y1="81.4" x2="610.0" y2="75.3" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
-<rect x="106.0" y="203.2" width="8.0" height="8.0" fill="#e69f00"/>
-<rect x="206.0" y="173.4" width="8.0" height="8.0" fill="#e69f00"/>
-<rect x="306.0" y="168.3" width="8.0" height="8.0" fill="#e69f00"/>
-<rect x="406.0" y="91.0" width="8.0" height="8.0" fill="#e69f00"/>
-<rect x="506.0" y="77.4" width="8.0" height="8.0" fill="#e69f00"/>
-<rect x="606.0" y="71.3" width="8.0" height="8.0" fill="#e69f00"/>
+<line x1="110.0" y1="203.4" x2="210.0" y2="237.9" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
+<line x1="210.0" y1="237.9" x2="310.0" y2="152.9" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
+<line x1="310.0" y1="152.9" x2="410.0" y2="97.0" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
+<line x1="410.0" y1="97.0" x2="510.0" y2="82.8" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
+<line x1="510.0" y1="82.8" x2="610.0" y2="75.9" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
+<rect x="106.0" y="199.4" width="8.0" height="8.0" fill="#e69f00"/>
+<rect x="206.0" y="233.9" width="8.0" height="8.0" fill="#e69f00"/>
+<rect x="306.0" y="148.9" width="8.0" height="8.0" fill="#e69f00"/>
+<rect x="406.0" y="93.0" width="8.0" height="8.0" fill="#e69f00"/>
+<rect x="506.0" y="78.8" width="8.0" height="8.0" fill="#e69f00"/>
+<rect x="606.0" y="71.9" width="8.0" height="8.0" fill="#e69f00"/>
 <line x1="665.0" y1="70.0" x2="695.0" y2="70.0" stroke="#e69f00" stroke-width="2" stroke-dasharray="8 4"/>
 <rect x="676.0" y="66.0" width="8.0" height="8.0" fill="#e69f00"/>
 <text x="702.0" y="74.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C1 / Flint A</text>
 <text x="702.0" y="89.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">15× @ 100,000</text>
-<line x1="110.0" y1="343.8" x2="210.0" y2="357.5" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
-<line x1="210.0" y1="357.5" x2="310.0" y2="404.7" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
-<line x1="310.0" y1="404.7" x2="410.0" y2="384.3" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
-<line x1="410.0" y1="384.3" x2="510.0" y2="389.7" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
-<line x1="510.0" y1="389.7" x2="610.0" y2="386.2" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
-<polygon points="110.0,337.8 116.0,343.8 110.0,349.8 104.0,343.8" fill="#009e73"/>
-<polygon points="210.0,351.5 216.0,357.5 210.0,363.5 204.0,357.5" fill="#009e73"/>
-<polygon points="310.0,398.7 316.0,404.7 310.0,410.7 304.0,404.7" fill="#009e73"/>
-<polygon points="410.0,378.3 416.0,384.3 410.0,390.3 404.0,384.3" fill="#009e73"/>
-<polygon points="510.0,383.7 516.0,389.7 510.0,395.7 504.0,389.7" fill="#009e73"/>
-<polygon points="610.0,380.2 616.0,386.2 610.0,392.2 604.0,386.2" fill="#009e73"/>
+<line x1="110.0" y1="333.2" x2="210.0" y2="332.5" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
+<line x1="210.0" y1="332.5" x2="310.0" y2="395.3" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
+<line x1="310.0" y1="395.3" x2="410.0" y2="364.5" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
+<line x1="410.0" y1="364.5" x2="510.0" y2="404.1" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
+<line x1="510.0" y1="404.1" x2="610.0" y2="398.9" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
+<polygon points="110.0,327.2 116.0,333.2 110.0,339.2 104.0,333.2" fill="#009e73"/>
+<polygon points="210.0,326.5 216.0,332.5 210.0,338.5 204.0,332.5" fill="#009e73"/>
+<polygon points="310.0,389.3 316.0,395.3 310.0,401.3 304.0,395.3" fill="#009e73"/>
+<polygon points="410.0,358.5 416.0,364.5 410.0,370.5 404.0,364.5" fill="#009e73"/>
+<polygon points="510.0,398.1 516.0,404.1 510.0,410.1 504.0,404.1" fill="#009e73"/>
+<polygon points="610.0,392.9 616.0,398.9 610.0,404.9 604.0,398.9" fill="#009e73"/>
 <line x1="665.0" y1="110.0" x2="695.0" y2="110.0" stroke="#009e73" stroke-width="2" stroke-dasharray="2 2"/>
 <polygon points="680.0,104.0 686.0,110.0 680.0,116.0 674.0,110.0" fill="#009e73"/>
 <text x="702.0" y="114.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">C2 / Flint A</text>
@@ -62,6 +62,6 @@
 <rect x="676.0" y="226.0" width="8.0" height="8.0" fill="#000000"/>
 <text x="702.0" y="234.0" font-size="11" text-anchor="start" fill="#1b1d24" font-weight="normal">Godot MultiMesh / Flint A</text>
 <text x="702.0" y="249.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">not measured</text>
-<text x="70.0" y="480.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">Chrome 158.0.0.0 · MacOS 10.15.7 · Unity 6000.3.7f1 · IL2CPP · Burst off · 2026-12-06 · commit c704718</text>
+<text x="70.0" y="480.0" font-size="11" text-anchor="start" fill="#5a5f6b" font-weight="normal">Chrome 158.0.0.0 · MacOS 10.15.7 · Unity 6000.3.7f1 · IL2CPP · Burst off · 2026-12-06 · commit 98c257c</text>
 <text x="70.0" y="498.0" font-size="11" text-anchor="start" fill="#8a1c1c" font-weight="normal">⚠ noisy. Desktop result, not a phone.</text>
 </svg>

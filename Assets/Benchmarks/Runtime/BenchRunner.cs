@@ -50,6 +50,15 @@ namespace Flint.Benchmarks
             var texture = BenchTexture.Create();
             meshMaterial.mainTexture = texture;
             instancedMaterial.mainTexture = texture;
+            var energy = Environment.GetEnvironmentVariable("FLINT_ENERGY");
+            if (energy != null)
+            {
+                var seconds = float.Parse(Environment.GetEnvironmentVariable("FLINT_ENERGY_SECONDS") ?? "900", System.Globalization.CultureInfo.InvariantCulture);
+                yield return EnergyRun.Run(energy, seconds, world => Create("flintC", world, texture), viewCamera);
+                Application.Quit(0);
+                yield break;
+            }
+
             gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             vertices = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Vertices Count");
