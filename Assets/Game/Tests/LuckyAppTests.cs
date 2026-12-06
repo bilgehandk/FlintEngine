@@ -179,6 +179,30 @@ namespace Game.Tests
             Assert.IsFalse(app.Resting, "a hand being counted is never resting");
         }
 
+        // What the Frame Debugger would show, counted: the whole interface, cards and text, is one batch of one atlas page,
+        // so a frame costs one draw call on every screen.
+        [Test]
+        public void EveryScreen_IsOneBatchAndSoOneDrawCall()
+        {
+            Assert.AreEqual(1, loop.Sprites.BatchCount, "menu");
+            Click(app.StartRect);
+            Run(4);
+            Click(app.HandSlot(0));
+            Run(2);
+            Assert.AreEqual(1, loop.Sprites.BatchCount, "playing");
+            Click(app.PlayRect);
+            Run(40);
+            Assert.AreEqual(1, loop.Sprites.BatchCount, "counting");
+            app.Run.Arrange(score: app.Run.Target - 1);
+            Run(200);
+            Click(app.HandSlot(0));
+            Run(2);
+            Click(app.PlayRect);
+            Run(200);
+            Assert.AreEqual(LuckyScreen.Shop, app.Screen);
+            Assert.AreEqual(1, loop.Sprites.BatchCount, "shop");
+        }
+
         [Test]
         public void TheSpritesOfAFrame_StayFewAcrossScreens()
         {
