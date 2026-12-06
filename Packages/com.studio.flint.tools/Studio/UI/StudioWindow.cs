@@ -713,6 +713,7 @@ namespace Flint.Studio
             sceneChoice.style.width = 180;
             sceneChoice.RegisterValueChangedCallback(e => Switch(SourceFolder + "/" + e.newValue));
             bar.Add(sceneChoice);
+            bar.Add(Separator());
             var create = new Button { text = "New ▾", tooltip = "New scene from a genre template" };
             create.clicked += () =>
             {
@@ -732,6 +733,7 @@ namespace Flint.Studio
             bar.Add(save);
             bar.Add(undo);
             bar.Add(redo);
+            bar.Add(Separator());
             unsaved = new Label("● Unsaved") { name = "unsaved-mark" };
             unsaved.AddToClassList("unsaved-mark");
             unsaved.style.visibility = Visibility.Hidden;
@@ -745,6 +747,13 @@ namespace Flint.Studio
             play.AddToClassList("play");
             bar.Add(play);
             return bar;
+        }
+
+        private static VisualElement Separator()
+        {
+            var line = new VisualElement { pickingMode = PickingMode.Ignore };
+            line.AddToClassList("toolbar-sep");
+            return line;
         }
 
         private VisualElement ToolRail()
