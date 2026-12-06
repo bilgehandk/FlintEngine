@@ -45,7 +45,7 @@ namespace Flint.Studio
         /// <summary>The files in <paramref name="folder"/> that end in <paramref name="ending"/>; none when it is null.</summary>
         public static IReadOnlyList<string> Files(string folder, string ending) => ending == null
             ? Array.Empty<string>()
-            : Listing(() => Directory.GetFiles(folder).Where(f => f.EndsWith(ending, StringComparison.OrdinalIgnoreCase)));
+            : Listing(() => Directory.GetFiles(folder).Where(f => ending.Split(',').Any(e => f.EndsWith(e, StringComparison.OrdinalIgnoreCase))));
 
         private static IReadOnlyList<string> Listing(Func<IEnumerable<string>> entries)
         {

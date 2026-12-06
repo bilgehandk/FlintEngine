@@ -434,6 +434,14 @@ namespace Flint.Studio
             app.Stop();
 
             window = app.Page<StudioWindow>();
+            window.ShowView(true);
+            yield return Wait(60);
+            Check(window.GameShown && window.Game?.Texture != null, "the Game view plays the scene in the viewport");
+            var screen = window.rootVisualElement.Q("game-screen");
+            Check(screen != null && screen.resolvedStyle.width > 100 && window.Game.Texture.width > 100, "and draws at the size of the view");
+            yield return Picture("2c-game-view");
+            window.ShowView(false);
+            Check(!window.GameShown && window.Game == null, "back in the Scene view the game is stopped");
             window.Run("Show atlas");
             yield return Wait(5);
             yield return Picture("1d-atlas");

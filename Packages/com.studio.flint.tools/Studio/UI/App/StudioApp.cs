@@ -288,6 +288,42 @@ namespace Flint.Studio
             root.Focus();
         }
 
+        public IGameView PlayInView(string sceneFile, int width, int height) =>
+            new EmbeddedGame(ScenePlayer.Build(sceneFile, ScenePlayer.SourceFolder, ScenePlayer.TextureFolder,
+                new FileAssetProvider(Path.GetFullPath(CompiledFolder))), width, height);
+
+        // The game draws into a texture that the Game view shows, so the Studio stays around it.
+        private sealed class EmbeddedGame : IGameView
+        {
+            private readonly ScenePlayer.Player player;
+            private RenderTexture texture;
+
+            internal EmbeddedGame(ScenePlayer.Player player, int width, int height)
+            {
+                this.player = player;
+                Resize(width, height);
+            }
+
+            public Texture Texture => texture;
+
+            public void Resize(int width, int height)
+            {
+                if (texture != null && texture.width == width && texture.height == height) return;
+                var next = new RenderTexture(width, height, 24) { hideFlags = HideFlags.DontSave };
+                player.Host.ViewCamera.targetTexture = next;
+                if (texture != null) UnityEngine.Object.Destroy(texture);
+                texture = next;
+            }
+
+            public void Dispose()
+            {
+                player.Host.ViewCamera.targetTexture = null;
+                player.Dispose();
+                if (texture != null) UnityEngine.Object.Destroy(texture);
+                texture = null;
+            }
+        }
+
         internal void ToggleDebugger()
         {
             if (player == null) return;
@@ -402,7 +438,13 @@ namespace Flint.Studio
 
         public void Confirm(string title, string message, string ok, Action confirmed) => Dialog(title, Text(message), ok, confirmed);
 
-        public void PickFile(string title, string ending, Action<string> chosen) => Choose(title, ending, chosen);
+        public void PickFile(string title, string ending, Action<string> chosen)
+        {
+            // Finder's own dialog where there is one; otherwise the chooser of the application.
+            var path = NativeFilePicker.Pick(title, ending, out var cancelled);
+            if (path != null) Guard(() => chosen(path));
+            else if (!cancelled) Choose(title, ending, chosen);
+        }
 
         private static Label Text(string message)
         {

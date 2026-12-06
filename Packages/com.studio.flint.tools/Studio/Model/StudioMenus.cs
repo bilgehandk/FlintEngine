@@ -34,14 +34,14 @@ namespace Flint.Studio
         /// <summary>The menu bar.</summary>
         public static readonly IReadOnlyList<StudioMenu> All = new[]
         {
-            new StudioMenu("File", "New scene: *", null, "Save", "Save all", "Reload scene from disk", "Close scene", null, "Import picture…", "Slice sprite sheet…", "Reload sprites",
+            new StudioMenu("File", "New scene: *", null, "Save", "Save all", "Reload scene from disk", "Close scene", null, "Import picture…", "Slice sprite sheet…", "Add sound…", "Add music…", "Reload sprites",
                 null, "Play", "Run game"),
             new StudioMenu("Edit", "Undo", "Redo", null, "Cut", "Copy", "Paste", null, "Rename", "Duplicate", "Delete", "Select all entities",
                 null, "Restore deleted asset"),
             new StudioMenu("Entity", "Add entity", "Save as prefab", "Apply to prefab", "Revert to prefab", "Unpack prefab", null, "Parent selection", "Unparent", null, "Hide selection",
                 "Show all hidden"),
             new StudioMenu("Tools", "Tool: *"),
-            new StudioMenu("View", "Frame selection", "Frame whole scene", "Frame screen", "View: 3D", null, "Toggle hierarchy", "Toggle inspector",
+            new StudioMenu("View", "Show scene view", "Show game view", null, "Frame selection", "Frame whole scene", "Frame screen", "View: 3D", null, "Toggle hierarchy", "Toggle inspector",
                 "Toggle assets", null, "Show inspector", "Show performance", "Show atlas", "Show assets", "Show animation", "Show console",
                 null, "Distraction free", "Reset layout"),
             new StudioMenu("Window", "Open animation editor", "Open effect editor", "Open UI designer", "Open table editor", "Open script editor", "Open sorting layers", "Open mixer", "Open input map", null, "Keyboard shortcuts"),

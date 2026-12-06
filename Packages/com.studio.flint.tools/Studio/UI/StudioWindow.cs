@@ -138,10 +138,12 @@ namespace Flint.Studio
             column.Add(SceneTabs());
             column.Add(ViewBar());
             column.Add(tilePalette);
-            var stage = new VisualElement();
+            stage = new VisualElement();
             stage.AddToClassList("stage");
-            stage.Add(ToolRail());
+            toolRail = ToolRail();
+            stage.Add(toolRail);
             stage.Add(scene);
+            BuildGameView(stage);
             column.Add(stage);
             inspector = new InspectorPanel(() => preview?.SpriteNames ?? (IReadOnlyList<string>)new string[0], Attempt,
                 name => preview?.Picture(name), () => preview?.Space.MeshNames ?? Array.Empty<string>(),
@@ -260,6 +262,7 @@ namespace Flint.Studio
         {
             Application.logMessageReceived -= Logged;
             if (timeline != null) timeline.Playing = false;
+            StopGame();
             SaveView();
 
             preview?.Dispose();
@@ -476,6 +479,14 @@ namespace Flint.Studio
             Reload();
             Report($"Imported {imported} picture(s) into the sprites atlas.");
         }
+
+        /// <summary>Copies a sound or music file into the game and lists it in the mixer.</summary>
+        internal void ImportSound(string file, bool music) => Attempt(() =>
+        {
+            var name = AudioImport.Import(SourceFolder, file, music);
+            StudioShell.FilesAdded();
+            Report($"Added {(music ? "music" : "sound")} “{name}”; it plays through the {(music ? AudioImport.MusicBus : "master")} bus.");
+        });
 
         /// <summary>Cuts a sheet into the sprites atlas, with the cell size of the asset panel.</summary>
         internal void SliceSheet(string file) => Attempt(() =>
@@ -769,6 +780,7 @@ namespace Flint.Studio
         {
             var bar = new VisualElement();
             bar.AddToClassList("view-bar");
+            bar.Add(ViewModes());
             const string off = "No screen frame";
             var titles = new List<string> { off };
             titles.AddRange(DeviceScreen.All.Select(s => s.Title));
@@ -919,8 +931,12 @@ namespace Flint.Studio
                     StudioShell.PickPicture(file => Import(new[] { file }));
                 }),
                 new StudioCommand("Slice sprite sheet…", "", () => StudioShell.PickPicture(SliceSheet)),
+                new StudioCommand("Add sound…", "", () => StudioShell.PickSound(file => ImportSound(file, false))),
+                new StudioCommand("Add music…", "", () => StudioShell.PickSound(file => ImportSound(file, true))),
                 new StudioCommand("Reload scene from disk", "", ReloadScene, () => Open() && !session.IsDirty),
                 new StudioCommand("Play", "⌥⌘P", PlayScene, Open),
+                new StudioCommand("Show scene view", "", () => ShowView(false), Open),
+                new StudioCommand("Show game view", "", () => ShowView(true), Open),
                 new StudioCommand("Run game", "", RunGame, Open),
             };
             foreach (var (tool, key) in Tools)

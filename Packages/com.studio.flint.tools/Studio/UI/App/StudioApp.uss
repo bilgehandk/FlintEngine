@@ -113,3 +113,23 @@
 .app .unity-scroller--horizontal .unity-base-slider__dragger { top: 1px; height: 6px; margin-top: 0; }
 .app .unity-scroller .unity-base-slider__drag-container { height: 100%; }
 .app .unity-scroller .unity-base-slider__dragger-border { display: none; }
+
+/* Looks, second pass: clearer controls, a field that shows it has the keys, and the Scene and Game switch. */
+.app .unity-button { min-height: 22px; padding: 2px 10px; }
+.app .unity-button:active { background-color: rgb(214, 90, 36); }
+.app .unity-base-text-field__input:focus, .app .unity-base-popup-field__input:focus { border-color: rgb(255, 150, 90); background-color: rgb(24, 25, 31); }
+.app .unity-base-field > .unity-base-field__label { color: rgb(176, 180, 195); }
+.app .toolbar { height: 34px; padding: 4px 8px; background-color: rgb(46, 48, 58); }
+.app .toolbar .unity-button { height: 24px; }
+.app .toolbar .play { min-width: 110px; }
+.app .view-bar { height: 32px; padding: 0 8px; }
+.app .panel-header { height: 26px; background-color: rgb(46, 48, 58); letter-spacing: 0.5px; }
+.app .unity-button.view-mode { height: 22px; min-height: 22px; margin: 0; padding: 0 16px; border-width: 0; border-radius: 0; background-color: rgb(58, 61, 72); color: rgb(190, 194, 205); }
+.app .unity-button.view-mode:first-child { border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
+.app .unity-button.view-mode:last-child { border-top-right-radius: 5px; border-bottom-right-radius: 5px; }
+.app .unity-button.view-mode:hover { background-color: rgb(76, 80, 94); }
+.app .unity-button.view-mode.active { background-color: rgb(214, 90, 36); color: white; -unity-font-style: bold; }
+.app .game-bar .unity-button { height: 22px; margin: 0 6px 0 0; }
+.app .tool-rail { background-color: rgb(34, 36, 43); }
+.app .status { height: 22px; background-color: rgb(34, 36, 43); color: rgb(176, 180, 195); }
+.app .hierarchy-search, .app .unity-toolbar-search-field { margin: 4px; }

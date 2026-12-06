@@ -225,6 +225,9 @@ namespace Flint.Studio
             else StudioShell.Confirm(titleContent.text, $"Discard the unsaved changes of {Path.GetFileName(path)}?", "Discard", leave);
         }
 
+        /// <summary>Reads the file again, after something outside the document changed it.</summary>
+        private protected void Reopen(string file) => Load(file, null);
+
         private void Load(string file, string restore)
         {
             Attempt(() =>

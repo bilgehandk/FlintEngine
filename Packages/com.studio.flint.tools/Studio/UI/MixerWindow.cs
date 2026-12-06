@@ -54,13 +54,17 @@ namespace Flint.Studio
             list.Clear();
             if (Document == null) return;
             var names = Document.Buses.Select(bus => bus.Name).ToList();
-            list.Add(new Label("Buses: every bus plays through the master. Music plays through the bus called “music”."));
+            list.Add(Heading("Buses", "Every bus plays through the master. Music plays through the bus called “music”."));
             for (var i = 0; i < Document.Buses.Count; i++) list.Add(BusRow(i, names));
             list.Add(AddRow("bus", "Add bus", text => Document.Add(text)));
-            list.Add(new Label("Sounds: a sound that is not listed plays through the master."));
+            list.Add(Heading("Sounds", "A sound that is not listed plays through the master. Add a file from your computer, or type the name of a clip that is already in the project."));
             for (var i = 0; i < Document.Sounds.Count; i++) list.Add(SoundRow(i, names));
             list.Add(AddRow("sound", "Add sound",
                 text => Document.Assign(text, names.Count > 1 ? names[1] : AudioMixer.Master)));
+            var files = Line();
+            files.Add(new Button(() => StudioShell.PickSound(file => ImportFile(file, false))) { name = "sound-file", text = "Add sound from file…" });
+            files.Add(new Button(() => StudioShell.PickSound(file => ImportFile(file, true))) { name = "music-file", text = "Add music from file…" });
+            list.Add(files);
         }
 
         private VisualElement BusRow(int index, List<string> names)
@@ -110,6 +114,16 @@ namespace Flint.Studio
             return row;
         }
 
+        // The file goes into the game's audio folder and the mixer file of the folder; the window shows the new mixer.
+        internal void ImportFile(string file, bool music) => Attempt(() =>
+        {
+            if (Document.IsDirty) Save();
+            var name = AudioImport.Import(folder, file, music);
+            StudioShell.FilesAdded();
+            Reopen(folder + "/" + MixerDocument.FileName);
+            Report($"Added {(music ? "music" : "sound")} “{name}”.");
+        });
+
         private VisualElement AddRow(string kind, string label, System.Action<string> add)
         {
             var row = Line();
@@ -136,10 +150,25 @@ namespace Flint.Studio
             field.RegisterValueChangedCallback(e => Change(index, (ref MixerBus bus) => edit(ref bus, e.newValue)));
         }
 
+        private static VisualElement Heading(string title, string hint)
+        {
+            var box = new VisualElement();
+            var name = new Label(title);
+            name.AddToClassList("section-title");
+            name.style.marginLeft = name.style.marginTop = 10;
+            var about = new Label(hint);
+            about.AddToClassList("section-hint");
+            about.style.marginLeft = 10;
+            box.Add(name);
+            box.Add(about);
+            return box;
+        }
+
         private static VisualElement Line()
         {
             var row = new VisualElement();
             row.AddToClassList("toolbar");
+            row.AddToClassList("card-row");
             row.style.flexWrap = Wrap.Wrap;
             row.style.height = StyleKeyword.Auto;
             return row;

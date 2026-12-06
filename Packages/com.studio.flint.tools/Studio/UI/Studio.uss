@@ -340,3 +340,15 @@
 .script-colors { position: absolute; left: 0; top: 0; margin: 0; padding: 0; color: rgb(214, 218, 228); }
 .script-note { white-space: normal; padding: 10px; opacity: 0.75; }
 .script-name { width: 170px; }
+
+/* Scene and Game views */
+.view-modes { flex-direction: row; margin-right: 10px; }
+.game-view { flex-grow: 1; background-color: rgb(14, 15, 19); }
+.game-bar { flex-direction: row; align-items: center; flex-shrink: 0; height: 30px; padding: 0 6px; background-color: rgb(40, 42, 50); border-bottom-width: 1px; border-bottom-color: rgba(0,0,0,0.35); }
+.game-note { color: rgb(150, 155, 168); margin-left: 8px; }
+.game-screen { flex-grow: 1; }
+
+/* Section titles and rows of the document windows (mixer, input map, layers): read as groups, not as loose controls. */
+.section-title { margin: 12px 8px 4px 8px; -unity-font-style: bold; font-size: 13px; }
+.section-hint { margin: 0 8px 6px 8px; white-space: normal; color: rgb(150, 155, 168); }
+.card-row { margin: 3px 8px; padding: 5px 8px; border-radius: 6px; background-color: rgb(50, 53, 63); border-width: 1px; border-color: rgb(34, 36, 43); }
