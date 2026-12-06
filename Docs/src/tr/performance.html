@@ -200,6 +200,23 @@
 <p>Bir açılış daha 25 saniye izlendi: oyun çalışmayı sürdürdü, konsolunda hata, istisna veya çökme içeren satır yoktu.</p>
 <div class="note"><strong>Telefonda kontrol edilmedi:</strong> ekrandaki görüntü, dokunma, ses, kare süreleri, bellek, ısınma ve pil. Bu bir açılış süresidir, performans bütçesi değildir.</div>
 <p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-05-ios-startup-6a090b0">iPhone açılışı</a></p>
+<h3 id="iphone-sprites">iPhone’da sprite’lar</h3>
+<p>2026-12-06, commit 2f41969: benchmark player’ı (IL2CPP, Metal, 60 Hz’de 1170×2532) iPhone 16e’de (A18), hareketli sprite’lar, üç açılış, koşu medyanlarının medyanı. Ana iş parçacığı süresi ms; son sütun GPU süresi.</p>
+<div class="table"><table><thead><tr><th>Sprite</th><th>C1</th><th>C2</th><th>Flint A</th><th>Flint C</th><th>GPU (Flint C)</th></tr></thead><tbody>
+<tr><td>1,000</td><td>2,57</td><td>0,31</td><td>0,35</td><td>0,32</td><td>0,9</td></tr>
+<tr><td>5,000</td><td>8,21</td><td>0,57</td><td>0,78</td><td>0,72</td><td>1,3</td></tr>
+<tr><td>10,000</td><td>5,91</td><td>0,79</td><td>0,93</td><td>0,76</td><td>2,2</td></tr>
+<tr><td>25,000</td><td>11,23</td><td>1,50</td><td>1,93</td><td>1,36</td><td>5,3</td></tr>
+<tr><td>50,000</td><td>29,67</td><td>2,30</td><td>2,99</td><td>2,29</td><td>7,3</td></tr>
+<tr><td>100,000</td><td>79,97</td><td>2,38</td><td>3,72</td><td>2,96</td><td>14,7</td></tr>
+</tbody></table></div>
+<ul>
+<li>Kare süresi 25.000 sprite’a kadar her yolda 16,7 ms’de (60 Hz sınırı) kalır, bu yüzden burada bir şey söylemez. Ötesinde C1 ve C0 50.000 sprite’ta saniyede 30 kareye, 100.000’de 12’ye düşer; C2, Flint A ve Flint C 100.000’e kadar 60’ı tutar.</li>
+<li>Telefonda sınır CPU değil GPU’dur: 100.000 sprite’ta GPU yaklaşık 14,7 ms ister, ana iş parçacığı 3 ms; tüm yollarda eşit. CPU’da Flint C ile C2 aynı seviyededir; Flint C, 10.000 ve üstünde Flint A’dan yaklaşık %20 düşüktür.</li>
+<li>Kayıtlar iPhone’da <code>GraphicsBuffer.SetData</code> ile kopyalanır. Doğrudan GPU belleğine yazmak kopyayla aynı kareleri verdi, ama tek tamponlu sürüm de bozuk kare göstermedi; yani kontrolün telefonda bozulmayı görebildiği gösterilemedi, doğrudan yazma yalnız macOS’ta kalır.</li>
+<li>Ölçülmedi: karışık sahne, telefonda Godot, çöp (sayaç orada kanıtlanmadı), ısınma ve pil.</li>
+</ul>
+<p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-iphone-sprites-2f41969">iPhone sprite’ları</a></p>
 <h2 id="player">Render yolları: ilk player ölçümü (M2)</h2>
 <p>macOS Mono player, Apple M2 Pro, Metal, 1280×720 pencere, vSync kapalı; 60 kare ısınma, 300 kare ölçüm. Hareketli, hepsi görünür sprite'lar, 4 katman. Medyan ms (ikinci koşu; ham veri <code>Perf/bench/</code>).</p>
 <div class="table"><table><thead><tr><th>Yol</th><th>Sprite</th><th>Hazırlık</th><th>Render CPU</th><th>Render thread</th><th>GPU</th><th>Kare</th></tr></thead><tbody>
