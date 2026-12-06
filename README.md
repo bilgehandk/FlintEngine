@@ -109,11 +109,11 @@ Use it if you make 2D, card or board games with many things on screen and want t
 In *Window → Package Manager → + → Add package from git URL*, add these five in order, then choose *Flint → New 2D Game* and press **Play**.
 
 ```text
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core3d
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host3d
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.tools
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.core
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.core3d
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.host
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.host3d
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.tools
 ```
 
 [Details](https://bilgehandk.github.io/FlintEngine/getting-started.html#install) · [Coming from Unity](https://bilgehandk.github.io/FlintEngine/from-unity.html)
@@ -274,11 +274,11 @@ tools/test.sh all
 ## Folders
 
 ```
-Packages/com.studio.flint.core    the engine (no Unity scene code)
-Packages/com.studio.flint.core3d  3D for boards and cards (meshes, camera, model files)
-Packages/com.studio.flint.host    the layer that talks to Unity
-Packages/com.studio.flint.host3d  draws the 3D under the sprites
-Packages/com.studio.flint.tools   editor, content compiler, builds
+Packages/com.bilgehandk.flint.core    the engine (no Unity scene code)
+Packages/com.bilgehandk.flint.core3d  3D for boards and cards (meshes, camera, model files)
+Packages/com.bilgehandk.flint.host    the layer that talks to Unity
+Packages/com.bilgehandk.flint.host3d  draws the 3D under the sprites
+Packages/com.bilgehandk.flint.tools   editor, content compiler, builds
 Assets/Game                       sample game
 Docs/src                          documentation sources
 tools/                            test, build, documentation and screenshot scripts

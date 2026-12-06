@@ -77,7 +77,7 @@ namespace Flint.Studio.Tests
         [Test]
         public void ANewBehaviour_IsTheOneTheEditorsMenuMakes()
         {
-            var template = File.ReadAllText("Packages/com.studio.flint.tools/Editor/Templates/Behaviour.cs.txt");
+            var template = File.ReadAllText("Packages/com.bilgehandk.flint.tools/Editor/Templates/Behaviour.cs.txt");
 
             Assert.AreEqual(template.Replace("\r\n", "\n").Replace("#SCRIPTNAME#", "Chaser"), ScriptDocument.Behaviour("Chaser").Text);
         }

@@ -9,7 +9,7 @@ namespace Flint.Studio.Tests
         [Test]
         public void Model_UsesNoUnityEngineOrEditorTypes()
         {
-            var files = Directory.GetFiles("Packages/com.studio.flint.tools/Studio/Model", "*.cs", SearchOption.AllDirectories);
+            var files = Directory.GetFiles("Packages/com.bilgehandk.flint.tools/Studio/Model", "*.cs", SearchOption.AllDirectories);
             Assert.IsNotEmpty(files);
             foreach (var file in files) StringAssert.DoesNotMatch(@"\bUnity(Engine|Editor)\b", File.ReadAllText(file), file);
         }

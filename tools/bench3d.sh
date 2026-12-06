@@ -36,10 +36,10 @@ cp ProjectSettings/ProjectVersion.txt "$PROJECT/ProjectSettings/"
 cat > "$PROJECT/Packages/manifest.json" <<MANIFEST
 {
   "dependencies": {
-    "com.studio.flint.core": "file:$ROOT/Packages/com.studio.flint.core",
-    "com.studio.flint.core3d": "file:$ROOT/Packages/com.studio.flint.core3d",
-    "com.studio.flint.host": "file:$ROOT/Packages/com.studio.flint.host",
-    "com.studio.flint.host3d": "file:$ROOT/Packages/com.studio.flint.host3d",
+    "com.bilgehandk.flint.core": "file:$ROOT/Packages/com.bilgehandk.flint.core",
+    "com.bilgehandk.flint.core3d": "file:$ROOT/Packages/com.bilgehandk.flint.core3d",
+    "com.bilgehandk.flint.host": "file:$ROOT/Packages/com.bilgehandk.flint.host",
+    "com.bilgehandk.flint.host3d": "file:$ROOT/Packages/com.bilgehandk.flint.host3d",
     "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.modules.unitywebrequest": "1.0.0"
   }

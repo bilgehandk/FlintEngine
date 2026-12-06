@@ -6,7 +6,7 @@ Flint itself is under the [MIT license](LICENSE). What follows is every third-pa
 
 | Work | Where | License |
 |---|---|---|
-| Noto Sans Regular (Latin, Greek, Cyrillic), copyright 2022 The Noto Project Authors | `Packages/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf` | SIL Open Font License 1.1, text in `Packages/com.studio.flint.tools/Fonts/OFL.txt`. Keep that file next to the font. |
+| Noto Sans Regular (Latin, Greek, Cyrillic), copyright 2022 The Noto Project Authors | `Packages/com.bilgehandk.flint.tools/Fonts/NotoSans-Regular.ttf` | SIL Open Font License 1.1, text in `Packages/com.bilgehandk.flint.tools/Fonts/OFL.txt`. Keep that file next to the font. |
 
 The sample games' sounds are synthesized in code (`Assets/Game/Audio/theme.wav` by `tools/arcade_music.py`; the two short effects `pickup.wav` and `burst.wav` were synthesized the same way, but the script that made them was not kept) and their pictures are drawn for this project. No third-party recording or picture is used, so they carry the MIT license of the repository.
 

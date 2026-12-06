@@ -1,6 +1,6 @@
 {
-  "name": "com.studio.flint.core",
-  "version": "0.1.0",
+  "name": "com.bilgehandk.flint.core",
+  "version": "0.1.1",
   "displayName": "Flint Core",
   "description": "Data-oriented 2D engine core: ECS storage, command buffer, fixed timestep.",
   "unity": "6000.3",

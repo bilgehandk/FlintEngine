@@ -11,7 +11,7 @@ namespace Flint.Tools.Tests
 {
     public sealed class FontCompilerTests
     {
-        private const string Noto = "Packages/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf";
+        private const string Noto = "Packages/com.bilgehandk.flint.tools/Fonts/NotoSans-Regular.ttf";
         private const string Turkish = "çğıöşüÇĞİÖŞÜ";
         private string root, source, textures, binaries;
 

@@ -18,7 +18,7 @@
 <h2 id="truetype">TrueType fontlar, Türkçe harfler</h2>
 <p>Unity kullanıcıları bunu TextMeshPro olarak bilir: bir <code>.ttf</code> dosyası koyarsın, fontun kapsadığı her dilde orantılı yazı alırsın. Flint'te iş içerik derlenirken yapılır; oyuncu tarafı yalnız atlastaki bir sayfayı ve bir sayı tablosunu görür. Fontu atlasın <code>atlas.json</code> dosyasına yaz:</p>
 <pre><code>{ "filter": "bilinear",
-  "fonts": [ { "name": "menu", "file": "Packages/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf", "size": 56 } ] }</code></pre>
+  "fonts": [ { "name": "menu", "file": "Packages/com.bilgehandk.flint.tools/Fonts/NotoSans-Regular.ttf", "size": 56 } ] }</code></pre>
 <ul>
 <li>Derleyici o atlasa <code>menu</code> adlı bir sayfa sprite'ı ekler ve <code>menu.font.bytes</code> yazar. Yazı ve resimler tek draw call'da kalır. Her font gibi kullanılır: dosyayı ve <code>menu</code> adını <code>BitmapFont.Load</code>, <code>GameFiles</code> ya da Flint Scene bileşenine ver.</li>
 <li><code>file</code>, <code>Packages/</code> ile başlamıyorsa atlas klasörüne görelidir. <code>size</code> harflerin piksel yüksekliğidir (yazılmazsa 48; 8–256).</li>

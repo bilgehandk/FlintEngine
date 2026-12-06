@@ -35,11 +35,11 @@ empty_project() { # name
   cat > "$OUT/$1/Packages/manifest.json" <<JSON
 {
   "dependencies": {
-    "com.studio.flint.core": "$(url com.studio.flint.core)",
-    "com.studio.flint.core3d": "$(url com.studio.flint.core3d)",
-    "com.studio.flint.host": "$(url com.studio.flint.host)",
-    "com.studio.flint.host3d": "$(url com.studio.flint.host3d)",
-    "com.studio.flint.tools": "$(url com.studio.flint.tools)"
+    "com.bilgehandk.flint.core": "$(url com.bilgehandk.flint.core)",
+    "com.bilgehandk.flint.core3d": "$(url com.bilgehandk.flint.core3d)",
+    "com.bilgehandk.flint.host": "$(url com.bilgehandk.flint.host)",
+    "com.bilgehandk.flint.host3d": "$(url com.bilgehandk.flint.host3d)",
+    "com.bilgehandk.flint.tools": "$(url com.bilgehandk.flint.tools)"
   }
 }
 JSON

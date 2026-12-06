@@ -16,7 +16,7 @@ namespace Flint.Studio.Tests
     // How the Studio looks and handles, in the real window. Needs a graphics device.
     public sealed class StudioLookTests
     {
-        private const string Folder = "Packages/com.studio.flint.tools/Studio/UI/";
+        private const string Folder = "Packages/com.bilgehandk.flint.tools/Studio/UI/";
 
         private sealed class Blank : EditorWindow { }
 

@@ -26,7 +26,7 @@ mkdir -p "$PROJECT" "$WORK/home" "$WORK/player" "$KIT/nuget" "$KIT/packages"
 touch "$KIT/editor/._sc_"
 cp Perf/godot/*.godot Perf/godot/*.tscn Perf/godot/*.csproj Perf/godot/*.cs "$PROJECT/"
 # The same random numbers, statistics and report as the Unity benchmark.
-cp Packages/com.studio.flint.core/Runtime/FlintRandom.cs Assets/Benchmarks/Runtime/SampleStats.cs \
+cp Packages/com.bilgehandk.flint.core/Runtime/FlintRandom.cs Assets/Benchmarks/Runtime/SampleStats.cs \
   Assets/Benchmarks/Runtime/BenchReport.cs "$PROJECT/"
 # The official template holds universal binaries only, and the one runtime pack is for Apple silicon: cut that half out.
 mkdir -p "$WORK/template"

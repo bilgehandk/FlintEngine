@@ -1,2 +1,2 @@
 { "pixelsPerUnit": 16, "padding": 2,
-  "fonts": [ { "name": "dash", "file": "Packages/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf", "size": 48 } ] }
+  "fonts": [ { "name": "dash", "file": "Packages/com.bilgehandk.flint.tools/Fonts/NotoSans-Regular.ttf", "size": 48 } ] }

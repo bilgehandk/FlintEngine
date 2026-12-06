@@ -37,7 +37,7 @@ namespace Flint.Studio.Tests
         private string Sdk()
         {
             foreach (var name in StudioProject.Packages) Write($"sdk/{name}/package.json", "{}");
-            Write("sdk/com.studio.flint.core/Runtime/A.cs", "// a");
+            Write("sdk/com.bilgehandk.flint.core/Runtime/A.cs", "// a");
             return At("sdk");
         }
 
@@ -50,7 +50,7 @@ namespace Flint.Studio.Tests
 
             Assert.IsTrue(StudioProject.IsProject(project));
             Assert.AreEqual("6000.3.7f1", StudioProject.UnityVersionOf(project));
-            Assert.IsTrue(File.Exists(Path.Combine(project, "Packages/com.studio.flint.core/Runtime/A.cs")));
+            Assert.IsTrue(File.Exists(Path.Combine(project, "Packages/com.bilgehandk.flint.core/Runtime/A.cs")));
             Assert.IsTrue(File.Exists(Path.Combine(project, "Packages/manifest.json")));
             var source = Path.Combine(project, "Assets/Game/Source");
             var scene = Directory.GetFiles(source, "*.scene.json").Single();
@@ -80,19 +80,19 @@ namespace Flint.Studio.Tests
             CollectionAssert.AreEquivalent(
                 new[] { "Flint.Core", "Flint.Core3D", "Flint.Host", "Flint.Host3D", "Flint.Tools", "Flint.Studio", "Flint.Studio.Model" },
                 assemblies.Select(Path.GetFileNameWithoutExtension));
-            Assert.IsTrue(File.Exists(At("carried/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf")));
+            Assert.IsTrue(File.Exists(At("carried/com.bilgehandk.flint.tools/Fonts/NotoSans-Regular.ttf")));
         }
 
         [Test]
         public void BuildingTheApplicationAgain_ReplacesThePackagesOfTheLastBuild()
         {
             StudioAppBuild.CopyPackages(At("carried"));
-            Write("carried/com.studio.flint.core/Gone.cs", "// removed since");
+            Write("carried/com.bilgehandk.flint.core/Gone.cs", "// removed since");
 
             StudioAppBuild.CopyPackages(At("carried"));
 
-            Assert.IsFalse(File.Exists(At("carried/com.studio.flint.core/Gone.cs")));
-            Assert.IsTrue(File.Exists(At("carried/com.studio.flint.core/package.json")));
+            Assert.IsFalse(File.Exists(At("carried/com.bilgehandk.flint.core/Gone.cs")));
+            Assert.IsTrue(File.Exists(At("carried/com.bilgehandk.flint.core/package.json")));
         }
 
         [Test]

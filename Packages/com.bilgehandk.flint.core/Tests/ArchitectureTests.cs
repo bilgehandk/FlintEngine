@@ -16,7 +16,7 @@ namespace Flint.Core.Tests
         [Test]
         public void Core_Sources_DoNotUseEngineNamespacesOrLinq()
         {
-            var files = Directory.GetFiles(Path.GetFullPath("Packages/com.studio.flint.core/Runtime"), "*.cs", SearchOption.AllDirectories);
+            var files = Directory.GetFiles(Path.GetFullPath("Packages/com.bilgehandk.flint.core/Runtime"), "*.cs", SearchOption.AllDirectories);
             Assert.IsNotEmpty(files);
             var offenders = files.Where(f => Forbidden.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName).ToArray();
             Assert.IsEmpty(offenders);

@@ -22,8 +22,8 @@ cp ProjectSettings/ProjectVersion.txt "$PROJECT/ProjectSettings/"
 cat > "$PROJECT/Packages/manifest.json" <<EOF
 {
   "dependencies": {
-    "com.studio.flint.core": "file:$ROOT/Packages/com.studio.flint.core",
-    "com.studio.flint.host": "file:$ROOT/Packages/com.studio.flint.host",
+    "com.bilgehandk.flint.core": "file:$ROOT/Packages/com.bilgehandk.flint.core",
+    "com.bilgehandk.flint.host": "file:$ROOT/Packages/com.bilgehandk.flint.host",
     "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.modules.unitywebrequest": "1.0.0"
   }

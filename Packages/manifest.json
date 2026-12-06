@@ -11,10 +11,10 @@
     "com.unity.ugui": "2.0.0"
   },
   "testables": [
-    "com.studio.flint.core",
-    "com.studio.flint.core3d",
-    "com.studio.flint.host3d",
-    "com.studio.flint.host",
-    "com.studio.flint.tools"
+    "com.bilgehandk.flint.core",
+    "com.bilgehandk.flint.core3d",
+    "com.bilgehandk.flint.host3d",
+    "com.bilgehandk.flint.host",
+    "com.bilgehandk.flint.tools"
   ]
 }

@@ -34,7 +34,7 @@ namespace Flint.Studio
         public static System.Collections.Generic.IEnumerable<EditorWindow> Windows =>
             System.Linq.Enumerable.Where(Resources.FindObjectsOfTypeAll<EditorWindow>(), w => w.GetType().Namespace == "Flint.Studio");
 
-        private const string StylePath = "Packages/com.studio.flint.tools/Studio/UI/Studio.uss";
+        private const string StylePath = "Packages/com.bilgehandk.flint.tools/Studio/UI/Studio.uss";
 
         public static StyleSheet Style => AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath);
         public static float PixelsPerPoint => EditorGUIUtility.pixelsPerPoint;

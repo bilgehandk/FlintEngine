@@ -3,9 +3,9 @@
 <h2 id="layers">Layers</h2>
 <!-- diagram:layers -->
 <div class="table"><table><thead><tr><th>Package</th><th>Responsibility</th></tr></thead><tbody>
-<tr><td><code>com.studio.flint.core</code></td><td>Entities, component stores, command buffer, fixed timestep, RNG, state hash, input state, camera math, interpolation, sprite preparation, content formats and scene loading.</td></tr>
-<tr><td><code>com.studio.flint.host</code></td><td><code>FlintHost</code> (the only MonoBehaviour) and the engine-free <code>HostLoop</code>; input source, camera driver, mesh drawing and asset providers. Audio will arrive here.</td></tr>
-<tr><td><code>com.studio.flint.tools</code></td><td>Editor tools: build script and profiles, content compiler and atlas packer, scene generation, app icons.</td></tr>
+<tr><td><code>com.bilgehandk.flint.core</code></td><td>Entities, component stores, command buffer, fixed timestep, RNG, state hash, input state, camera math, interpolation, sprite preparation, content formats and scene loading.</td></tr>
+<tr><td><code>com.bilgehandk.flint.host</code></td><td><code>FlintHost</code> (the only MonoBehaviour) and the engine-free <code>HostLoop</code>; input source, camera driver, mesh drawing and asset providers. Audio will arrive here.</td></tr>
+<tr><td><code>com.bilgehandk.flint.tools</code></td><td>Editor tools: build script and profiles, content compiler and atlas packer, scene generation, app icons.</td></tr>
 </tbody></table></div>
 <h2 id="core-boundary">How is the Core boundary enforced?</h2>
 <p>The first design wanted <code>noEngineReferences: true</code> on the Core assembly. That does not compile: <code>NativeArray</code>, <code>Allocator</code> and the job interfaces live in <code>UnityEngine.CoreModule</code>, and <code>Unity.Collections</code> depends on it. Two tests enforce the boundary instead:</p>

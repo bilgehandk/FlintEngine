@@ -22,7 +22,7 @@ namespace Flint.Studio
         public const string Define = "FLINT_STUDIO_APP";
 
         internal const string Folder = "Assets/FlintStudioAppBuild";
-        private const string UiFolder = "Packages/com.studio.flint.tools/Studio/UI/";
+        private const string UiFolder = "Packages/com.bilgehandk.flint.tools/Studio/UI/";
 
         // FLINT_STUDIO_OUT builds elsewhere, for example while the application built before is running.
         private static string Root

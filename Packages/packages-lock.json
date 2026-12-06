@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "com.studio.flint.core": {
-      "version": "file:com.studio.flint.core",
+    "com.bilgehandk.flint.core": {
+      "version": "file:com.bilgehandk.flint.core",
       "depth": 0,
       "source": "embedded",
       "dependencies": {
@@ -10,47 +10,47 @@
         "com.unity.mathematics": "1.3.3"
       }
     },
-    "com.studio.flint.core3d": {
-      "version": "file:com.studio.flint.core3d",
+    "com.bilgehandk.flint.core3d": {
+      "version": "file:com.bilgehandk.flint.core3d",
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.studio.flint.core": "0.1.0",
+        "com.bilgehandk.flint.core": "0.1.1",
         "com.unity.burst": "1.8.27",
         "com.unity.collections": "2.6.2",
         "com.unity.mathematics": "1.3.3"
       }
     },
-    "com.studio.flint.host": {
-      "version": "file:com.studio.flint.host",
+    "com.bilgehandk.flint.host": {
+      "version": "file:com.bilgehandk.flint.host",
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.studio.flint.core": "0.1.0",
+        "com.bilgehandk.flint.core": "0.1.1",
         "com.unity.modules.androidjni": "1.0.0",
         "com.unity.modules.audio": "1.0.0",
         "com.unity.modules.unitywebrequest": "1.0.0"
       }
     },
-    "com.studio.flint.host3d": {
-      "version": "file:com.studio.flint.host3d",
+    "com.bilgehandk.flint.host3d": {
+      "version": "file:com.bilgehandk.flint.host3d",
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.studio.flint.core": "0.1.0",
-        "com.studio.flint.core3d": "0.1.0",
-        "com.studio.flint.host": "0.1.0",
+        "com.bilgehandk.flint.core": "0.1.1",
+        "com.bilgehandk.flint.core3d": "0.1.1",
+        "com.bilgehandk.flint.host": "0.1.1",
         "com.unity.modules.imageconversion": "1.0.0"
       }
     },
-    "com.studio.flint.tools": {
-      "version": "file:com.studio.flint.tools",
+    "com.bilgehandk.flint.tools": {
+      "version": "file:com.bilgehandk.flint.tools",
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.studio.flint.core3d": "0.1.0",
-        "com.studio.flint.host3d": "0.1.0",
-        "com.studio.flint.host": "0.1.0",
+        "com.bilgehandk.flint.core3d": "0.1.1",
+        "com.bilgehandk.flint.host3d": "0.1.1",
+        "com.bilgehandk.flint.host": "0.1.1",
         "com.unity.ugui": "2.0.0",
         "com.unity.modules.imageconversion": "1.0.0",
         "com.unity.modules.jsonserialize": "1.0.0",

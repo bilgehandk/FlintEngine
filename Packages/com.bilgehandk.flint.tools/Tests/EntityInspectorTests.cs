@@ -72,7 +72,7 @@ namespace Flint.Tools.Tests
         public void AScriptDraggedOntoTheButton_IsAdded()
         {
             var asset = Array.Find(MonoImporter.GetAllRuntimeMonoScripts(), s => s != null && s.name == nameof(DraggedScript))
-                        ?? AssetDatabase.LoadAssetAtPath<MonoScript>("Packages/com.studio.flint.tools/Tests/DraggedScript.cs");
+                        ?? AssetDatabase.LoadAssetAtPath<MonoScript>("Packages/com.bilgehandk.flint.tools/Tests/DraggedScript.cs");
             Assert.AreEqual(typeof(DraggedScript), asset.GetClass());
             Paint();
             var area = window.Last;

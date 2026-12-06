@@ -23,13 +23,13 @@ namespace Flint.Tools
         private const string MaterialPath = "Assets/Game/Materials/FlintSprite.mat";
         private const string Atlas = "Assets/Game/Source/game.atlas/";
         private const string Texture = "Assets/Game/Generated/game.png";
-        private const string Templates = "Packages/com.studio.flint.tools/Editor/Templates/";
+        private const string Templates = "Packages/com.bilgehandk.flint.tools/Editor/Templates/";
         private const string Pending = "Flint.NewGame.Pending";
         private const int Side = 16;
 
         private const string AtlasJson =
             "{ \"pixelsPerUnit\": 16, \"padding\": 2, \"filter\": \"bilinear\",\n" +
-            "  \"fonts\": [{ \"name\": \"ui\", \"file\": \"Packages/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf\", \"size\": 48 }] }\n";
+            "  \"fonts\": [{ \"name\": \"ui\", \"file\": \"Packages/com.bilgehandk.flint.tools/Fonts/NotoSans-Regular.ttf\", \"size\": 48 }] }\n";
 
         /// <summary>
         /// Writes the files of a new game, compiles its content and, once the scripts are compiled, makes and opens the

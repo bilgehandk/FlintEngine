@@ -194,7 +194,7 @@ namespace Flint.Core.Tests
         [Test]
         public void Determinism_GoldenHash()
         {
-            var path = Path.GetFullPath("Packages/com.studio.flint.core/Tests/Golden/determinism.txt");
+            var path = Path.GetFullPath("Packages/com.bilgehandk.flint.core/Tests/Golden/determinism.txt");
             var actual = Simulate(1234, 1000).ToString("x16");
             Assert.IsTrue(File.Exists(path), $"Golden file missing. Current hash: {actual}");
             Assert.AreEqual(File.ReadAllText(path).Trim(), actual,

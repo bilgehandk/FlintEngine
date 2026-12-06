@@ -450,7 +450,7 @@ namespace Flint.Core.Tests
         [Test]
         public void Scene_GoldenFile_IsStableAndLoads()
         {
-            var path = Path.GetFullPath("Packages/com.studio.flint.core/Tests/Golden/pair.scene.bytes");
+            var path = Path.GetFullPath("Packages/com.bilgehandk.flint.core/Tests/Golden/pair.scene.bytes");
             var expected = File.ReadAllBytes(path);
             CollectionAssert.AreEqual(expected, ContentSamples.Pair());
 

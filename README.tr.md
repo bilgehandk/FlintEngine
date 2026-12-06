@@ -109,11 +109,11 @@ Ekranda çok sayıda nesne olan 2D, kart veya tahta oyunları yapıyor ve kodunu
 *Window → Package Manager → + → Add package from git URL* ile şu beşini sırayla ekle, sonra *Flint → New 2D Game* seçip **Play**'e bas.
 
 ```text
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.core3d
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.host3d
-https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.studio.flint.tools
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.core
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.core3d
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.host
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.host3d
+https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.tools
 ```
 
 [Ayrıntılar](https://bilgehandk.github.io/FlintEngine/tr/getting-started.html#install) · [Unity'den geliyorsan](https://bilgehandk.github.io/FlintEngine/tr/from-unity.html)
@@ -268,11 +268,11 @@ tools/test.sh all
 ## Klasörler
 
 ```
-Packages/com.studio.flint.core    motorun kendisi (Unity sahne kodu yok)
-Packages/com.studio.flint.core3d  kart ve tahta oyunları için 3D (mesh, kamera, model dosyaları)
-Packages/com.studio.flint.host    Unity ile konuşan katman
-Packages/com.studio.flint.host3d  3D’yi sprite’ların altına çizer
-Packages/com.studio.flint.tools   editör, içerik derleyici, paketleme
+Packages/com.bilgehandk.flint.core    motorun kendisi (Unity sahne kodu yok)
+Packages/com.bilgehandk.flint.core3d  kart ve tahta oyunları için 3D (mesh, kamera, model dosyaları)
+Packages/com.bilgehandk.flint.host    Unity ile konuşan katman
+Packages/com.bilgehandk.flint.host3d  3D’yi sprite’ların altına çizer
+Packages/com.bilgehandk.flint.tools   editör, içerik derleyici, paketleme
 Assets/Game                       örnek oyun
 Docs/src                          doküman kaynakları
 tools/                            test, build, doküman ve ekran görüntüsü script'leri

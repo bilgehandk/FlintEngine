@@ -18,7 +18,7 @@
 <h2 id="truetype">TrueType fonts, Turkish letters</h2>
 <p>Unity users know this as TextMeshPro: drop in a <code>.ttf</code> file and get proportional text in any language the font covers. In Flint the work happens when content is compiled, so the player only sees a sheet in the atlas and a table of numbers. List the font in the atlas' <code>atlas.json</code>:</p>
 <pre><code>{ "filter": "bilinear",
-  "fonts": [ { "name": "menu", "file": "Packages/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf", "size": 56 } ] }</code></pre>
+  "fonts": [ { "name": "menu", "file": "Packages/com.bilgehandk.flint.tools/Fonts/NotoSans-Regular.ttf", "size": 56 } ] }</code></pre>
 <ul>
 <li>The compiler adds a sheet sprite <code>menu</code> to that atlas and writes <code>menu.font.bytes</code>. Text and pictures stay in one draw call. Use it like any other font: give the file and the name <code>menu</code> to <code>BitmapFont.Load</code>, <code>GameFiles</code> or the Flint Scene component.</li>
 <li><code>file</code> is relative to the atlas folder unless it starts with <code>Packages/</code>. <code>size</code> is the height of the letters in pixels (48 if left out, 8 to 256).</li>
