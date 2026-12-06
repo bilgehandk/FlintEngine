@@ -231,6 +231,21 @@
 <li>Ölçülmedi: karışık sahne, telefonda Godot, çöp (sayaç orada kanıtlanmadı), ısınma ve pil.</li>
 </ul>
 <p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-iphone-sprites-2f41969">iPhone sprite’ları</a></p>
+<p><a href="#mixed">Karışık sahne</a> aynı telefonda, 2026-12-06, commit <code>c704718</code>, üç açılış, koşuların medyanı. Ana iş parçacığı süresi ms. Kare süresi C2, Flint A ve Flint C için 100.000 sprite’a kadar 16,7 ms’de kalır; C1 50.000’de saniyede 38 kareye (25,8 ms), 100.000’de 15’e (66,7 ms) düşer.</p>
+<div class="table"><table><thead><tr><th>Sprite</th><th>C1</th><th>C2</th><th>Flint A</th><th>Flint C</th><th>GPU (Flint C)</th></tr></thead><tbody>
+<tr><td>1,000</td><td>2,05</td><td>0,33</td><td>0,43</td><td>0,44</td><td>0,9</td></tr>
+<tr><td>5,000</td><td>7,51</td><td>0,49</td><td>0,81</td><td>0,69</td><td>1,3</td></tr>
+<tr><td>10,000</td><td>5,68</td><td>0,74</td><td>0,97</td><td>0,77</td><td>2,2</td></tr>
+<tr><td>25,000</td><td>10,26</td><td>1,39</td><td>1,96</td><td>1,40</td><td>5,3</td></tr>
+<tr><td>50,000</td><td>25,58</td><td>2,05</td><td>2,94</td><td>2,38</td><td>7,3</td></tr>
+<tr><td>100,000</td><td>63,64</td><td>2,38</td><td>3,63</td><td>2,86</td><td>14,5</td></tr>
+</tbody></table></div>
+<ul>
+<li>CPU’da Flint C, 25.000 sprite’a kadar elle yazılmış C2 ile aynı seviyededir, 100.000’de %20 gerisindedir (2,86 ve 2,38 ms); köşe kopyası olan Flint A %50 gerisindedir. GPU 100.000 sprite’ta yaklaşık 14,5 ms ister, her yolda aynıdır ve telefonda sınır odur.</li>
+<li>Kayıtlar burada da yukarıdaki hareketli sahnedeki gibi <code>SetData</code> ile gider.</li>
+<li>Telefonda Godot, çöp, ısınma ve pil ölçülmedi.</li>
+</ul>
+<p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-iphone-mixed-c704718">iPhone karışık sahne</a></p>
 <h2 id="player">Render yolları: ilk player ölçümü (M2)</h2>
 <p>macOS Mono player, Apple M2 Pro, Metal, 1280×720 pencere, vSync kapalı; 60 kare ısınma, 300 kare ölçüm. Hareketli, hepsi görünür sprite'lar, 4 katman. Medyan ms (ikinci koşu; ham veri <code>Perf/bench/</code>).</p>
 <div class="table"><table><thead><tr><th>Yol</th><th>Sprite</th><th>Hazırlık</th><th>Render CPU</th><th>Render thread</th><th>GPU</th><th>Kare</th></tr></thead><tbody>
