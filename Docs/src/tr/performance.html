@@ -228,7 +228,8 @@
 <li>Kare süresi 25.000 sprite’a kadar her yolda 16,7 ms’de (60 Hz sınırı) kalır, bu yüzden burada bir şey söylemez. Ötesinde C1 ve C0 50.000 sprite’ta saniyede 30 kareye, 100.000’de 12’ye düşer; C2, Flint A ve Flint C 100.000’e kadar 60’ı tutar.</li>
 <li>Telefonda sınır CPU değil GPU’dur: 100.000 sprite’ta GPU yaklaşık 14,7 ms ister, ana iş parçacığı 3 ms; tüm yollarda eşit. CPU’da Flint C ile C2 aynı seviyededir; Flint C, 10.000 ve üstünde Flint A’dan yaklaşık %20 düşüktür.</li>
 <li>Kayıtlar iPhone’da <code>GraphicsBuffer.SetData</code> ile kopyalanır. Doğrudan GPU belleğine yazmak kopyayla aynı kareleri verdi, ama tek tamponlu sürüm de bozuk kare göstermedi; yani kontrolün telefonda bozulmayı görebildiği gösterilemedi, doğrudan yazma yalnız macOS’ta kalır.</li>
-<li>Ölçülmedi: karışık sahne, telefonda Godot, çöp (sayaç orada kanıtlanmadı), ısınma ve pil.</li>
+<li>Çöp: bir development player (süreleri release player’ınki değildir, o yüzden ondan süre alınmadı) iki sahneyi 1.000’den 100.000 sprite’a, her biri 300 kare koştu; orada kanıtlanan sayaç, C1 dahil her yolda kare başına 0 bayt okudu (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-iphone-garbage-development-461b1c2">kanıt</a>).</li>
+<li>Ölçülmedi: telefonda Godot, ısınma ve pil.</li>
 </ul>
 <p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-iphone-sprites-2f41969">iPhone sprite’ları</a></p>
 <p><a href="#mixed">Karışık sahne</a> aynı telefonda, 2026-12-06, commit <code>c704718</code>, üç açılış, koşuların medyanı. Ana iş parçacığı süresi ms. Kare süresi C2, Flint A ve Flint C için 100.000 sprite’a kadar 16,7 ms’de kalır; C1 50.000’de saniyede 38 kareye (25,8 ms), 100.000’de 15’e (66,7 ms) düşer.</p>
@@ -243,7 +244,7 @@
 <ul>
 <li>CPU’da Flint C, 25.000 sprite’a kadar elle yazılmış C2 ile aynı seviyededir, 100.000’de %20 gerisindedir (2,86 ve 2,38 ms); köşe kopyası olan Flint A %50 gerisindedir. GPU 100.000 sprite’ta yaklaşık 14,5 ms ister, her yolda aynıdır ve telefonda sınır odur.</li>
 <li>Kayıtlar burada da yukarıdaki hareketli sahnedeki gibi <code>SetData</code> ile gider.</li>
-<li>Telefonda Godot, çöp, ısınma ve pil ölçülmedi.</li>
+<li>Telefonda Godot, ısınma ve pil ölçülmedi; çöp yukarıdaki listede.</li>
 </ul>
 <p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-iphone-mixed-c704718">iPhone karışık sahne</a></p>
 <h2 id="player">Render yolları: ilk player ölçümü (M2)</h2>

@@ -228,7 +228,8 @@
 <li>The frame time sits at 16.7 ms (the 60 Hz limit) up to 25,000 sprites for every path, so it says nothing here. Beyond that C1 and C0 fall to 30 frames per second at 50,000 sprites and to 12 at 100,000, while C2, Flint A and Flint C hold 60 up to 100,000.</li>
 <li>On the phone the GPU, not the CPU, is the limit: at 100,000 sprites it needs about 14.7 ms against 3 ms of main thread time, with every path equal. Flint C and C2 are level on the CPU; Flint C is about 20% below Flint A at 10,000 and above.</li>
 <li>Records are copied with <code>GraphicsBuffer.SetData</code> on the iPhone. Writing straight into GPU memory showed the same frames as the copy, but a version with one buffer showed no torn frame either, so the check could not be shown to see tearing on the phone, and the direct write stays macOS only.</li>
-<li>Not measured: the mixed scene, Godot on the phone, garbage (the counter was not proven there), heat and battery.</li>
+<li>Garbage: a development player (its times are not those of the release player, so none are taken from it) ran both scenes at 1,000 to 100,000 sprites for 300 frames each, and the counter, proven there, read 0 bytes a frame for every path, C1 included (<a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-iphone-garbage-development-461b1c2">evidence</a>).</li>
+<li>Not measured: Godot on the phone, heat and battery.</li>
 </ul>
 <p>Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-iphone-sprites-2f41969">iPhone sprites</a></p>
 <p>The <a href="#mixed">mixed scene</a> on the same phone, 2026-12-06, commit <code>c704718</code>, three launches, median of the runs. Main thread time in ms. Frame time stays at 16.7 ms for C2, Flint A and Flint C up to 100,000 sprites; C1 falls to 38 frames per second at 50,000 (25.8 ms) and 15 at 100,000 (66.7 ms).</p>
@@ -243,7 +244,7 @@
 <ul>
 <li>On the CPU Flint C is level with the hand-written C2 up to 25,000 sprites and 20% behind it at 100,000 (2.86 against 2.38 ms); Flint A, with the vertex copy, is 50% behind. The GPU needs about 14.5 ms at 100,000 sprites, the same for every path, and that is the limit on the phone.</li>
 <li>Records still go through <code>SetData</code> here, as in the moving scene above.</li>
-<li>Godot, garbage, heat and battery were not measured on the phone.</li>
+<li>Godot, heat and battery were not measured on the phone; garbage is in the list above.</li>
 </ul>
 <p>Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-iphone-mixed-c704718">iPhone mixed scene</a></p>
 <h2 id="player">Render paths: the first player measurement (M2)</h2>
