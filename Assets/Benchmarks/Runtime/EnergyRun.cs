@@ -10,7 +10,7 @@ namespace Flint.Benchmarks
     /// A long run that shows what a way of drawing costs a battery and a chip: a mixed scene of 20,000 sprites that
     /// moves for one second in six, as a card game does between two moves. Modes: <c>every</c> draws every frame at the
     /// display's rate, <c>capped30</c> draws every frame at 30, <c>changed</c> draws every frame while something moves and
-    /// twice a second while nothing does. Every thirty seconds one line goes to the log: the battery, its state, the
+    /// twice a second while nothing does (<c>OnDemandRendering</c>: Unity renders no frame in between). Every thirty seconds one line goes to the log: the battery, its state, the
     /// heat and what the frames cost. The phone has to be off its charger for the battery to mean anything.
     /// </summary>
     public static class EnergyRun
@@ -41,8 +41,10 @@ namespace Flint.Benchmarks
                 var now = Time.realtimeSinceStartup - started;
                 var busy = now % CycleSeconds < BusySeconds;
                 if (busy) world.Step(1f / 60);
-                // Between two moves a game that draws on change lets the picture stand.
-                var draw = mode != "changed" || busy || Time.frameCount % (refresh / 2) == 0;
+                // Between two moves a game that draws on change lets the picture stand: Unity renders no frame at all,
+                // and what is submitted in a frame that is not rendered would be lost.
+                if (mode == "changed") OnDemandRendering.renderFrameInterval = busy ? 1 : refresh / 2;
+                var draw = mode != "changed" || OnDemandRendering.willCurrentFrameRender;
                 if (draw)
                 {
                     path.Render();
