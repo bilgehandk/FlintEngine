@@ -40,7 +40,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(404)
         try:
             run = int(parse_qs(address.query)["run"][0])
-            body = self.rfile.read(min(int(self.headers["Content-Length"]), LARGEST_REPORT))
+            length = int(self.headers["Content-Length"])
+            if run < 0 or length < 0:
+                raise ValueError(length)
+            body = self.rfile.read(min(length, LARGEST_REPORT))
             path = json.loads(body)["results"][0]["path"]
             if not re.fullmatch(r"[A-Za-z0-9]+", path):
                 raise ValueError(path)

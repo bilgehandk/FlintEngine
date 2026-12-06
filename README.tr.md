@@ -274,4 +274,4 @@ tools/                            test, build, doküman ve ekran görüntüsü s
 
 Soru, hata bildirimi ve pull request'e açığız. Önce [katkı kurallarını](CONTRIBUTING.md#katkı-kuralları) oku. Flint işine yararsa bir ⭐ başkalarının da bulmasına yardım eder.
 
-Lisans: [MIT](LICENSE)
+Lisans: [MIT](LICENSE). Üçüncü taraf çalışmalar: [bildirimler](THIRD_PARTY_NOTICES.md).

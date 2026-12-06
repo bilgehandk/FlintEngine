@@ -280,4 +280,4 @@ tools/                            test, build, documentation and screenshot scri
 
 Questions, bug reports and pull requests are welcome. Read [Contributing](CONTRIBUTING.md) first. If Flint is useful to you, a ⭐ helps others find it.
 
-License: [MIT](LICENSE)
+License: [MIT](LICENSE). Third-party works: [notices](THIRD_PARTY_NOTICES.md).

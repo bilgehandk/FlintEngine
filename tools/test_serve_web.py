@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of tools/serve_web.py."""
-import json, tempfile, threading, unittest, urllib.error, urllib.request
+import json, socket, tempfile, threading, unittest, urllib.error, urllib.request
 from pathlib import Path
 
 import serve_web
@@ -61,6 +61,14 @@ class ServeWebTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as refused:
                 self.put(path, body)
             self.assertIn(refused.exception.code, (400, 404))
+        self.assertEqual([], list(self.results.glob("*")))
+
+    def test_a_negative_length_or_run_is_refused_instead_of_waiting_for_a_body(self):
+        port = self.server.server_address[1]
+        for target, length in (("/result?run=1", "-1"), ("/result?run=-1", "2")):
+            with socket.create_connection(("127.0.0.1", port), timeout=3) as client:
+                client.sendall(f"PUT {target} HTTP/1.1\r\nHost: x\r\nContent-Length: {length}\r\n\r\n{{}}".encode())
+                self.assertIn(b" 400 ", client.recv(64))
         self.assertEqual([], list(self.results.glob("*")))
 
 
