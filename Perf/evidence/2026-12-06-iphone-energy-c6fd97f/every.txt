@@ -1,0 +1,5 @@
+FLINT_ENERGY start mode=every battery=1,00 status=Discharging thermal=0 lowpower=0 refresh=60
+FLINT_ENERGY t=30 battery=1,00 status=Discharging thermal=0 drawn=59,9/s cpu=0,91ms gpu=4,25ms
+FLINT_ENERGY t=60 battery=1,00 status=Discharging thermal=0 drawn=60,0/s cpu=0,84ms gpu=4,25ms
+FLINT_ENERGY t=90 battery=1,00 status=Discharging thermal=0 drawn=60,0/s cpu=0,85ms gpu=4,25ms
+FLINT_ENERGY t=120 battery=1,00 status=Discharging thermal=0 drawn=60,0/s cpu=0,83ms gpu=4,25ms

@@ -1,0 +1,1 @@
+FLINT_ENERGY start mode=capped30 battery=0,95 status=Discharging thermal=0 lowpower=0 refresh=60
