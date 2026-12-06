@@ -13,6 +13,9 @@ namespace Flint.Host
     /// </summary>
     public sealed class ScenePlayApp : IFlintApp, IInputMapApp, IEntityNames, IUnderlayApp, IDisposable
     {
+        /// <summary>How many pickups the player has collected.</summary>
+        public int CoinsCollected { get; private set; }
+
         /// <summary>World units per second of the steered player.</summary>
         public const float PlayerSpeed = 8;
         /// <summary>Half of the visible height while following the player.</summary>
@@ -228,13 +231,54 @@ namespace Flint.Host
                 var contact = collisions[i];
                 var first = contact.A == player;
                 if (!first && contact.B != player) continue;
-                if (velocities.Has(first ? contact.B : contact.A)) continue;
+                var touched = first ? contact.B : contact.A;
+                if (velocities.Has(touched)) continue;
+                // A round collider that stands is a pickup, such as a coin: it is collected and shows up somewhere else.
+                if (colliders.Get(touched).Shape == ColliderShape.Circle)
+                {
+                    Respawn(touched);
+                    continue;
+                }
+
                 // Neighbouring wall pieces report the same overlap, so move only as far as is still needed.
                 ref var position = ref positions.Get(player).Value;
                 var other = first ? contact.B : contact.A;
                 if (Overlap2D.Test(colliders.Get(player), position, colliders.Get(other), positions.Get(other).Value, out var normal, out var depth))
                     position -= normal * depth;
             }
+        }
+
+        private Unity.Mathematics.Random random = new Unity.Mathematics.Random(0x51F7u);
+
+        // A free floor tile, or a free spot of the scene without tiles, away from the player.
+        private void Respawn(Entity pickup)
+        {
+            CoinsCollected++;
+            var hero = positions.Get(player).Value;
+            var size = bounds.Max - bounds.Min;
+            var map = level?.Collision;
+            var place = positions.Get(pickup).Value;
+            for (var attempt = 0; attempt < 64; attempt++)
+            {
+                float2 candidate;
+                if (map != null)
+                {
+                    var cell = new int2(random.NextInt(0, map.Size.x), random.NextInt(0, map.Size.y));
+                    if (map.IsSolid(cell)) continue;
+                    candidate = bounds.Min + ((float2)cell + 0.5f) * size / (float2)map.Size;
+                }
+                else
+                {
+                    candidate = bounds.Min + random.NextFloat2() * size;
+                }
+
+                if (math.distance(candidate, hero) < 3) continue;
+                place = candidate;
+                break;
+            }
+
+            positions.Get(pickup).Value = place;
+            if (previous.Has(pickup)) previous.Get(pickup).Value = place;
         }
 
         /// <inheritdoc />

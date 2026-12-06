@@ -73,6 +73,40 @@ namespace Flint.Studio.Tests
             }
         }
 
+        // Regression: the player could not collect the coin of the arcade scene: a standing collider was a wall, so the coin
+        // pushed the hero back and stayed where it was. A round collider that stands is a pickup: it jumps to a free place.
+        [Test]
+        public void ACoin_IsCollectedAndAppearsElsewhere()
+        {
+            var content = new MemoryAssetProvider();
+            foreach (var file in new[] { "arcade.scene.bytes", "arcade.tilemap.bytes", "arcade.atlas.bytes", "playground.atlas.bytes", "pisti.atlas.bytes", "dash.atlas.bytes", "jewels.atlas.bytes", "lucky.atlas.bytes" })
+                content.Add(file, File.ReadAllBytes("Assets/StreamingAssets/Flint/" + file));
+            ContentCompiler.ModelFiles("Assets/Game/Source", out var meshes, out var materials);
+            foreach (var file in meshes.Concat(materials)) content.Add(file, File.ReadAllBytes("Assets/StreamingAssets/Flint/" + file));
+            var player = ScenePlayer.Build("arcade.scene.bytes", "Assets/Game/Source", "Assets/Game/Generated", content);
+            try
+            {
+                for (var i = 0; i < 3; i++) player.Host.Loop.Frame(1.0 / 60);
+                var positions = player.Host.Loop.World.Store<Position2D>();
+                var coin = player.App.Entity("coin");
+                var hero = player.App.Entity("player");
+                var before = positions.Get(coin).Value;
+                positions.Get(hero).Value = before;
+                for (var i = 0; i < 3; i++) player.Host.Loop.Frame(1.0 / 60);
+
+                var after = positions.Get(coin).Value;
+                Assert.AreEqual(1, player.App.CoinsCollected);
+                Assert.Greater(Unity.Mathematics.math.distance(after, before), 1f, "the coin moved");
+                Assert.Greater(Unity.Mathematics.math.distance(after, positions.Get(hero).Value), 2f, "away from the hero");
+                Assert.That(after.x, Is.InRange(-10f, 10f));
+                Assert.That(after.y, Is.InRange(-6f, 6f));
+            }
+            finally
+            {
+                player.Dispose();
+            }
+        }
+
         // Regression: trying a scene saved vSync off into the project's quality settings.
         [Test]
         public void Dispose_PutsBackTheSettingsTheHostChanged()
