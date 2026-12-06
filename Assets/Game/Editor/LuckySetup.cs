@@ -64,6 +64,8 @@ namespace Game.Editor
             var settings = new SerializedObject(host);
             settings.FindProperty("entityCapacity").intValue = 128;
             settings.FindProperty("spriteCapacity").intValue = 1024;
+            // A game of cards that mostly stands still: 15 pictures a second while nothing moves.
+            settings.FindProperty("restingFrameInterval").intValue = 4;
             settings.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);

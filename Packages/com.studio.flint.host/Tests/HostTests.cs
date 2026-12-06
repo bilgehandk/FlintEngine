@@ -90,6 +90,49 @@ namespace Flint.Host.Tests
             public void Render(World world, RenderFrame frame) { }
         }
 
+        private sealed class RestingApp : IFlintApp, IRestingApp
+        {
+            public bool Resting { get; set; }
+            public void Initialize(World world) { }
+            public void FixedStep(World world, in InputState input, float deltaTime) { }
+            public void Render(World world, RenderFrame frame) { }
+        }
+
+        [UnityTest]
+        public IEnumerator FlintHost_WhileTheAppRests_DrawsEveryNthFrameAndNeverAfterItWakes()
+        {
+            var go = new GameObject("Host");
+            var host = go.AddComponent<FlintHost>();
+            host.RestingFrameInterval = 4;
+            var app = new RestingApp();
+            host.Run(app);
+            yield return null;
+            Assert.AreEqual(1, OnDemandRendering.renderFrameInterval, "an app that moves is drawn every frame");
+            app.Resting = true;
+            yield return null;
+            Assert.AreEqual(4, OnDemandRendering.renderFrameInterval);
+            app.Resting = false;
+            yield return null;
+            Assert.AreEqual(1, OnDemandRendering.renderFrameInterval);
+            app.Resting = true;
+            yield return null;
+            UnityEngine.Object.Destroy(go);
+            yield return null;
+            Assert.AreEqual(1, OnDemandRendering.renderFrameInterval, "a host that goes leaves the interval as it was");
+        }
+
+        [UnityTest]
+        public IEnumerator FlintHost_WithoutAnInterval_IgnoresARestingApp()
+        {
+            var go = new GameObject("Host");
+            var host = go.AddComponent<FlintHost>();
+            host.Run(new RestingApp { Resting = true });
+            yield return null;
+            Assert.AreEqual(1, OnDemandRendering.renderFrameInterval);
+            UnityEngine.Object.Destroy(go);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator FlintHost_WithSounds_PlaysThemOnItsOwnSources()
         {

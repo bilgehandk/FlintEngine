@@ -158,6 +158,26 @@ namespace Game.Tests
         }
 
         [Test]
+        public void TheGame_RestsWhenNothingMoves_AndWakesOnATouch()
+        {
+            Assert.IsFalse(app.Resting, "the menu bobs its cards");
+            Click(app.StartRect);
+            Run(120);
+            Assert.IsTrue(app.Resting, "a hand on the table that nobody touches");
+            input.Next.Pointer = new float2(0.3f, 0.7f);
+            Run(1);
+            Assert.IsFalse(app.Resting, "a moving pointer wakes it");
+            Run(60);
+            Assert.IsTrue(app.Resting);
+            Click(app.HandSlot(0));
+            Assert.IsFalse(app.Resting);
+            Run(120);
+            Click(app.PlayRect);
+            Run(2);
+            Assert.IsFalse(app.Resting, "a hand being counted is never resting");
+        }
+
+        [Test]
         public void TheSpritesOfAFrame_StayFewAcrossScreens()
         {
             Click(app.StartRect);

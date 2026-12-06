@@ -27,7 +27,7 @@ namespace Game.Lucky
     /// picture, card, joker, panel and number, is a sprite that <see cref="Ui"/> puts in one stream, so a frame is one draw
     /// and no Canvas exists. The rules are <see cref="LuckyRun"/>.
     /// </summary>
-    public sealed class LuckyApp : IFlintApp, IAudioApp, IDisposable
+    public sealed class LuckyApp : IFlintApp, IAudioApp, IRestingApp, IDisposable
     {
         /// <summary>The compiled atlas.</summary>
         public const string AtlasFile = "lucky.atlas.bytes";
@@ -78,6 +78,9 @@ namespace Game.Lucky
         private bool previewValid;
         private float uiWidth = 56;
         private float time;
+        private float2 lastPointer;
+        private float awakeUntil;
+        private bool awake = true, lifting;
 
         // The hand that was played and how its count goes.
         private PlayOutcome outcome;
@@ -117,6 +120,12 @@ namespace Game.Lucky
 
         /// <summary>The sprites drawn in the latest frame.</summary>
         public int DrawnSprites => ui?.Stream.Count ?? 0;
+
+        /// <summary>
+        /// True when nothing moves: no count running, no particles, no card still lifting, and no pointer movement or press
+        /// for a moment. The host then draws less often (see <c>FlintHost.RestingFrameInterval</c>).
+        /// </summary>
+        public bool Resting => screen != LuckyScreen.Loading && screen != LuckyScreen.Scoring && !awake && (particles?.Count ?? 0) == 0;
 
         /// <summary>Where a card of the hand is shown, in world units, for tests and tools.</summary>
         public Rect2D HandSlot(int index) => handSlots[index];
@@ -171,6 +180,12 @@ namespace Game.Lucky
             view = frame.View;
             uiWidth = (frame.SafeView.Max.x - frame.SafeView.Min.x) / math.max(view.Max.y - view.Min.y, 1e-6f) * 100;
             time += frame.DeltaTime;
+            // Any pointer movement or key wakes the game for a moment, and cards still lifting keep it awake.
+            var moved = math.any(frame.Input.Pointer != lastPointer) || frame.Input.Pressed != 0 || frame.Input.Held != 0;
+            lastPointer = frame.Input.Pointer;
+            if (moved) awakeUntil = time + 0.6f;
+            awake = time < awakeUntil || lifting || screen == LuckyScreen.Menu;
+            lifting = false;
             ui.Begin(view, frame.SafeView, MenuInput(frame.Input));
             shownNow = screen;
             switch (screen)
@@ -455,6 +470,7 @@ namespace Game.Lucky
                 var x = (i - (count - 1) * 0.5f) * spacing;
                 var target = selected[i] ? 1f : 0f;
                 lift[i] = math.lerp(lift[i], target, math.saturate(frame.DeltaTime * 18));
+                if (math.abs(lift[i] - target) > 0.01f) lifting = true;
                 var rect = Row(UiAnchor.Bottom, cw, ch, x, 15 + lift[i] * 3.5f);
                 handSlots[i] = rect;
                 var slot = Row(UiAnchor.Bottom, spacing, ch + 4, x, 15);

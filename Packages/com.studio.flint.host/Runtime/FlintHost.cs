@@ -40,6 +40,8 @@ namespace Flint.Host
         [SerializeField, Tooltip("Automatic sends 24 bytes a sprite to the GPU where it can. Mesh always sends vertices.")]
         private SpriteDrawing spriteDrawing;
 
+        [SerializeField, Min(1), Tooltip("While an app that implements IRestingApp rests, a picture is drawn every this many frames. 1 draws every frame. 4 at 60 Hz draws 15 pictures a second, which keeps a phone cooler and spares its battery; input still runs every frame.")]
+        private int restingFrameInterval = 1;
         [SerializeField, Tooltip("Sounds the app can play, found by clip name.")]
         private AudioClip[] sounds;
         [SerializeField, Min(1), Tooltip("Most sounds playing at the same time.")]
@@ -226,6 +228,7 @@ namespace Flint.Host
             Loop.Screen = ReadScreen();
             if (History != null) History.Frame(Time.unscaledDeltaTime);
             else plainLoop.Frame(Time.unscaledDeltaTime);
+            ApplyRestingInterval();
             if (!startupLogged && Loop.Sprites.QuadCount > 0) LogStartup();
             if (viewCamera == null) return;
             CameraDriver.Apply(viewCamera, Loop.Camera);
@@ -252,8 +255,27 @@ namespace Flint.Host
             previousClear = null;
         }
 
+        /// <summary>The interval between drawn frames while the app rests; 1 means every frame.</summary>
+        public int RestingFrameInterval
+        {
+            get => restingFrameInterval;
+            set => restingFrameInterval = Mathf.Max(1, value);
+        }
+
+        private bool restingApplied;
+
+        private void ApplyRestingInterval()
+        {
+            var resting = restingFrameInterval > 1 && Loop.App is IRestingApp app && app.Resting;
+            if (resting == restingApplied) return;
+            restingApplied = resting;
+            UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = resting ? restingFrameInterval : 1;
+        }
+
         private void OnDestroy()
         {
+            if (restingApplied) UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 1;
+            restingApplied = false;
             RestoreClearing();
             History?.Dispose();
             History = null;
