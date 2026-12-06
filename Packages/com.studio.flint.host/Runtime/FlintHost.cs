@@ -229,6 +229,7 @@ namespace Flint.Host
             if (History != null) History.Frame(Time.unscaledDeltaTime);
             else plainLoop.Frame(Time.unscaledDeltaTime);
             ApplyRestingInterval();
+            LogStats();
             if (!startupLogged && Loop.Sprites.QuadCount > 0) LogStartup();
             if (viewCamera == null) return;
             CameraDriver.Apply(viewCamera, Loop.Camera);
@@ -263,6 +264,31 @@ namespace Flint.Host
         }
 
         private bool restingApplied;
+        private float statsStart = -1, statsEvery;
+        private int statsUpdated, statsDrawn;
+
+        // FLINT_STATS=<seconds> in the environment of a player prints how many frames ran and how many were drawn, for
+        // checking on a phone that a resting game draws less (tools read the lines FLINT_STATS).
+        private void LogStats()
+        {
+            if (statsStart < 0)
+            {
+                float.TryParse(Environment.GetEnvironmentVariable("FLINT_STATS"), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out statsEvery);
+                statsStart = Time.realtimeSinceStartup;
+            }
+
+            if (statsEvery <= 0) return;
+            statsUpdated++;
+            if (UnityEngine.Rendering.OnDemandRendering.willCurrentFrameRender) statsDrawn++;
+            var now = Time.realtimeSinceStartup;
+            if (now - statsStart < statsEvery) return;
+            var seconds = now - statsStart;
+            Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "FLINT_STATS frames={0:F1}/s drawn={1:F1}/s resting={2}", statsUpdated / seconds, statsDrawn / seconds, restingApplied));
+            statsStart = now;
+            statsUpdated = statsDrawn = 0;
+        }
 
         private void ApplyRestingInterval()
         {

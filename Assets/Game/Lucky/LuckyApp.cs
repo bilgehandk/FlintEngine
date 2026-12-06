@@ -42,6 +42,7 @@ namespace Game.Lucky
         /// <summary>Save key of the language.</summary>
         public const string LanguageKey = "lucky.turkish";
 
+        private const float MenuBobSeconds = 4f;
         private const float CardRatio = 124f / 88f;
         private const float TallyChips = 0.5f, TallyMult = 0.9f, TallyEnd = 1.7f;
         private const uint Gold = 0xFF40BEEC, Chips = 0xFFE0A040, Mult = 0xFF4040F0, Muted = 0xFFC8D0C0;
@@ -79,7 +80,7 @@ namespace Game.Lucky
         private float uiWidth = 56;
         private float time;
         private float2 lastPointer;
-        private float awakeUntil;
+        private float awakeUntil, bobTime;
         private bool awake = true, lifting;
 
         // The hand that was played and how its count goes.
@@ -184,7 +185,9 @@ namespace Game.Lucky
             var moved = math.any(frame.Input.Pointer != lastPointer) || frame.Input.Pressed != 0 || frame.Input.Held != 0;
             lastPointer = frame.Input.Pointer;
             if (moved) awakeUntil = time + 0.6f;
-            awake = time < awakeUntil || lifting || screen == LuckyScreen.Menu;
+            // The title's cards bob for a few seconds after the last touch, then hold still.
+            awake = time < awakeUntil || lifting || (screen == LuckyScreen.Menu && time < awakeUntil + MenuBobSeconds);
+            if (awake) bobTime += frame.DeltaTime;
             lifting = false;
             ui.Begin(view, frame.SafeView, MenuInput(frame.Input));
             shownNow = screen;
@@ -364,7 +367,7 @@ namespace Game.Lucky
         private void DrawMenu()
         {
             ui.Panel(Row(UiAnchor.Center, math.min(uiWidth - 6, 80), 70, 0, 4), 0xC0201810);
-            var bob = math.sin(time * 1.5f) * 1.2f;
+            var bob = math.sin(bobTime * 1.5f) * 1.2f;
             var cw = math.min(12f, uiWidth * 0.2f);
             // The four aces fanned over the title.
             for (var i = 0; i < 4; i++)

@@ -84,6 +84,48 @@ namespace Game.Editor
             EditorApplication.EnterPlaymode();
         }
 
+        /// <summary>Generates the Xcode project of the game in Builds/LuckyIOS (IL2CPP); sign and install it with Xcode's tools.</summary>
+        public static void BuildIOS()
+        {
+            var code = 1;
+            var target = NamedBuildTarget.iOS;
+            var backend = PlayerSettings.GetScriptingBackend(target);
+            var identifier = PlayerSettings.GetApplicationIdentifier(target);
+            var product = PlayerSettings.productName;
+            var scenes = EditorBuildSettings.scenes;
+            try
+            {
+                Apply();
+                PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.IL2CPP);
+                PlayerSettings.SetApplicationIdentifier(target, "com.flint.lucky");
+                PlayerSettings.productName = "Lucky";
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { ScenePath },
+                    locationPathName = "Builds/LuckyIOS",
+                    target = BuildTarget.iOS,
+                    targetGroup = BuildTargetGroup.iOS,
+                    options = BuildOptions.StrictMode,
+                });
+                code = report.summary.result == BuildResult.Succeeded ? 0 : 1;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingBackend(target, backend);
+                PlayerSettings.SetApplicationIdentifier(target, identifier);
+                PlayerSettings.productName = product;
+                EditorBuildSettings.scenes = scenes;
+                AssetDatabase.SaveAssets();
+            }
+
+            Debug.Log($"Lucky iOS build finished with exit code {code}.");
+            if (Application.isBatchMode) EditorApplication.Exit(code);
+        }
+
         /// <summary>Builds Builds/Lucky/Lucky.app, a program that opens with a double click (Mono, so no IL2CPP module is needed).</summary>
         [MenuItem("Flint/Build Lucky Hands App (macOS)")]
         public static void BuildMacOS()

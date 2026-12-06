@@ -161,6 +161,8 @@ namespace Game.Tests
         public void TheGame_RestsWhenNothingMoves_AndWakesOnATouch()
         {
             Assert.IsFalse(app.Resting, "the menu bobs its cards");
+            Run(60 * 6);
+            Assert.IsTrue(app.Resting, "and holds them still after a few seconds");
             Click(app.StartRect);
             Run(120);
             Assert.IsTrue(app.Resting, "a hand on the table that nobody touches");
