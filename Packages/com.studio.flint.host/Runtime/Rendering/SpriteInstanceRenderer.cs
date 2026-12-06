@@ -5,8 +5,10 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
+using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 
 namespace Flint.Host
@@ -22,6 +24,13 @@ namespace Flint.Host
         /// <summary>Name of the shader that expands the records.</summary>
         public const string ShaderName = "Flint/SpriteCompact";
 
+        /// <summary>Name of the shader that reads the records from textures, for devices without buffers in vertex shaders.</summary>
+        public const string TextureShaderName = "Flint/SpriteCompactTexture";
+
+        // A record is two texels of four floats; a row of the texture holds 1,024 records.
+        private const int RecordsPerRow = 1024;
+        private const int SpriteFloats = 9;
+
         private const float Depth = 1;
         private const float DrawDepthStep = 1e-4f;
         // One more than the frames Unity lets the GPU lag behind, and one to spare.
@@ -32,6 +41,8 @@ namespace Flint.Host
         private static readonly int RecordsId = Shader.PropertyToID("_Instances");
         private static readonly int SpritesId = Shader.PropertyToID("_Sprites");
         private static readonly int FirstId = Shader.PropertyToID("_First");
+        private static readonly int RecordTextureId = Shader.PropertyToID("_InstanceTexture");
+        private static readonly int SpriteTextureId = Shader.PropertyToID("_SpriteTexture");
 
         private readonly Material[] materials, pages;
         private readonly SpriteMeshRenderer vertices;
@@ -40,7 +51,8 @@ namespace Flint.Host
         // The records of the last frames. Written straight into the GPU's memory, a frame must not land in a buffer the
         // GPU still reads, so they take turns.
         private readonly GraphicsBuffer[] ring;
-        private readonly bool direct;
+        private readonly bool direct, asTexture;
+        private Texture2D recordTexture, spriteTexture;
         // Two triangles of four corners, so the vertex shader runs four times a sprite and not six.
         private readonly GraphicsBuffer corners;
         private GraphicsBuffer sprites;
@@ -52,21 +64,25 @@ namespace Flint.Host
         /// <see cref="SpriteMeshRenderer.ShaderName"/>.
         /// </summary>
         public SpriteInstanceRenderer(IReadOnlyList<Material> pages, int layer = 0)
-            : this(pages, layer, WritesDirectly(SystemInfo.graphicsDeviceType, Application.platform)) { }
+            : this(pages, layer, WritesDirectly(SystemInfo.graphicsDeviceType, Application.platform), !BuffersSupported) { }
 
         // Verified on macOS only: frames captured at full speed match the mesh path. Elsewhere Unity copies.
         internal static bool WritesDirectly(GraphicsDeviceType api, RuntimePlatform platform) =>
             api == GraphicsDeviceType.Metal && (platform == RuntimePlatform.OSXPlayer || platform == RuntimePlatform.OSXEditor);
 
-        internal SpriteInstanceRenderer(IReadOnlyList<Material> pages, int layer, bool direct)
+        internal SpriteInstanceRenderer(IReadOnlyList<Material> pages, int layer, bool direct, bool asTexture = false)
         {
-            if (!IsSupported) throw new NotSupportedException("This device cannot read buffers in a vertex shader.");
-            this.direct = direct;
-            ring = new GraphicsBuffer[direct ? InFlight : 1];
+            if (asTexture ? !TexturesSupported : !BuffersSupported)
+                throw new NotSupportedException(asTexture
+                    ? "This device cannot read float textures in a vertex shader."
+                    : "This device cannot read buffers in a vertex shader.");
+            this.asTexture = asTexture;
+            this.direct = direct && !asTexture;
+            ring = new GraphicsBuffer[this.direct ? InFlight : 1];
             // Checks the pages as well.
             vertices = new SpriteMeshRenderer(pages, layer);
             this.layer = layer;
-            var shader = Shader.Find(ShaderName);
+            var shader = Shader.Find(asTexture ? TextureShaderName : ShaderName);
             this.pages = new Material[pages.Count];
             materials = new Material[pages.Count];
             for (var i = 0; i < materials.Length; i++)
@@ -80,13 +96,30 @@ namespace Flint.Host
             corners.SetData(new ushort[] { 0, 1, 2, 2, 3, 0 });
         }
 
-        /// <summary>Whether this device can run the compact path. WebGL cannot.</summary>
-        public static bool IsSupported
+        /// <summary>
+        /// Whether this device can run the compact path: with buffers where vertex shaders can read them, with textures
+        /// (WebGL 2) where they cannot.
+        /// </summary>
+        public static bool IsSupported => BuffersSupported || TexturesSupported;
+
+        internal static bool BuffersSupported
         {
             get
             {
                 if (!SystemInfo.supportsComputeShaders || SystemInfo.maxComputeBufferInputsVertex < 2) return false;
                 var shader = Shader.Find(ShaderName);
+                return shader != null && shader.isSupported;
+            }
+        }
+
+        internal static bool TexturesSupported
+        {
+            get
+            {
+                if (SystemInfo.maxTextureSize < RecordsPerRow * 2) return false;
+                if (!SystemInfo.IsFormatSupported(GraphicsFormat.R32G32B32A32_SFloat, GraphicsFormatUsage.Sample)
+                    || !SystemInfo.IsFormatSupported(GraphicsFormat.R32_SFloat, GraphicsFormatUsage.Sample)) return false;
+                var shader = Shader.Find(TextureShaderName);
                 return shader != null && shader.isSupported;
             }
         }
@@ -131,15 +164,27 @@ namespace Flint.Host
                 Upload(queue, count);
                 // A table is small and can change at any time.
                 var table = queue.Table;
-                Reserve(ref sprites, table.Count, UnsafeUtility.SizeOf<SpriteInfo>());
-                sprites.SetData(table.AsArray(), 0, 0, table.Count);
+                if (asTexture) UploadTable(table);
+                else
+                {
+                    Reserve(ref sprites, table.Count, UnsafeUtility.SizeOf<SpriteInfo>());
+                    sprites.SetData(table.AsArray(), 0, 0, table.Count);
+                }
             }
 
             var view = queue.View;
             var min = new Vector3(view.Min.x, view.Min.y, -Depth);
             var max = new Vector3(view.Max.x, view.Max.y, Depth);
-            properties.SetBuffer(RecordsId, Records);
-            properties.SetBuffer(SpritesId, sprites);
+            if (asTexture)
+            {
+                properties.SetTexture(RecordTextureId, recordTexture);
+                properties.SetTexture(SpriteTextureId, spriteTexture);
+            }
+            else
+            {
+                properties.SetBuffer(RecordsId, Records);
+                properties.SetBuffer(SpritesId, sprites);
+            }
             for (var i = 0; i < batches; i++)
             {
                 var batch = queue.Batch(i);
@@ -162,6 +207,12 @@ namespace Flint.Host
         private void Upload(SpriteRenderQueue queue, int count)
         {
             var stride = UnsafeUtility.SizeOf<SpriteInstance2D>();
+            if (asTexture)
+            {
+                UploadTexture(queue, count);
+                return;
+            }
+
             if (!direct)
             {
                 Reserve(ref ring[0], count, stride);
@@ -176,11 +227,51 @@ namespace Flint.Host
             ring[turn].UnlockBufferAfterWrite<SpriteInstance2D>(count);
         }
 
+        // Row after row, two texels a record. Every number is exact in a float, so no device can bend one.
+        private void UploadTexture(SpriteRenderQueue queue, int count)
+        {
+            var rows = Mathf.Max(1, (count + RecordsPerRow - 1) / RecordsPerRow);
+            if (recordTexture == null || recordTexture.height < rows)
+            {
+                if (recordTexture != null) DestroyTexture(recordTexture);
+                recordTexture = new Texture2D(RecordsPerRow * 2, Mathf.NextPowerOfTwo(rows), GraphicsFormat.R32G32B32A32_SFloat,
+                    TextureCreationFlags.None) { name = "Flint Sprite Records", filterMode = FilterMode.Point };
+            }
+
+            var raw = recordTexture.GetRawTextureData<float4>();
+            new TexelJob { From = queue.InstanceArray(), To = raw }.Schedule((count + CopyBlock - 1) / CopyBlock, 1).Complete();
+            recordTexture.Apply(false);
+        }
+
+        // Nine floats a sprite, one sprite a row.
+        private void UploadTable(SpriteTable table)
+        {
+            var rows = Mathf.Max(1, table.Count);
+            if (spriteTexture == null || spriteTexture.height < rows)
+            {
+                if (spriteTexture != null) DestroyTexture(spriteTexture);
+                spriteTexture = new Texture2D(SpriteFloats, Mathf.NextPowerOfTwo(Mathf.Max(rows, 16)), GraphicsFormat.R32_SFloat,
+                    TextureCreationFlags.None) { name = "Flint Sprite Table", filterMode = FilterMode.Point };
+            }
+
+            var raw = spriteTexture.GetRawTextureData<SpriteInfo>();
+            NativeArray<SpriteInfo>.Copy(table.AsArray(), 0, raw, 0, table.Count);
+            spriteTexture.Apply(false);
+        }
+
+        private static void DestroyTexture(Texture2D texture)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(texture);
+            else UnityEngine.Object.DestroyImmediate(texture);
+        }
+
         /// <inheritdoc />
         public void Dispose()
         {
             if (disposed) return;
             disposed = true;
+            if (recordTexture != null) DestroyTexture(recordTexture);
+            if (spriteTexture != null) DestroyTexture(spriteTexture);
             corners.Dispose();
             foreach (var buffer in ring) buffer?.Dispose();
             sprites?.Dispose();
@@ -201,6 +292,26 @@ namespace Flint.Host
             {
                 var from = block * CopyBlock;
                 NativeArray<SpriteInstance2D>.Copy(From, from, To, from, Math.Min(CopyBlock, To.Length - from));
+            }
+        }
+
+        // The records as floats that hold every part exactly: the halves of the scale and of the colour are integers
+        // below 65,536, the sprite is below 16,777,216.
+        [BurstCompile(CompileSynchronously = true)]
+        private struct TexelJob : IJobParallelFor
+        {
+            [ReadOnly] public NativeArray<SpriteInstance2D> From;
+            [NativeDisableParallelForRestriction] public NativeArray<float4> To;
+
+            public void Execute(int block)
+            {
+                var end = Math.Min((block + 1) * CopyBlock, From.Length);
+                for (var i = block * CopyBlock; i < end; i++)
+                {
+                    var record = From[i];
+                    To[2 * i] = new float4(record.Position, record.Rotation, record.Sprite);
+                    To[2 * i + 1] = new float4(record.Scale.x.value, record.Scale.y.value, record.Color & 0xFFFF, record.Color >> 16);
+                }
             }
         }
 

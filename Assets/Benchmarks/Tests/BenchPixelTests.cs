@@ -102,6 +102,19 @@ namespace Flint.Benchmarks.Tests
             Same(mesh, compact);
         }
 
+        // WebGL 2 reads no buffers in a vertex shader: there the records come in textures. Any device that has the
+        // texture format runs that path, so it is checked against the mesh here.
+        [Test]
+        public void TheCompactRenderer_ReadingTextures_DrawsEverySortOfPlainSpriteTheSame()
+        {
+            Needs();
+            if (!SpriteInstanceRenderer.TexturesSupported) Assert.Ignore("Needs integer textures in a vertex shader.");
+            var mesh = DrawMixed(false);
+            var compact = DrawMixed(true, true);
+            Assert.Greater(Lit(mesh), 3000);
+            Same(mesh, compact);
+        }
+
         private static void Needs()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
@@ -117,7 +130,7 @@ namespace Flint.Benchmarks.Tests
             Assert.LessOrEqual(worst, 1, "the largest difference of a channel");
         }
 
-        private static Color32[] DrawMixed(bool compact)
+        private static Color32[] DrawMixed(bool compact, bool texture = false)
         {
             var first = BenchTexture.Create();
             // A second page that looks different: the disc fading to the right.
@@ -180,7 +193,7 @@ namespace Flint.Benchmarks.Tests
             var read = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
             var previous = RenderTexture.active;
             using var queue = new SpriteRenderQueue(200) { Tilts = tilts, WantsInstances = compact };
-            ISpriteDrawer drawer = compact ? new SpriteInstanceRenderer(pages) : (ISpriteDrawer)new SpriteMeshRenderer(pages);
+            ISpriteDrawer drawer = compact ? new SpriteInstanceRenderer(pages, 0, false, texture) : (ISpriteDrawer)new SpriteMeshRenderer(pages);
             try
             {
                 queue.Prepare(sprites, positions, table, Rect2D.FromCamera(float2.zero, 9, camera.aspect), stream);

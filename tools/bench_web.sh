@@ -35,7 +35,7 @@ python3 tools/serve_web.py Builds/BenchWeb --results "$WORK/results" --port "$PO
 SERVER=$!
 
 for run in $(seq 1 "$RUNS"); do
-  for path in c0 c1 c2 flintA; do
+  for path in c0 c1 c2 flintA flintC; do
     profile=$(mktemp -d "$WORK/profile.XXXXXX")
     "$CHROME" --headless=new --use-angle=metal --enable-gpu --disable-frame-rate-limit --disable-gpu-vsync \
       --no-first-run --no-default-browser-check --mute-audio --window-size=1280,800 --user-data-dir="$profile" \
