@@ -154,7 +154,7 @@
 <tr><td>100,000</td><td>94.99</td><td>96.79</td><td>2.38</td><td>6.28</td></tr>
 </tbody></table></div>
 <ul>
-<li>From 25,000 sprites on, the numbers are steady. Flint A is about 12 times faster than the hand-written SpriteRenderer paths (C0, C1) at 100,000 sprites, but <strong>2.6 times slower than the hand-written mesh path C2</strong> (6.28 against 2.38 ms), because without Burst and threads the vertices are built by one thread of plain code.</li>
+<li>From 25,000 sprites on, the numbers are steady. Flint A is about 15 times faster than the hand-written SpriteRenderer paths (C0, C1) at 100,000 sprites, but <strong>2.6 times slower than the hand-written mesh path C2</strong> (6.28 against 2.38 ms), because without Burst and threads the vertices are built by one thread of plain code.</li>
 <li>Below 25,000 sprites the runs of C2 and Flint A differ by more than 10%, so those rows only show the order of magnitude.</li>
 <li>Garbage and GPU time were not measured on the Web. Headless Chrome on a Mac is no phone and no player’s browser.</li>
 </ul>

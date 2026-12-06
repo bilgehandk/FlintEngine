@@ -154,7 +154,7 @@
 <tr><td>100,000</td><td>94,99</td><td>96,79</td><td>2,38</td><td>6,28</td></tr>
 </tbody></table></div>
 <ul>
-<li>25.000 sprite’tan sonra sayılar sabittir. Flint A, 100.000 sprite’ta elle yazılmış SpriteRenderer yollarından (C0, C1) yaklaşık 12 kat hızlıdır, ama <strong>elle yazılmış mesh yolu C2’den 2,6 kat yavaştır</strong> (6,28 ve 2,38 ms); çünkü Burst ve thread olmadan köşeleri tek thread’de sıradan kod kurar.</li>
+<li>25.000 sprite’tan sonra sayılar sabittir. Flint A, 100.000 sprite’ta elle yazılmış SpriteRenderer yollarından (C0, C1) yaklaşık 15 kat hızlıdır, ama <strong>elle yazılmış mesh yolu C2’den 2,6 kat yavaştır</strong> (6,28 ve 2,38 ms); çünkü Burst ve thread olmadan köşeleri tek thread’de sıradan kod kurar.</li>
 <li>25.000’in altında C2 ve Flint A koşuları %10’dan fazla ayrışır; o satırlar yalnız büyüklük sırasını gösterir.</li>
 <li>Çöp ve GPU süresi Web’de ölçülmedi. Mac’teki headless Chrome ne bir telefondur ne de bir oyuncunun tarayıcısı.</li>
 </ul>
