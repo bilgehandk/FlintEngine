@@ -159,6 +159,21 @@
 <li>Garbage and GPU time were not measured on the Web. Headless Chrome on a Mac is no phone and no player’s browser.</li>
 </ul>
 <p>Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-web-sprites-c704718">Web sprites</a></p>
+<p>WebGL 2 reads no buffers in a vertex shader, but it reads textures. <code>SpriteDrawing.Textures</code> sends each sprite as two texels of four floats (32 bytes: Unity makes no integer textures to read, so every part is a float that holds it exactly) and the vertex shader makes the corners from them. Same machine and setup, commit <code>9411ab5</code>, 2026-12-06, three runs, median frame time in ms:</p>
+<div class="table"><table><thead><tr><th>Sprites</th><th>C2</th><th>Flint A (mesh)</th><th>Flint C (textures)</th></tr></thead><tbody>
+<tr><td>1,000</td><td>0.13</td><td>0.18</td><td>0.15</td></tr>
+<tr><td>5,000</td><td>0.54 ⚠</td><td>1.07 ⚠</td><td>0.47 ⚠</td></tr>
+<tr><td>10,000</td><td>0.38 ⚠</td><td>0.80 ⚠</td><td>0.66</td></tr>
+<tr><td>25,000</td><td>0.85 ⚠</td><td>1.64</td><td>1.33</td></tr>
+<tr><td>50,000</td><td>1.16</td><td>3.15</td><td>2.52</td></tr>
+<tr><td>100,000</td><td>2.41</td><td>6.27</td><td>4.95</td></tr>
+</tbody></table></div>
+<ul>
+<li>At 100,000 sprites it is <strong>21% shorter than the mesh path</strong> (4.95 against 6.27 ms) and 17–21% from 10,000 up. That is under the 30% that makes a default (<a href="decisions.html#round-54">decision 280</a>), so <code>Automatic</code> still draws meshes on the Web; the textures are an option. The hand-written mesh path C2 stays <strong>2 times faster</strong> (2.41 ms).</li>
+<li>Where the time goes: of 4.95 ms, 3.7 ms is the preparation (culling, sorting and writing the records) in plain WebAssembly without Burst, against 0.8 ms for the hand-written path; replacing the copy by pointers changed nothing, so the copy is not the cost. The generic preparation is, and it is the next thing to take apart for the Web.</li>
+<li>Garbage and GPU time were not measured on the Web.</li>
+</ul>
+<p>Evidence: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-web-sprites-9411ab5">Web, texture records</a></p>
 <h3>Go or no-go</h3>
 <p>The bar for going on: at least 30% shorter than C1 on a mid-range Android phone, at most 10% behind C2 in a mixed game scene, and the budgets met (<a href="decisions.html#round-34">decision 185</a>). On the desktop the <a href="#mixed">mixed scene</a> is measured and Flint is level with C2 or ahead of it at every count; the Android phone is <strong>not measured</strong>, so there is <strong>no verdict</strong>.</p>
 <h2 id="godot">Against Godot with C#</h2>

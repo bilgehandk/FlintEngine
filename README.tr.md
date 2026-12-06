@@ -94,7 +94,7 @@ Ekranda çok sayıda nesne olan 2D, kart veya tahta oyunları yapıyor ve kodunu
 - **Testli:** 1.000'den fazla test; yavaşlamada kırmızıya dönen performans testleri dahil.
 - **Belgeli:** akış şemaları ve etkileşimli gösterimler, Türkçe ve İngilizce.
 
-> **Durum: erken aşama.** Tek bir bilgisayarda (Apple M2 Pro), iOS Simulator'da ve bir iPhone 16e'de (yalnız sprite süreleri) test edildi. Android ve Windows denenmedi. Web paketi (Brotli ile 3,38 MB) headless Chrome'da ölçüldü: elle yazılmış SpriteRenderer yollarından yaklaşık 15 kat hızlı, ama 100.000 sprite'ta elle yazılmış mesh yolundan 2,6 kat yavaş; orada Burst ve thread yok.
+> **Durum: erken aşama.** Tek bir bilgisayarda (Apple M2 Pro), iOS Simulator'da ve bir iPhone 16e'de (yalnız sprite süreleri) test edildi. Android ve Windows denenmedi. Web paketi (Brotli ile 3,38 MB) headless Chrome'da ölçüldü: elle yazılmış SpriteRenderer yollarından yaklaşık 15 kat hızlı, ama 100.000 sprite'ta elle yazılmış mesh yolundan 2,6 kat yavaş; orada Burst ve thread yok (`SpriteDrawing.Textures` %21 azaltır, performans sayfasına bakın).
 
 ## Kendi projene ekle
 

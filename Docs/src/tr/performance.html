@@ -159,6 +159,21 @@
 <li>Çöp ve GPU süresi Web’de ölçülmedi. Mac’teki headless Chrome ne bir telefondur ne de bir oyuncunun tarayıcısı.</li>
 </ul>
 <p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-web-sprites-c704718">Web sprite’ları</a></p>
+<p>WebGL 2 vertex shader’da buffer okuyamaz ama doku okuyabilir. <code>SpriteDrawing.Textures</code> her sprite’ı dört float’lı iki texel olarak (32 bayt; Unity okunacak tamsayı doku yapmadığı için her parça tam tutan bir float’tır) gönderir, köşeleri vertex shader üretir. Aynı makine ve düzen, commit <code>9411ab5</code>, 2026-12-06, üç koşu, medyan kare süresi ms:</p>
+<div class="table"><table><thead><tr><th>Sprite</th><th>C2</th><th>Flint A (mesh)</th><th>Flint C (textures)</th></tr></thead><tbody>
+<tr><td>1,000</td><td>0,13</td><td>0,18</td><td>0,15</td></tr>
+<tr><td>5,000</td><td>0,54 ⚠</td><td>1,07 ⚠</td><td>0,47 ⚠</td></tr>
+<tr><td>10,000</td><td>0,38 ⚠</td><td>0,80 ⚠</td><td>0,66</td></tr>
+<tr><td>25,000</td><td>0,85 ⚠</td><td>1,64</td><td>1,33</td></tr>
+<tr><td>50,000</td><td>1,16</td><td>3,15</td><td>2,52</td></tr>
+<tr><td>100,000</td><td>2,41</td><td>6,27</td><td>4,95</td></tr>
+</tbody></table></div>
+<ul>
+<li>100.000 sprite’ta <strong>mesh yolundan %21 kısadır</strong> (4,95 ve 6,27 ms), 10.000’den sonra %17–21. Bu, varsayılan yapan %30’un altındadır (<a href="decisions.html#round-54">karar 280</a>); bu yüzden <code>Automatic</code> Web’de hâlâ mesh çizer, doku yolu bir seçenektir. Elle yazılmış mesh yolu C2 hâlâ <strong>2 kat hızlıdır</strong> (2,41 ms).</li>
+<li>Zaman nereye gidiyor: 4,95 ms’nin 3,7 ms’si hazırlıktır (ayıklama, sıralama ve kayıtları yazma); Burst’süz düz WebAssembly’de, elle yazılmış yolda ise 0,8 ms. Kopyayı işaretçilerle değiştirmek bir şey değiştirmedi, yani maliyet kopya değil. Maliyet genel hazırlıktır ve Web için sıradaki iş onu parçalamaktır.</li>
+<li>Çöp ve GPU süresi Web’de ölçülmedi.</li>
+</ul>
+<p>Kanıt: <a href="https://github.com/bilgehandk/FlintEngine/tree/main/Perf/evidence/2026-12-06-web-sprites-9411ab5">Web, doku kayıtları</a></p>
 <h3>Devam mı, değil mi</h3>
 <p>Devam ölçütü: orta seviye bir Android telefonda C1'den en az %30 kısa, karma oyun sahnesinde C2'nin en çok %10 gerisinde ve bütçeler tutmuş (<a href="decisions.html#round-34">karar 185</a>). Masaüstünde <a href="#mixed">karma sahne</a> ölçüldü ve Flint her sayıda C2 ile aynı ya da önde; Android telefon <strong>ölçülmedi</strong>, bu yüzden <strong>karar yok</strong>.</p>
 <h2 id="godot">C# ile Godot'a karşı</h2>

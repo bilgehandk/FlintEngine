@@ -522,6 +522,8 @@ namespace Flint.Host.Tests
         // Which way a host draws: records of 24 bytes where that gives the same picture, meshes everywhere else.
         [TestCase(SpriteDrawing.Automatic, SpriteMeshRenderer.ShaderName, true)]
         [TestCase(SpriteDrawing.Mesh, SpriteMeshRenderer.ShaderName, false)]
+        [TestCase(SpriteDrawing.Textures, SpriteMeshRenderer.ShaderName, true)]
+        [TestCase(SpriteDrawing.Textures, "Unlit/Texture", false)]
         [TestCase(SpriteDrawing.Automatic, "Unlit/Texture", false)]
         public void FlintHost_ChoosesHowToDraw(SpriteDrawing drawing, string shader, bool records)
         {

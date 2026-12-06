@@ -438,3 +438,7 @@
 <tr><td>278</td><td>What may be claimed?</td><td>On one M2 Pro, with moving visible sprites: level with the best other measured path or ahead from 5,000 sprites up, the hand-written Godot MultiMesh included. This replaces the verdict of decision 272. Not that nothing faster can be written: the hand-written baselines do not use the same technique.</td></tr>
 <tr><td>279</td><td>What is the mixed scene?</td><td>Three in ten move, two in ten stand and animate, half are scenery. Hand-written paths rewrite only what changes; Flint is measured as it is. It is part of the benchmark, so anyone can repeat it with <code>FLINT_BENCH_SCENARIO=mixed</code>.</td></tr>
 </tbody></table></div>
+<h2 id="round-54">Round 54: the Web, phones and energy</h2>
+<div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
+<tr><td>280</td><td>Are texture records the default on the Web?</td><td>No: 21% shorter than meshes at 100,000 sprites, and the condition of decision 275 is 30%. <code>SpriteDrawing.Textures</code> turns them on; <code>Automatic</code> keeps meshes there. Replacing the copy of the records by pointers changed nothing, so the cost is the generic preparation, which runs as plain WebAssembly without Burst.</td></tr>
+</tbody></table></div>

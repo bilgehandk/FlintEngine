@@ -17,6 +17,13 @@ namespace Flint.Host
 
         /// <summary>Always four vertices a sprite (<see cref="SpriteMeshRenderer"/>).</summary>
         Mesh = 1,
+
+        /// <summary>
+        /// Records through textures (32 bytes a sprite) where vertex shaders read no buffers, which is WebGL 2. On the
+        /// Web it measured 21% shorter than meshes at 100,000 sprites (below the 30% that makes a default), and the
+        /// same on every other device that reads buffers anyway; meshes where textures cannot do it either.
+        /// </summary>
+        Textures = 2,
     }
 
     /// <summary>The single MonoBehaviour that drives a Flint application.</summary>
@@ -277,7 +284,8 @@ namespace Flint.Host
         private ISpriteDrawer CreateDrawer()
         {
             var pages = PageMaterials();
-            var records = spriteDrawing == SpriteDrawing.Automatic && SpriteInstanceRenderer.IsSupported;
+            var records = spriteDrawing == SpriteDrawing.Automatic ? SpriteInstanceRenderer.BuffersSupported
+                : spriteDrawing == SpriteDrawing.Textures && SpriteInstanceRenderer.IsSupported;
             // Only Flint's own shader has a twin that reads records; anything else must keep getting vertices.
             foreach (var page in pages) records &= page != null && page.shader.name == SpriteMeshRenderer.ShaderName;
             return records ? new SpriteInstanceRenderer(pages, gameObject.layer) : (ISpriteDrawer)new SpriteMeshRenderer(pages, gameObject.layer);
