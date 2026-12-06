@@ -44,6 +44,35 @@ namespace Flint.Studio.Tests
             Assert.IsEmpty(Object.FindObjectsByType<FlintHost>(FindObjectsSortMode.None));
         }
 
+        // Regression: slimes that have a velocity and a tile body flew through the walls and out of the screen in the Game view.
+        [Test]
+        public void Roamers_StayInsideTheWallsOfTheLevel()
+        {
+            var content = new MemoryAssetProvider();
+            foreach (var file in new[] { "arcade.scene.bytes", "arcade.tilemap.bytes", "arcade.atlas.bytes", "playground.atlas.bytes", "pisti.atlas.bytes", "dash.atlas.bytes", "jewels.atlas.bytes", "lucky.atlas.bytes" })
+                content.Add(file, File.ReadAllBytes("Assets/StreamingAssets/Flint/" + file));
+            ContentCompiler.ModelFiles("Assets/Game/Source", out var meshes, out var materials);
+            foreach (var file in meshes.Concat(materials)) content.Add(file, File.ReadAllBytes("Assets/StreamingAssets/Flint/" + file));
+            var player = ScenePlayer.Build("arcade.scene.bytes", "Assets/Game/Source", "Assets/Game/Generated", content);
+            try
+            {
+                for (var i = 0; i < 1500; i++) player.Host.Loop.Frame(1.0 / 60);
+                Assert.IsTrue(player.App.Ready);
+                var world = player.Host.Loop.World;
+                var positions = world.Store<Position2D>();
+                foreach (var name in new[] { "slime-a", "slime-b" })
+                {
+                    var at = positions.Get(player.App.Entity(name)).Value;
+                    Assert.That(at.x, Is.InRange(-10f, 10f), name);
+                    Assert.That(at.y, Is.InRange(-6f, 6f), name);
+                }
+            }
+            finally
+            {
+                player.Dispose();
+            }
+        }
+
         // Regression: trying a scene saved vSync off into the project's quality settings.
         [Test]
         public void Dispose_PutsBackTheSettingsTheHostChanged()

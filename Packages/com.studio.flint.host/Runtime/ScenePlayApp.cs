@@ -142,6 +142,7 @@ namespace Flint.Host
 
             new SnapshotPositionsJob { Positions = positions.View(), Previous = previous.View() }.Run();
             new IntegrateVelocityJob { Positions = positions.View(), Velocities = velocities.View(), DeltaTime = deltaTime }.RunOnAllCores();
+            Roam(deltaTime);
             Pose(world, deltaTime);
             Follow();
             if (!world.IsAlive(player) || !positions.Has(player)) return;
@@ -151,6 +152,25 @@ namespace Flint.Host
             PushPlayerOut();
             // The player moved after the children were placed.
             Follow();
+        }
+
+        // What has a velocity and a tile body is stopped by the walls and turns round, as in the sample game; it never leaves the level.
+        private void Roam(float deltaTime)
+        {
+            if (level?.Collision == null) return;
+            var walls = level.Collision.View();
+            for (var i = 0; i < velocities.Count; i++)
+            {
+                var entity = velocities.EntityAt(i);
+                if (!tileBodies.Has(entity) || !positions.Has(entity) || !previous.Has(entity)) continue;
+                var velocity = velocities.Get(entity).Value;
+                var at = previous.Get(entity).Value;
+                var hits = walls.Move(ref at, tileBodies.Get(entity).HalfSize, velocity * deltaTime);
+                if ((hits & (TileHits.Left | TileHits.Right)) != 0) velocity.x = -velocity.x;
+                if ((hits & (TileHits.Down | TileHits.Up)) != 0) velocity.y = -velocity.y;
+                positions.Get(entity).Value = at;
+                velocities.Get(entity).Value = velocity;
+            }
         }
 
         private void Follow() => hierarchy.Resolve(children, positions, sprites);
