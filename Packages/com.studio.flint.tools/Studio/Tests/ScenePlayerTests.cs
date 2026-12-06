@@ -17,7 +17,7 @@ namespace Flint.Studio.Tests
             var vSync = QualitySettings.vSyncCount;
             var content = new MemoryAssetProvider();
             // The player loads every atlas of the project.
-            foreach (var file in new[] { "arena.scene.bytes", "arcade.atlas.bytes", "playground.atlas.bytes", "pisti.atlas.bytes", "dash.atlas.bytes", "jewels.atlas.bytes" })
+            foreach (var file in new[] { "arena.scene.bytes", "arcade.atlas.bytes", "playground.atlas.bytes", "pisti.atlas.bytes", "dash.atlas.bytes", "jewels.atlas.bytes", "lucky.atlas.bytes" })
                 content.Add(file, File.ReadAllBytes("Assets/StreamingAssets/Flint/" + file));
             // And every model, though this scene is flat.
             ContentCompiler.ModelFiles("Assets/Game/Source", out var meshes, out var materials);
