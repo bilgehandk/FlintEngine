@@ -83,6 +83,14 @@ The benchmark script builds the player, runs every path in its own process, adds
   <img src="Docs/src/assets/game-phone.gif" alt="The same game on an upright phone" width="146">
 </p>
 
+<p align="center">
+  <img src="Docs/src/assets/lucky-play.png" alt="Lucky Hands, a poker roguelike whose whole interface is sprites" width="220">
+  <img src="Docs/src/assets/lucky-shop.png" alt="Its shop" width="220">
+</p>
+
+*Lucky Hands*, a poker roguelike with Blender cards and jokers: every panel, card and number is a sprite in one stream, no Canvas ([the sample](https://bilgehandk.github.io/FlintEngine/sample-game.html#lucky)).
+
+
 ## What is Flint?
 
 Unity opens the window, reads input, plays sound, talks to the GPU and builds your app. **Everything else is Flint:** your game objects, movement, collision, animation, UI and the preparation of every frame.

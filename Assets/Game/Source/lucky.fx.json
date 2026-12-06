@@ -1,0 +1,4 @@
+{"format": "flint.effects", "version": 1, "effects": [
+  {"name": "score", "sprite": "lucky-pixel", "burst": 40, "lifetime": [0.5, 1], "speed": [10, 30], "drag": 2.5, "size": [1.2, 0.15], "colorStart": "#FFE27AFF", "colorEnd": "#FF8C2D00", "gravity": [0, -20], "layer": 600},
+  {"name": "coin", "sprite": "lucky-pixel", "burst": 14, "lifetime": [0.3, 0.6], "speed": [8, 18], "drag": 3, "size": [0.9, 0.1], "colorStart": "#FFD34AFF", "colorEnd": "#FFD34A00", "gravity": [0, -16], "layer": 600}
+]}

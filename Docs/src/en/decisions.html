@@ -441,4 +441,5 @@
 <h2 id="round-54">Round 54: the Web, phones and energy</h2>
 <div class="table"><table><thead><tr><th>#</th><th>Question</th><th>Decision and reason</th></tr></thead><tbody>
 <tr><td>280</td><td>Are texture records the default on the Web?</td><td>No: 21% shorter than meshes at 100,000 sprites, and the condition of decision 275 is 30%. <code>SpriteDrawing.Textures</code> turns them on; <code>Automatic</code> keeps meshes there. Replacing the copy of the records by pointers changed nothing, so the cost is the generic preparation, which runs as plain WebAssembly without Burst.</td></tr>
+<tr><td>281</td><td>What is "Canvas instead of SpriteRenderer"?</td><td>The games of Flint draw their interface with <code>Ui</code> into the same sprite stream as the world: no uGUI Canvas, one draw call per screen. Unity’s <code>SpriteRenderer</code> stays only in the benchmark as a baseline. Lucky Hands is the sample that proves it.</td></tr>
 </tbody></table></div>

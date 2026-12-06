@@ -83,6 +83,14 @@ tools/bench_godot.sh measure 3
   <img src="Docs/src/assets/game-phone.gif" alt="Aynı oyun dik tutulan telefonda" width="146">
 </p>
 
+<p align="center">
+  <img src="Docs/src/assets/lucky-play.png" alt="Lucky Hands, arayüzünün tamamı sprite olan bir poker roguelike" width="220">
+  <img src="Docs/src/assets/lucky-shop.png" alt="Dükkânı" width="220">
+</p>
+
+*Lucky Hands*, Blender'da çizilmiş kart ve jokerli bir poker roguelike: her panel, kart ve sayı tek akıştaki bir sprite'tır, Canvas yok ([örnek](https://bilgehandk.github.io/FlintEngine/tr/sample-game.html#lucky)).
+
+
 ## Flint nedir?
 
 Pencereyi açmak, girdiyi okumak, ses çalmak, ekran kartıyla konuşmak ve uygulamayı paketlemek Unity'nin işi. **Geri kalan her şey Flint'in:** oyun nesneleri, hareket, çarpışma, animasyon, arayüz ve her karenin hazırlanması.

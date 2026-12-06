@@ -83,6 +83,15 @@
 <figure class="phone"><img src="{assets}jewels-3d.png" alt="The match three board in 3D on a phone screen, after the first move" loading="lazy"><figcaption>In the iOS Simulator, after one move</figcaption></figure>
 </div>
 <p>Tests play it headless and on a real host in play mode; a resting frame allocates nothing. It was also played in a browser from the Web build and in the iOS Simulator (iPhone 16, iOS 18.6); the macOS build starts. Not tried on a physical phone, and its frame times are not measured.</p>
+<h2 id="lucky">Seventh sample: Lucky Hands</h2>
+<p>A poker roguelike made to try two things: a game whose <strong>whole interface is sprites</strong>, and the engine's cost on a phone for a game that mostly stands still. Eight antes of three blinds: you hold eight cards, play up to five of them as a poker hand and reach the target of the blind in four hands, with three discards to improve. A hand scores <em>chips &times; mult</em>; between blinds a shop sells ten jokers that add chips or mult, five can be held, and a boss blind leaves one suit with no chips. The cards, the ten jokers and the signs are drawn in Blender (<code>tools/lucky_art.py</code>, run it with <code>tools/lucky.sh art</code>); the name and the pictures are the sample's own. It speaks English and Turkish.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}lucky-menu.png" alt="Lucky Hands menu" loading="lazy"><figcaption>Menu</figcaption></figure>
+<figure class="phone"><img src="{assets}lucky-play.png" alt="A hand with three cards chosen" loading="lazy"><figcaption>Choosing cards</figcaption></figure>
+<figure class="phone"><img src="{assets}lucky-score.png" alt="A pair being counted" loading="lazy"><figcaption>Counting a hand</figcaption></figure>
+<figure class="phone"><img src="{assets}lucky-shop.png" alt="The shop between blinds" loading="lazy"><figcaption>The shop</figcaption></figure>
+</div>
+<p><strong>No Canvas.</strong> Panels, cards, jokers, text and numbers are all drawn by <code>Ui</code> into one <code>SpriteStream</code> that goes through the same render queue as the sprites of a game world, so a screen is one draw call and the animation (a card lifting, a count running up, particles) and the layers (what lies on what) are the ones of every other sprite. Unity's own <code>SpriteRenderer</code> stays in the benchmark only, as a measured baseline. The rules (<code>LuckyHands</code>, <code>LuckyScoring</code>, <code>LuckyRun</code>) know nothing about the screen and are tested without one; <code>LuckyApp</code> draws them. In Unity choose <em>Flint &rarr; Play Lucky Hands</em>, or run <code>tools/lucky.sh open</code> for a macOS program and <code>tools/lucky.sh shots</code> for the pictures above. The atlas asks for <code>astc6x6</code> on phones.</p>
 <h2 id="save">Saving</h2>
 <p><code>ISaveStore</code> reads and writes whole numbers by key. The game receives one: <code>PlayerPrefsSaveStore</code> in the player, <code>MemorySaveStore</code> in tests. It is written only when something happens.</p>
 <h2 id="verified">What was checked</h2>

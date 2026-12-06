@@ -83,6 +83,15 @@
 <figure class="phone"><img src="{assets}jewels-3d.png" alt="Telefon ekranında 3D match-3 tahtası, ilk hamleden sonra" loading="lazy"><figcaption>iOS Simülatöründe, bir hamle sonrası</figcaption></figure>
 </div>
 <p>Testler onu ekransız ve play mode’da gerçek bir host üzerinde oynar; duran bir kare bellek ayırmaz. Ayrıca Web build’inden tarayıcıda ve iOS Simülatöründe (iPhone 16, iOS 18.6) oynandı; macOS build’i açılıyor. Fiziksel telefonda denenmedi, kare süreleri ölçülmedi.</p>
+<h2 id="lucky">Yedinci örnek: Lucky Hands</h2>
+<p>İki şeyi denemek için yapılmış bir poker roguelike: <strong>arayüzünün tamamı sprite olan</strong> bir oyun ve çoğu zaman duran bir oyunun telefondaki maliyeti. Üçer körlü sekiz kademe: elinde sekiz kart var, en fazla beşini poker eli olarak oynar, dört elde körün hedefine ulaşırsın; iyileştirmek için üç atış hakkın var. Bir el <em>fiş &times; çarpan</em> puanı getirir; körler arasında dükkân fiş ya da çarpan ekleyen on joker satar, beşini taşıyabilirsin, patron körü bir rengin fişlerini sıfırlar. Kartlar, on joker ve işaretler Blender'da çizildi (<code>tools/lucky_art.py</code>, <code>tools/lucky.sh art</code> ile çalışır); ad ve resimler örneğe aittir. İngilizce ve Türkçe konuşur.</p>
+<div class="shots">
+<figure class="phone"><img src="{assets}lucky-menu.png" alt="Lucky Hands menüsü" loading="lazy"><figcaption>Menü</figcaption></figure>
+<figure class="phone"><img src="{assets}lucky-play.png" alt="Üç kartı seçilmiş bir el" loading="lazy"><figcaption>Kart seçmek</figcaption></figure>
+<figure class="phone"><img src="{assets}lucky-score.png" alt="Sayılan bir çift" loading="lazy"><figcaption>Eli saymak</figcaption></figure>
+<figure class="phone"><img src="{assets}lucky-shop.png" alt="Körler arasındaki dükkân" loading="lazy"><figcaption>Dükkân</figcaption></figure>
+</div>
+<p><strong>Canvas yok.</strong> Paneller, kartlar, jokerler, yazılar ve sayılar <code>Ui</code> tarafından tek bir <code>SpriteStream</code>'e çizilir; bu akış oyun dünyasındaki sprite'larla aynı çizim kuyruğundan geçer. Bu yüzden bir ekran tek çizim çağrısıdır ve animasyon (kaldırılan kart, yukarı sayan sayı, parçacıklar) ile katmanlar (neyin neyin üstünde durduğu) her sprite'ınkiyle aynıdır. Unity'nin kendi <code>SpriteRenderer</code>'ı yalnızca ölçülen karşılaştırma olarak kıyaslamada kalır. Kurallar (<code>LuckyHands</code>, <code>LuckyScoring</code>, <code>LuckyRun</code>) ekranı bilmez, ekransız sınanır; onları <code>LuckyApp</code> çizer. Unity'de <em>Flint &rarr; Play Lucky Hands</em> seç; macOS programı için <code>tools/lucky.sh open</code>, yukarıdaki resimler için <code>tools/lucky.sh shots</code>. Atlas telefonlarda <code>astc6x6</code> ister.</p>
 <h2 id="save">Kayıt</h2>
 <p><code>ISaveStore</code> anahtarla tam sayı okur ve yazar. Oyuna dışarıdan verilir: player'da <code>PlayerPrefsSaveStore</code>, testlerde <code>MemorySaveStore</code>. Yalnızca bir şey olduğunda yazılır.</p>
 <h2 id="verified">Neler kontrol edildi</h2>

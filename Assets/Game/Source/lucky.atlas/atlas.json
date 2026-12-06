@@ -1,0 +1,1 @@
+{ "pixelsPerUnit": 55, "padding": 2, "maxSize": 2048, "filter": "bilinear", "mobileCompression": "astc6x6", "fonts": [ { "name": "lucky", "file": "Packages/com.studio.flint.tools/Fonts/NotoSans-Regular.ttf", "size": 56 } ] }
