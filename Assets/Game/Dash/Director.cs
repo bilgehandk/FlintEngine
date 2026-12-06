@@ -21,7 +21,7 @@ namespace Game.Dash
         public const float Horizon = 13;
         // A finger still tapping when the crash comes must not press a button.
         private const float Settle = 0.6f;
-        private const uint Shade = 0xE0140E10;
+        private const uint Shade = 0xF8140E10;
 
         private DashRules rules;
         private float crashed;

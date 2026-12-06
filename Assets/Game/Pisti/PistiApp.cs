@@ -744,14 +744,14 @@ namespace Game.Pisti
             if (phase == PistiPhase.YourTurn) TextC(new float2(centerX, promptY), dragging >= 0 ? "KARTI MASAYA BIRAK" : "SIRA SENDE", 2.4f);
             else if (phase == PistiPhase.TheirTurn) TextC(new float2(centerX, promptY), "DÜŞÜNÜYOR", 2.4f);
             if (flash > 0) TextC(pileAt + new float2(0, 2.8f), flashText, 3.4f + math.sin(flash * 9) * 0.3f, 0xFF5AD6FF);
-            var back = ui.Place(UiAnchor.TopRight, new float2(16, 6), new float2(-2, -1.5f));
+            var back = ui.Place(UiAnchor.TopLeft, new float2(16, 6), new float2(2, -1.5f));
             if (ui.Button(40, back, "MENÜ")) command = Command.Menu;
         }
 
         private void DrawOver(in Rect2D view)
         {
             var width = math.min(84, uiWidth - 6);
-            ui.Panel(ui.Place(UiAnchor.Center, new float2(width, 84)), 0xD0140E10);
+            ui.Panel(ui.Place(UiAnchor.Center, new float2(width, 84)), 0xF8140E10);
             var title = lastResultPlayer == 0 ? "KAZANDIN" : lastResultPlayer == 1 ? "KAYBETTİN" : "BERABERE";
             ui.Label(ui.Place(UiAnchor.Center, new float2(width - 4, 14), new float2(0, 30)), title, 9, TextAlign.Center, lastResultPlayer == 0 ? 0xFF5AD6FFu : uint.MaxValue);
             Row("SEN", game.Score(0), 18, 5, uint.MaxValue);

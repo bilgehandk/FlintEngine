@@ -69,7 +69,7 @@ namespace Game.Arcade
         // Room around the arena of a tall screen, in tiles.
         private const float TallMargin = 0.2f;
         private const uint Faded = 0x50FFFFFF;
-        private const uint Shade = 0xD0140E10;
+        private const uint Shade = 0xF8140E10;
         private const ulong InterfaceKeys = ~0UL;
         private const int ParticleCapacity = 256;
         private const float MusicVolume = 0.35f;

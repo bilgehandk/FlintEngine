@@ -26,7 +26,7 @@ namespace Game.Duel
         /// <summary>Seconds the computer waits before each of its moves.</summary>
         public const float Think = 0.7f;
         private const float Glide = 14;
-        private const uint Shade = 0xE0102016;
+        private const uint Shade = 0xFA102016;
         private const uint Badge = 0xE0101010;
         private const uint Open = 0x38FFFFFF;
         private const uint Aimed = 0x7060E0FF;
@@ -325,7 +325,8 @@ namespace Game.Duel
         {
             var scale = 50 / Scene.Camera.HalfHeight;
             var mine = Phase == DuelPhase.YourTurn;
-            for (var column = 0; column < DuelRules.Columns; column++)
+            // The numbers of the cards belong to the table, not to the result panel that covers it.
+            for (var column = 0; column < DuelRules.Columns && Phase != DuelPhase.Over; column++)
             for (var row = 0; row < 2; row++)
             {
                 var unit = (row == 0 ? state.Bottom : state.Top).Units[column];
