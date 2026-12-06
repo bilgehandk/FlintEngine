@@ -3,6 +3,7 @@ using System.Collections;
 using Flint.Core;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Flint.Benchmarks
 {
