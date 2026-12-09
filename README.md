@@ -106,7 +106,13 @@ Use it if you make 2D, card or board games with many things on screen and want t
 
 ## Add it to your own project
 
-In *Window → Package Manager → + → Add package from git URL*, add these five in order, then choose *Flint → New 2D Game* and press **Play**.
+With [OpenUPM](https://openupm.com): `openupm add com.bilgehandk.flint.tools`, then choose *Flint → New 2D Game* and press **Play**. Without the CLI, add this to `Packages/manifest.json` and install the five packages from *Package Manager → My Registries*:
+
+```json
+"scopedRegistries": [ { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.bilgehandk"] } ]
+```
+
+Or, in *Window → Package Manager → + → Add package from git URL*, add these five in order (add `#v0.1.2` to each to fix the version):
 
 ```text
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.core

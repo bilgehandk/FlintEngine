@@ -1,12 +1,19 @@
 {
   "name": "com.bilgehandk.flint.host",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": "Flint Host",
   "description": "Thin Unity platform layer for Flint.",
   "unity": "6000.3",
   "license": "MIT",
+  "author": {
+    "name": "Flint Engine contributors",
+    "url": "https://github.com/bilgehandk/FlintEngine"
+  },
+  "documentationUrl": "https://bilgehandk.github.io/FlintEngine/",
+  "changelogUrl": "https://github.com/bilgehandk/FlintEngine/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/bilgehandk/FlintEngine/blob/main/LICENSE",
   "dependencies": {
-    "com.bilgehandk.flint.core": "0.1.1",
+    "com.bilgehandk.flint.core": "0.1.2",
     "com.unity.modules.androidjni": "1.0.0",
     "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.unitywebrequest": "1.0.0"

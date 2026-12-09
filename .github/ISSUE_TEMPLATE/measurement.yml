@@ -1,0 +1,36 @@
+name: Measurement report
+description: Send timing numbers from a device Flint has not been measured on (Android, Windows, other phones).
+labels: [measurement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Flint has been measured on an Apple M2 Pro and one iPhone 16e only. Numbers from other devices are welcome, good or bad.
+  - type: input
+    id: device
+    attributes:
+      label: Device and operating system
+      placeholder: "Pixel 6a, Android 15"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Flint and Unity version
+      placeholder: "0.1.2, Unity 6000.3.7f1"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: What you ran
+      description: The script or scene, the sprite count and the build type (development or release, Mono or IL2CPP).
+    validations:
+      required: true
+  - type: textarea
+    id: numbers
+    attributes:
+      label: Numbers
+      description: Paste the output (for example the FLINT_STATS lines). Median frame time, and whether the CPU or the GPU was the limit if you know.
+    validations:
+      required: true

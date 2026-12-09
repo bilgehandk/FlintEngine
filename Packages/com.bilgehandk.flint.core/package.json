@@ -1,10 +1,17 @@
 {
   "name": "com.bilgehandk.flint.core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": "Flint Core",
-  "description": "Data-oriented 2D engine core: ECS storage, command buffer, fixed timestep.",
+  "description": "Data-oriented 2D engine core: ECS storage, command buffer, fixed timestep, collision, animation, UI and content formats. No Unity scene code.",
   "unity": "6000.3",
   "license": "MIT",
+  "author": {
+    "name": "Flint Engine contributors",
+    "url": "https://github.com/bilgehandk/FlintEngine"
+  },
+  "documentationUrl": "https://bilgehandk.github.io/FlintEngine/",
+  "changelogUrl": "https://github.com/bilgehandk/FlintEngine/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/bilgehandk/FlintEngine/blob/main/LICENSE",
   "dependencies": {
     "com.unity.burst": "1.8.27",
     "com.unity.collections": "2.6.2",

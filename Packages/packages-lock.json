@@ -15,7 +15,7 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.bilgehandk.flint.core": "0.1.1",
+        "com.bilgehandk.flint.core": "0.1.2",
         "com.unity.burst": "1.8.27",
         "com.unity.collections": "2.6.2",
         "com.unity.mathematics": "1.3.3"
@@ -26,7 +26,7 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.bilgehandk.flint.core": "0.1.1",
+        "com.bilgehandk.flint.core": "0.1.2",
         "com.unity.modules.androidjni": "1.0.0",
         "com.unity.modules.audio": "1.0.0",
         "com.unity.modules.unitywebrequest": "1.0.0"
@@ -37,9 +37,9 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.bilgehandk.flint.core": "0.1.1",
-        "com.bilgehandk.flint.core3d": "0.1.1",
-        "com.bilgehandk.flint.host": "0.1.1",
+        "com.bilgehandk.flint.core": "0.1.2",
+        "com.bilgehandk.flint.core3d": "0.1.2",
+        "com.bilgehandk.flint.host": "0.1.2",
         "com.unity.modules.imageconversion": "1.0.0"
       }
     },
@@ -48,9 +48,9 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.bilgehandk.flint.core3d": "0.1.1",
-        "com.bilgehandk.flint.host3d": "0.1.1",
-        "com.bilgehandk.flint.host": "0.1.1",
+        "com.bilgehandk.flint.core3d": "0.1.2",
+        "com.bilgehandk.flint.host3d": "0.1.2",
+        "com.bilgehandk.flint.host": "0.1.2",
         "com.unity.ugui": "2.0.0",
         "com.unity.modules.imageconversion": "1.0.0",
         "com.unity.modules.jsonserialize": "1.0.0",

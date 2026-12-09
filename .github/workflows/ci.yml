@@ -22,6 +22,8 @@ jobs:
           python-version: "3.12"
       - run: python3 tools/check_rules.py
       - run: python3 tools/docs.py check
+      - run: python3 tools/check_packages.py
+      - run: python3 tools/test_check_packages.py
       - run: node tools/test_demos.js
       - run: python3 tools/test_perf_gate.py
       - run: python3 tools/test_measure.py
@@ -99,7 +101,7 @@ jobs:
           unityVersion: 6000.3.7f1
           testMode: all
           customParameters: -debugCodeOptimization --burst-disable-compilation
-          coverageOptions: generateAdditionalMetrics;generateHtmlReport;assemblyFilters:+Flint.Core,+Flint.Host,+Flint.Tools,+Flint.Studio.Model,+Flint.Studio
+          coverageOptions: generateAdditionalMetrics;generateHtmlReport;assemblyFilters:+Flint.Core,+Flint.Core3D,+Flint.Host,+Flint.Host3D,+Flint.Tools,+Flint.Studio.Model,+Flint.Studio
       - run: python3 tools/coverage_gate.py "${{ steps.tests.outputs.coveragePath }}"
 
   build:

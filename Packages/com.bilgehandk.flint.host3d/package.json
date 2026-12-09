@@ -1,14 +1,21 @@
 {
   "name": "com.bilgehandk.flint.host3d",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": "Flint Host 3D",
   "description": "Draws Flint's 3D meshes and blob shadows under the sprites.",
   "unity": "6000.3",
   "license": "MIT",
+  "author": {
+    "name": "Flint Engine contributors",
+    "url": "https://github.com/bilgehandk/FlintEngine"
+  },
+  "documentationUrl": "https://bilgehandk.github.io/FlintEngine/",
+  "changelogUrl": "https://github.com/bilgehandk/FlintEngine/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/bilgehandk/FlintEngine/blob/main/LICENSE",
   "dependencies": {
-    "com.bilgehandk.flint.core": "0.1.1",
-    "com.bilgehandk.flint.core3d": "0.1.1",
-    "com.bilgehandk.flint.host": "0.1.1",
+    "com.bilgehandk.flint.core": "0.1.2",
+    "com.bilgehandk.flint.core3d": "0.1.2",
+    "com.bilgehandk.flint.host": "0.1.2",
     "com.unity.modules.imageconversion": "1.0.0"
   }
 }

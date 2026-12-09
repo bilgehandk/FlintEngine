@@ -106,7 +106,13 @@ Ekranda çok sayıda nesne olan 2D, kart veya tahta oyunları yapıyor ve kodunu
 
 ## Kendi projene ekle
 
-*Window → Package Manager → + → Add package from git URL* ile şu beşini sırayla ekle, sonra *Flint → New 2D Game* seçip **Play**'e bas.
+[OpenUPM](https://openupm.com) ile: `openupm add com.bilgehandk.flint.tools`, sonra *Flint → New 2D Game* seçip **Play**'e bas. CLI yoksa `Packages/manifest.json` dosyasına şunu ekle ve beş paketi *Package Manager → My Registries* üzerinden kur:
+
+```json
+"scopedRegistries": [ { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.bilgehandk"] } ]
+```
+
+Ya da *Window → Package Manager → + → Add package from git URL* ile şu beşini sırayla ekle (sürümü sabitlemek için her birinin sonuna `#v0.1.2` ekle):
 
 ```text
 https://github.com/bilgehandk/FlintEngine.git?path=/Packages/com.bilgehandk.flint.core

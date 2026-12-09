@@ -3,6 +3,7 @@
 # Flint's own menu, plays it headless and builds a macOS player.
 #   tools/install_check.sh          the packages of the working tree
 #   tools/install_check.sh --git    the packages of the last commit, fetched by Git URL as a user would
+#   tools/install_check.sh --openupm 0.1.2   only com.bilgehandk.flint.tools from OpenUPM, as a user would; the rest must follow
 # The play step needs a GPU; it leaves a picture of the new game in Artifacts/install/project/new-game.png.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -26,12 +27,25 @@ step() { # name, arguments for Unity
 }
 
 MODE="${1:-}"
+OPENUPM_VERSION="${2:-}"
 url() {
+  if [ "$MODE" = --openupm ]; then echo "$OPENUPM_VERSION"; return; fi
   if [ "$MODE" = --git ]; then echo "git+file://$ROOT?path=/Packages/$1"; else echo "file:$ROOT/Packages/$1"; fi
 }
 
 empty_project() { # name
   step "create-$1" -quit -nographics -createProject "$OUT/$1"
+  if [ "$MODE" = --openupm ]; then
+    [ -n "$OPENUPM_VERSION" ] || { echo "install: --openupm needs a version"; exit 1; }
+    cat > "$OUT/$1/Packages/manifest.json" <<JSON
+{
+  "scopedRegistries": [ { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.bilgehandk"] } ],
+  "dependencies": {
+    "com.bilgehandk.flint.tools": "$OPENUPM_VERSION"
+  }
+}
+JSON
+  else
   cat > "$OUT/$1/Packages/manifest.json" <<JSON
 {
   "dependencies": {
@@ -43,6 +57,7 @@ empty_project() { # name
   }
 }
 JSON
+  fi
   rm -f "$OUT/$1/Packages/packages-lock.json"
   mkdir -p "$OUT/$1/Assets/Editor"
   cp tools/InstallCheck.cs.txt "$OUT/$1/Assets/Editor/InstallCheck.cs"
